@@ -23,6 +23,8 @@ import { createKamakuraHarbor } from './kamakura-harbor-view.js';
 import { createKamakuraFields } from './kamakura-fields-view.js';
 import { createKamakuraPeople } from './kamakura-people-view.js';
 import { createKamakuraCrowd } from './kamakura-crowd-view.js';
+import { createKamakuraHorses } from './kamakura-horses-view.js';
+import { createKamakuraSoldiers } from './kamakura-soldiers-view.js';
 import { createKamakuraFire } from './kamakura-fire-view.js';
 import { createKamakuraAvenue } from './kamakura-avenue-view.js';
 import { createKamakuraRuinHall } from './kamakura-ruin-hall-view.js';
@@ -49,6 +51,8 @@ export const KAMAKURA_LAYERS = Object.freeze([
   ['fields', createKamakuraFields],
   ['people', createKamakuraPeople],
   ['crowd', createKamakuraCrowd],
+  ['horses', createKamakuraHorses],
+  ['soldiers', createKamakuraSoldiers],
   ['fire', createKamakuraFire],
   ['heroLife', createKamakuraHeroLife],
   ['soundscape', createKamakuraSoundscape],

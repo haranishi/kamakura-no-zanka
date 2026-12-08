@@ -5,6 +5,7 @@ import { PEOPLE, PEOPLE_ROLES, PEOPLE_CLIPS, peopleAmount, peopleLimit, peopleSt
   peoplePlacementBatches, createPersonState, resetPerson, stepPerson, avoidPerson, FLIGHT, sampleFlight, selectFlightPeople, flightEnabled, flightDistance } from './kamakura-people.js';
 
 import { CROWD, TRAVELLER, travellerTraits } from './kamakura-crowd.js';
+import { horseHandlersActive } from './kamakura-horses.js';
 
 const EVENING = Object.freeze(['evening','dusk']);
 const WHO = ['villager_m', 'villager_f', 'child'];
@@ -161,6 +162,9 @@ export function createKamakuraPeople(context, dependencies = {}) {
   const job = peoplePlacementBatches(context, amount), slots = [], chosen = new Int32Array(PEOPLE.max), distances = new Float64Array(PEOPLE.max);
   context.flightPeople = slots;
   const flightChosen = new Int32Array(FLIGHT.flyMax), movingSpots = [];
+  // Road travellers and pack-train handlers both carry traveller equipment (staff, hat, pack). Read when a slot is made:
+  // the data may be supplied after the layer is created.
+  const travelling = () => (context.data?.meta?.flight && flightEnabled(context.search)) || horseHandlersActive(context);
   const roster = { templates: new Map(), meta: null }, viewProjection = new THREE.Matrix4(), projected = new THREE.Vector3();
   const playOptions = { fade: .25, restart: true, from: 0, timeScale: 1 };
   let Character, site, spots = [], ready = false, started = false, loaded = false, failed = false, disposed = false, paused = false, step = 0;
@@ -241,7 +245,7 @@ export function createKamakuraPeople(context, dependencies = {}) {
       }
       pillar = new THREE.Mesh(pillarGeometry, pillarMaterials[0]); pillar.position.y = ch.height + 1.5; pillar.renderOrder = 20; ch.root.add(pillar);
     }
-    const slot = { ch, who, meshes, pillar, equipment:null, bindings: context.data?.meta?.flight && flightEnabled(context.search) ? travellerBindings(ch) : null, state: createPersonState(), live: false, index: -1,
+    const slot = { ch, who, meshes, pillar, equipment:null, bindings: travelling() ? travellerBindings(ch) : null, state: createPersonState(), live: false, index: -1,
       head: ch.bone('Head'), headQ: new THREE.Quaternion(), headApplied: false, age: 0, bornFar: false, enteredDistance: 0, enteredOffscreen: false };
     ch.root.visible = false; context.scene.add(ch.root); return slot;
   }
