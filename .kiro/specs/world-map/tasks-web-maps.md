@@ -74,10 +74,10 @@
 - ✅ 26a 6 枚の絵を測り、共通して要る部品を数える（`art-targets.md`・`art-targets-maps-5-9.md`・WW19）。
 - ⬜ 26b 道具：どの場所にも使える道具と、設計図の型（`tools/make-map-world.mjs`・`tools/worlds/`）。上から見た図も書き出す。
 - ⬜ 26c 陣の物：天幕・幟・丸太の柵と門・物見櫓・俵と丸太の山・荷車・焚き火・屋根だけの小屋・小さな社（`sets.json`。`&sets=0`）。
-- ⬜ 26d 水：静かな湖（`meta.sea`）と、水を張った田（`meta.paddy`）。
+- ✅ 26d 水：静かな湖（`meta.sea.calm`）と、水を張った田（`meta.paddy`）。切り替えは `&seacalm=` と `&paddy=0`（`w2c-26-water-validation.md`）。湖に対岸や雲が映る処理は、27 の詰めで足す。
 - ⬜ 26e 馬と人の列：荷馬・騎馬・つないだ馬（`meta.horses`。`&horses=0`）。
 - ⬜ 26f 立っている兵：斥候・弓手・槍の兵・番兵（`meta.soldiers`。`&soldiers=0`）。
-- ⬜ 26g 画面の文字を、場所の名前で出す（`meta.title`）。
+- ✅ 26g 画面の文字を、場所の名前で出す（`meta.title`。未指定は「鎌倉」のまま）。
 - ⬜ 26h 植物：竹林（`&bamboo=0`）・岸の葦・白い花の低木（`meta.fields`）。
 - ⬜ 26i 焚き火の煙（陣の物の焚き火から、今ある煙を上げる）。
 
