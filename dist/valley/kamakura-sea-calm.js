@@ -9,8 +9,36 @@ export const SEA_CALM = Object.freeze({
   glitterWide: 40, glitterNarrow: 160, // reflection power: today's path to a narrower calm path
   facingWide: 8, facingNarrow: 28,
   glitterGain: 0.55, glitterCalm: 0.28,
+  planeCellM: 128, planeMarginM: 512, planeHalfM: 100000, // the sheet: cell width over the map, how far past the map it stays that fine, half its full width
 });
 const C = SEA_CALM;
+// Where the still-water sheet is cut along one axis. A single sheet with corners 100 km away has its depth rounded by a few
+// percent of the distance (the clip coordinates of far corners are that coarse), so a pass that reads the depth back cannot tell
+// water from shore: the lake mirror dropped out in patches. Cells stay small wherever the camera can stand, and further out
+// each is no wider than its distance from that area plus one cell, so the rounding keeps in step with the distance.
+export function calmPlaneLines(min, max) {
+  const cell = C.planeCellM, half = C.planeHalfM;
+  if (!(Number.isFinite(min) && Number.isFinite(max) && min <= max)) return [-half, half];
+  const from = Math.max(-half, Math.floor((min - C.planeMarginM) / cell) * cell), to = Math.min(half, Math.ceil((max + C.planeMarginM) / cell) * cell);
+  const lines = [];
+  for (let v = from; v < to; v += cell) lines.push(v);
+  lines.push(to);
+  for (let step = cell, v = from; v > -half; step *= 2) { v = Math.max(-half, v - step); lines.unshift(v); }
+  for (let step = cell, v = to; v < half; step *= 2) { v = Math.min(half, v + step); lines.push(v); }
+  return lines;
+}
+// The sheet itself: flat at sea level, facing up, the same surface as the single sheet it replaces.
+export function calmPlaneArrays(bounds) {
+  const xs = calmPlaneLines(bounds.minX, bounds.maxX), zs = calmPlaneLines(bounds.minZ, bounds.maxZ), nx = xs.length, nz = zs.length;
+  const positions = new Float32Array(nx * nz * 3), normals = new Float32Array(nx * nz * 3), uvs = new Float32Array(nx * nz * 2), indices = [];
+  for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
+    const at = j * nx + i;
+    positions[at * 3] = xs[i]; positions[at * 3 + 2] = zs[j]; normals[at * 3 + 1] = 1;
+    uvs[at * 2] = 0.5 + xs[i] / (2 * C.planeHalfM); uvs[at * 2 + 1] = 0.5 - zs[j] / (2 * C.planeHalfM);
+    if (i + 1 < nx && j + 1 < nz) indices.push(at, at + nx, at + 1, at + 1, at + nx, at + nx + 1);
+  }
+  return { positions, normals, uvs, indices };
+}
 export const SEA_CALM_GLSL = `
 vec2 kzCalmRipple(vec2 p, float time, float footprint) {
   float kill = 1.0 - smoothstep(${C.rippleKillM.toFixed(2)}, ${C.rippleGoneM.toFixed(2)}, footprint);

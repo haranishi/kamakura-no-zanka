@@ -6,7 +6,7 @@ import { lightSettings, shaftVisibility, advanceCloudTime, cloudHigh, lightFinal
 import { farShadowEnabled } from './kamakura-far-shadow.js';
 import { createFarShadowView } from './kamakura-far-shadow-view.js';
 import { MIST, MIST_GLSL, mistShader, mistSkyShader, createMistField, mistStrength } from './kamakura-mist.js';
-import { mirrorEnabled, mirrorStrength } from './kamakura-lake-mirror.js';
+import { mirrorEnabled, mirrorStrength, mirrorDepthStep } from './kamakura-lake-mirror.js';
 import { seaCalmOf } from './kamakura-shore.js';
 const VERT = 'varying vec2 vUv; void main(){ vUv=position.xy*.5+.5; gl_Position=vec4(position.xy,0.,1.); }';
 export const POST_SHADERS = {
@@ -120,7 +120,7 @@ export function createKamakuraPost({ renderer, quality = 'standard', search = ''
       depthTex:{value:null},inverseProjection:{value:new THREE.Matrix4()},cameraWorld:{value:new THREE.Matrix4()},viewFar:{value:10000},
     });
     if (options.mirror) Object.assign(final.uniforms, {
-      mirrorViewProjection:{value:new THREE.Matrix4()},mirrorStrength:{value:mirrorGain},mirrorTime:{value:0},mirrorPixel:{value:.001},
+      mirrorViewProjection:{value:new THREE.Matrix4()},mirrorStrength:{value:mirrorGain},mirrorTime:{value:0},mirrorPixel:{value:.001},mirrorDepth:{value:0},
     });
     if (options.cloud) Object.assign(final.uniforms, {
       lightDirection:{value:sunDir ? sunDir.clone().normalize() : new THREE.Vector3(0,1,0)},
@@ -255,6 +255,7 @@ export function createKamakuraPost({ renderer, quality = 'standard', search = ''
         if(options.mirror) {
           final.uniforms.mirrorViewProjection.value.multiplyMatrices(view.projectionMatrix,view.matrixWorldInverse);
           final.uniforms.mirrorPixel.value=2/(Math.abs(view.projectionMatrix.elements[5])*Math.max(1,height));
+          final.uniforms.mirrorDepth.value=mirrorDepthStep(view.projectionMatrix.elements[14]);
         }
         if(options.cloud || options.mist || options.mirror) {
           const stamp=now();

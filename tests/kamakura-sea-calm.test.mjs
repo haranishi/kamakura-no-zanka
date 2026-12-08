@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { validateMeta } from '../dist/valley/kamakura-data.js';
 import { validateSea, seaCalmOf } from '../dist/valley/kamakura-shore.js';
-import { SEA_CALM, SEA_CALM_GLSL } from '../dist/valley/kamakura-sea-calm.js';
+import { SEA_CALM, SEA_CALM_GLSL, calmPlaneLines, calmPlaneArrays } from '../dist/valley/kamakura-sea-calm.js';
 import { KamakuraAudio, seaNear, SEA_AUDIO } from '../dist/valley/kamakura-sea-audio.js';
 import { createKamakuraAudio } from '../dist/valley/kamakura-audio-view.js';
 import { installGroundDetail } from '../dist/valley/kamakura-ground-detail.js';
@@ -125,7 +125,7 @@ test('calm sea shader compiles across sea2=0, sea3=0, shelter=0, surf_scale and 
     const s = compileSea(v);
     assertValidGlsl(s.fragmentShader);
     assert.equal((s.fragmentShader.match(/uniform float uSeaCalm;/g) || []).length, 1);
-    assert.equal(v.mesh.geometry.index.count / 3, 2);
+    assert.equal(v.mesh.geometry.index.count / 3, calmPlaneArrays(terrain().bounds).indices.length / 3, 'still water draws the cut sheet, and nothing else');
     v.dispose();
   }
 });
@@ -158,3 +158,87 @@ test('surf audio loudness scales by (1 - calm) from meta.sea.calm and &seacalm='
     assert.equal(new KamakuraAudio(() => {}, { seaCalm: NaN }).seaCalm, 0);
   } finally { globalThis.AudioContext = old; }
 });
+
+// The still-water sheet. One sheet with corners 100 km away had its depth rounded by a few percent of the distance (seen in real
+// Chrome: water 60 m away read back 0.1 m off), so the lake mirror could not tell water from shore. These pin how it is cut instead.
+test('still water: the sheet is cut fine over the map and no coarser outwards than the distance from it', () => {
+  const { planeCellM: cell, planeMarginM: margin, planeHalfM: half } = SEA_CALM;
+  for (const [min, max] of [[-600, 600], [-1270, 785], [0, 0], [-37.5, 4012.25], [-100, 100], [90000, 99990], [-250000, 250000]]) {
+    const lines = calmPlaneLines(min, max);
+    assert.equal(lines[0], -half);
+    assert.equal(lines.at(-1), half);
+    const from = Math.max(-half, min - margin), to = Math.min(half, max + margin);
+    for (let i = 1; i < lines.length; i++) {
+      const a = lines[i - 1], b = lines[i];
+      assert(b > a, `${min}..${max}: lines ascend`);
+      // 0 for a cell that touches the area a camera can stand in, else its distance from that area.
+      const outside = Math.max(0, a - to, from - b);
+      assert(b - a <= outside + cell, `${min}..${max}: cell ${a}..${b} is ${b - a} wide, ${outside} from the map`);
+    }
+  }
+  // What was measured in a real browser: cells of 32, 128 and 512 m read back alike (the single sheet does not), each kept
+  // that fine for 512 m past the map. No test here can tell a cut that works from one that does not (it takes a real depth
+  // buffer), so this keeps the numbers inside what was measured.
+  assert(cell <= 512 && margin >= 512, `${cell} m cells, ${margin} m past the map`);
+  // A map of ordinary size costs a few dozen lines a side, not a mesh.
+  assert(calmPlaneLines(-600, 600).length < 50 && calmPlaneLines(-1270, 785).length < 50);
+  // Edges that cannot be a map's fall back to the single sheet.
+  for (const [min, max] of [[NaN, 5], [5, Infinity], [10, -10], [undefined, undefined]]) assert.deepEqual(calmPlaneLines(min, max), [-half, half]);
+});
+
+test('still water: the cut sheet is the same flat surface, facing up', () => {
+  const sheet = calmPlaneArrays({ minX: -600, maxX: 600, minZ: -1270, maxZ: 785 }), p = sheet.positions, count = p.length / 3;
+  assert.equal(sheet.normals.length, p.length);
+  assert.equal(sheet.uvs.length, count * 2);
+  for (let i = 0; i < count; i++) {
+    assert.equal(p[i * 3 + 1], 0, 'sea level');
+    assert.deepEqual([sheet.normals[i * 3], sheet.normals[i * 3 + 1], sheet.normals[i * 3 + 2]], [0, 1, 0]);
+  }
+  let area = 0;
+  for (let t = 0; t < sheet.indices.length; t += 3) {
+    const [a, b, c] = [sheet.indices[t], sheet.indices[t + 1], sheet.indices[t + 2]];
+    assert(a < count && b < count && c < count);
+    // Twice the triangle's area, signed by the side it faces: positive is up, the side the sea material draws.
+    const up = (p[b * 3 + 2] - p[a * 3 + 2]) * (p[c * 3] - p[a * 3]) - (p[b * 3] - p[a * 3]) * (p[c * 3 + 2] - p[a * 3 + 2]);
+    assert(up > 0, `triangle ${t / 3} faces up`);
+    area += up / 2;
+  }
+  assert.equal(area, (2 * SEA_CALM.planeHalfM) ** 2, 'no gap and no overlap');
+  assert(sheet.indices.length / 3 < 6000, 'a few thousand triangles');
+  // Corner for corner it matches the single sheet, texture coordinates included.
+  const single = new THREE.PlaneGeometry(200000, 200000).rotateX(-Math.PI / 2), sp = single.attributes.position, su = single.attributes.uv;
+  for (let i = 0; i < sp.count; i++) {
+    let found = -1;
+    for (let k = 0; k < count; k++) if (p[k * 3] === Math.round(sp.getX(i)) && p[k * 3 + 2] === Math.round(sp.getZ(i))) found = k;
+    assert(found >= 0, 'corner');
+    assert.deepEqual([sheet.uvs[found * 2], sheet.uvs[found * 2 + 1]], [su.getX(i), su.getY(i)]);
+  }
+});
+
+test('still water: a calm map draws the cut sheet; a map without still water keeps its single sheet', () => {
+  const sheet = calmPlaneArrays(terrain().bounds);
+  for (const [sea, query] of [[{ calm: 1 }, ''], [{ calm: 0.4 }, ''], [undefined, '&seacalm=1'], [{ calm: 0 }, '&seacalm=0.5']]) {
+    const g = buildKamakuraSea(terrain(), data(sea), { search: '?bankwet=0' + query }).mesh.geometry;
+    assert.deepEqual(Array.from(g.attributes.position.array), Array.from(sheet.positions), JSON.stringify(sea) + query);
+    assert.deepEqual(Array.from(g.attributes.normal.array), Array.from(sheet.normals));
+    assert.deepEqual(Array.from(g.attributes.uv.array), Array.from(sheet.uvs));
+    assert.deepEqual(Array.from(g.index.array), sheet.indices);
+    // Never culled: the sphere three.js tests against the view reaches the far corners.
+    g.computeBoundingSphere();
+    assert(g.boundingSphere.radius >= SEA_CALM.planeHalfM * Math.SQRT2 - 1);
+  }
+  for (const [sea, query] of [[undefined, ''], [{ calm: 0 }, ''], [{ surf_scale: 0.5 }, ''], [{ calm: 1 }, '&seacalm=0']]) {
+    const g = buildKamakuraSea(terrain(), data(sea), { search: '?bankwet=0' + query }).mesh.geometry;
+    assert.equal(g.attributes.position.count, 4, JSON.stringify(sea) + query);
+    assert.equal(g.index.count, 6);
+  }
+  // The read-out a developer sees counts what is drawn: it is not a number written down beside it.
+  for (const [sea, triangles] of [[{ calm: 1 }, sheet.indices.length / 3], [undefined, 2]]) {
+    const v = buildKamakuraSea(terrain(), data(sea), { search: '?bankwet=0&debug=1' });
+    for (const read of [globalThis.__kzSea2, globalThis.__kzSea3, globalThis.__kzSunPath]) if (read) assert.equal(read().triangles, triangles, JSON.stringify(sea));
+    assert.equal(globalThis.__kzSea2().draws, 1);
+    v.dispose();
+    assert.equal(globalThis.__kzSea2, undefined);
+  }
+});
+
