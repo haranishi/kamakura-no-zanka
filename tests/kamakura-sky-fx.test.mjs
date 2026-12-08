@@ -76,11 +76,12 @@ function checkGLSL(s) {
   for(const line of s.split('\n')){if(/^\s*#if(?:n?def)?\b/.test(line))directives.push(line);else if(/^\s*#endif\b/.test(line))assert(directives.pop());}assert.equal(directives.length,0);
   assert(!/--\s*\d/.test(s));assert(!/\b\d+(?:\.\d*)?[A-Za-z_]\w*\s*\(/.test(s));
   assert(!/\b(?:float|int|bool|vec[234]|mat[234]|sampler2D)\s+(?:patch|sample|input|output|filter|common|active|partition|resource|texture)\b/.test(s));
-  const usedUniforms=new Set();
-  for(const m of s.matchAll(/uniform\s+\w+\s+([^;]+);/g))for(const n of m[1].split(','))usedUniforms.add(n.trim());
+  const usedUniforms=new Set(),declared=[];
+  for(const m of s.matchAll(/uniform\s+\w+\s+([^;]+);/g))for(const n of m[1].split(',')){usedUniforms.add(n.trim());declared.push(n.trim());}
   // All light-related uniform references must have an explicit declaration in this variant.
-  const known=['mistField','mistBounds','mistPixels','mistWind','mistReady','mistStrength','mistTime','mistHazeExp','mistCool','mistWarm','mistSun','cloudScale','depthTex','inverseProjection','cameraWorld','viewFar','lightDirection','cloudDirection','cloudTime','cloudStrength','shaftTex','shaftStrength','maskTex','depthPixel'];
+  const known=['mistField','mistBounds','mistPixels','mistWind','mistReady','mistStrength','mistTime','mistHazeExp','mistCool','mistWarm','mistSun','cloudScale','cloudHaze','depthTex','inverseProjection','cameraWorld','viewFar','lightDirection','cloudDirection','cloudTime','cloudStrength','shaftTex','shaftStrength','maskTex','depthPixel'];
   for(const n of known)if(new RegExp('\\b'+n+'\\b').test(s))assert(usedUniforms.has(n),n+' undeclared');
+  for(const n of known)assert(declared.filter(name=>name===n).length<2,n+' declared twice');
   return usedUniforms;
 }
 
@@ -92,6 +93,14 @@ test('all light shader variants are balanced, uniforms supplied, no reserved ide
     for(const draw of r.draws)if(draw.material){const m=draw.material;const names=checkGLSL(m.fragmentShader);checkGLSL(expand(m.fragmentShader));checkGLSL(m.vertexShader);
       for(const name of names)assert(Object.hasOwn(m.uniforms,name),name+' missing value');}
     p.dispose();
+  }
+  // A map's own cloud shadows (another band, the scale and the haze uniforms) in every combination that draws clouds.
+  for(const shafts of [0,1])for(const mist of [0,1])for(const high of [0,1])for(const debug of ['','cloud']){
+    const search=`?shafts=${shafts}&mist=${mist}&cloudhigh=${high}&postdebug=${debug}`;
+    const r=stub(),p=createKamakuraPost({renderer:r,search,sunDir:sun(),params:{fogDensity:.0005},mapCloud:{shade:2,fine:8,cover:2.5},terrain:{bounds:{minX:-512,maxX:512,minZ:-512,maxZ:512},heightAt:()=>20}});p.render(new THREE.Scene(),camera());
+    const m=r.draws.at(-1).material,names=checkGLSL(m.fragmentShader);checkGLSL(expand(m.fragmentShader));
+    for(const name of names)assert(Object.hasOwn(m.uniforms,name),name+' missing value');
+    assert(names.has('cloudHaze')&&names.has('cloudScale'));p.dispose();
   }
   for(const bad of ['void main(){float v=(1.;}','uniform float patch;','void main(){float v=1.--0.2;}','void main(){float v=0mix(0.,1.,.5);}','void main(){float v=cloudTime;}'])assert.throws(()=>checkGLSL(bad));
 });

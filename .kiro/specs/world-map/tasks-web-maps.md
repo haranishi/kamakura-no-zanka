@@ -81,6 +81,7 @@
 - ✅ 26h 植物：竹林（`&bamboo=0`）・岸の葦・白い花の低木（`meta.fields` の `reeds`・`shrubs`）。設計図では `bamboo` に竹林の範囲を書く（`w2c-26-plants-validation.md`）。遠くの竹の塊の見た目は、平野のマップで見直す。
 - ✅ 26i 焚き火の煙（陣の物の焚き火から、今ある煙を上げる）。時刻によらず 1 本ずつ。記録は `w2c-26-sets-validation.md`。
 - ✅ 26j 道具の検査の残り：陣の物（天幕・柵など）を、歩いて行けるかの検査と、道・家・水との重なりの検査に入れる（19.3）。記録は `w2c-26-generator-validation.md` の「陣の物の検査」。
+- ✅ 26k 雲の影：マップが、影の濃さ・斑の大きさ・覆う割合を選べる（`meta.air` の `cloud`・`cloud_fine`・`cloud_cover`。番地では `&aircloud=`・`&aircloud_fine=`・`&aircloud_cover=`。19.13）。指定の無いマップは変わらない。記録は `w2c-26-cloud-validation.md`。
 
 ## W2c-27 第 2 章：諏訪（WW20）
 

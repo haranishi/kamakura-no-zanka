@@ -4,7 +4,7 @@ import { createHash } from 'node:crypto';
 import { THREE,load,source } from './helpers/tree-modules.mjs';
 import { MIST } from '../dist/valley/kamakura-mist.js';
 import { postOptions } from '../dist/valley/kamakura-post.js';
-import { cloudHigh, CLOUD_HIGH, lightFinalShader } from '../dist/valley/kamakura-sky-fx.js';
+import { cloudHigh, CLOUD, CLOUD_HIGH, CLOUD_MAP, cloudOfMap, cloudDensity, lightFinalShader } from '../dist/valley/kamakura-sky-fx.js';
 import { KAMAKURA_TIMES } from '../dist/valley/kamakura-atmosphere.js';
 const {createKamakuraPost,POST_SHADERS}=await load('kamakura-post-view.js');
 const terrain={bounds:{minX:-512,maxX:512,minZ:-512,maxZ:512},heightAt:x=>50+Math.min(80,Math.abs(x)*.4)};
@@ -84,4 +84,54 @@ test('compositor rejects genuine empty sky already; finite upward mist is gated 
   assert(fragments.every(s=>s.includes('float mistAmount=skyPixel?0.:kzMistAmount')));
   assert(fragments[0].includes('*down*kzMistSky(rise,0.0)'));assert(!fragments[1].includes('kzMistSky'));
   assert.equal(fragments[0].replace(/\nfloat kzMistSky\(float rayY,float skyPixel\)\{[\s\S]*?\}\n/,'').replace('*down*kzMistSky(rise,0.0)','*down'),fragments[1]);
+});
+test('a map\'s own cloud shadows: darker up to the cap, finer patches that drift as slowly, a wider cover, a fade into the haze; without a map value nothing changes',()=>{
+  const plain={own:false,strength:.3,scale:1,low:CLOUD.low,high:CLOUD.high};
+  assert.deepEqual(cloudOfMap(.3,undefined,{}),plain);assert.deepEqual(cloudOfMap(.3,{shade:1,fine:1,cover:1},{}),plain);
+  assert.deepEqual(cloudOfMap(.3,{shade:2,fine:5},{}),{...plain,own:true,strength:.6,scale:.2});assert.equal(cloudOfMap(.3,{shade:3,fine:1},{}).strength,CLOUD_MAP.shadeMax);
+  assert.equal(cloudOfMap(.3,{shade:0,fine:4},{}).strength,0);assert.equal(cloudOfMap(.9,{shade:1,fine:2},{}).strength,.9,'a preset is never capped, only a map\'s request');
+  // Cover: the share of the land under a core (more than half the shade) grows from a fifth to a half and to three fifths, and
+  // the edge (the share that is neither clear nor fully shaded) narrows.
+  const shares=cover=>{const {low,high}=cloudOfMap(.3,{cover},{});let cores=0,edge=0,count=0;
+    for(let z=-5000;z<5000;z+=50)for(let x=-5000;x<5000;x+=50){const d=cloudDensity(x,z,0,1,0,low,high);count++;cores+=d>.5;edge+=d>0&&d<1;}return [cores/count,edge/count];};
+  const [core1,edge1]=shares(1),[core25,edge25]=shares(2.5),[core3,edge3]=shares(3);
+  assert(core1>.12&&core1<.35,`cover 1 ${core1}`);assert(core25>.42&&core25<.58,`cover 2.5 ${core25}`);assert(core3>.52&&core3<.68,`cover 3 ${core3}`);
+  assert(edge25<edge1*.75&&edge3<edge25,`edges ${edge1} ${edge25} ${edge3}`);
+  for(const cover of [1.5,2,2.5,3]){const {low,high,own}=cloudOfMap(.3,{cover},{});assert(own&&low>0&&low<high&&high<1);}
+  assert.equal(cloudDensity(120,-340,3),cloudDensity(120,-340,3,1,0,CLOUD.low,CLOUD.high));
+  // Default time: strength .25. The map asks for shadows twice as dark in patches a quarter of the size; the scene fog is 0.0004/m.
+  let t=0;const r=stub(),p=createKamakuraPost({renderer:r,terrain,search:'?debug=1&mist=0&shafts=0',sunDir:sun(),params:{fogDensity:.0004},mapCloud:{shade:2,fine:4,cover:1},now:()=>t+=50});
+  for(let i=0;i<3;i++)p.render(new THREE.Scene(),camera());
+  const m=r.draws.at(-1).material,u=m.uniforms,light=globalThis.__kzLight().cloud;
+  assert.equal(u.cloudStrength.value,.5);assert.equal(u.cloudScale.value,.25);assert.equal(globalThis.__kzAir().cloud.scale,.25);assert.equal(light.strength,.5);
+  assert(light.time>0);assert.equal(u.cloudTime.value,light.time*.25);assert.equal(u.cloudHaze.value,.0004);
+  assert(m.fragmentShader.includes('smoothstep(0.4600,0.8000,density)'),'no cover asked: the band is the same as in the R10 program');
+  assert(m.fragmentShader.includes('kzCloudAmount(kzWorldPosition(pointView),c)*exp(-dot(pointView,pointView)*cloudHaze*cloudHaze);'));p.dispose();
+  // From high up the two scales multiply: three times wider for the height, four times finer for the map.
+  const r1=stub(),p1=createKamakuraPost({renderer:r1,terrain:{...terrain,heightAt:()=>100},search:'?debug=1&mist=0&shafts=0',sunDir:sun(),mapCloud:{shade:2,fine:4,cover:2.5}});
+  const c=camera();c.position.y=850;p1.render(new THREE.Scene(),c);
+  assert.equal(r1.draws.at(-1).material.uniforms.cloudScale.value,.75);assert.equal(r1.draws.at(-1).material.uniforms.cloudStrength.value,.5*CLOUD_HIGH.strength);
+  assert.equal(r1.draws.at(-1).material.uniforms.cloudHaze.value,0,'no fog density known: no fade');
+  const band=cloudOfMap(.25,{cover:2.5},{}),text=r1.draws.at(-1).material.fragmentShader;
+  assert(text.includes(`smoothstep(${band.low.toFixed(4)},${band.high.toFixed(4)},density)`));assert(!text.includes('smoothstep(0.46,0.80,density)'));p1.dispose();
+  // A map that asks for nothing keeps the old program and its uniforms, also with `&cloudhigh=0`; one that asks gets the scale back.
+  for(const fine of [4,1]){
+    const r2=stub(),p2=createKamakuraPost({renderer:r2,terrain,search:'?debug=1&mist=0&shafts=0&cloudhigh=0',sunDir:sun(),mapCloud:{shade:1,fine,cover:1}});
+    p2.render(new THREE.Scene(),camera());const m2=r2.draws.at(-1).material,u2=m2.uniforms;
+    assert.equal(u2.cloudStrength.value,.25);
+    if(fine>1){assert.equal(u2.cloudScale.value,.25);assert(Object.hasOwn(u2,'cloudHaze'));}
+    else{assert(!Object.hasOwn(u2,'cloudScale'));assert(!Object.hasOwn(u2,'cloudHaze'));assert(m2.fragmentShader.includes('smoothstep(0.46,0.80,density)')&&!m2.fragmentShader.includes('cloudHaze')&&!m2.fragmentShader.includes('cloudScale'));}
+    p2.dispose();
+  }
+  // Cleared by the address (`&aircloud=0` over a map's own values): the old program again, at no strength.
+  for(const search of ['?debug=1&mist=0&shafts=0&cloudhigh=0','?debug=1&mist=0&shafts=0']){
+    const r3=stub(),p3=createKamakuraPost({renderer:r3,terrain,search,sunDir:sun(),params:{fogDensity:.0004},mapCloud:{shade:0,fine:8,cover:2.5}});
+    p3.render(new THREE.Scene(),camera());const m3=r3.draws.at(-1).material;
+    assert.equal(m3.uniforms.cloudStrength.value,0);assert(!Object.hasOwn(m3.uniforms,'cloudHaze'));
+    assert(m3.fragmentShader.includes('smoothstep(0.46,0.80,density)')&&!m3.fragmentShader.includes('cloudHaze'));p3.dispose();
+  }
+  const old=postOptions('?shafts=0&mist=0&cloudhigh=0');
+  assert.equal(lightFinalShader(POST_SHADERS.final,{...old,cloudmap:null}),lightFinalShader(POST_SHADERS.final,old));
+  const own=lightFinalShader(POST_SHADERS.final,{...old,cloudmap:[.434,.57]});
+  assert.equal(own.replace('smoothstep(0.4340,0.5700,density)','smoothstep(0.46,0.80,density)').replace('\nuniform float cloudHaze;','').replace('*exp(-dot(pointView,pointView)*cloudHaze*cloudHaze)',''),lightFinalShader(POST_SHADERS.final,postOptions('?shafts=0&mist=0')));
 });

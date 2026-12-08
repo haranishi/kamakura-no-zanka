@@ -227,18 +227,32 @@ export function visualSun(time, dir, place = {}) {
 // The presets' air is made for a map kilometres across: a hill 500 m away is as clear as one at arm's length. A small designed
 // map may thicken it: meta.air.haze multiplies the haze that grows with distance, meta.air.mist the low mist near the ground
 // (both 1 = as it is). `&airhaze=` and `&airmist=` in the address override them (for tuning and captures).
-export const AIR = Object.freeze({ hazeMax: 20, mistMax: 40 }); // largest multipliers a map may ask for
-export function airOf(meta, search = '') {
+// The cloud shadows are made for the same wide map: one patch is several hundred metres across, its dark core covers a fifth
+// of the land and takes a third of the light at most, so a hill 100 m wide lies in the sun or in a faint shade as a whole. A map may
+// ask for more: meta.air.cloud multiplies their darkness, meta.air.cloud_fine divides the size of the patches and
+// meta.air.cloud_cover spreads the cores over more of the land (all 1 = as it is; cloudOfMap in kamakura-sky-fx.js gives the
+// exact meaning). `&aircloud=`, `&aircloud_fine=` and `&aircloud_cover=` override them.
+export const AIR = Object.freeze({ hazeMax: 20, mistMax: 40, cloudMax: 3, cloudFineMax: 16, cloudCoverMax: 3 }); // largest multipliers a map may ask for
+// name, largest value, smallest value the address may ask for (0 clears the haze, the mist or the shadows for a comparison).
+const AIR_FIELDS = Object.freeze([['haze', AIR.hazeMax, 0], ['mist', AIR.mistMax, 0], ['cloud', AIR.cloudMax, 0], ['cloud_fine', AIR.cloudFineMax, 1], ['cloud_cover', AIR.cloudCoverMax, 1]]);
+function readAir(meta, search, names) {
   const air = meta?.air;
-  if (air !== undefined && (!air || typeof air !== 'object' || Array.isArray(air) || Object.keys(air).some(key => key !== 'haze' && key !== 'mist'))) throw new RangeError('Invalid air');
+  if (air !== undefined && (!air || typeof air !== 'object' || Array.isArray(air) || Object.keys(air).some(key => !AIR_FIELDS.some(([name]) => name === key)))) throw new RangeError('Invalid air');
   const q = new URLSearchParams(search), out = {};
-  for (const [name, max] of [['haze', AIR.hazeMax], ['mist', AIR.mistMax]]) {
+  for (const [name, max, low] of AIR_FIELDS) {
     const stored = air && Object.hasOwn(air, name) ? air[name] : 1;
     if (!Number.isFinite(stored) || stored < 1 || stored > max) throw new RangeError('Invalid air');
+    if (!names.includes(name)) continue;
     const raw = q.get('air' + name), asked = Number(raw);
-    out[name] = raw !== null && raw !== '' && Number.isFinite(asked) && asked >= 0 && asked <= max ? asked : stored;
+    out[name] = raw !== null && raw.trim() !== '' && Number.isFinite(asked) && asked >= low && asked <= max ? asked : stored; // Number(' ') is 0: blank is no value
   }
   return out;
+}
+export function airOf(meta, search = '') { return readAir(meta, search, ['haze', 'mist']); }
+// { shade, fine, cover }: the map's three cloud fields, for the cloud shadows (cloudOfMap in kamakura-sky-fx.js).
+export function cloudOf(meta, search = '') {
+  const { cloud, cloud_fine, cloud_cover } = readAir(meta, search, ['cloud', 'cloud_fine', 'cloud_cover']);
+  return { shade: cloud, fine: cloud_fine, cover: cloud_cover };
 }
 // dir is a unit [east, up, south]. A new unit array; no turn and no lift return the same numbers.
 export function placeSun(dir, { turn = 0, lift = 0 } = {}) {

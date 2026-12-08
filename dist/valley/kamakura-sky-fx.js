@@ -23,6 +23,24 @@ export function cloudHigh(height, enabled, out) {
   out.height=height; out.scale=1+(CLOUD_HIGH.scale-1)*t; out.strength=(1-t)+CLOUD_HIGH.strength*t;
   return out;
 }
+// A map's own cloud shadows ({ shade, fine, cover } from cloudOf in kamakura-atmosphere.js).
+// shade: that many times darker, but never beyond shadeMax (a core that takes more leaves black patches on the grass).
+// fine: patches that many times smaller. The renderer divides the field's time by it as well: at the full 10 m/s a patch
+//   60 m wide would cross a hill in a few seconds.
+// cover: 1 keeps CLOUD.low/high (cores over a fifth of the land, with edges as wide as the cores: scattered cloud). A larger
+//   value lowers the middle of the band by coverStep each (the field's median is .50, so 2.5 puts half the land under a core
+//   and 3 three fifths) and narrows the band by the same factor: broken cloud, whose shadows have edges one can see.
+// own: the map asked for any of the three. Its shadows then also fade into the haze with distance (see cloudGlsl): small dark
+//   patches drawn at full strength over a hazy far valley read as stains on the air (real Chrome), wide soft ones did not.
+export const CLOUD_MAP = Object.freeze({ shadeMax: .7, coverStep: .0855 });
+export function cloudOfMap(strength, map, out) {
+  const shade = map?.shade ?? 1, fine = map?.fine ?? 1, cover = map?.cover ?? 1;
+  out.own = shade !== 1 || fine !== 1 || cover !== 1;
+  out.strength = shade === 1 ? strength : Math.min(CLOUD_MAP.shadeMax, strength * shade); out.scale = 1 / fine;
+  const middle = (CLOUD.low + CLOUD.high) / 2 - CLOUD_MAP.coverStep * (cover - 1), half = (CLOUD.high - CLOUD.low) / 2 / cover;
+  out.low = cover === 1 ? CLOUD.low : middle - half; out.high = cover === 1 ? CLOUD.high : middle + half;
+  return out;
+}
 export const SHAFT_TAPS = 24;
 const clamp = x => Math.max(0, Math.min(1, x));
 const smooth = (a, b, x) => { const t = clamp((x-a)/(b-a)); return t*t*(3-2*t); };
@@ -45,12 +63,12 @@ function noise(x,y) {
   return (a+(b-a)*u)*(1-v)+(c+(d-c)*u)*v;
 }
 // The field translates by +direction * 10m/s; sample at x+10*dt to follow a cloud.
-export function cloudDensity(x, z, time, dirX = 1, dirZ = 0) {
+export function cloudDensity(x, z, time, dirX = 1, dirZ = 0, low = CLOUD.low, high = CLOUD.high) {
   let px=(x-dirX*CLOUD.speed*time)/CLOUD.scale, pz=(z-dirZ*CLOUD.speed*time)/CLOUD.scale;
   const a=noise(px,pz);
   const qx=1.6*px-1.2*pz+17.1, qz=1.2*px+1.6*pz+9.2;
   px=1.6*qx-1.2*qz+17.1; pz=1.2*qx+1.6*qz+9.2;
-  return smooth(CLOUD.low,CLOUD.high,a*CLOUD.octaves[0]+noise(qx,qz)*CLOUD.octaves[1]+noise(px,pz)*CLOUD.octaves[2]);
+  return smooth(low,high,a*CLOUD.octaves[0]+noise(qx,qz)*CLOUD.octaves[1]+noise(px,pz)*CLOUD.octaves[2]);
 }
 export const DEPTH_GLSL = `
 uniform sampler2D depthTex;
@@ -109,12 +127,25 @@ export const SHAFT_SHADERS = {
     }`,
 };
 // Keep the disabled final program byte-for-byte identical to the shipped R9 program.
+// The cloud field as one program needs it. Seen from high up, or for a map's own shadows, it takes the scale uniform. A map's
+// own shadows (options.cloudmap = [low, high] from cloudOfMap) also get their band written into the text and the haze uniform:
+// cloudHaze is the scene fog's density, and the shadow fades as the ground behind that fog does. With neither, the R10 text.
+function cloudGlsl(options) {
+  let glsl = CLOUD_GLSL;
+  if (options.cloudhigh || options.cloudmap) glsl = glsl.replace('cloudTime, cloudStrength;', 'cloudTime, cloudStrength, cloudScale;').replace('/'+CLOUD.scale.toFixed(1)+';', '/('+CLOUD.scale.toFixed(1)+'*cloudScale);');
+  if (options.cloudmap) {
+    const band = `smoothstep(${CLOUD.low.toFixed(2)},${CLOUD.high.toFixed(2)},density)`;
+    if (!glsl.includes(band) || !glsl.includes('uniform vec2 cloudDirection;')) throw Error('Cloud field boundary missing');
+    glsl = glsl.replace(band, `smoothstep(${options.cloudmap[0].toFixed(4)},${options.cloudmap[1].toFixed(4)},density)`).replace('uniform vec2 cloudDirection;', 'uniform vec2 cloudDirection;\nuniform float cloudHaze;');
+  }
+  return glsl;
+}
 export function lightFinalShader(legacy, options) {
   if (!options.shafts && !options.cloud && !options.mist && !options.farshadow && !options.mirror && !options.postdebug) return legacy;
   if (!legacy.includes('void main(){') || !legacy.includes('if(bloomStrength>0.)')) throw Error('Post composite shader boundary missing');
   const depth=options.shafts || options.cloud || options.mist || options.farshadow || options.mirror;
   const mode=options.postdebug;
-  const declarations=(depth ? DEPTH_GLSL : '')+(options.cloud ? (options.cloudhigh ? CLOUD_GLSL.replace('cloudTime, cloudStrength;', 'cloudTime, cloudStrength, cloudScale;').replace('/'+CLOUD.scale.toFixed(1)+';', '/('+CLOUD.scale.toFixed(1)+'*cloudScale);') : CLOUD_GLSL) : '')+(options.mist ? MIST_GLSL : '')+
+  const declarations=(depth ? DEPTH_GLSL : '')+(options.cloud ? cloudGlsl(options) : '')+(options.mist ? MIST_GLSL : '')+
     (options.farshadow ? FAR_SHADOW_GLSL : '')+
     (options.shafts ? '\nuniform sampler2D shaftTex; uniform float shaftStrength;\n' : '')+(options.mirror ? MIRROR_GLSL : '');
   let start='';
@@ -150,7 +181,7 @@ export function lightFinalShader(legacy, options) {
     }`+(mode==='mirror' ? 'gl_FragColor=vec4(vec3(mirrorHit.z),1.); return;' : '') : (mode==='mirror' ? 'gl_FragColor=vec4(0.,0.,0.,1.); return;' : '');
   const shadowEffect=mirror+shadow+(mode==='farshadow' ? `gl_FragColor=vec4(vec3(${options.farshadow?'farAmount':'0.0'}),1.0);return;` : '')+
     (options.farshadow?'c=kzFarApply(c,farAmount);':'');
-  const cloud=options.cloud ? 'float cloudAmount=skyPixel?0.:kzCloudAmount(kzWorldPosition(pointView),c);' : '';
+  const cloud=options.cloud ? 'float cloudAmount=skyPixel?0.:kzCloudAmount(kzWorldPosition(pointView),c)'+(options.cloudmap ? '*exp(-dot(pointView,pointView)*cloudHaze*cloudHaze)' : '')+';' : '';
   const mist=options.mist ? 'float mistAmount=skyPixel?0.:kzMistAmount(kzWorldPosition(pointView));' : '';
   const effect=shadowEffect+cloud+(mode==='cloud' ? `gl_FragColor=vec4(vec3(${options.cloud ? '1.-cloudAmount' : '1.'}),1.); return;` : '')+
     (options.cloud ? 'c*=vec3(1.-cloudAmount*1.03,1.-cloudAmount,1.-cloudAmount*.82);' : '')+
