@@ -3,7 +3,7 @@ import * as THREE from '../vendor/three.module.min.js';
 import { SHORE_GLSL } from './kamakura-shore.js';
 import { SEA_CALM, SEA_CALM_GLSL } from './kamakura-sea-calm.js';
 import { atmosphereOptions, KAMAKURA_TIMES } from './kamakura-atmosphere.js';
-import { PADDY, paddyEnabled, paddySettings, paddyPolicy, paddyOrigin, paddyGroups, paddyTuftsInCell, paddyTuftsPerCell, paddyReach } from './kamakura-paddy-water.js';
+import { PADDY, paddyEnabled, paddySettings, paddyPolicy, paddyOrigin, paddyGroups, paddyTuftsInCell, paddyTuftsPerCell, paddyReach, paddyCover } from './kamakura-paddy-water.js';
 
 const BUCKET_M = 16; // spatial bucket width in metres for incremental seedling streaming
 const EVENING_FALLBACK = Object.freeze({
@@ -28,6 +28,7 @@ varying vec3 vPaddyWorld;
 varying vec2 vPaddyAcross;
 varying float vPaddyShore;
 uniform float uPaddyTime, uPaddyRowM, uPaddyStripeStart, uPaddyStripeFull, uPaddyDebug, uPaddyDay;
+uniform vec2 uPaddyCover;
 uniform vec3 uPaddySun, uPaddySkyHorizon, uPaddySkyCool, uPaddySkyWarm, SUN_DIR_W;
 ${SHORE_GLSL}
 ${SEA_CALM_GLSL}
@@ -60,9 +61,15 @@ export const PADDY_WATER_LIGHT = `
   float paddyStripeRaw = smoothstep(0.32, 0.86, paddyWave);
   float paddyPatch = 0.82 + 0.36 * shoreNoise(vPaddyWorld.xz / 9.0);
   float paddyRows = mix(paddyStripeRaw, 0.36, smoothstep(0.35, 1.10, paddyRowPx));
-  // Seedlings hide more of the water the flatter the look: thin rows from above, a green haze along the surface.
-  float paddyCover = 1.0 - exp(-${PADDY.cover.toFixed(3)} / max(abs(paddyEye.y), 0.03));
-  float paddyStripeAmt = clamp(paddyStripeFade * paddyPatch * mix(paddyRows * 0.58, 0.78, paddyCover), 0.0, 0.8);
+  // The tufts hide the water by their own shape (uPaddyCover: leaf area per square metre from the side and from above; the
+  // sum is paddyHidden's): thin rows from straight above, green fields from a hill, a green haze along the surface.
+  float paddyDip = clamp(abs(paddyEye.y), ${PADDY.dipMin.toFixed(2)}, 1.0);
+  float paddySide = uPaddyCover.x * sqrt(1.0 - paddyDip * paddyDip);
+  float paddyTop = uPaddyCover.y * paddyDip * 0.6366198;
+  float paddyLeaf = paddyTop >= paddySide ? paddyTop * 1.5707963 : sqrt(paddySide * paddySide - paddyTop * paddyTop) + paddyTop * asin(paddyTop / paddySide);
+  float paddyCover = 1.0 - exp(-paddyLeaf / paddyDip);
+  // The rows carry the whole share while they can be told apart (0.36 is their mean) and close up as it grows.
+  float paddyStripeAmt = clamp(paddyStripeFade * paddyPatch * paddyCover * mix(paddyRows / 0.36, 1.0, paddyCover), 0.0, 0.8);
   outgoingLight = mix(outgoingLight, vec3(0.18, 0.33, 0.055) * uPaddyDay, paddyStripeAmt);
   diffuseColor.a = max(diffuseColor.a, paddyStripeAmt * 0.85);
   if (uPaddyDebug > 0.5) {
@@ -95,14 +102,14 @@ export const PADDY_RICE_FRAGMENT_LIGHT = `
 if (uPaddyDebug > 0.5) outgoingLight = vec3(1.0, 1.0, 0.0);
 `;
 
-// Four thin splayed blades per tuft (4 triangles = 12 vertices, height 0..1, width in metres).
+// Splayed leaves, one triangle each (height 0..1, width in metres). The shape is PADDY's: the far rows are worked out from it.
 export function paddyTuftGeometry() {
-  const blades = 4, positions = new Float32Array(blades * 9), normals = new Float32Array(blades * 9), colors = new Float32Array(blades * 9);
+  const blades = PADDY.blades, positions = new Float32Array(blades * 9), normals = new Float32Array(blades * 9), colors = new Float32Array(blades * 9);
   const baseColor = [0.11, 0.21, 0.03], tipColor = [0.27, 0.45, 0.065];
-  const halfBase = 0.011, splay = PADDY.bladeM * 0.55;
+  const halfBase = PADDY.bladeBaseM / 2, splay = PADDY.bladeM * 0.55;
   for (let b = 0; b < blades; b++) {
     const a = b * Math.PI * 0.5 + 0.35, ca = Math.cos(a), sa = Math.sin(a), tx = -sa, tz = ca;
-    const tipH = 0.86 + (b % 2) * 0.14;
+    const tipH = PADDY.tipLow + (b % 2) * (1 - PADDY.tipLow);
     const o = b * 9;
     positions[o] = tx * halfBase; positions[o + 1] = 0; positions[o + 2] = tz * halfBase;
     positions[o + 3] = -tx * halfBase; positions[o + 4] = 0; positions[o + 5] = -tz * halfBase;
@@ -196,9 +203,11 @@ export function createKamakuraPaddyWater(context, options = {}) {
   const stripeBounds = (p, reach = p.rangeM) => p.instances && reach > 0 ? [Math.max(0, reach - 10), reach] : [-2, -1];
   const [stripeStart, stripeFull] = stripeBounds(policy);
 
+  const farCover = paddyCover(settings.rows_m);
   const waterUniforms = {
     uPaddyTime: { value: 0 },
     uPaddyRowM: { value: settings.rows_m },
+    uPaddyCover: { value: new THREE.Vector2(farCover.side, farCover.top) },
     uPaddyStripeStart: { value: stripeStart },
     uPaddyStripeFull: { value: stripeFull },
     uPaddyDebug: { value: colorDebug ? 1 : 0 },

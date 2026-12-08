@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from '../dist/vendor/three.module.min.js';
 import { validateMeta } from '../dist/valley/kamakura-data.js';
-import { PADDY, validatePaddy, paddySettings, paddyEnabled, paddyPolicy, paddyOrigin, paddyGroups, paddyTuftsInCell, paddySeedlings, paddyTuftsPerCell, paddyReach } from '../dist/valley/kamakura-paddy-water.js';
+import { PADDY, validatePaddy, paddySettings, paddyEnabled, paddyPolicy, paddyOrigin, paddyGroups, paddyTuftsInCell, paddySeedlings, paddyTuftsPerCell, paddyReach, paddyCover, paddyHidden } from '../dist/valley/kamakura-paddy-water.js';
 import { createKamakuraPaddyWater, paddyTuftGeometry } from '../dist/valley/kamakura-paddy-water-view.js';
 import { SEA_CALM_GLSL } from '../dist/valley/kamakura-sea-calm.js';
 import { fixture } from './helpers/kamakura-fixture.mjs';
@@ -176,6 +176,12 @@ test('factory returns null without meta.paddy or with &paddy=0 / &layers=0; view
   assert(ws.fragmentShader.includes('diffuseColor.rgb = vec3(0.10, 0.13, 0.075)'));
   assert(ws.vertexShader.includes('vPaddyWorld = (modelMatrix * vec4(transformed, 1.0)).xyz'));
   assert.equal(ws.uniforms.uPaddyRowM.value, 0.35);
+  // The far rows take their share from the tufts' own shape at this map's row spacing, and the shader spends it.
+  assert.deepEqual(ws.uniforms.uPaddyCover.value.toArray(), [paddyCover(0.35).side, paddyCover(0.35).top]);
+  assert(ws.fragmentShader.includes('uPaddyCover.x * sqrt(1.0 - paddyDip * paddyDip)'));
+  assert(ws.fragmentShader.includes('uPaddyCover.y * paddyDip'));
+  assert(ws.fragmentShader.includes('float paddyCover = 1.0 - exp(-paddyLeaf / paddyDip);'));
+  assert(ws.fragmentShader.includes('paddyPatch * paddyCover * mix(paddyRows / 0.36, 1.0, paddyCover)'));
   assert.equal(ws.uniforms.uPaddyDebug.value, 1);
   assertValidGlsl(ws.vertexShader);
   assertValidGlsl(ws.fragmentShader);
@@ -339,4 +345,51 @@ test('the distance from the bund is one number per corner, so the bank reflectio
   assert.equal(at.get('0,0'), 6);
   assert.equal(at.get('-4,0'), 2);
   layer.dispose();
+});
+
+test('the far rows hide as much of the water as the tufts would: the share is the leaf area the tufts show', () => {
+  // The tuft is PADDY's: leaves one triangle each, as wide at the foot and as far out at the tip as the constants say.
+  const tuft = paddyTuftGeometry(), p = tuft.attributes.position.array;
+  assert.equal(p.length, PADDY.blades * 9);
+  const height = (PADDY.heightMin + PADDY.heightMax) / 2, tris = [], tips = new Set();
+  for (let i = 0; i < p.length; i += 9) {
+    assert(Math.abs(Math.hypot(p[i] - p[i + 3], p[i + 2] - p[i + 5]) - PADDY.bladeBaseM) < 1e-6, 'foot width');
+    assert(Math.abs(Math.hypot(p[i + 6], p[i + 8]) - PADDY.bladeM * 0.55) < 1e-6, 'lean of the tip');
+    assert.equal(p[i + 1], 0); assert.equal(p[i + 4], 0); tips.add(+p[i + 7].toFixed(6));
+    tris.push([[p[i], 0, p[i + 2]], [p[i + 3], 0, p[i + 5]], [p[i + 6], p[i + 7] * height, p[i + 8]]]);
+  }
+  assert.deepEqual([...tips].sort(), [PADDY.tipLow, 1]);
+  tuft.dispose();
+
+  // Measured, not derived: the leaf area one tuft shows along a look, as the mean over every turn of the tuft.
+  const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+  const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  const shown = dip => {
+    let sum = 0; const turns = 720, c = Math.sqrt(1 - dip * dip);
+    for (let k = 0; k < turns; k++) {
+      const a = k / turns * 2 * Math.PI, v = [c * Math.cos(a), -dip, c * Math.sin(a)];
+      for (const [A, B, C] of tris) { const n = cross(sub(B, A), sub(C, A)); sum += Math.abs(n[0] * v[0] + n[1] * v[1] + n[2] * v[2]) / 2; }
+    }
+    return sum / turns;
+  };
+  for (const rows of [PADDY.rowsMin, PADDY.rowsDefault, PADDY.rowsMax]) {
+    const cover = paddyCover(rows), tufts = 1 / (rows * PADDY.alongM);
+    for (const deg of [2, 5, 12, 25, 45, 70, 90]) {
+      const dip = Math.sin(deg * Math.PI / 180), want = 1 - Math.exp(-shown(dip) * tufts / dip);
+      assert(Math.abs(paddyHidden(cover, dip) - want) < 1e-3, `rows ${rows} m, ${deg} degrees: ${paddyHidden(cover, dip)} for ${want}`);
+    }
+  }
+
+  // What that means for the picture: thin rows from straight above, green fields from a hill, no water along the surface.
+  const cover = paddyCover(), at = deg => paddyHidden(cover, Math.sin(deg * Math.PI / 180));
+  assert(at(90) > 0.08 && at(90) < 0.2, `from above ${at(90)}`);
+  assert(at(25) > 0.45 && at(25) < 0.65, `from a hill ${at(25)}`);
+  assert(at(3) > 0.99, `along the surface ${at(3)}`);
+  for (let deg = 89; deg >= 1; deg--) assert(at(deg) >= at(deg + 1) - 1e-12, `flatter looks hide more (${deg})`);
+  // Wider rows hold fewer tufts, in proportion; the flattest looks are worked out as one, and no look divides by zero.
+  assert(Math.abs(paddyCover(0.6).side * 2 - paddyCover(0.3).side) < 1e-12 && Math.abs(paddyCover(0.6).top * 2 - paddyCover(0.3).top) < 1e-12);
+  assert.equal(paddyHidden(cover, 0), paddyHidden(cover, PADDY.dipMin));
+  assert.equal(paddyHidden(cover, -0.5), paddyHidden(cover, 0.5));
+  assert(Number.isFinite(paddyHidden(cover, 1)) && Number.isFinite(paddyHidden({ side: 0, top: 0 }, 0.5)));
+  assert.equal(paddyHidden({ side: 0, top: 0 }, 0.5), 0);
 });
