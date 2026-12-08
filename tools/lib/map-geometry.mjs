@@ -166,12 +166,21 @@ export function segmentIntersect2D(a, b, c, d) {
 
 // Smooth Catmull-Rom resampling with chord-length clamping to avoid cusps and sharp hairpins.
 export function smoothResamplePolyline(xy, step) {
+  return smoothResamplePolylineKnots(xy, step).points;
+}
+
+// Same resampling, plus the fraction of the curve length at which each authored point lies
+// (knots[i] for xy[i]), so per-point attributes such as river widths can follow the curve.
+export function smoothResamplePolylineKnots(xy, step) {
   if (xy.length < 2) throw new Error('Polyline requires at least 2 points');
   const pts = [xy[0].slice()];
+  const keptOf = [0];
   for (let i = 1; i < xy.length; i++) {
     if (Math.hypot(xy[i][0] - pts.at(-1)[0], xy[i][1] - pts.at(-1)[1]) > 1e-6) pts.push(xy[i].slice());
+    keptOf.push(pts.length - 1);
   }
   if (pts.length < 2) throw new Error('Polyline has zero length');
+  const knotS = new Float64Array(pts.length);
   const fine = [];
   if (pts.length === 2) {
     const len = Math.hypot(pts[1][0] - pts[0][0], pts[1][1] - pts[0][1]);
@@ -181,7 +190,7 @@ export function smoothResamplePolyline(xy, step) {
       const t = i / n;
       out.push({ x: mix(pts[0][0], pts[1][0], t), y: mix(pts[0][1], pts[1][1], t), s: len * t });
     }
-    return out;
+    return { points: out, knots: keptOf.map(k => (k === 0 ? 0 : 1)) };
   }
   const tangents = pts.map((p, i) => {
     const prev = pts[Math.max(0, i - 1)], next = pts[Math.min(pts.length - 1, i + 1)];
@@ -205,6 +214,7 @@ export function smoothResamplePolyline(xy, step) {
       if (fine.length) totalS += Math.hypot(x - fine.at(-1).x, y - fine.at(-1).y);
       fine.push({ x, y, s: totalS });
     }
+    knotS[i + 1] = totalS;
   }
   const count = Math.max(1, Math.round(totalS / step));
   const actualStep = totalS / count;
@@ -223,7 +233,46 @@ export function smoothResamplePolyline(xy, step) {
   const endDist = Math.hypot(last.x - out.at(-1).x, last.y - out.at(-1).y);
   if (endDist > 1e-4) out.push({ x: last.x, y: last.y, s: out.at(-1).s + endDist });
   else { out[out.length - 1].x = last.x; out[out.length - 1].y = last.y; }
-  return out;
+  return { points: out, knots: keptOf.map(k => (totalS > 0 ? knotS[k] / totalS : 0)) };
+}
+
+// Locale-independent ordering by UTF-16 code units (localeCompare depends on the host ICU data).
+export const compareCodeUnits = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
+
+export function insideGrid(x, y, grid) {
+  return x >= grid.west && x <= grid.east && y >= grid.south && y <= grid.north;
+}
+
+// House footprint frame from a game house box (x east, z south, rotY): local (u, v) <-> design (x north-up).
+// Mirrors kamakura-houses.js:houseIntersects so the generator and the game agree on which ground a house covers.
+export function houseFootprint(box, coords) {
+  const co = Math.cos(box.rotY), si = Math.sin(box.rotY);
+  const hw = box.w / 2, hd = box.d / 2;
+  return {
+    hw, hd,
+    toDesign(u, v) {
+      const gx = box.x + co * u + si * v, gz = box.z - si * u + co * v;
+      return [gx + coords.offsetX, coords.offsetY - gz];
+    },
+    toLocal(x, y) {
+      const dx = x - coords.offsetX - box.x, dz = coords.offsetY - y - box.z;
+      return [dx * co - dz * si, dx * si + dz * co];
+    },
+    // Signed distance (metres) from the footprint rectangle grown by `grow`.
+    signedDistance(x, y, grow = 0) {
+      const [u, v] = this.toLocal(x, y);
+      return rectSignedDistance(u, v, [-hw - grow, hw + grow, -hd - grow, hd + grow]);
+    },
+    // Design-frame bounds of the footprint grown by `grow`.
+    bounds(grow = 0) {
+      let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+      for (const [u, v] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
+        const [x, y] = this.toDesign(u * (hw + grow), v * (hd + grow));
+        minX = Math.min(minX, x); maxX = Math.max(maxX, x); minY = Math.min(minY, y); maxY = Math.max(maxY, y);
+      }
+      return { minX, maxX, minY, maxY };
+    },
+  };
 }
 
 export function buildSpatialSegmentIndex(segments, pad = 0, cellSize = 32) {

@@ -1,7 +1,7 @@
 // Road resampling, grade-limited longitudinal profiling, bridge bank levelling, and cross-section grading.
 import {
   clamp, mix, smoothstep, DEG2RAD, RAD2DEG,
-  smoothResamplePolyline, distPointToSegment, buildSpatialSegmentIndex,
+  smoothResamplePolyline, distPointToSegment, buildSpatialSegmentIndex, polySignedDistance,
 } from './map-geometry.mjs';
 
 const DEFAULT_GRADE = Object.freeze({ kaido: 10, local_road: 10, trail: 30 });
@@ -64,8 +64,9 @@ function solveRoadProfile(samples, maxGradeDeg, locked) {
   for (let i = 0; i < n; i++) samples[i].z = 0.5 * (upper[i] + lower[i]);
 }
 
-export function gradeRoads(heights, coords, roads, riverIndex, crossings) {
-  if (!roads.length) return { roadIndex: buildRoadIndex([]), isRoadCell: new Uint8Array(coords.width * coords.height) };
+// `plotOf` marks paddy plot cells: grading leaves them alone so a road passing beside a plot cannot tilt its water.
+export function gradeRoads(heights, coords, roads, riverIndex, crossings, { plotOf = null, reach = 0 } = {}) {
+  if (!roads.length) return { roadIndex: buildRoadIndex([], reach), isRoadCell: new Uint8Array(coords.width * coords.height) };
 
   // Compute crossing bank-top target level so both banks match and clear river water.
   for (const c of crossings) {
@@ -93,7 +94,7 @@ export function gradeRoads(heights, coords, roads, riverIndex, crossings) {
     solveRoadProfile(s, road.grade, locked);
   }
 
-  const roadIndex = buildRoadIndex(roads);
+  const roadIndex = buildRoadIndex(roads, reach);
   const { width, height, cell, cellX, cellY } = coords;
   const isRoadCell = new Uint8Array(width * height);
   const flatExtra = 0.5, shoulder = 2.5;
@@ -124,7 +125,7 @@ export function gradeRoads(heights, coords, roads, riverIndex, crossings) {
         if (w > bestW) bestW = w;
       }
       if (onRoad) isRoadCell[k] = 1;
-      if (!inRiver && bestW > 0) {
+      if (!inRiver && bestW > 0 && !(plotOf && plotOf[k])) {
         const target = sumZ / sumW;
         heights[k] = mix(heights[k], target, bestW);
       }
@@ -146,6 +147,7 @@ export function gradeRoads(heights, coords, roads, riverIndex, crossings) {
         const x = cellX(i), k = j * width + i;
         const rq = riverIndex.near(x, y);
         if (rq && rq.dist < rq.width / 2 + rq.bank) continue;
+        if (plotOf && plotOf[k]) continue;
         const dx = x - c.x, dy = y - c.y;
         const u = Math.abs(dx * c.ux + dy * c.uy);
         const v = Math.abs(-dx * c.uy + dy * c.ux);
@@ -160,11 +162,13 @@ export function gradeRoads(heights, coords, roads, riverIndex, crossings) {
   return { roadIndex, isRoadCell };
 }
 
-export function buildRoadIndex(roads) {
+// `reach` is how far beyond the road edge a lookup must still find the road: the grading shoulder (4 m) or the
+// forest road margin when larger, so trees honour margins wider than the shoulder.
+export function buildRoadIndex(roads, reach = 0) {
   const segs = [];
   for (const road of roads) {
     const s = road.samples;
-    const pad = road.width / 2 + 4;
+    const pad = road.width / 2 + Math.max(4, reach + 0.5);
     for (let i = 1; i < s.length; i++) {
       segs.push({ road, a: s[i - 1], b: s[i], ax: s[i - 1].x, ay: s[i - 1].y, bx: s[i].x, by: s[i].y, pad });
     }
@@ -240,4 +244,37 @@ export function buildRoadsJson(roads, crossings, heights, coords, riverIndex) {
     },
     stats,
   };
+}
+
+// Roads must stay dry: every centreline point (at most 1 m apart) off a bridge span found by the game stands on
+// land at the land floor or higher and outside every basin's water. A road through a lake would otherwise be
+// built silently at lake-bed height.
+export function checkRoadsOnLand(roads, heights, coords, basins, sites, minLand) {
+  const onSpan = (roadId, gx, gz) => sites.some(s => {
+    if (s.road !== roadId) return false;
+    const dx = gx - s.x, dz = gz - s.z;
+    const u = dx * s.ux + dz * s.uz, v = Math.abs(-dx * s.uz + dz * s.ux);
+    return u >= s.left - 0.5 && u <= s.right + 0.5 && v <= s.roadWidth / 2 + 1;
+  });
+  for (const road of roads) {
+    const s = road.samples;
+    for (let i = 0; i < s.length; i++) {
+      const a = i ? s[i - 1] : s[0], b = s[i];
+      const len = Math.hypot(b.x - a.x, b.y - a.y);
+      const subs = i ? Math.max(1, Math.ceil(len / 1)) : 1;
+      for (let q = i ? 1 : 0; q <= subs; q++) {
+        const t = i ? q / subs : 0;
+        const x = mix(a.x, b.x, t), y = mix(a.y, b.y, t);
+        if (onSpan(road.id, coords.toGameEast(x), coords.toGameZ(y))) continue;
+        const where = `Road "${road.id}" at (${x.toFixed(1)}, ${y.toFixed(1)})`;
+        for (const basin of basins) {
+          const sb = basin.shape;
+          if (x < sb.minX || x > sb.maxX || y < sb.minY || y > sb.maxY) continue;
+          if (polySignedDistance(x, y, basin.op.poly) <= 0) throw new Error(`${where} runs through lake water`);
+        }
+        const h = coords.sampleGrid(heights, x, y);
+        if (!(h >= minLand - 1e-4)) throw new Error(`${where} is under water or below the land floor (ground ${h.toFixed(2)} m < ${minLand} m)`);
+      }
+    }
+  }
 }

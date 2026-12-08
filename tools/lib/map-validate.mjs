@@ -1,4 +1,30 @@
 // Strict declarative blueprint validator. Every violation throws an error naming the offending path.
+//
+// Blueprint vocabulary (design frame: x east, y north, metres; "inside" = inside the grid rectangle, edges included):
+// id: non-empty string without slashes | title?: string 1..20 chars | seed: finite number
+// grid: { west, east, south, north, cell > 0, minHeight < maxHeight, walk: [w, e, s, n] inside the grid }; (east-west)/cell and (north-south)/cell integers >= 2, <= 32e6 cells
+// spawn: { x, y inside, yaw: degrees clockwise from north }
+// terrain?: ops in order: plane{height, at?, tilt?} noise{amp >= 0, wave > 0, octaves? 1..8} mound{at, radius [rx, ry] > 0, rot?, height, shape? cos|dome}
+//   massif{poly, slope 0.1..85, cap > 0, round? > 0, relief?{amp >= 0, wave > 0}} basin{poly, depth >= 0.05, shore > 0, bank? >= 0} flat{poly|rect|circle, height, blend? >= 0}
+// rivers?: [{ id unique, name?: string|null, xy: >= 2 points inside (an edge river's last point may lie beyond), depth? > 0, bank? >= 0,
+//   width: > 0 | [start, end] (linear) | one width per point (>= 3 points, linear by distance), into: basin (ends inside a basin poly) | edge (ends within one cell of the edge) }]
+// roads?: [{ id unique, name?: string, kind: kaido|local_road|trail, width 1..40, xy: >= 2 points inside, grade? 0.1..85 degrees }]
+// landuse?: [{ class, exactly one of poly|rect|circle inside, level?: 'auto'|metres, feather?: 0..15 metres (not paddy) }] later entries win
+//   class paddy: level 'auto' (default, never below 0.3) or >= 0.3, dikes?: [[[x, y], ...], ...] inside; bunds are automatic (key bund rejected)
+// forest?: { regions?: [{ where: 'massifs'|'rest'|poly, density >= 0 trees/ha, mix: {species: weight >= 0, sum > 0}, height: [min > 0, max >= min] }],
+//   clearings?: [[x, y, r] | poly | {poly|rect|circle}], margin?: { road, river, house, set, water: 0..30 metres } }
+// trees?: [{ species: evergreen|pine|cedar|deciduous|maple, x, y inside, height > 0, crown >= 0 }]
+// houses?: { roofs?: {kind: roof key}, apron?: { radius? 0..10 (3), feather? 0..15 (2.5), class? non-paddy class (soil) }, list: [[kind, x, y inside, yaw]] }
+// works?: { schema? kz-works/0.1, rocks?, piers?, moorings?, fences?, crags?: arrays of objects with x, y or xy_m inside } content judged by decodeWorks
+// sets?: { schema? kz-sets/0.1, items?: [{ type, x, y inside, yaw? } | { type: 'steps', xy_m: [a, b] inside }], walls?: [{ type, xy_m: line inside }] }
+// places?: [{ id? unique, name, kind?, x, y inside, reach?: boolean }]
+// horses?: { trains?: [{ road?: road id, ... }], riders?: [{ road?: road id, ... }], standing?: [{ x, y, ... }] } other keys go to the game untouched
+// soldiers?: [{ x, y, ... }] other keys go to the game untouched; standing horses and soldiers must stand on walkable land (checked after the build)
+// ground?: { sand|mud|grass|forest|soil|rock|gravel|paddy|road|lakeBed|riverbed: [r, g, b] 0..255 }
+// meta?: { time, sun, air, mist, backdrop, horizon, fields, veg_policy, house_policy, sea, town_fill, flight, lights, paddy (object),
+//   overlook (object), wisps / fires ([{ x, y, ... }]), title 1..20 } content judged by the game's validateMeta
+import { pointInPoly } from './map-geometry.mjs';
+
 export const HOUSE_TYPES = Object.freeze([
   'machiya', 'machiya_b', 'machiya_c', 'machiya_d',
   'koya', 'koya_b', 'koya_c', 'koya_d',
@@ -17,7 +43,13 @@ export const ALLOWED_META_KEYS = Object.freeze([
 const TOP_KEYS = new Set([
   'id', 'title', 'seed', 'grid', 'terrain', 'rivers', 'roads', 'landuse',
   'forest', 'trees', 'houses', 'works', 'sets', 'places', 'spawn', 'ground', 'meta',
+  'horses', 'soldiers',
 ]);
+// Forest margins are honoured by widening the spatial index padding; beyond this the index would grow unreasonably.
+export const MAX_FOREST_MARGIN = 30;
+// Paddy water can never sit below the +0.3 m land floor, so a lower plot could not hold water.
+export const MIN_PADDY_LEVEL = 0.3;
+export const APRON_DEFAULTS = Object.freeze({ radius: 3, feather: 2.5, class: 'soil' });
 const fail = (path, msg) => { throw new Error(`Invalid blueprint at ${path}: ${msg}`); };
 const isObj = v => v !== null && typeof v === 'object' && !Array.isArray(v);
 const isFiniteNum = v => typeof v === 'number' && Number.isFinite(v);
@@ -58,6 +90,31 @@ function checkShape(obj, path) {
   if ('poly' in obj) checkPoly(obj.poly, `${path}.poly`);
   if ('rect' in obj) checkRect(obj.rect, `${path}.rect`);
   if ('circle' in obj) checkCircle(obj.circle, `${path}.circle`);
+}
+
+// Positions outside the grid would be silently clamped by every height lookup, so they are rejected up front.
+function makeInside(g) {
+  const inside = (x, y) => x >= g.west && x <= g.east && y >= g.south && y <= g.north;
+  const outside = path => fail(path, `position lies outside the grid [${g.west}, ${g.east}] x [${g.south}, ${g.north}]`);
+  return {
+    point(p, path) { if (!inside(p[0], p[1])) outside(path); },
+    xy(x, y, path) { if (!inside(x, y)) outside(path); },
+    line(xy, path) { for (let i = 0; i < xy.length; i++) if (!inside(xy[i][0], xy[i][1])) outside(`${path}[${i}]`); },
+    shape(obj, path) {
+      if (obj.poly) this.line(obj.poly, `${path}.poly`);
+      if (obj.rect) {
+        const [w, e, s, n] = obj.rect;
+        if (!inside(w, s) || !inside(e, n)) outside(`${path}.rect`);
+      }
+      if (obj.circle) {
+        const [x, y, r] = obj.circle;
+        if (!inside(x - r, y - r) || !inside(x + r, y + r)) outside(`${path}.circle`);
+      }
+    },
+    nearEdge(p, cell) {
+      return Math.min(p[0] - g.west, g.east - p[0], p[1] - g.south, g.north - p[1]) <= cell;
+    },
+  };
 }
 
 function validateTerrain(list) {
@@ -106,10 +163,11 @@ function validateTerrain(list) {
   }
 }
 
-function validateRiversAndRoads(bp) {
+function validateRiversAndRoads(bp, inside) {
   if (bp.rivers !== undefined) {
     if (!Array.isArray(bp.rivers)) fail('rivers', 'expected array');
     const ids = new Set(), keys = new Set(['id', 'name', 'xy', 'width', 'depth', 'bank', 'into']);
+    const basinPolys = (bp.terrain || []).filter(t => t.op === 'basin').map(t => t.poly);
     for (let i = 0; i < bp.rivers.length; i++) {
       const r = bp.rivers[i], p = `rivers[${i}]`;
       checkKeys(r, keys, p);
@@ -118,11 +176,27 @@ function validateRiversAndRoads(bp) {
       if (r.name !== undefined && r.name !== null && typeof r.name !== 'string') fail(`${p}.name`, 'expected string or null');
       checkLine(r.xy, `${p}.xy`);
       if (Array.isArray(r.width)) {
-        if (r.width.length !== 2 || !isFiniteNum(r.width[0]) || !isFiniteNum(r.width[1]) || !(r.width[0] > 0 && r.width[1] > 0)) fail(`${p}.width`, 'expected [start>0, end>0]');
+        const n = r.width.length;
+        const perPoint = r.xy.length >= 3 && n === r.xy.length;
+        if (n !== 2 && !perPoint) {
+          fail(`${p}.width`, `expected a number, [start, end] or one width per point (${r.xy.length}), got ${n} values`);
+        }
+        for (let k = 0; k < n; k++) checkNum(r.width[k], `${p}.width[${k}]`, 1e-3);
       } else checkNum(r.width, `${p}.width`, 1e-3);
       if (r.depth !== undefined) checkNum(r.depth, `${p}.depth`, 1e-3);
       if (r.bank !== undefined) checkNum(r.bank, `${p}.bank`, 0);
+      // Only two endings exist: a basin mouth (the profile cuts the water to 0 at the shore) or the grid edge
+      // (the channel simply leaves the map). Any other end would leave a channel that stops on dry land.
       if (r.into !== 'basin' && r.into !== 'edge') fail(`${p}.into`, 'expected basin or edge');
+      const last = r.xy.at(-1);
+      const pts = r.into === 'edge' ? r.xy.slice(0, -1) : r.xy;
+      inside.line(pts, `${p}.xy`);
+      if (r.into === 'basin' && !basinPolys.some(poly => pointInPoly(last[0], last[1], poly))) {
+        fail(`${p}.into`, `river "${r.id}" must end inside a basin's water, but its last point (${last[0]}, ${last[1]}) is outside every basin`);
+      }
+      if (r.into === 'edge' && !inside.nearEdge(last, bp.grid.cell)) {
+        fail(`${p}.into`, `river "${r.id}" must end within one cell of the grid edge, but its last point (${last[0]}, ${last[1]}) is inland`);
+      }
     }
   }
   if (bp.roads !== undefined) {
@@ -137,22 +211,38 @@ function validateRiversAndRoads(bp) {
       if (!ROAD_KINDS.includes(r.kind)) fail(`${p}.kind`, `expected one of ${ROAD_KINDS.join(', ')}`);
       checkNum(r.width, `${p}.width`, 1, 40);
       checkLine(r.xy, `${p}.xy`);
+      inside.line(r.xy, `${p}.xy`);
       if (r.grade !== undefined) checkNum(r.grade, `${p}.grade`, 0.1, 85);
     }
   }
 }
 
-function validateLanduseForestTrees(bp) {
+function validateLanduseForestTrees(bp, inside) {
   if (bp.landuse !== undefined) {
     if (!Array.isArray(bp.landuse)) fail('landuse', 'expected array');
-    const keys = new Set(['class', 'poly', 'rect', 'circle', 'level', 'bund']);
+    const keys = new Set(['class', 'poly', 'rect', 'circle', 'level', 'feather', 'dikes', 'bund']);
     for (let i = 0; i < bp.landuse.length; i++) {
       const u = bp.landuse[i], p = `landuse[${i}]`;
       checkKeys(u, keys, p);
       if (!LANDUSE_CLASSES.includes(u.class)) fail(`${p}.class`, `unknown class: ${u.class}`);
+      if (u.bund !== undefined) fail(`${p}.bund`, 'bunds are now automatic (every plot cell touching the outside becomes bund); remove the key');
       checkShape(u, p);
+      inside.shape(u, p);
       if (u.level !== undefined && u.level !== 'auto') checkNum(u.level, `${p}.level`);
-      if (u.bund !== undefined) checkNum(u.bund, `${p}.bund`, 1e-6);
+      if (u.class === 'paddy') {
+        if (isFiniteNum(u.level) && u.level < MIN_PADDY_LEVEL) fail(`${p}.level`, `paddy level must be 'auto' or >= ${MIN_PADDY_LEVEL} (the land floor)`);
+        if (u.feather !== undefined) fail(`${p}.feather`, 'paddy plots keep hard edges; feather is not allowed');
+        if (u.dikes !== undefined) {
+          if (!Array.isArray(u.dikes)) fail(`${p}.dikes`, 'expected array of polylines');
+          for (let d = 0; d < u.dikes.length; d++) {
+            checkLine(u.dikes[d], `${p}.dikes[${d}]`);
+            inside.line(u.dikes[d], `${p}.dikes[${d}]`);
+          }
+        }
+      } else {
+        if (u.dikes !== undefined) fail(`${p}.dikes`, 'dikes are only allowed on paddy entries');
+        if (u.feather !== undefined) checkNum(u.feather, `${p}.feather`, 0, 15);
+      }
     }
   }
   if (bp.forest !== undefined) {
@@ -189,7 +279,7 @@ function validateLanduseForestTrees(bp) {
     }
     if (bp.forest.margin !== undefined) {
       checkKeys(bp.forest.margin, new Set(['road', 'river', 'house', 'set', 'water']), 'forest.margin');
-      for (const [k, v] of Object.entries(bp.forest.margin)) checkNum(v, `forest.margin.${k}`, 0);
+      for (const [k, v] of Object.entries(bp.forest.margin)) checkNum(v, `forest.margin.${k}`, 0, MAX_FOREST_MARGIN);
     }
   }
   if (bp.trees !== undefined) {
@@ -200,19 +290,54 @@ function validateLanduseForestTrees(bp) {
       checkKeys(t, tKeys, p);
       if (!SPECIES_NAMES.includes(t.species)) fail(`${p}.species`, `unknown species: ${t.species}`);
       checkNum(t.x, `${p}.x`); checkNum(t.y, `${p}.y`);
+      inside.xy(t.x, t.y, p);
       checkNum(t.height, `${p}.height`, 1e-3); checkNum(t.crown, `${p}.crown`, 0);
     }
   }
 }
 
-function validateHousesWorksSetsPlaces(bp) {
+// Works stay the game's business (decodeWorks judges them); only the positions the generator converts are checked here.
+function validateWorks(works, inside) {
+  checkKeys(works, new Set(['schema', 'rocks', 'piers', 'moorings', 'fences', 'crags']), 'works');
+  if (works.schema !== undefined && works.schema !== 'kz-works/0.1') fail('works.schema', 'expected kz-works/0.1');
+  const lineLists = new Set(['piers', 'fences', 'crags']);
+  for (const key of ['rocks', 'piers', 'moorings', 'fences', 'crags']) {
+    const list = works[key];
+    if (list === undefined) continue;
+    if (!Array.isArray(list)) fail(`works.${key}`, 'expected array');
+    for (let i = 0; i < list.length; i++) {
+      const it = list[i], p = `works.${key}[${i}]`;
+      if (!isObj(it)) fail(p, 'expected plain object');
+      const usesLine = lineLists.has(key) || (key === 'rocks' && it.shape === 'line');
+      if (usesLine) {
+        if (!Array.isArray(it.xy_m) || !it.xy_m.length) fail(`${p}.xy_m`, 'expected array of [x, y] points');
+        for (let k = 0; k < it.xy_m.length; k++) checkPoint(it.xy_m[k], `${p}.xy_m[${k}]`);
+        inside.line(it.xy_m, `${p}.xy_m`);
+      } else {
+        checkNum(it.x, `${p}.x`); checkNum(it.y, `${p}.y`);
+        inside.xy(it.x, it.y, p);
+      }
+    }
+  }
+}
+
+function validateHousesWorksSetsPlaces(bp, inside) {
   if (bp.houses !== undefined) {
-    checkKeys(bp.houses, new Set(['roofs', 'list']), 'houses');
+    checkKeys(bp.houses, new Set(['roofs', 'apron', 'list']), 'houses');
     if (bp.houses.roofs !== undefined) {
       if (!isObj(bp.houses.roofs)) fail('houses.roofs', 'expected object');
       for (const [k, v] of Object.entries(bp.houses.roofs)) {
         if (!HOUSE_TYPES.includes(k)) fail(`houses.roofs.${k}`, 'unknown house kind');
         if (typeof v !== 'string' || !v.trim()) fail(`houses.roofs.${k}`, 'expected non-empty roof key string');
+      }
+    }
+    if (bp.houses.apron !== undefined) {
+      const a = bp.houses.apron;
+      checkKeys(a, new Set(['radius', 'feather', 'class']), 'houses.apron');
+      if (a.radius !== undefined) checkNum(a.radius, 'houses.apron.radius', 0, 10);
+      if (a.feather !== undefined) checkNum(a.feather, 'houses.apron.feather', 0, 15);
+      if (a.class !== undefined && (!LANDUSE_CLASSES.includes(a.class) || a.class === 'paddy')) {
+        fail('houses.apron.class', `expected one of ${LANDUSE_CLASSES.filter(c => c !== 'paddy').join(', ')}`);
       }
     }
     if (!Array.isArray(bp.houses.list)) fail('houses.list', 'expected array');
@@ -221,12 +346,10 @@ function validateHousesWorksSetsPlaces(bp) {
       if (!Array.isArray(h) || h.length !== 4) fail(p, 'expected [kind, x, y, yaw]');
       if (!HOUSE_TYPES.includes(h[0])) fail(`${p}[0]`, `unknown house kind: ${h[0]}`);
       checkNum(h[1], `${p}[1]`); checkNum(h[2], `${p}[2]`); checkNum(h[3], `${p}[3]`);
+      inside.xy(h[1], h[2], p);
     }
   }
-  if (bp.works !== undefined) {
-    checkKeys(bp.works, new Set(['schema', 'rocks', 'piers', 'moorings', 'fences', 'crags']), 'works');
-    if (bp.works.schema !== undefined && bp.works.schema !== 'kz-works/0.1') fail('works.schema', 'expected kz-works/0.1');
-  }
+  if (bp.works !== undefined) validateWorks(bp.works, inside);
   if (bp.sets !== undefined) {
     checkKeys(bp.sets, new Set(['schema', 'items', 'walls']), 'sets');
     if (bp.sets.schema !== undefined && bp.sets.schema !== 'kz-sets/0.1') fail('sets.schema', 'expected kz-sets/0.1');
@@ -238,8 +361,10 @@ function validateHousesWorksSetsPlaces(bp) {
         if (it.type === 'steps') {
           if (!Array.isArray(it.xy_m) || it.xy_m.length !== 2) fail(`${p}.xy_m`, 'expected [[x, y], [x, y]]');
           checkLine(it.xy_m, `${p}.xy_m`);
+          inside.line(it.xy_m, `${p}.xy_m`);
         } else {
           checkNum(it.x, `${p}.x`); checkNum(it.y, `${p}.y`);
+          inside.xy(it.x, it.y, p);
           if (it.yaw !== undefined) checkNum(it.yaw, `${p}.yaw`);
         }
       }
@@ -250,6 +375,7 @@ function validateHousesWorksSetsPlaces(bp) {
         const w = bp.sets.walls[i], p = `sets.walls[${i}]`;
         if (!isObj(w) || typeof w.type !== 'string' || !w.type.trim()) fail(`${p}.type`, 'expected non-empty string');
         checkLine(w.xy_m, `${p}.xy_m`);
+        inside.line(w.xy_m, `${p}.xy_m`);
       }
     }
   }
@@ -266,8 +392,56 @@ function validateHousesWorksSetsPlaces(bp) {
       if (typeof pl.name !== 'string' || !pl.name.trim()) fail(`${p}.name`, 'expected non-empty string');
       if (pl.kind !== undefined && (typeof pl.kind !== 'string' || !pl.kind.trim())) fail(`${p}.kind`, 'expected non-empty string');
       checkNum(pl.x, `${p}.x`); checkNum(pl.y, `${p}.y`);
+      inside.xy(pl.x, pl.y, p);
       if (pl.reach !== undefined && typeof pl.reach !== 'boolean') fail(`${p}.reach`, 'expected boolean');
     }
+  }
+}
+
+// The horse and soldier layers live in the game and judge their own keys; the generator only checks
+// what it needs to convert and place: the containers, the positions and the road references.
+function validateHorsesSoldiers(bp, inside) {
+  const roadIds = new Set((bp.roads || []).map(r => r.id));
+  const positioned = (it, p) => {
+    if (!isObj(it)) fail(p, 'expected plain object');
+    checkNum(it.x, `${p}.x`); checkNum(it.y, `${p}.y`);
+    inside.xy(it.x, it.y, p);
+  };
+  if (bp.horses !== undefined) {
+    if (!isObj(bp.horses)) fail('horses', 'expected plain object');
+    for (const key of ['trains', 'riders']) {
+      const list = bp.horses[key];
+      if (list === undefined) continue;
+      if (!Array.isArray(list)) fail(`horses.${key}`, 'expected array');
+      for (let i = 0; i < list.length; i++) {
+        const it = list[i], p = `horses.${key}[${i}]`;
+        if (!isObj(it)) fail(p, 'expected plain object');
+        if (it.road !== undefined && (typeof it.road !== 'string' || !roadIds.has(it.road))) {
+          fail(`${p}.road`, `unknown road id: ${it.road}`);
+        }
+      }
+    }
+    if (bp.horses.standing !== undefined) {
+      if (!Array.isArray(bp.horses.standing)) fail('horses.standing', 'expected array');
+      bp.horses.standing.forEach((it, i) => positioned(it, `horses.standing[${i}]`));
+    }
+  }
+  if (bp.soldiers !== undefined) {
+    if (!Array.isArray(bp.soldiers)) fail('soldiers', 'expected array');
+    bp.soldiers.forEach((it, i) => positioned(it, `soldiers[${i}]`));
+  }
+}
+
+function validateMetaContainers(meta) {
+  checkKeys(meta, new Set(ALLOWED_META_KEYS), 'meta');
+  if (meta.title !== undefined && (typeof meta.title !== 'string' || meta.title.length < 1 || meta.title.length > 20)) fail('meta.title', 'expected string of 1..20 chars');
+  if (meta.paddy !== undefined && !isObj(meta.paddy)) fail('meta.paddy', 'expected plain object');
+  // Only the containers the generator converts are checked; their content is judged by the game's validateMeta.
+  if (meta.overlook !== undefined && !isObj(meta.overlook)) fail('meta.overlook', 'expected plain object');
+  for (const key of ['wisps', 'fires']) {
+    if (meta[key] === undefined) continue;
+    if (!Array.isArray(meta[key])) fail(`meta.${key}`, 'expected array of objects with x and y');
+    meta[key].forEach((it, i) => { if (!isObj(it)) fail(`meta.${key}[${i}]`, 'expected plain object'); });
   }
 }
 
@@ -290,21 +464,23 @@ export function validateBlueprint(bp) {
   if (Math.abs(fh - Math.round(fh)) > 1e-9 || Math.round(fh) < 2) fail('grid.south', '(north - south) / cell must be an integer >= 2');
   if (Math.round(fw) * Math.round(fh) > 32e6) fail('grid', 'grid cell count exceeds 32e6');
   checkRect(g.walk, 'grid.walk');
+  const inside = makeInside(g);
+  if (g.walk[0] < g.west || g.walk[1] > g.east || g.walk[2] < g.south || g.walk[3] > g.north) {
+    fail('grid.walk', 'walk box must lie inside the grid');
+  }
   checkKeys(bp.spawn, new Set(['x', 'y', 'yaw']), 'spawn');
   checkNum(bp.spawn.x, 'spawn.x'); checkNum(bp.spawn.y, 'spawn.y'); checkNum(bp.spawn.yaw, 'spawn.yaw');
+  inside.xy(bp.spawn.x, bp.spawn.y, 'spawn');
   validateTerrain(bp.terrain ?? []);
-  validateRiversAndRoads(bp);
-  validateLanduseForestTrees(bp);
-  validateHousesWorksSetsPlaces(bp);
+  validateRiversAndRoads(bp, inside);
+  validateLanduseForestTrees(bp, inside);
+  validateHousesWorksSetsPlaces(bp, inside);
+  validateHorsesSoldiers(bp, inside);
   if (bp.ground !== undefined) {
     checkKeys(bp.ground, new Set(GROUND_KEYS), 'ground');
     for (const [k, v] of Object.entries(bp.ground)) {
       if (!Array.isArray(v) || v.length !== 3 || !v.every(n => isFiniteNum(n) && n >= 0 && n <= 255)) fail(`ground.${k}`, 'expected [r, g, b] in 0..255');
     }
   }
-  if (bp.meta !== undefined) {
-    checkKeys(bp.meta, new Set(ALLOWED_META_KEYS), 'meta');
-    if (bp.meta.title !== undefined && (typeof bp.meta.title !== 'string' || bp.meta.title.length < 1 || bp.meta.title.length > 20)) fail('meta.title', 'expected string of 1..20 chars');
-    if (bp.meta.paddy !== undefined && !isObj(bp.meta.paddy)) fail('meta.paddy', 'expected plain object');
-  }
+  if (bp.meta !== undefined) validateMetaContainers(bp.meta);
 }

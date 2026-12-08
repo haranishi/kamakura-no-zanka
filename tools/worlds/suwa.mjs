@@ -175,11 +175,11 @@ export const MAP = freeze({
   landuse: [
     { class: 'soil', rect: [8, 52, 77, 125] },
     // Five paddy plots (each 8 x 10 m with 1.5 m between them) between x -42..-14, y 50..76.
-    { class: 'paddy', rect: [-41.5, -33.5, 51, 61], level: 'auto', bund: 0.8 },
-    { class: 'paddy', rect: [-32, -24, 51, 61], level: 'auto', bund: 0.8 },
-    { class: 'paddy', rect: [-22.5, -14.5, 51, 61], level: 'auto', bund: 0.8 },
-    { class: 'paddy', rect: [-41.5, -33.5, 62.5, 72.5], level: 'auto', bund: 0.8 },
-    { class: 'paddy', rect: [-32, -24, 62.5, 72.5], level: 'auto', bund: 0.8 },
+    { class: 'paddy', rect: [-41.5, -33.5, 51, 61], level: 'auto' },
+    { class: 'paddy', rect: [-32, -24, 51, 61], level: 'auto' },
+    { class: 'paddy', rect: [-22.5, -14.5, 51, 61], level: 'auto' },
+    { class: 'paddy', rect: [-41.5, -33.5, 62.5, 72.5], level: 'auto' },
+    { class: 'paddy', rect: [-32, -24, 62.5, 72.5], level: 'auto' },
     // Two vegetable plots (~5 x 7 m) kept cleanly west of the brook bank.
     { class: 'soil', rect: [-5.5, -0.5, 50, 57] },
     { class: 'soil', rect: [-1.5, 3.5, 43.5, 49.5] },
@@ -248,12 +248,12 @@ export const MAP = freeze({
     // [kind, x, y, yaw_deg_clockwise_from_north] (front facing nearest road).
     list: [
       ['machiya', -9, 53, 180],
-      ['machiya_b', -22.5, 79, 35],
+      ['machiya_b', -20.75, 79.5, 35],
       ['koya', -44, 98, 45],
-      ['koya_b', -29, 107.5, 225],
-      ['kura', -6, 98.5, 195],
+      ['koya_b', -28.75, 108, 225],
+      ['kura', -5.5, 98.5, 195],
       ['banya', 2, 92, 180],
-      ['koya_c', 8, 60, 70],
+      ['koya_c', 10.25, 61.5, 85],
       ['koya_d', -38, 86, 25],
       // Lakeside row.
       ['koya', -28, 168, 250],
@@ -261,7 +261,7 @@ export const MAP = freeze({
       ['banya_b', -3, 172, 260],
       ['koya_c', 8, 157, 250],
       // Moved from (-40, 150) off the brook channel onto dry ground between kaido and brook.
-      ['koya_d', -45.5, 149, 285],
+      ['koya_d', -45.75, 148, 0],
       // Storehouses east of kaido.
       ['kura_b', 30, 62, 290],
       ['banya', 36, 52, 290],
@@ -269,7 +269,7 @@ export const MAP = freeze({
       // Hamlet fill.
       ['koya', -56, 116, 70],
       ['koya_b', -62, 134, 72],
-      ['koya_c', -19.5, 123, 250],
+      ['koya_c', -19.5, 123.5, 265],
       ['koya_d', -8, 118, 250],
       ['banya_b', -50, 82, 45],
     ],

@@ -54,6 +54,30 @@ export function convertSets(sets, coords) {
   };
 }
 
+const runGameMeta = meta => {
+  validateMeta(meta);
+  if (meta.fields !== undefined) fieldMapDensity(meta);
+  if (meta.veg_policy !== undefined) {
+    try { configureVegPolicy(meta.veg_policy); } finally { configureVegPolicy(null); }
+  }
+};
+
+// The game's validators stay the judge, but their messages rarely name the key. When they reject, find the
+// blueprint meta key whose removal makes the rest pass and name it.
+function gameCheckMeta(meta, blueprintKeys) {
+  try {
+    runGameMeta(meta);
+  } catch (err) {
+    for (const key of blueprintKeys) {
+      const trial = structuredClone(meta);
+      delete trial[key];
+      try { runGameMeta(trial); } catch { continue; }
+      throw new Error(`Invalid blueprint at meta.${key}: rejected by the game (${err.message})`);
+    }
+    throw new Error(`Generated meta.json rejected by the game: ${err.message}`);
+  }
+}
+
 export function buildFiles(blueprint, coords, built) {
   const { heights, surface, rgb, roadsJson, rivers, patches, houseKit, housePlacements, veg, works, sets } = built;
   const { width, height, cell } = coords;
@@ -128,7 +152,8 @@ export function buildFiles(blueprint, coords, built) {
     places,
   };
 
-  // Optional per-map meta keys (with coordinate conversion for position-bearing keys).
+  // Optional per-map meta keys (with coordinate conversion for position-bearing keys). The validator has checked
+  // the containers these conversions rely on; the content itself is judged by the game's validateMeta below.
   const srcMeta = blueprint.meta || {};
   for (const [k, v] of Object.entries(srcMeta)) {
     if (k === 'overlook') {
@@ -145,6 +170,15 @@ export function buildFiles(blueprint, coords, built) {
       meta[k] = structuredClone(v);
     }
   }
+
+  // Horse and soldier layers: copied for the game to judge, positions moved into the game frame like places.
+  const shiftXY = it => ({ ...it, x: coords.toGameEast(it.x), y: coords.toGameNorth(it.y) });
+  if (blueprint.horses !== undefined) {
+    const horses = structuredClone(blueprint.horses);
+    if (Array.isArray(horses.standing)) horses.standing = horses.standing.map(shiftXY);
+    meta.horses = horses;
+  }
+  if (blueprint.soldiers !== undefined) meta.soldiers = structuredClone(blueprint.soldiers).map(shiftXY);
 
   // Optional blocks: roads, rivers, patches, houses, veg, works, sets.
   if (roadsJson && roadsJson.count > 0) {
@@ -206,11 +240,7 @@ export function buildFiles(blueprint, coords, built) {
   }
 
   // Validate meta with game validators (including veg_policy and fields which validateMeta does not run).
-  validateMeta(meta);
-  if (meta.fields !== undefined) fieldMapDensity(meta);
-  if (meta.veg_policy !== undefined) {
-    try { configureVegPolicy(meta.veg_policy); } finally { configureVegPolicy(null); }
-  }
+  gameCheckMeta(meta, Object.keys(srcMeta));
   files.set('meta.json', jsonBuf(meta));
   return { files, meta };
 }

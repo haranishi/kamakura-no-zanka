@@ -2,7 +2,7 @@
 import { VEG_FIELDS } from '../../dist/valley/kamakura-veg.js';
 import { houseIntersects } from '../../dist/valley/kamakura-houses.js';
 import {
-  clamp, createRng, fbm, hash2, RAD2DEG,
+  clamp, createRng, fbm, hash2, RAD2DEG, compareCodeUnits,
   prepareShape, shapeContains, polySignedDistance, distPointToSegment,
 } from './map-geometry.mjs';
 import { prepareClearing, SURFACE_CODE } from './map-landuse.mjs';
@@ -18,6 +18,8 @@ const CODE_TO_SPECIES = Object.freeze({
   0: 'evergreen', 1: 'pine', 2: 'cedar', 3: 'deciduous', 6: 'maple',
 });
 const DEFAULT_MARGIN = Object.freeze({ road: 2.5, river: 2, house: 3, set: 3, water: 1.5 });
+// Margins in use; the road and river spatial indexes are padded to these so lookups never miss a near segment.
+export const forestMargins = blueprint => ({ ...DEFAULT_MARGIN, ...(blueprint.forest?.margin || {}) });
 
 function buildSetObstacles(sets, margin) {
   const circles = [];
@@ -74,7 +76,7 @@ function buildHouseBuckets(housePlacements, pad, cellSize = 32) {
 export function placeTrees(blueprint, coords, state, housePlacements, roadIndex, riverIndex) {
   const { width: w, height: h, cell, cellX, cellY } = coords;
   const { heights, surface, slopes, inBasin, inMassif, basins } = state;
-  const margin = { ...DEFAULT_MARGIN, ...(blueprint.forest?.margin || {}) };
+  const margin = forestMargins(blueprint);
   const clearings = (blueprint.forest?.clearings || []).map(prepareClearing);
   const setObs = buildSetObstacles(blueprint.sets, margin.set);
   const houseIdx = buildHouseBuckets(housePlacements, Math.max(margin.house, 2));
@@ -233,7 +235,7 @@ export function placeTrees(blueprint, coords, state, housePlacements, roadIndex,
     // Assign species in smooth low-frequency spatial clumps matching the blueprint mix weights.
     const entries = Object.entries(region.mix).filter(([, wt]) => wt > 0);
     const totalW = entries.reduce((s, [, wt]) => s + wt, 0);
-    entries.sort((a, b) => a[1] - b[1] || a[0].localeCompare(b[0]));
+    entries.sort((a, b) => a[1] - b[1] || compareCodeUnits(a[0], b[0]));
     const pool = regionTrees.slice();
     const regionTotal = pool.length;
     for (let eIdx = 0; eIdx < entries.length; eIdx++) {

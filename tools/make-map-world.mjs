@@ -3,15 +3,16 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { createCoords } from './lib/map-geometry.mjs';
-import { validateBlueprint } from './lib/map-validate.mjs';
+import { validateBlueprint, MIN_PADDY_LEVEL } from './lib/map-validate.mjs';
 import { loadMapHouseKit, housePlacement } from './lib/map-kits.mjs';
-import { buildBaseTerrain, applyLanduseLevels, applyHousePads, applyLandFloor } from './lib/map-terrain.mjs';
+import { buildBaseTerrain, applyLanduseLevels, applyLandFloor, floorApplies, LAND_FLOOR } from './lib/map-terrain.mjs';
 import { resampleRivers, buildRiverIndex, findCrossings, profileRivers, carveRiversGrid, buildRiverPatches } from './lib/map-rivers.mjs';
 import { resampleRoads, gradeRoads, buildRoadsJson } from './lib/map-roads.mjs';
+import { checkHouseSites, applyHousePads, PROTECT } from './lib/map-houses.mjs';
 import { buildSurfaceAndGround } from './lib/map-landuse.mjs';
-import { placeTrees } from './lib/map-placement.mjs';
+import { placeTrees, forestMargins } from './lib/map-placement.mjs';
 import { convertWorks, convertSets, buildFiles } from './lib/map-output.mjs';
-import { runChecksAndReport } from './lib/map-checks.mjs';
+import { runChecksAndReport, scanForLocalPaths } from './lib/map-checks.mjs';
 import { write2DPreviews } from './lib/map-preview-2d.mjs';
 import { writeOverlookPreview } from './lib/map-preview-3d.mjs';
 
@@ -25,47 +26,60 @@ const USAGE = [
   '  --help, -h       Print this usage message',
 ].join('\n');
 
+// Optional world files this tool can write. A run that does not produce one removes a stale copy left in <outDir>
+// by an earlier run (the game would otherwise never see it, but a copied folder would carry it along).
+export const OPTIONAL_WORLD_FILES = Object.freeze([
+  'roads.json', 'rivers.json', 'patch_cells_i32.bin', 'patch_h_f32.bin', 'patch_axes.json',
+  'houses.json', 'houses_f32.bin', 'houses_kit.glb', 'veg_f32.bin', 'veg.json', 'works.json', 'sets.json',
+]);
+
 async function generateMapWorld(blueprint, { kits } = {}) {
   const startedMs = performance.now();
   validateBlueprint(blueprint);
   const coords = createCoords(blueprint.grid);
+  const margin = forestMargins(blueprint);
 
-  // 1. Load/substitute house kits early so house footprint sizes are known for house-pad levelling.
+  // 1. Load/substitute house kits early so house footprint sizes are known for the site checks and pads.
   const houseList = blueprint.houses?.list || [];
   const usedTypes = houseList.map(h => h[0]);
   const houseKit = houseList.length ? await loadMapHouseKit(kits, usedTypes, blueprint.houses?.roofs || {}) : null;
   const kindByType = new Map((houseKit?.kinds || []).map(k => [k.house_type, k]));
   const housePlacements = houseList.map(([type, x, y, yaw]) => housePlacement(kindByType.get(type), x, y, yaw, coords));
 
-  // 2. Terrain ops -> landuse levels -> house pads -> road grading -> river carving -> +0.3 land floor.
+  // 2. Terrain ops -> landuse levels and paddy plots -> road grading -> river carving -> +0.3 land floor -> house pads.
   const base = buildBaseTerrain(blueprint, coords);
-  applyLanduseLevels(base.heights, blueprint.landuse, coords);
-  applyHousePads(base.heights, housePlacements, coords);
+  const plots = applyLanduseLevels(base.heights, blueprint.landuse, coords, base.inBasin, MIN_PADDY_LEVEL);
 
   const rivers = resampleRivers(blueprint);
   const roads = resampleRoads(blueprint);
   const crossings = findCrossings(roads, rivers);
-  const prelimRiverIndex = buildRiverIndex(rivers);
+  const prelimRiverIndex = buildRiverIndex(rivers, margin.river);
+  checkHouseSites(housePlacements, coords, { roads, rivers, plotOf: plots.plotOf, basins: base.basins });
 
-  const { roadIndex, isRoadCell } = gradeRoads(base.heights, coords, roads, prelimRiverIndex, crossings);
+  const { roadIndex, isRoadCell } = gradeRoads(base.heights, coords, roads, prelimRiverIndex, crossings,
+    { plotOf: plots.plotOf, reach: margin.road });
 
-  // Preserve pre-river graded terrain (with +0.3 land floor on non-basin/non-river cells) for narrow-river patches.
+  // Pre-river graded terrain is the source for narrow-river patches; it gets the same land floor and pads as the grid.
   const preRiverHeights = new Float32Array(base.heights);
   profileRivers(rivers, preRiverHeights, coords, base.basins, crossings);
-  const riverIndex = buildRiverIndex(rivers);
-  const { inRiverChannel, inRiverMouth } = carveRiversGrid(base.heights, coords, riverIndex);
+  const riverIndex = buildRiverIndex(rivers, margin.river);
+  const { inRiverChannel, inRiverMouth, inRiverReach } = carveRiversGrid(base.heights, coords, riverIndex);
   const landFloor = applyLandFloor(base.heights, base.inBasin, inRiverChannel, blueprint.grid);
-
-  // Apply the same +0.3 land floor to preRiverHeights outside basins/channels so patches align seamlessly at borders.
   for (let k = 0; k < preRiverHeights.length; k++) {
-    if (!base.inBasin[k] && !inRiverChannel[k] && !inRiverMouth[k] && preRiverHeights[k] < 0.3) {
-      preRiverHeights[k] = 0.3;
-    }
+    if (floorApplies(base.inBasin[k], inRiverChannel[k]) && preRiverHeights[k] < LAND_FLOOR) preRiverHeights[k] = LAND_FLOOR;
   }
-  const patches = buildRiverPatches(preRiverHeights, coords, rivers, riverIndex, base.basins);
+
+  const isProtected = new Uint8Array(base.heights.length);
+  for (let k = 0; k < isProtected.length; k++) {
+    isProtected[k] = (isRoadCell[k] ? PROTECT.road : 0) | (inRiverReach[k] ? PROTECT.river : 0) |
+      (plots.plotOf[k] ? PROTECT.paddy : 0) | (base.inBasin[k] ? PROTECT.basin : 0);
+  }
+  const pads = applyHousePads(base.heights, [preRiverHeights], housePlacements, coords, isProtected);
+
+  const patches = buildRiverPatches(preRiverHeights, coords, rivers, riverIndex, base.basins, base.heights, blueprint.grid);
 
   // 3. Surface classes and ground RGB colour.
-  const state = { ...base, inRiverChannel, inRiverMouth, isRoadCell };
+  const state = { ...base, inRiverChannel, inRiverMouth, isRoadCell, plotOf: plots.plotOf, isBund: plots.isBund, housePlacements };
   const { surface, rgb, slopes, surfaceAreaM2 } = buildSurfaceAndGround(blueprint, coords, state);
   state.surface = surface;
   state.slopes = slopes;
@@ -96,7 +110,18 @@ async function generateMapWorld(blueprint, { kits } = {}) {
     landFloor,
     patchStats: patches,
     startedMs,
+    roads,
+    heights: base.heights,
+    basins: base.basins,
+    plotOf: plots.plotOf,
+    isBund: plots.isBund,
+    surface,
+    paddies: plots.paddies,
+    pads,
   });
+
+  // 7. Last: nothing written may reveal where the build ran.
+  scanForLocalPaths(files);
 
   return { files, report: checked.report, _internal: { coords, built, checked } };
 }
@@ -111,6 +136,9 @@ export async function writeMapWorld(outDir, blueprint, { kits, preview } = {}) {
   await fs.mkdir(outDir, { recursive: true });
   for (const [name, bytes] of result.files) {
     await fs.writeFile(path.join(outDir, name), bytes);
+  }
+  for (const name of OPTIONAL_WORLD_FILES) {
+    if (!result.files.has(name)) await fs.rm(path.join(outDir, name), { force: true });
   }
   if (preview) {
     await fs.mkdir(preview, { recursive: true });

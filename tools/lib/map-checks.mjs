@@ -7,6 +7,11 @@ import { prepareRivers } from '../../dist/valley/kamakura-rivers.js';
 import { houseBox, houseIntersects } from '../../dist/valley/kamakura-houses.js';
 import { townBoxesOverlap } from '../../dist/valley/kamakura-town-fill.js';
 import { prepareWorks } from '../../dist/valley/kamakura-works.js';
+import { parseGlb } from './glb.mjs';
+import { checkRoadsOnLand } from './map-roads.mjs';
+import { houseGroundSpread, HOUSE_FLAT_TOLERANCE } from './map-houses.mjs';
+import { LAND_FLOOR } from './map-terrain.mjs';
+import { SURFACE_CODE } from './map-landuse.mjs';
 
 const toArrayBuffer = buf => buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength);
 
@@ -178,8 +183,60 @@ function checkReachability(data, blueprint, coords, baseTerrain, sites, houseBox
   return walkDistances;
 }
 
+// Paddies must hold their water on the final grid: every paddy cell's 8 neighbours are paddy cells at the same
+// height (1 mm) or cells at least 0.2 m higher; a paddy cell covered by a road or river is an error as well.
+const PADDY_SAME = 1e-3, PADDY_RIM = 0.2;
+export function checkPaddies(heights, surface, plotOf, isBund, coords) {
+  const { width: w, height: h } = coords;
+  const isPaddy = k => plotOf[k] > 0 && !isBund[k];
+  for (let j = 0; j < h; j++) {
+    for (let i = 0; i < w; i++) {
+      const k = j * w + i;
+      if (!isPaddy(k)) continue;
+      const where = `Paddy landuse[${plotOf[k] - 1}] at (${coords.cellX(i).toFixed(1)}, ${coords.cellY(j).toFixed(1)})`;
+      if (surface[k] !== SURFACE_CODE.paddy) throw new Error(`${where} is covered by a road or river`);
+      for (let dj = -1; dj <= 1; dj++) {
+        for (let di = -1; di <= 1; di++) {
+          if (!di && !dj) continue;
+          const ni = i + di, nj = j + dj;
+          if (ni < 0 || nj < 0 || ni >= w || nj >= h) continue;
+          const nk = nj * w + ni, d = heights[nk] - heights[k];
+          const ok = isPaddy(nk) ? Math.abs(d) <= PADDY_SAME : d >= PADDY_RIM - 1e-6;
+          if (!ok) {
+            throw new Error(`${where} does not hold water: neighbour (${coords.cellX(ni).toFixed(1)}, ${coords.cellY(nj).toFixed(1)}) differs by ${d.toFixed(3)} m`);
+          }
+        }
+      }
+    }
+  }
+}
+
+// Strings in written JSON (and the GLB's JSON chunk) must not reveal where the build ran.
+const LOCAL_PATH = /\/Users\/|\/home\/|\b[A-Za-z]:\\|\bfile:/;
+export function scanForLocalPaths(files) {
+  const visit = (value, name, at) => {
+    if (typeof value === 'string') {
+      if (LOCAL_PATH.test(value)) throw new Error(`${name} contains a string that looks like a local path at ${at}`);
+    } else if (Array.isArray(value)) {
+      for (let i = 0; i < value.length; i++) visit(value[i], name, `${at}[${i}]`);
+    } else if (value && typeof value === 'object') {
+      for (const [k, v] of Object.entries(value)) {
+        if (LOCAL_PATH.test(k)) throw new Error(`${name} has a key that looks like a local path at ${at}`);
+        visit(v, name, `${at}.${k}`);
+      }
+    }
+  };
+  for (const [name, bytes] of files) {
+    if (name.endsWith('.json')) visit(JSON.parse(bytes), name, '$');
+    else if (name.endsWith('.glb')) visit(parseGlb(bytes).json, name, '$');
+  }
+}
+
 export async function runChecksAndReport(blueprint, coords, files, context) {
-  const { meta, crossings, inBasin, inRiverMouth, roadStats, vegStats, setStats, surfaceAreaM2, landFloor, patchStats, startedMs } = context;
+  const {
+    meta, crossings, inBasin, inRiverMouth, roadStats, vegStats, setStats, surfaceAreaM2, landFloor, patchStats, startedMs,
+    roads = [], heights, basins = [], plotOf, isBund, surface, paddies = [], pads = [],
+  } = context;
 
   // Hard check 1: full game loader decode, zero rejected optional blocks.
   const data = await loadKamakura(mapFetcher(files), '');
@@ -210,6 +267,9 @@ export async function runChecksAndReport(blueprint, coords, files, context) {
       throw new Error(`Missing bridge site at crossing of road "${c.roadId}" and river "${c.riverId}" near (${c.x.toFixed(1)}, ${c.y.toFixed(1)}). Crossings=[${crossDesc}], Sites=[${foundDesc}]`);
     }
   }
+
+  // Roads stay on land off their bridge spans.
+  checkRoadsOnLand(roads, heights, coords, basins, sites, LAND_FLOOR);
 
   // Hard check 3: rivers strictly downhill, water = bed + depth, terrain depth match, valid ribbon.
   const riverReports = [];
@@ -284,6 +344,11 @@ export async function runChecksAndReport(blueprint, coords, files, context) {
           throw new Error(`House #${idx} (${typeName}) at (${dx.toFixed(1)}, ${dy.toFixed(1)}) stands in a river channel`);
         }
       }
+      const spread = houseGroundSpread(box, baseTerrain.heightAt);
+      if (spread > HOUSE_FLAT_TOLERANCE) {
+        const met = pads[idx]?.fixedBy ? `; its pad had to meet fixed ground (${pads[idx].fixedBy} cells)` : '';
+        throw new Error(`House #${idx} (${typeName}) at (${dx.toFixed(1)}, ${dy.toFixed(1)}) stands on uneven ground: ${spread.toFixed(2)} m under its footprint (limit ${HOUSE_FLAT_TOLERANCE} m)${met}`);
+      }
       for (const [roadId, road] of roadList) {
         for (let i = 1; i < road.xyz_m.length; i++) {
           const a = { x: road.xyz_m[i - 1][0], z: -road.xyz_m[i - 1][1] };
@@ -324,6 +389,23 @@ export async function runChecksAndReport(blueprint, coords, files, context) {
     }
   }
 
+  // Paddy water holds on the final grid (after roads, rivers and house pads).
+  if (plotOf) checkPaddies(heights, surface, plotOf, isBund, coords);
+
+  // Standing horses and soldiers must be on walkable land: inside the walk box and out of every water.
+  const [ww0, we0, ws0, wn0] = blueprint.grid.walk;
+  const placed = [
+    ...(blueprint.horses?.standing || []).map((it, i) => [it, `horses.standing[${i}]`]),
+    ...(blueprint.soldiers || []).map((it, i) => [it, `soldiers[${i}]`]),
+  ];
+  for (const [it, key] of placed) {
+    const gx = coords.toGameEast(it.x), gz = coords.toGameZ(it.y);
+    let why = null;
+    if (it.x < ww0 || it.x > we0 || it.y < ws0 || it.y > wn0) why = 'outside the walk box';
+    else if (baseTerrain.heightAt(gx, gz) <= 0 || baseTerrain.waterAt(gx, gz) > 0) why = 'in water';
+    if (why) throw new Error(`Invalid blueprint at ${key}: (${it.x}, ${it.y}) is not on walkable land (${why})`);
+  }
+
   // Hard check 2: walkability from spawn to every reach: true place.
   const walkDistances = checkReachability(data, blueprint, coords, baseTerrain, sites, houseBoxes);
 
@@ -345,6 +427,7 @@ export async function runChecksAndReport(blueprint, coords, files, context) {
     sets: setStats || { itemsTotal: 0, byType: {}, wallsTotal: 0 },
     rivers: riverReports,
     patchCells: patchStats?.totalCells ?? 0,
+    paddies: paddies.map(p => ({ entry: p.entry, level: round2(p.level), paddyCells: p.paddyCells, bundCells: p.bundCells })),
     walkDistances,
   };
   return { data, baseTerrain, sites, houseBoxes, report };

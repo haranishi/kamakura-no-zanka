@@ -72,17 +72,23 @@ function repackHouseGlb(doc, selections) {
   if (doc.json.textures?.length || doc.json.images?.length) {
     throw new Error('House kit must use embedded colour materials, not texture references');
   }
-  const materials = [...(doc.json.materials || [])];
+  const materials = (doc.json.materials || []).map(({ extras, ...m }) => m);
   for (const s of selections) {
     const src = doc.json.nodes.find(n => n.name === s.original || houseNodeName(n.name || '') === s.original);
     if (!src || src.mesh === undefined || src.matrix || src.translation || src.rotation || src.scale) {
       throw new Error(`Kit mesh must have baked transforms: ${s.original}`);
     }
     const mesh = doc.json.meshes[src.mesh];
+    // Only the drawing keys travel; authoring extras in the private kit (names, notes, paths) stay behind.
     const primitives = mesh.primitives.map(p => {
       const attrs = {};
       for (const [key, idx] of Object.entries(p.attributes)) attrs[key] = copyAccessor(idx);
-      return { ...p, material: p.material || 0, attributes: attrs, ...(p.indices !== undefined ? { indices: copyAccessor(p.indices) } : {}) };
+      return {
+        ...(p.mode !== undefined ? { mode: p.mode } : {}),
+        material: p.material || 0,
+        attributes: attrs,
+        ...(p.indices !== undefined ? { indices: copyAccessor(p.indices) } : {}),
+      };
     });
     nodes.push({ name: s.name, mesh: meshes.length });
     meshes.push({ primitives });
@@ -101,6 +107,24 @@ function repackHouseGlb(doc, selections) {
     },
     bin: Buffer.concat(chunks),
   });
+}
+
+// The keys the game reads from a houses.json kind (kamakura-houses.js, kamakura-house-build.js). Copying the private
+// catalogue entry whole would carry authoring fields (and possibly local paths) into the public world folder.
+function gameKind(src, index, node) {
+  const keyOnly = v => (v && typeof v.key === 'string' ? { key: v.key } : undefined);
+  const kind = {
+    index,
+    node,
+    house_type: src.house_type,
+    bbox_min: src.bbox_min.slice(0, 3),
+    bbox_max: src.bbox_max.slice(0, 3),
+    triangles: src.triangles,
+  };
+  const wall = keyOnly(src.wall), roof = keyOnly(src.roof);
+  if (wall) kind.wall = wall;
+  if (roof) kind.roof = roof;
+  return kind;
 }
 
 export async function loadMapHouseKit(kitDir, usedTypes, roofs = {}) {
@@ -122,7 +146,7 @@ export async function loadMapHouseKit(kitDir, usedTypes, roofs = {}) {
       if (!src) throw new Error(`House kit does not provide kind: ${type}`);
       const safeNode = /^(5_|6_|k14_)/.test(src.node) ? `map_${src.node}` : src.node;
       selections.push({ original: src.node, name: safeNode });
-      selectedKinds.push({ ...src, index, node: safeNode });
+      selectedKinds.push(gameKind(src, index, safeNode));
     }
     const doc = parseGlb(glbBytes);
     result = { houseGlb: repackHouseGlb(doc, selections), kinds: selectedKinds };
