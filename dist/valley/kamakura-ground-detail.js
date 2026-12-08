@@ -1,5 +1,6 @@
 import { installGroundTone } from './kamakura-ground-tone.js';
 import { shoreViewFor, SHORE_GLSL } from './kamakura-shore.js';
+import { SEA_CALM } from './kamakura-sea-calm.js';
 import { groundPattern } from './kamakura-ground-pattern.js';
 import { installGroundCliff } from './kamakura-ground-cliff.js';
 // W2c-9b: flat vertex color -> distance-filtered grass/soil, preserving Lambert/fog/shadows.
@@ -53,13 +54,14 @@ export function installGroundDetail(THREE, material, data, {quality='standard',s
       }`);
   };
   if(shore){
+    const calmShore=!!shore.uSeaCalm;
     const groundCompile=material.onBeforeCompile;
     material.onBeforeCompile=shader=>{
       groundCompile(shader);
       shader.fragmentShader=shader.fragmentShader.replace('#include <common>',`#include <common>
         uniform sampler2D uShoreSea;uniform vec4 uShoreGrid;
         uniform float uShoreReady,uShoreTime,uShoreWave,uShoreOldWave,uShoreAnimate,uShoreDetail,uShoreWetReach;
-        ${SHORE_GLSL}
+        ${calmShore?'uniform float uSeaCalm;\n        ':''}${SHORE_GLSL}
         float groundShoreWet=0.0;
       `).replace('#include <color_fragment>',`#include <color_fragment>
         // W2c-9e2: signed sub-cell shore -> aligned wet sand and tide wrack.
@@ -71,15 +73,15 @@ export function installGroundDetail(THREE, material, data, {quality='standard',s
           float wave=uShoreAnimate>.5?uShoreWave:.45;
           // W2c-9e3: instantaneous reach -> decaying six-second maximum, 1.5m soft edge.
           groundShoreWet=shoreWetReach(shoreD,uShoreAnimate>.5?uShoreWetReach:5.0);
-          float footprint=max(length(fwidth(shoreP)),.001);
+          ${calmShore?`groundShoreWet=mix(groundShoreWet,shoreSmooth(shoreD,${SEA_CALM.shoreWetM.toFixed(2)}),uSeaCalm);\n          `:''}float footprint=max(length(fwidth(shoreP)),.001);
           float detail=(1.0-smoothstep(.08,.8,footprint))*uShoreAnimate*mix(.35,1.0,uShoreDetail);
           float wind=sin(dot(shoreP,sandWindDirection(shoreP)));
           float grain=texture2D(uGroundPattern,shoreP/1.7).r-.5;
           diffuseColor.rgb*=mix(vec3(1.0),vec3(.48,.55,.59),groundShoreWet);
           diffuseColor.rgb*=1.0+detail*(wind*.055+grain*.12);
-          float wrack=tideLine(shoreD)*smoothstep(-.2,.6,sin(shoreP.x*.7+sin(shoreP.y*.9)));
+          float wrack=tideLine(shoreD)*smoothstep(-.2,.6,sin(shoreP.x*.7+sin(shoreP.y*.9)))${calmShore?'*(1.0-uSeaCalm)':''};
           diffuseColor.rgb*=1.0-.28*wrack;
-          float residue=.22*shoreFoam(-shoreD,uShoreOldWave)*uShoreAnimate;
+          float residue=.22*shoreFoam(-shoreD,uShoreOldWave)*uShoreAnimate${calmShore?'*(1.0-uSeaCalm)':''};
           diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.65,.70,.62),residue);
         }
       `).replace('#include <opaque_fragment>',`
@@ -89,7 +91,7 @@ export function installGroundDetail(THREE, material, data, {quality='standard',s
         #include <opaque_fragment>`);
     };
   }
-  material.customProgramCacheKey=()=> shore?'kamakura-ground-9e3-v1':'kamakura-ground-9b-v1';
+  material.customProgramCacheKey=()=> shore?(shore.uSeaCalm?'kamakura-ground-9e3-v1-calm':'kamakura-ground-9e3-v1'):'kamakura-ground-9b-v1';
   let disposed=false;
   const owner = {uniforms,textures:[surface,texture],setAdapt(policy){const step=typeof policy==='number'?policy:policy.step;uniforms.uGroundStrength.value=step>=3?0:quality==='light'?.7:1;uniforms.uGroundSecond.value=quality==='light'||step>=2?0:1;},dispose(){if(disposed)return;disposed=true;surface.dispose();texture.dispose();}};
   // W2c-9r1 ground: separate vertex/class bands -> continuous tone owner, gtone=0 keeps legacy.

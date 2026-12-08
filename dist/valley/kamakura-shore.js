@@ -22,9 +22,20 @@ export const swellEnabled=search=>new URLSearchParams(search).get('swell')!=='0'
 export const SURF_SCALE_MIN = .08, SURF_SCALE_MAX = 1.5;
 export function validateSea(sea){
   if(sea===undefined)return;
-  if(!sea||Array.isArray(sea)||typeof sea!=='object'||Object.keys(sea).some(k=>!['swell_from_deg','surf_scale'].includes(k))||
+  if(!sea||Array.isArray(sea)||typeof sea!=='object'||Object.keys(sea).some(k=>!['swell_from_deg','surf_scale','calm'].includes(k))||
     (sea.swell_from_deg!==undefined&&(!Number.isFinite(sea.swell_from_deg)||sea.swell_from_deg<0||sea.swell_from_deg>360))||
-    (sea.surf_scale!==undefined&&(!Number.isFinite(sea.surf_scale)||sea.surf_scale<SURF_SCALE_MIN||sea.surf_scale>SURF_SCALE_MAX)))throw new Error('海の波の指定が不正です');
+    (sea.surf_scale!==undefined&&(!Number.isFinite(sea.surf_scale)||sea.surf_scale<SURF_SCALE_MIN||sea.surf_scale>SURF_SCALE_MAX))||
+    (sea.calm!==undefined&&(!Number.isFinite(sea.calm)||sea.calm<0||sea.calm>1)))throw new Error('海の波の指定が不正です');
+}
+// 0 is today's sea. `&seacalm=` overrides a stored value for tuning; an empty or out-of-range value is ignored.
+// The URL is read only when the address actually names the flag, so a map without it does not parse a query.
+export function seaCalmOf(sea, search=''){
+  const stored=sea&&typeof sea==='object'&&!Array.isArray(sea)&&Number.isFinite(sea.calm)&&sea.calm>=0&&sea.calm<=1?sea.calm:0;
+  if(typeof search!=='string'||!search.includes('seacalm'))return stored;
+  const raw=new URLSearchParams(search).get('seacalm');
+  if(raw===null||raw.trim()==='')return stored;
+  const asked=Number(raw);
+  return Number.isFinite(asked)&&asked>=0&&asked<=1?asked:stored;
 }
 export function swellFacing(dx,dz,fromDeg){
   const length=Math.hypot(dx,dz);if(length<SWELL.gradientEpsilon)return 1;

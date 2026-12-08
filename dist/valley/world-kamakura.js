@@ -20,6 +20,7 @@ import * as THREE from 'three';
 import { createKamakuraTerrain, maxWalkSlope, groundEnabled } from './kamakura-terrain.js';
 import { buildKamakuraChunks } from './kamakura-chunk-view.js';
 import { createKamakuraHUD } from './hud-kamakura.js';
+import { walkingPlaceName } from './kamakura-title.js';
 import { Input } from './input.js';
 import { TouchInput } from './touch-input.js';
 import { CameraRig } from './camera-rig.js';
@@ -112,9 +113,9 @@ export async function bootKamakura(data, search) {
       try { water = buildKamakuraWater(prepareRivers(data.rivers, t.vscale, quality), { sunDir: atmosphere.sunDir, terrain: t, search, quality, disc }); scene.add(water.group); }
       catch { riverNotice = '川を準備できませんでした。川なしで散策を続けます'; }
     }
-    const params = new URLSearchParams(search);
+    const params = new URLSearchParams(search), placeName = walkingPlaceName(meta);
     hud = createKamakuraHUD(meta, params.get('debug') === '1', params.get('debug') === '1' || params.has('fly'));
-    hud.status('鎌倉の地形と家を準備しています');
+    hud.status(`${placeName}の地形と家を準備しています`);
     if (data.houses && new URLSearchParams(search).get('houses') !== '0') {
       try { houses = await buildKamakuraHouses(data.houses, t, scene, { search, quality }); }
       catch { houseNotice = '家を読み込めませんでした。家なしで散策を続けます'; }
@@ -160,7 +161,7 @@ export async function bootKamakura(data, search) {
     grass = buildKamakuraGrass({ data, terrain: t, colliders: g.col, extraColliders: grassExtra, facilityBoxes: (facilities || hiddenFacilities)?.records.filter(r => ['hall','buddha','stairs','sando','platform','kairo'].includes(r.node.part)).map(r => r.bounds) || [], search, wind, sunDir: atmosphere.sunDir, quality });
     if (params.get('debug') === '1') globalThis.__kzGrassStats = () => grass?.stats?.(); // W2c-15: debug-only read of the grass stream's holes30/appeared30
     scene.add(grass.group);
-    audioView = createKamakuraAudio({ search, terrain: walkingTerrain, button: hud.sound,
+    audioView = createKamakuraAudio({ search, terrain: walkingTerrain, meta, button: hud.sound,
       flying: () => !!flight?.active,
       onUnavailable: text => { audioNotice = text; status(''); } });
     audioView.attach(g);
@@ -179,7 +180,7 @@ export async function bootKamakura(data, search) {
       const startCamera = { position: { ...spawn, y: t.heightAt(spawn.x, spawn.z) } };
       while (stands.update(startCamera).pending) await new Promise(requestAnimationFrame);
     }
-    const view = document.getElementById('view'); view.append(renderer.domElement); view.setAttribute('aria-label', '鎌倉を歩く3Dシーン');
+    const view = document.getElementById('view'); view.append(renderer.domElement); view.setAttribute('aria-label', `${placeName}を歩く3Dシーン`);
     const base = new Input(renderer.domElement, { signal: events.signal });
     input = new TouchInput(base, renderer.domElement, hud.run, { signal: events.signal, upButton: hud.up, downButton: hud.down });
     let paused = false, skipAdaptFrame = true;
@@ -200,7 +201,7 @@ export async function bootKamakura(data, search) {
     bindKamakuraFlight({ flight, input, hud, element: renderer.domElement, paused: () => paused, signal: events.signal });
     // W2c-16: drift, wildlife, props, hero life and soundscape. A layer that fails is switched off inside; the walk never depends on one.
     layers = await createKamakuraLayers({ scene, camera, renderer, search, quality, data, terrain: t, game: g, colliders: g.col, hero, rig, input, keys: base,
-      wind, sunDir: atmosphere.sunDir, atmosphere, post, audioView, houses, facilities, trees, stands, water, sea, grass, fx, flight, hud,
+      wind, sunDir: atmosphere.sunDir, disc, atmosphere, post, audioView, houses, facilities, trees, stands, water, sea, grass, fx, flight, hud,
       habitat: createHabitat({ terrain: t, meta, surface: data.surface, housePoints: houseExclusions }) });
     if (disposed) { layers.dispose(); layers = null; }
     layers?.setPaused(paused);
