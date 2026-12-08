@@ -6,6 +6,8 @@ import { lightSettings, shaftVisibility, advanceCloudTime, cloudHigh, lightFinal
 import { farShadowEnabled } from './kamakura-far-shadow.js';
 import { createFarShadowView } from './kamakura-far-shadow-view.js';
 import { MIST, MIST_GLSL, mistShader, mistSkyShader, createMistField, mistStrength } from './kamakura-mist.js';
+import { mirrorEnabled, mirrorStrength } from './kamakura-lake-mirror.js';
+import { seaCalmOf } from './kamakura-shore.js';
 const VERT = 'varying vec2 vUv; void main(){ vUv=position.xy*.5+.5; gl_Position=vec4(position.xy,0.,1.); }';
 export const POST_SHADERS = {
   down: `varying vec2 vUv; uniform sampler2D tex; uniform vec2 delta; uniform float threshold, liftCap;
@@ -64,13 +66,17 @@ export function createKamakuraPost({ renderer, quality = 'standard', search = ''
   const farMode=new URLSearchParams(search).get('postdebug');
   if(farMode==='farshadow'||farMode==='farshadowmap')options.postdebug=farMode;
   options.mist = options.mist && !!terrain;
+  // A still lake mirrors the far shore. Off unless the map asks for still water, so other maps keep their shader.
+  const mirrorGain = mirrorEnabled(search) ? mirrorStrength(seaCalmOf(terrain?.meta?.sea, search)) : 0;
+  if (mirrorGain > 0) { options.mirror = true; if (farMode === 'mirror') options.postdebug = 'mirror'; }
   const shade = shadeSettings(search, params), light = lightSettings(atmosphereOptions(search).time === 'dusk' ? 'dusk' : isEveningLike(atmosphereOptions(search).time) ? 'evening' : atmosphereOptions(search).time);
   const glareDir = disc ? new THREE.Vector3(...disc.dir) : sunDir;
-  const needsDepth = options.shafts || options.cloud || options.mist || options.farshadow;
+  const needsDepth = options.shafts || options.cloud || options.mist || options.farshadow || options.mirror;
   let farShadow=null,farAdapt=0;
   let cloudTime = 0, lastTime = null, shaftStrength = 0;
   const debugLight = () => ({ shafts: { active: active && shaftStrength > 0, strength: active ? shaftStrength : 0 },
     cloud: { strength: active && options.cloud ? light.cloud*highCloud.strength : 0, time: cloudTime }, depth: !!targets?.[0].depthTexture,
+    ...(options.mirror ? { mirror: { active, strength: active ? mirrorGain : 0 } } : {}),
     sun: { x: projected.x, y: projected.y, strength: projected.strength } });
   const debug = new URLSearchParams(search).get('debug') === '1';
   const inheritedAir = debug ? globalThis.__kzAir : null;
@@ -112,6 +118,9 @@ export function createKamakuraPost({ renderer, quality = 'standard', search = ''
     }
     if (needsDepth) Object.assign(final.uniforms, {
       depthTex:{value:null},inverseProjection:{value:new THREE.Matrix4()},cameraWorld:{value:new THREE.Matrix4()},viewFar:{value:10000},
+    });
+    if (options.mirror) Object.assign(final.uniforms, {
+      mirrorViewProjection:{value:new THREE.Matrix4()},mirrorStrength:{value:mirrorGain},mirrorTime:{value:0},mirrorPixel:{value:.001},
     });
     if (options.cloud) Object.assign(final.uniforms, {
       lightDirection:{value:sunDir ? sunDir.clone().normalize() : new THREE.Vector3(0,1,0)},
@@ -243,7 +252,11 @@ export function createKamakuraPost({ renderer, quality = 'standard', search = ''
           final.uniforms.inverseProjection.value.copy(view.projectionMatrixInverse);
           final.uniforms.cameraWorld.value.copy(view.matrixWorld); final.uniforms.viewFar.value=view.far ?? 10000;
         }
-        if(options.cloud || options.mist) {
+        if(options.mirror) {
+          final.uniforms.mirrorViewProjection.value.multiplyMatrices(view.projectionMatrix,view.matrixWorldInverse);
+          final.uniforms.mirrorPixel.value=2/(Math.abs(view.projectionMatrix.elements[5])*Math.max(1,height));
+        }
+        if(options.cloud || options.mist || options.mirror) {
           const stamp=now();
           if(lastTime !== null) cloudTime=advanceCloudTime(cloudTime,stamp-lastTime);
           lastTime=stamp;
@@ -256,6 +269,7 @@ export function createKamakuraPost({ renderer, quality = 'standard', search = ''
           air.cloud.scale=highCloud.scale;air.cloud.strength=final.uniforms.cloudStrength.value;air.cloud.height=highCloud.height;
         }
         if(options.mist) { advanceMist(); final.uniforms.mistTime.value=cloudTime; }
+        if(options.mirror) final.uniforms.mirrorTime.value=cloudTime;
         if(options.shafts) {
           shaftStrength=light.shafts*shaftVisibility(projected.x,projected.y,projected.strength);
           final.uniforms.shaftStrength.value=shaftStrength;

@@ -1,5 +1,6 @@
 import { FAR_SHADOW, FAR_SHADOW_GLSL } from './kamakura-far-shadow.js';
 import { MIST_GLSL } from './kamakura-mist.js';
+import { MIRROR, MIRROR_GLSL } from './kamakura-lake-mirror.js';
 // R10: pure light policy and matching CPU/GLSL cloud field. No world data is retained.
 export const LIGHT_TIMES = Object.freeze({
   noon: Object.freeze({ shafts: .15, cloud: .30 }),
@@ -109,13 +110,13 @@ export const SHAFT_SHADERS = {
 };
 // Keep the disabled final program byte-for-byte identical to the shipped R9 program.
 export function lightFinalShader(legacy, options) {
-  if (!options.shafts && !options.cloud && !options.mist && !options.farshadow && !options.postdebug) return legacy;
+  if (!options.shafts && !options.cloud && !options.mist && !options.farshadow && !options.mirror && !options.postdebug) return legacy;
   if (!legacy.includes('void main(){') || !legacy.includes('if(bloomStrength>0.)')) throw Error('Post composite shader boundary missing');
-  const depth=options.shafts || options.cloud || options.mist || options.farshadow;
+  const depth=options.shafts || options.cloud || options.mist || options.farshadow || options.mirror;
   const mode=options.postdebug;
   const declarations=(depth ? DEPTH_GLSL : '')+(options.cloud ? (options.cloudhigh ? CLOUD_GLSL.replace('cloudTime, cloudStrength;', 'cloudTime, cloudStrength, cloudScale;').replace('/'+CLOUD.scale.toFixed(1)+';', '/('+CLOUD.scale.toFixed(1)+'*cloudScale);') : CLOUD_GLSL) : '')+(options.mist ? MIST_GLSL : '')+
     (options.farshadow ? FAR_SHADOW_GLSL : '')+
-    (options.shafts ? '\nuniform sampler2D shaftTex; uniform float shaftStrength;\n' : '');
+    (options.shafts ? '\nuniform sampler2D shaftTex; uniform float shaftStrength;\n' : '')+(options.mirror ? MIRROR_GLSL : '');
   let start='';
   if(depth) start+=`float depthValue=texture2D(depthTex,vUv).x; bool skyPixel=kzSky(depthValue);
     vec3 pointView=kzViewPosition(vUv,depthValue);`;
@@ -132,7 +133,20 @@ export function lightFinalShader(legacy, options) {
     vec3 farNormal=normalize(cross(dFdx(farPoint),dFdy(farPoint)));
     if(dot(farNormal,cameraWorld[3].xyz-farPoint)<0.0)farNormal=-farNormal;
     float farAmount=skyPixel?0.0:kzFarShadow(farPoint,farNormal);` : '';
-  const shadowEffect=shadow+(mode==='farshadow' ? `gl_FragColor=vec4(vec3(${options.farshadow?'farAmount':'0.0'}),1.0);return;` : '')+
+  // The still lake's image goes in first, so shade, cloud shadow and mist then fall on the water as on any other surface.
+  // The far shore itself only gets its mist in this pass, so its image takes the same mist here.
+  const mirror=options.mirror ? `
+    vec4 mirrorHit=skyPixel?vec4(0.):kzMirror(kzWorldPosition(pointView),cameraWorld[3].xyz);
+    if(mirrorHit.z>0.){
+      vec3 mirrorColor=max(texture2D(sceneTex,mirrorHit.xy).rgb,vec3(0.));`+(options.mist ? `
+      if(mirrorHit.w<.5){
+        vec3 mirrorPoint=kzWorldPosition(kzViewPosition(mirrorHit.xy,texture2D(depthTex,mirrorHit.xy).x));
+        float mirrorMist=kzMistAmount(mirrorPoint);
+        if(mirrorMist>0.) mirrorColor=mix(mirrorColor,kzMistColor(mirrorPoint),mirrorMist);
+      }` : '')+`
+      c=mix(c,mirrorColor*vec3(${MIRROR.tint.map(v=>v.toFixed(2)).join(',')}),mirrorHit.z);
+    }`+(mode==='mirror' ? 'gl_FragColor=vec4(vec3(mirrorHit.z),1.); return;' : '') : (mode==='mirror' ? 'gl_FragColor=vec4(0.,0.,0.,1.); return;' : '');
+  const shadowEffect=mirror+shadow+(mode==='farshadow' ? `gl_FragColor=vec4(vec3(${options.farshadow?'farAmount':'0.0'}),1.0);return;` : '')+
     (options.farshadow?'c=kzFarApply(c,farAmount);':'');
   const cloud=options.cloud ? 'float cloudAmount=skyPixel?0.:kzCloudAmount(kzWorldPosition(pointView),c);' : '';
   const mist=options.mist ? 'float mistAmount=skyPixel?0.:kzMistAmount(kzWorldPosition(pointView));' : '';
