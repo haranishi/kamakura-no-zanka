@@ -244,7 +244,7 @@ function readAir(meta, search, names) {
     if (!Number.isFinite(stored) || stored < 1 || stored > max) throw new RangeError('Invalid air');
     if (!names.includes(name)) continue;
     const raw = q.get('air' + name), asked = Number(raw);
-    out[name] = raw !== null && raw !== '' && Number.isFinite(asked) && asked >= low && asked <= max ? asked : stored;
+    out[name] = raw !== null && raw.trim() !== '' && Number.isFinite(asked) && asked >= low && asked <= max ? asked : stored; // Number(' ') is 0: blank is no value
   }
   return out;
 }

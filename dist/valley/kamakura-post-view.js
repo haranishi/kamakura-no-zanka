@@ -73,7 +73,7 @@ export function createKamakuraPost({ renderer, quality = 'standard', search = ''
   // The map's own cloud shadows (meta.air.cloud / cloud_fine / cloud_cover): another band, scale and strength, and a fade into
   // the haze. A map that asks for none keeps the program it had.
   const mapShade = cloudOfMap(light.cloud, mapCloud, {});
-  options.cloudmap = options.cloud && mapShade.own ? [mapShade.low, mapShade.high] : null;
+  options.cloudmap = options.cloud && mapShade.own && mapShade.strength > 0 ? [mapShade.low, mapShade.high] : null; // cleared by the address (&aircloud=0): the old program at no strength
   const glareDir = disc ? new THREE.Vector3(...disc.dir) : sunDir;
   const needsDepth = options.shafts || options.cloud || options.mist || options.farshadow || options.mirror;
   let farShadow=null,farAdapt=0;

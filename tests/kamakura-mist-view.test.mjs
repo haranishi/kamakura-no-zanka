@@ -106,7 +106,7 @@ test('a map\'s own cloud shadows: darker up to the cap, finer patches that drift
   assert.equal(u.cloudStrength.value,.5);assert.equal(u.cloudScale.value,.25);assert.equal(globalThis.__kzAir().cloud.scale,.25);assert.equal(light.strength,.5);
   assert(light.time>0);assert.equal(u.cloudTime.value,light.time*.25);assert.equal(u.cloudHaze.value,.0004);
   assert(m.fragmentShader.includes('smoothstep(0.4600,0.8000,density)'),'no cover asked: the band is the same as in the R10 program');
-  assert(m.fragmentShader.includes('kzCloudAmount(kzWorldPosition(pointView),c)*exp(-pow(length(pointView)*cloudHaze,2.));'));p.dispose();
+  assert(m.fragmentShader.includes('kzCloudAmount(kzWorldPosition(pointView),c)*exp(-dot(pointView,pointView)*cloudHaze*cloudHaze);'));p.dispose();
   // From high up the two scales multiply: three times wider for the height, four times finer for the map.
   const r1=stub(),p1=createKamakuraPost({renderer:r1,terrain:{...terrain,heightAt:()=>100},search:'?debug=1&mist=0&shafts=0',sunDir:sun(),mapCloud:{shade:2,fine:4,cover:2.5}});
   const c=camera();c.position.y=850;p1.render(new THREE.Scene(),c);
@@ -123,8 +123,15 @@ test('a map\'s own cloud shadows: darker up to the cap, finer patches that drift
     else{assert(!Object.hasOwn(u2,'cloudScale'));assert(!Object.hasOwn(u2,'cloudHaze'));assert(m2.fragmentShader.includes('smoothstep(0.46,0.80,density)')&&!m2.fragmentShader.includes('cloudHaze')&&!m2.fragmentShader.includes('cloudScale'));}
     p2.dispose();
   }
+  // Cleared by the address (`&aircloud=0` over a map's own values): the old program again, at no strength.
+  for(const search of ['?debug=1&mist=0&shafts=0&cloudhigh=0','?debug=1&mist=0&shafts=0']){
+    const r3=stub(),p3=createKamakuraPost({renderer:r3,terrain,search,sunDir:sun(),params:{fogDensity:.0004},mapCloud:{shade:0,fine:8,cover:2.5}});
+    p3.render(new THREE.Scene(),camera());const m3=r3.draws.at(-1).material;
+    assert.equal(m3.uniforms.cloudStrength.value,0);assert(!Object.hasOwn(m3.uniforms,'cloudHaze'));
+    assert(m3.fragmentShader.includes('smoothstep(0.46,0.80,density)')&&!m3.fragmentShader.includes('cloudHaze'));p3.dispose();
+  }
   const old=postOptions('?shafts=0&mist=0&cloudhigh=0');
   assert.equal(lightFinalShader(POST_SHADERS.final,{...old,cloudmap:null}),lightFinalShader(POST_SHADERS.final,old));
   const own=lightFinalShader(POST_SHADERS.final,{...old,cloudmap:[.434,.57]});
-  assert.equal(own.replace('smoothstep(0.4340,0.5700,density)','smoothstep(0.46,0.80,density)').replace('\nuniform float cloudHaze;','').replace('*exp(-pow(length(pointView)*cloudHaze,2.))',''),lightFinalShader(POST_SHADERS.final,postOptions('?shafts=0&mist=0')));
+  assert.equal(own.replace('smoothstep(0.4340,0.5700,density)','smoothstep(0.46,0.80,density)').replace('\nuniform float cloudHaze;','').replace('*exp(-dot(pointView,pointView)*cloudHaze*cloudHaze)',''),lightFinalShader(POST_SHADERS.final,postOptions('?shafts=0&mist=0')));
 });

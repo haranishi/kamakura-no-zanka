@@ -181,7 +181,7 @@ export function lightFinalShader(legacy, options) {
     }`+(mode==='mirror' ? 'gl_FragColor=vec4(vec3(mirrorHit.z),1.); return;' : '') : (mode==='mirror' ? 'gl_FragColor=vec4(0.,0.,0.,1.); return;' : '');
   const shadowEffect=mirror+shadow+(mode==='farshadow' ? `gl_FragColor=vec4(vec3(${options.farshadow?'farAmount':'0.0'}),1.0);return;` : '')+
     (options.farshadow?'c=kzFarApply(c,farAmount);':'');
-  const cloud=options.cloud ? 'float cloudAmount=skyPixel?0.:kzCloudAmount(kzWorldPosition(pointView),c)'+(options.cloudmap ? '*exp(-pow(length(pointView)*cloudHaze,2.))' : '')+';' : '';
+  const cloud=options.cloud ? 'float cloudAmount=skyPixel?0.:kzCloudAmount(kzWorldPosition(pointView),c)'+(options.cloudmap ? '*exp(-dot(pointView,pointView)*cloudHaze*cloudHaze)' : '')+';' : '';
   const mist=options.mist ? 'float mistAmount=skyPixel?0.:kzMistAmount(kzWorldPosition(pointView));' : '';
   const effect=shadowEffect+cloud+(mode==='cloud' ? `gl_FragColor=vec4(vec3(${options.cloud ? '1.-cloudAmount' : '1.'}),1.); return;` : '')+
     (options.cloud ? 'c*=vec3(1.-cloudAmount*1.03,1.-cloudAmount,1.-cloudAmount*.82);' : '')+

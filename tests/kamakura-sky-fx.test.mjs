@@ -76,11 +76,12 @@ function checkGLSL(s) {
   for(const line of s.split('\n')){if(/^\s*#if(?:n?def)?\b/.test(line))directives.push(line);else if(/^\s*#endif\b/.test(line))assert(directives.pop());}assert.equal(directives.length,0);
   assert(!/--\s*\d/.test(s));assert(!/\b\d+(?:\.\d*)?[A-Za-z_]\w*\s*\(/.test(s));
   assert(!/\b(?:float|int|bool|vec[234]|mat[234]|sampler2D)\s+(?:patch|sample|input|output|filter|common|active|partition|resource|texture)\b/.test(s));
-  const usedUniforms=new Set();
-  for(const m of s.matchAll(/uniform\s+\w+\s+([^;]+);/g))for(const n of m[1].split(','))usedUniforms.add(n.trim());
+  const usedUniforms=new Set(),declared=[];
+  for(const m of s.matchAll(/uniform\s+\w+\s+([^;]+);/g))for(const n of m[1].split(',')){usedUniforms.add(n.trim());declared.push(n.trim());}
   // All light-related uniform references must have an explicit declaration in this variant.
   const known=['mistField','mistBounds','mistPixels','mistWind','mistReady','mistStrength','mistTime','mistHazeExp','mistCool','mistWarm','mistSun','cloudScale','cloudHaze','depthTex','inverseProjection','cameraWorld','viewFar','lightDirection','cloudDirection','cloudTime','cloudStrength','shaftTex','shaftStrength','maskTex','depthPixel'];
   for(const n of known)if(new RegExp('\\b'+n+'\\b').test(s))assert(usedUniforms.has(n),n+' undeclared');
+  for(const n of known)assert(declared.filter(name=>name===n).length<2,n+' declared twice');
   return usedUniforms;
 }
 
