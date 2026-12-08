@@ -19,7 +19,8 @@ const C = SEA_CALM;
 export function calmPlaneLines(min, max) {
   const cell = C.planeCellM, half = C.planeHalfM;
   if (!(Number.isFinite(min) && Number.isFinite(max) && min <= max)) return [-half, half];
-  const from = Math.max(-half, Math.floor((min - C.planeMarginM) / cell) * cell), to = Math.min(half, Math.ceil((max + C.planeMarginM) / cell) * cell);
+  const inside = v => Math.max(-half, Math.min(half, v)); // a map that lies past the sheet still gets lines in order, fine at the near side
+  const from = inside(Math.floor((min - C.planeMarginM) / cell) * cell), to = inside(Math.ceil((max + C.planeMarginM) / cell) * cell);
   const lines = [];
   for (let v = from; v < to; v += cell) lines.push(v);
   lines.push(to);

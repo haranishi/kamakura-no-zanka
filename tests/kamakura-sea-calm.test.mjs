@@ -184,6 +184,14 @@ test('still water: the sheet is cut fine over the map and no coarser outwards th
   assert(calmPlaneLines(-600, 600).length < 50 && calmPlaneLines(-1270, 785).length < 50);
   // Edges that cannot be a map's fall back to the single sheet.
   for (const [min, max] of [[NaN, 5], [5, Infinity], [10, -10], [undefined, undefined]]) assert.deepEqual(calmPlaneLines(min, max), [-half, half]);
+  // A map that lies past the sheet, or reaches past it: the lines stay in order and end where the sheet ends, fine at the near side.
+  for (const [min, max] of [[half + 20000, half + 30000], [-half - 30000, -half - 20000], [half - 300, half + 5000], [-half - 5000, -half + 300], [-3 * half, 3 * half]]) {
+    const lines = calmPlaneLines(min, max);
+    assert.equal(lines[0], -half, `${min} ${max}`);
+    assert.equal(lines.at(-1), half, `${min} ${max}`);
+    for (let i = 1; i < lines.length; i++) assert(lines[i] > lines[i - 1], `${min} ${max}: ${lines[i - 1]} then ${lines[i]}`);
+  }
+  assert.equal(calmPlaneLines(half + 20000, half + 30000).at(-2), half - cell, 'fine at the side the map is on');
 });
 
 test('still water: the cut sheet is the same flat surface, facing up', () => {

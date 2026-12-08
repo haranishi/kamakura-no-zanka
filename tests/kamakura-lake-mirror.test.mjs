@@ -137,6 +137,13 @@ test('lake mirror: a ray that clears the shore shows sky; past the top of the fr
 
 // Where the bounced ray of a water point points: the first read of the search.
 const farEnd = surface => { const ray = bounce(surface); return project(surface.map((c, i) => c + ray[i] * MIRROR.startM)); };
+// Where the ray is at the second read: placed at the distance of what the first read showed. The first read says where
+// the ray points; this one is the first to say where along it something stands.
+const secondRead = (surface, seen) => {
+  const ray = bounce(surface), far = farEnd(surface), kept = x => Math.max(MIRROR.inset, Math.min(1 - MIRROR.inset, x));
+  const shown = seen(kept(far.u), kept(far.v)), along = shown.reduce((sum, c, i) => sum + (c - surface[i]) * ray[i], 0);
+  return project(surface.map((c, i) => c + ray[i] * along));
+};
 // The same lake with a cliff on the far shore that stands higher than the frame shows: between `west` and `east`
 // (metres east of the middle) it fills the top row. Beside it the 150 m shore and the open sky, as before.
 const cliffBetween = (west, east) => (u, v) => {
@@ -168,41 +175,57 @@ test('lake mirror: above the frame the sky is taken to go on, a shore only a lit
 
 test('lake mirror: a shore that leaves the top of the frame is taken to fall away above it, towards the open sky beside it', () => {
   // The cliff starts 50 m east of the middle: on the top row it fills everything right of `edge`.
-  const cliff = cliffBetween(50, Infinity), edge = 0.5 + 50 / SHORE_M / (2 * TAN_X);
+  const cliff = cliffBetween(50, Infinity), edge = 0.5 + 50 / SHORE_M / (2 * TAN_X), top = 1 - MIRROR.inset;
   // 60 m out and 6 m east the ray points 0.27 of the frame above the cliff's top row, a little inside its edge.
-  const surface = [6, 0, 60], far = farEnd(surface), reach = (far.v - 1) * MIRROR.taper;
-  assert(far.u > edge && far.u - reach < edge && cliff(far.u, 1 - MIRROR.inset) !== null);
+  // Placed at the cliff's distance it is still 0.15 above the top: that height says how far to the side the sky is looked for.
+  const surface = [6, 0, 60], far = farEnd(surface), second = secondRead(surface, cliff), reach = (second.v - 1) * MIRROR.taper;
+  assert(second.v > 1.1 && second.v < far.v - 0.1, `${second.v} ${far.v}`);
+  assert(second.u > edge && second.u - reach < edge && cliff(second.u, top) !== null);
   const cleared = mirrorTrace(surface, bounce(surface), project, cliff);
   assert(cleared.sky && cleared.shift === 0, JSON.stringify(cleared));
-  assert.equal(cleared.u, far.u - reach, 'read from the sky beside the cliff');
+  assert.equal(cleared.u, second.u - reach, 'read from the sky beside the cliff');
   assert.equal(cliff(cleared.u, cleared.v), null);
-  assert.equal(cleared.fade, mirrorOver(far.v));
+  assert.equal(cleared.fade, mirrorOver(far.v), 'the sky fades by where the ray points, not by where the shore stood');
+  // The sky is looked for on the top row itself, where the shore leaves the frame: open sky lower down beside it says nothing.
+  // Here a ledge fills the whole top of the frame above the same cliff.
+  const ledge = (u, v) => v > 0.95 ? cliffBetween(-Infinity, Infinity)(u, v) : cliff(u, v);
+  assert(ledge(second.u - reach, top) !== null && ledge(second.u - reach, top - 0.1) === null);
+  assert.equal(mirrorTrace(surface, bounce(surface), project, ledge), null);
   // The same from the other side.
-  const west = cliffBetween(-Infinity, -50), mirrored = [-6, 0, 60], farWest = farEnd(mirrored);
+  const west = cliffBetween(-Infinity, -50), mirrored = [-6, 0, 60], secondWest = secondRead(mirrored, west);
   const clearedWest = mirrorTrace(mirrored, bounce(mirrored), project, west);
   assert(clearedWest.sky, JSON.stringify(clearedWest));
-  assert.equal(clearedWest.u, farWest.u + (farWest.v - 1) * MIRROR.taper);
+  assert.equal(clearedWest.u, secondWest.u + (secondWest.v - 1) * MIRROR.taper);
   assert.equal(west(clearedWest.u, clearedWest.v), null);
+  // Where the ray points is not where it meets the shore. 90 m out and 5.8 m east it points just past the top, a little inside
+  // the cliff's edge, with open sky on the top row within the taper of that height. But it meets the cliff 237 m up, inside the
+  // frame, and that is the image. (Asked at the first read, the sky beside a cliff took the cliff's image all along its edge.)
+  const meets = [5.8, 0, 90], farMeets = farEnd(meets);
+  assert(farMeets.v > 1 && cliff(farMeets.u, top) !== null && cliff(farMeets.u - (farMeets.v - 1) * MIRROR.taper, top) === null);
+  assert(secondRead(meets, cliff).v < top);
+  const met = mirrorTrace(meets, bounce(meets), project, cliff);
+  assert(met && !met.sky && met.fade === 1 && met.shift === 0 && met.v < top, JSON.stringify(met));
+  assert(Math.abs(cliff(met.u, met.v)[1] - 710 / 3) < 0.5, 'the cliff at the height where the ray meets it');
   // Further inside than the height read past allows, the cliff is still a cliff: and that far above the frame it gives no image.
   assert.equal(mirrorTrace([30, 0, 60], bounce([30, 0, 60]), project, cliff), null);
   // The sky is looked for only inside the frame. Here the cliff ends east of the read and the frame ends before the look-up does.
-  const narrow = cliffBetween(50, 375), off = [27.7, 0, 60], farOff = farEnd(off);
-  assert(narrow(farOff.u, 1 - MIRROR.inset) !== null && narrow(1 - MIRROR.inset, 1 - MIRROR.inset) === null);
-  assert(farOff.u + (farOff.v - 1) * MIRROR.taper > 1 && narrow(farOff.u - (farOff.v - 1) * MIRROR.taper, 1 - MIRROR.inset) !== null);
+  const narrow = cliffBetween(50, 375), off = [27.7, 0, 60], secondOff = secondRead(off, narrow), reachOff = (secondOff.v - 1) * MIRROR.taper;
+  assert(narrow(secondOff.u, top) !== null && narrow(top, top) === null);
+  assert(secondOff.u + reachOff > 1 && narrow(secondOff.u - reachOff, top) !== null);
   assert.equal(mirrorTrace(off, bounce(off), project, narrow), null);
   // And the same on the other side of the frame.
-  const narrowWest = cliffBetween(-375, -50), offWest = [-27.7, 0, 60], farOffWest = farEnd(offWest);
-  assert(narrowWest(farOffWest.u, 1 - MIRROR.inset) !== null && narrowWest(MIRROR.inset, 1 - MIRROR.inset) === null);
-  assert(farOffWest.u - (farOffWest.v - 1) * MIRROR.taper < 0 && narrowWest(farOffWest.u + (farOffWest.v - 1) * MIRROR.taper, 1 - MIRROR.inset) !== null);
+  const narrowWest = cliffBetween(-375, -50), offWest = [-27.7, 0, 60], secondOffWest = secondRead(offWest, narrowWest), reachOffWest = (secondOffWest.v - 1) * MIRROR.taper;
+  assert(narrowWest(secondOffWest.u, top) !== null && narrowWest(MIRROR.inset, top) === null);
+  assert(secondOffWest.u - reachOffWest < 0 && narrowWest(secondOffWest.u + reachOffWest, top) !== null);
   assert.equal(mirrorTrace(offWest, bounce(offWest), project, narrowWest), null);
   // A ray whose column lies past the side of the frame (a sideways try near the edge, a ripple) reads the edge column in its place.
   // The look-up still starts from where the ray points: here that keeps it outside the frame, so the cliff at the edge stays a cliff
   // though the sky begins just inside it. (Started from the edge column, every ray past the side would turn to sky on the same row.)
-  const edgeCliff = cliffBetween(452.8, Infinity), beyond = [53.33, 0, 88.78], farBeyond = farEnd(beyond), top = 1 - MIRROR.inset;
-  assert(farBeyond.v > 1 && farBeyond.u - (farBeyond.v - 1) * MIRROR.taper > 1);
-  assert(edgeCliff(top, top) !== null && edgeCliff(top - (farBeyond.v - 1) * MIRROR.taper, top) === null);
+  const edgeCliff = cliffBetween(452.8, Infinity), beyond = [43.54, 0, 72.47], secondBeyond = secondRead(beyond, edgeCliff), reachBeyond = (secondBeyond.v - 1) * MIRROR.taper;
+  assert(secondBeyond.v > 1 && secondBeyond.v < 1 + MIRROR.overLand / 2 && secondBeyond.u - reachBeyond > 1);
+  assert(edgeCliff(top, top) !== null && edgeCliff(top - reachBeyond, top) === null);
   const stays = mirrorTrace(beyond, bounce(beyond), project, edgeCliff);
-  assert(stays && !stays.sky && stays.u === top && stays.shift === 0, JSON.stringify(stays));
+  assert(stays && !stays.sky && stays.u === top && stays.shift === 0 && stays.fade > 0.5, JSON.stringify(stays));
 });
 
 test('lake mirror: open sky met by a later read is still kept by where the ray points', () => {
@@ -228,6 +251,22 @@ test('lake mirror: a ray that points far above the frame still finds what it mee
   const hit = mirrorTrace(surface, bounce(surface), project, wall);
   assert(hit && !hit.sky && hit.fade === 1 && hit.shift === 0, JSON.stringify(hit));
   assert(Math.abs(wall(hit.u, hit.v)[1] - 30) < 1, 'the wall at the height where the ray meets it');
+  // The same when the wall ends beside the ray and open sky fills the rest of the top row: here the wall starts 15 m east
+  // of the middle. The sky beside it is within the taper of the height the ray points to, and says nothing about a wall
+  // the ray meets in the middle of the frame. Along the whole of the wall's image, no water point loses it.
+  const halfWall = (u, v) => { const p = wall(u, v); return p[2] < 100 || p[0] >= 15 ? p : null; };
+  const beside = [12, 0, 50], farBeside = farEnd(beside), top = 1 - MIRROR.inset;
+  assert(farBeside.v - 1 > MIRROR.over && halfWall(farBeside.u, top) !== null && halfWall(farBeside.u - (farBeside.v - 1) * MIRROR.taper, top) === null);
+  const found = mirrorTrace(beside, bounce(beside), project, halfWall);
+  assert(found && !found.sky && found.fade === 1 && found.shift === 0, JSON.stringify(found));
+  assert(Math.abs(halfWall(found.u, found.v)[1] - 30) < 1);
+  let images = 0;
+  for (let x = 7.6; x <= 28.8; x += 0.2) { // the bounced ray of a point 50 m out meets the wall at twice its own distance east: from 15 m to the frame's edge
+    const point = [x, 0, 50], image = mirrorTrace(point, bounce(point), project, halfWall);
+    assert(image && !image.sky && image.fade === 1, `${x.toFixed(1)}: ${JSON.stringify(image)}`);
+    images++;
+  }
+  assert(images > 100);
 });
 
 test('lake mirror: when something near hides the far shore, the image is read just beside it, nearest try first', () => {
@@ -271,11 +310,16 @@ test('lake mirror: a search that has not settled gives no image', () => {
   const inFrame = counted(0.5);
   assert.equal(mirrorTrace(surface, ray, inFrame[0], inFrame[1]), null);
   assert.deepEqual(inFrame[2](), [MIRROR_SHIFTS.length * (MIRROR.steps + 1), MIRROR_SHIFTS.length * (MIRROR.steps + 1)], 'one read a step inside the frame');
-  // ...but none when the ray points too far above the frame for a far image to be there. Above the frame a step
-  // also looks along the top row, to either side: three reads.
+  // ...but none when the ray points too far above the frame for a far image to be there. Above the frame every read
+  // after the first also looks along the top row, to either side: three reads.
   const above = counted(1 + MIRROR.over);
   assert.equal(mirrorTrace(surface, ray, above[0], above[1]), null);
-  assert.deepEqual(above[2](), [MIRROR.steps + 1, 3 * (MIRROR.steps + 1)]);
+  assert.deepEqual(above[2](), [MIRROR.steps + 1, 1 + 3 * MIRROR.steps]);
+  // The most one water pixel can cost: a view that never settles, read a little above the frame, where every sideways try is still made.
+  const worst = counted(1 + MIRROR.over / 2);
+  assert.equal(mirrorTrace(surface, ray, worst[0], worst[1]), null);
+  assert.deepEqual(worst[2](), [MIRROR_SHIFTS.length * (MIRROR.steps + 1), MIRROR_SHIFTS.length * (1 + 3 * MIRROR.steps)]);
+  assert.equal(worst[2]()[1], 50);
 });
 
 test('lake mirror: the shader carries the same numbers as the CPU copy', () => {
@@ -284,12 +328,12 @@ test('lake mirror: the shader carries the same numbers as the CPU copy', () => {
   const numbers = {
     minDown: `dir.y >= -${f(MIRROR.minDown)}`, plane: `abs(seen.y) > ${f(MIRROR.planeM)} + ${f(MIRROR.subPixel)} * mirrorPixel * (range + eye.y) + mirrorDepth * range * eye.y)`,
     uniforms: 'uniform float mirrorStrength, mirrorTime, mirrorPixel, mirrorDepth;',
-    minUp: `max(ray.y, ${f(MIRROR.minUp)})`, weight: `mirrorStrength * (${f(MIRROR.facing)} + ${f(1 - MIRROR.facing)} * pow(1.0 + dir.y, ${f(MIRROR.grazePower, 2)}))`,
-    start: `float along = ${f(MIRROR.startM, 1)};`, steps: `step <= ${MIRROR.steps}`, lastStep: `step == ${MIRROR.steps}`,
+    minUp: `max(ray.y, ${f(MIRROR.minUp)})`, weight: `mirrorStrength * (${f(MIRROR.facing)} + ${f(1 - MIRROR.facing)} * pow(max(1.0 + dir.y, 0.0), ${f(MIRROR.grazePower, 2)}))`,
+    start: `float along = ${f(MIRROR.startM, 1)};`, steps: `for (int i = 0; i <= ${MIRROR.steps}; i++)`, lastStep: `if (i == ${MIRROR.steps}) { found =`,
     tries: `attempt < ${MIRROR_SHIFTS.length}`, near: `attempt == 1 ? ${f(MIRROR.shiftNear)}`, far: `attempt == 3 ? ${f(MIRROR.shiftFar)}`,
-    landFade: `fade = 1.0 - smoothstep(0.0, ${f(MIRROR.overLand)}, past);`, farFade: `if (step == 0) farFade = 1.0 - smoothstep(0.0, ${f(MIRROR.over)}, past);`,
+    landFade: `fade = 1.0 - smoothstep(0.0, ${f(MIRROR.overLand)}, past);`, farFade: `if (i == 0) farFade = 1.0 - smoothstep(0.0, ${f(MIRROR.over)}, past);`,
     skyKeepsFar: 'if (open) { found = true; sawSky = true; fade = farFade; break; }', inset: `vec2(${f(MIRROR.inset)}), vec2(${f(1 - MIRROR.inset)})`,
-    taper: `float spread = past * ${f(MIRROR.taper)}, side = across - spread;`, otherSide: 'side = across + spread;', onlyAbove: 'if (!open && past > 0.0) {',
+    taper: `float spread = past * ${f(MIRROR.taper)}, side = across - spread;`, otherSide: 'side = across + spread;', onlyAboveAfterTheFirstRead: 'if (!open && past > 0.0 && i > 0) {',
     across: 'float past = max(hit.y - 1.0, 0.0), across = hit.x;',
     minHit: `next < ${f(MIRROR.minHitM)}`, agree: `along * ${f(MIRROR.agree)} + ${f(MIRROR.agreeM, 1)}`,
     ripple: `${f(MIRROR.ripple * 2)} * (1.0 - smoothstep(${f(MIRROR.rippleKillM)}, ${f(MIRROR.rippleGoneM)}, footprint))`,
@@ -302,6 +346,11 @@ test('lake mirror: the shader carries the same numbers as the CPU copy', () => {
   // frame every ray shares the edge column, and a look-up from there would turn a whole row of the water at once.
   assert(MIRROR_GLSL.indexOf('across = hit.x;') < MIRROR_GLSL.indexOf('hit = clamp(hit,') && MIRROR_GLSL.split('hit = clamp(hit,').length === 2);
   assert.match(MIRROR_GLSL, /if \(found\) return vec4\(hit, weight \* fade, sawSky \? 1\.0 : 0\.0\);\n    if \(farFade <= 0\.0\) break;/);
+  // The weight's power never sees a negative base: looking straight down, rounding can leave dir.y a hair below -1.
+  assert(!MIRROR_GLSL.includes('pow(1.0 + dir.y'));
+  // A built-in is only ever called. A local of the same name hides it (a loop counter called `step` did): legal, yet a
+  // stricter compiler may refuse it, and nobody can compile this shader in CI.
+  assert.doesNotMatch(MIRROR_GLSL.replace(/\/\/.*$/gm, ''), /\b(?:step|mix|clamp|fract|floor|dot|length|reflect|normalize|pow|abs|max|min|smoothstep|sign|mod|cross|distance|sin|cos|exp|sqrt|texture2D)\b(?!\s*\()/);
   // Only the sea plane mirrors, and only seen from above it.
   assert.match(MIRROR_GLSL, /if \(eye\.y <= 0\.0 \|\| range <= 0\.0\) return vec4\(0\.0\);/);
 });

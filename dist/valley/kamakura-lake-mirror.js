@@ -61,7 +61,9 @@ export const MIRROR_SHIFTS = Object.freeze([0, M.shiftNear, -M.shiftNear, M.shif
 // - open sky is still open sky higher up, so it is kept for as far as the ray points past the top (MIRROR.over), whichever read met it;
 // - a shore is not: it is kept only just above the frame (MIRROR.overLand), and gives way to open sky that lies to either side
 //   of it on the top row within MIRROR.taper of the height read past, as a hillside that leaves the frame falls away above it.
-// A far end high above the frame does not end the search: what the ray meets nearer may still be on screen.
+//   That is asked only from the second read on, once the ray has been placed at the distance of what the top row shows:
+//   the first read says where the ray points, not where it meets something, and what it meets nearer may be inside the frame.
+// A far end high above the frame does not end the search, for the same reason.
 // It does end the sideways tries, which look for the far image beside something near: that high there is no far image to find.
 export function mirrorTrace(surface, ray, project, seen) {
   const inFrame = x => x > M.inset && x < 1 - M.inset, kept = x => Math.max(M.inset, Math.min(1 - M.inset, x));
@@ -73,7 +75,7 @@ export function mirrorTrace(surface, ray, project, seen) {
       const past = Math.max(0, p.v - 1), across = p.u + shift, fade = mirrorOver(p.v, M.overLand), v = kept(p.v);
       if (i === 0) farFade = mirrorOver(p.v);
       let u = kept(across), point = seen(u, v);
-      if (point && past > 0) {
+      if (point && past > 0 && i > 0) {
         const reach = past * M.taper;
         if (inFrame(across - reach) && !seen(across - reach, v)) { u = across - reach; point = null; }
         else if (inFrame(across + reach) && !seen(across + reach, v)) { u = across + reach; point = null; }
@@ -119,7 +121,7 @@ vec4 kzMirror(vec3 seen, vec3 eye) {
   vec3 ray = reflect(dir, normalize(vec3(tilt.x, 1.0, tilt.y)));
   ray.y = max(ray.y, ${f(M.minUp)});
   ray = normalize(ray);
-  float weight = mirrorStrength * (${f(M.facing)} + ${f(1 - M.facing)} * pow(1.0 + dir.y, ${f(M.grazePower, 2)}));
+  float weight = mirrorStrength * (${f(M.facing)} + ${f(1 - M.facing)} * pow(max(1.0 + dir.y, 0.0), ${f(M.grazePower, 2)}));
   for (int attempt = 0; attempt < 5; attempt++) {
     float shift = attempt == 0 ? 0.0 : (attempt == 1 ? ${f(M.shiftNear)} : (attempt == 2 ? -${f(M.shiftNear)} : (attempt == 3 ? ${f(M.shiftFar)} : -${f(M.shiftFar)})));
     float along = ${f(M.startM, 1)};
@@ -127,7 +129,7 @@ vec4 kzMirror(vec3 seen, vec3 eye) {
     float fade = 0.0, farFade = 0.0;
     bool found = false;
     bool sawSky = false;
-    for (int step = 0; step <= ${M.steps}; step++) {
+    for (int i = 0; i <= ${M.steps}; i++) {
       vec4 clip = mirrorViewProjection * vec4(surface + ray * along, 1.0);
       if (clip.w <= 0.0) break;
       hit = clip.xy / clip.w * 0.5 + 0.5;
@@ -135,11 +137,11 @@ vec4 kzMirror(vec3 seen, vec3 eye) {
       if (hit.y <= 0.0) break;
       float past = max(hit.y - 1.0, 0.0), across = hit.x;
       fade = 1.0 - smoothstep(0.0, ${f(M.overLand)}, past);
-      if (step == 0) farFade = 1.0 - smoothstep(0.0, ${f(M.over)}, past);
+      if (i == 0) farFade = 1.0 - smoothstep(0.0, ${f(M.over)}, past);
       hit = clamp(hit, vec2(${f(M.inset)}), vec2(${f(1 - M.inset)}));
       float depthThere = texture2D(depthTex, hit).x;
       bool open = kzSky(depthThere);
-      if (!open && past > 0.0) {
+      if (!open && past > 0.0 && i > 0) {
         float spread = past * ${f(M.taper)}, side = across - spread;
         if (side > ${f(M.inset)} && side < ${f(1 - M.inset)} && kzSky(texture2D(depthTex, vec2(side, hit.y)).x)) { hit.x = side; open = true; }
         else {
@@ -150,7 +152,7 @@ vec4 kzMirror(vec3 seen, vec3 eye) {
       if (open) { found = true; sawSky = true; fade = farFade; break; }
       float next = dot(kzWorldPosition(kzViewPosition(hit, depthThere)) - surface, ray);
       if (next < ${f(M.minHitM)}) break;
-      if (step == ${M.steps}) { found = abs(next - along) < along * ${f(M.agree)} + ${f(M.agreeM, 1)}; break; }
+      if (i == ${M.steps}) { found = abs(next - along) < along * ${f(M.agree)} + ${f(M.agreeM, 1)}; break; }
       along = next;
     }
     if (found) return vec4(hit, weight * fade, sawSky ? 1.0 : 0.0);
