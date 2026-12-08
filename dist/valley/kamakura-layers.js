@@ -1,5 +1,6 @@
 import { createKamakuraLamps } from './kamakura-lamps-view.js';
 import { createKamakuraWorks } from './kamakura-works-view.js';
+import { createKamakuraSets } from './kamakura-sets-view.js';
 import { createKamakuraCrag } from './kamakura-crag-view.js';
 // kamakura-layers.js — W2c-16: one seam for the Kamakura-only add-on layers (things carried by the wind, wildlife, props, the hero's small
 // motions, the soundscape). Each layer lives in its own file and is built here from a fixed list, so parallel work never has to edit
@@ -21,6 +22,7 @@ import { createKamakuraDrift } from './kamakura-drift-view.js';
 import { createKamakuraFauna } from './kamakura-fauna-view.js';
 import { createKamakuraHarbor } from './kamakura-harbor-view.js';
 import { createKamakuraFields } from './kamakura-fields-view.js';
+import { createKamakuraPaddyWater } from './kamakura-paddy-water-view.js';
 import { createKamakuraPeople } from './kamakura-people-view.js';
 import { createKamakuraCrowd } from './kamakura-crowd-view.js';
 import { createKamakuraHorses } from './kamakura-horses-view.js';
@@ -43,12 +45,14 @@ export const KAMAKURA_LAYERS = Object.freeze([
   ['riverlife', createKamakuraRiverlife],
   ['props', createKamakuraProps],
   ['works', createKamakuraWorks],
+  ['sets', createKamakuraSets],
   ['townDress', createKamakuraTownDress],
   ['lamps', createKamakuraLamps],
   ['ruinHall', createKamakuraRuinHall],
   ['avenue', createKamakuraAvenue],
   ['harbor', createKamakuraHarbor],
   ['fields', createKamakuraFields],
+  ['paddyWater', createKamakuraPaddyWater],
   ['people', createKamakuraPeople],
   ['crowd', createKamakuraCrowd],
   ['horses', createKamakuraHorses],
