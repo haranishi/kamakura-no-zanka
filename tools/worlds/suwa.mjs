@@ -299,7 +299,7 @@ export const MAP = freeze({
     walls: [
       { type: 'palisade', xy_m: [[8, 81], [8, 125], [52, 125], [52, 77], [34, 77]] },
       { type: 'palisade', xy_m: [[22, 77], [8, 77], [8, 81]] },
-      { type: 'bamboo_fence', xy_m: [[-5.7, 49.8], [-0.3, 49.8], [-0.3, 57.2], [-5.7, 57.2], [-5.7, 49.8]] },
+      { type: 'bamboo_fence', xy_m: [[-4.7, 49.8], [-0.3, 49.8], [-0.3, 57.2], [-4.7, 57.2], [-4.7, 49.8]] },
       { type: 'bamboo_fence', xy_m: [[-1.7, 43.3], [3.7, 43.3], [3.7, 49.7], [-1.7, 49.7], [-1.7, 43.3]] },
     ],
     items: [
@@ -322,8 +322,10 @@ export const MAP = freeze({
       { type: 'bales', x: -4, y: 109, count: 14 },
       { type: 'shed', x: 30.5, y: 44.5, yaw: 290, size: [8, 4], roof: 'thatch' },
       { type: 'bales', x: 30.5, y: 44.5, count: 12 },
-      { type: 'shed', x: 41, y: 58.5, yaw: 270, size: [7, 4], roof: 'board' },
-      { type: 'lumber', x: 41, y: 58.5, yaw: 0 },
+      // Fits the gap between two storehouses with about a metre to spare on both sides: at 7 m long and 0.8 m further
+      // north its posts stood 0.2 m inside the wall of the house to the north (only its centre used to be checked).
+      { type: 'shed', x: 41, y: 57.7, yaw: 270, size: [6, 4], roof: 'board' },
+      { type: 'lumber', x: 41, y: 57.7, yaw: 0 },
       { type: 'torii', x: 15, y: 131, yaw: 240 },
       { type: 'shrine', x: 38, y: 144, yaw: 230 },
       { type: 'shimenawa', x: 30, y: 147, radius: 0.9 },

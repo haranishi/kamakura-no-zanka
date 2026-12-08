@@ -7,9 +7,13 @@ import { prepareRivers } from '../../dist/valley/kamakura-rivers.js';
 import { houseBox, houseIntersects } from '../../dist/valley/kamakura-houses.js';
 import { townBoxesOverlap } from '../../dist/valley/kamakura-town-fill.js';
 import { prepareWorks } from '../../dist/valley/kamakura-works.js';
+import { prepareSets } from '../../dist/valley/kamakura-sets.js';
 import { parseGlb } from './glb.mjs';
 import { checkRoadsOnLand } from './map-roads.mjs';
 import { houseGroundSpread, HOUSE_FLAT_TOLERANCE } from './map-houses.mjs';
+import {
+  createSetColliderIndex, checkSetsOnLandAndOutsideHouses, checkRoadsClearOfSets, setBlockerAt, COLLIDING_WALL_TYPES,
+} from './map-set-checks.mjs';
 import { LAND_FLOOR } from './map-terrain.mjs';
 import { SURFACE_CODE } from './map-landuse.mjs';
 
@@ -20,7 +24,16 @@ export const mapFetcher = files => async url => {
   return b ? { ok: true, json: async () => JSON.parse(b), arrayBuffer: async () => toArrayBuffer(b) } : { ok: false };
 };
 
-function checkReachability(data, blueprint, coords, baseTerrain, sites, houseBoxes) {
+const WALK_RADIUS = 0.25;
+// Half-lengths tried, longest first, for the straight free stretch through an opening (gate, torii, gap between wall
+// ends): something standing 1.5 m in front of a gate must not cut a link one can simply walk round.
+const OPENING_HALVES = [2, 1.5, 1];
+const OPENING_SAMPLE_STEP = 0.25;
+// Wall-end gaps linked like gates: narrower than 1 m is no doorway for a walker between 0.13 m posts, and wider than
+// 8 m the lattice (2..4 m) finds its own way through.
+const GAP_MIN = 1.0, GAP_MAX = 8;
+
+function checkReachability(data, blueprint, coords, baseTerrain, sites, houseBoxes, houseTypes, setIndex) {
   const reachPlaces = (blueprint.places || []).filter(p => p.reach);
   const terrain = withBridgeDecks(baseTerrain, sites);
   const rails = bridgeRailBoxes(sites, terrain);
@@ -45,11 +58,31 @@ function checkReachability(data, blueprint, coords, baseTerrain, sites, houseBox
     for (const b of list) if (houseIntersects(b, pt, pt, pad)) return true;
     return false;
   };
-  const pointFree = (x, z) => terrain.walkable(x, z) && terrain.waterAt(x, z) <= 0.45 && !blockedByBox(x, z, 0.25);
+  const pointFree = (x, z) =>
+    terrain.walkable(x, z) && terrain.waterAt(x, z) <= 0.45 &&
+    !blockedByBox(x, z, WALK_RADIUS) && !setIndex.pointBlocked(x, z, WALK_RADIUS);
+  // Thin palisade circles sit far closer than the 2..4 m lattice, so steps test the whole segment against sets as well as the midpoint.
+  const stepClear = (ax, az, bx, bz) =>
+    pointFree((ax + bx) * 0.5, (az + bz) * 0.5) && !setIndex.segmentBlocked(ax, az, bx, bz, WALK_RADIUS);
+  // What makes a point not free, in words; terrain alone answers null for houses and set pieces.
+  const blockerAt = (x, z) => {
+    const ground = terrain.movementBlockedAt(x, z);
+    if (ground) return ground;
+    if (terrain.waterAt(x, z) > 0.45) return 'water deeper than 0.45 m';
+    const pt = { x, z };
+    for (let h = 0; h < houseBoxes.length; h++) {
+      if (houseIntersects(houseBoxes[h], pt, pt, WALK_RADIUS)) return `house #${h} (${houseTypes[h]})`;
+    }
+    if (blockedByBox(x, z, WALK_RADIUS)) return 'bridge rail';
+    if (setIndex.pointBlocked(x, z, WALK_RADIUS)) {
+      return `set piece ${setBlockerAt(data.sets, baseTerrain, x, z, WALK_RADIUS) ?? 'sets'}`;
+    }
+    return null;
+  };
 
   const spawnGx = data.meta.spawn.x, spawnGz = -data.meta.spawn.y;
   if (!pointFree(spawnGx, spawnGz)) {
-    throw new Error(`Spawn at (${blueprint.spawn.x}, ${blueprint.spawn.y}) is not walkable (blocked=${terrain.movementBlockedAt(spawnGx, spawnGz)})`);
+    throw new Error(`Spawn at (${blueprint.spawn.x}, ${blueprint.spawn.y}) is not walkable (blocked=${blockerAt(spawnGx, spawnGz)})`);
   }
   if (!reachPlaces.length) return {};
 
@@ -65,7 +98,7 @@ function checkReachability(data, blueprint, coords, baseTerrain, sites, houseBox
     if (pointFree(gxOf(k), gzOf(k))) open[k] = 1;
   }
 
-  const nearestOpen = (gx, gz, maxR = 8) => {
+  const nearestOpen = (gx, gz, maxR = 8, exclude = -1) => {
     const ci = Math.round((gx + coords.offsetX - ww) / step);
     const cj = Math.round((coords.offsetY - gz - ws) / step);
     const rad = Math.ceil(maxR / step);
@@ -75,9 +108,10 @@ function checkReachability(data, blueprint, coords, baseTerrain, sites, houseBox
       for (let di = -rad; di <= rad; di++) {
         const i = ci + di; if (i < 0 || i >= cols) continue;
         const k = j * cols + i;
-        if (!open[k]) continue;
-        const d = Math.hypot(gxOf(k) - gx, gzOf(k) - gz);
-        if (d < bestD && d <= maxR) { bestD = d; best = k; }
+        if (!open[k] || k === exclude) continue;
+        const nx = gxOf(k), nz = gzOf(k);
+        const d = Math.hypot(nx - gx, nz - gz);
+        if (d < bestD && d <= maxR && stepClear(gx, gz, nx, nz)) { bestD = d; best = k; }
       }
     }
     return best;
@@ -97,10 +131,10 @@ function checkReachability(data, blueprint, coords, baseTerrain, sites, houseBox
       const ax = a[0], az = -a[1], bx = b[0], bz = -b[1];
       const len = Math.hypot(bx - ax, bz - az);
       const subs = Math.max(1, Math.ceil(len / 0.5));
-      let ok = true;
-      for (let s = 0; s <= subs; s++) {
+      let ok = !setIndex.segmentBlocked(ax, az, bx, bz, WALK_RADIUS);
+      for (let s = 0; ok && s <= subs; s++) {
         const t = s / subs;
-        if (!pointFree(ax + (bx - ax) * t, az + (bz - az) * t)) { ok = false; break; }
+        if (!pointFree(ax + (bx - ax) * t, az + (bz - az) * t)) ok = false;
       }
       if (!ok) { prevNode = -1; accDist = 0; continue; }
       accDist += len;
@@ -111,6 +145,72 @@ function checkReachability(data, blueprint, coords, baseTerrain, sites, houseBox
         prevNode = curNode;
         accDist = 0;
       }
+    }
+  }
+
+  // Short links through openings the lattice can miss: a 2..4 m lattice crosses a narrow doorway or not depending on
+  // where its lines fall. A link is added only along a straight stretch that is free at every 0.25 m and against the
+  // set colliders as a whole, and whose ends each reach an open node by a clear step, so it never opens a closed place.
+  const segmentFree = (ax, az, bx, bz) => {
+    if (setIndex.segmentBlocked(ax, az, bx, bz, WALK_RADIUS)) return false;
+    const subs = Math.max(1, Math.ceil(Math.hypot(bx - ax, bz - az) / OPENING_SAMPLE_STEP));
+    for (let s = 0; s <= subs; s++) {
+      const t = s / subs;
+      if (!pointFree(ax + (bx - ax) * t, az + (bz - az) * t)) return false;
+    }
+    return true;
+  };
+  const nodeTo = (k, x, z) => Math.hypot(gxOf(k) - x, gzOf(k) - z);
+  const linkOpening = (ox, oz, ux, uz) => {
+    for (const half of OPENING_HALVES) {
+      const ax = ox - ux * half, az = oz - uz * half;
+      const bx = ox + ux * half, bz = oz + uz * half;
+      if (!segmentFree(ax, az, bx, bz)) continue;
+      const na = nearestOpen(ax, az, step * 1.5);
+      const nb = nearestOpen(bx, bz, step * 1.5);
+      if (na < 0 || nb < 0) continue;
+      // Link lengths are the walked polyline node -> end -> other end -> node, so reported distances stay true.
+      if (na !== nb) {
+        addLink(na, nb, nodeTo(na, ax, az) + half * 2 + nodeTo(nb, bx, bz));
+      } else {
+        // A lattice node inside the opening itself: bridge each end to its next nearest clear node through that end.
+        const na2 = nearestOpen(ax, az, step * 1.5, na);
+        const nb2 = nearestOpen(bx, bz, step * 1.5, nb);
+        if (na2 >= 0) addLink(na2, na, nodeTo(na2, ax, az) + nodeTo(na, ax, az));
+        if (nb2 >= 0) addLink(nb, nb2, nodeTo(nb, bx, bz) + nodeTo(nb2, bx, bz));
+      }
+      return;
+    }
+  };
+
+  // Gates and torii: both axes (along and across yaw) are tried so the tool does not depend on post-axis convention.
+  const portals = [];
+  for (const it of data.sets?.items || []) {
+    if (it.type !== 'gate' && it.type !== 'torii') continue;
+    const ox = it.x, oz = -it.y, yaw = it.yaw * Math.PI / 180;
+    portals.push([ox, oz]);
+    linkOpening(ox, oz, -Math.sin(yaw), Math.cos(yaw));
+    linkOpening(ox, oz, Math.cos(yaw), Math.sin(yaw));
+  }
+
+  // Gaps between wall ends, both ends of one wall included. A gap with a gate or torii standing in it is left to the
+  // gate, so each mechanism keeps its own tests.
+  const ends = [];
+  for (const w of data.sets?.walls || []) {
+    if (!COLLIDING_WALL_TYPES.has(w.type)) continue;
+    const first = w.xy_m[0], last = w.xy_m[w.xy_m.length - 1];
+    ends.push([first[0], -first[1]], [last[0], -last[1]]);
+  }
+  for (let i = 0; i < ends.length; i++) {
+    const [ex, ez] = ends[i];
+    for (let j = i + 1; j < ends.length; j++) {
+      const dx = ends[j][0] - ex, dz = ends[j][1] - ez;
+      if (Math.abs(dx) > GAP_MAX || Math.abs(dz) > GAP_MAX) continue;
+      const gap = Math.hypot(dx, dz);
+      if (gap < GAP_MIN || gap > GAP_MAX) continue;
+      const mx = ex + dx / 2, mz = ez + dz / 2;
+      if (portals.some(([px, pz]) => Math.hypot(px - mx, pz - mz) <= gap / 2 + 1)) continue;
+      linkOpening(mx, mz, -dz / gap, dx / gap);
     }
   }
 
@@ -155,7 +255,7 @@ function checkReachability(data, blueprint, coords, baseTerrain, sites, houseBox
       const ni = i + di, nj = j + dj;
       if (ni < 0 || ni >= cols || nj < 0 || nj >= rows) continue;
       const nk = nj * cols + ni, nd = d + wCost;
-      if (!open[nk] || nd >= dist[nk] || !pointFree((ax + gxOf(nk)) * 0.5, (az + gzOf(nk)) * 0.5)) continue;
+      if (!open[nk] || nd >= dist[nk] || !stepClear(ax, az, gxOf(nk), gzOf(nk))) continue;
       dist[nk] = nd; push(nk, nd);
     }
     for (const [nk, wCost] of extraEdges.get(k) || []) {
@@ -169,7 +269,10 @@ function checkReachability(data, blueprint, coords, baseTerrain, sites, houseBox
     const goal = nearestOpen(gx, gz, 6);
     const key = pl.id ?? pl.name;
     if (goal < 0 || !Number.isFinite(dist[goal])) {
-      const why = goal < 0 ? `target blocked (${terrain.movementBlockedAt(gx, gz) ?? 'obstacle'})` : 'no walkable path from spawn';
+      const why = goal < 0
+        ? `target blocked (${blockerAt(gx, gz) ?? 'no open walk node within 6 m by a clear step'})`
+        : `no walkable path from spawn; the search walks a lattice of ${step} m, so a passage narrower than that is only `
+          + 'found where a road, a gate, a torii or a gap between wall ends leads through it';
       throw new Error(`Unreachable place "${key}" (${pl.name}) at (${pl.x}, ${pl.y}): ${why}`);
     }
     walkDistances[key] = {
@@ -249,9 +352,12 @@ export async function runChecksAndReport(blueprint, coords, files, context) {
   if (meta.ground && (!data.ground || data.groundNotice)) throw new Error(`Loader rejected ground_rgb.bin: ${data.groundNotice}`);
   if (meta.patches && !data.patches) throw new Error('Loader rejected patches');
   if (meta.works && !data.works) throw new Error('Loader rejected works.json');
+  if (meta.sets && !data.sets) throw new Error('Loader rejected sets.json');
 
   const baseTerrain = createKamakuraTerrain(data);
   if (data.works) prepareWorks(data.works, baseTerrain);
+  const setPlan = data.sets ? prepareSets(data.sets, baseTerrain) : { circles: [], boxes: [] };
+  const setIndex = createSetColliderIndex(setPlan.circles, setPlan.boxes);
 
   // Check every road-river crossing has a bridge site found by the game's bridgeSites.
   const sites = bridgeSites(data, baseTerrain);
@@ -323,6 +429,7 @@ export async function runChecksAndReport(blueprint, coords, files, context) {
 
   // Hard check 4: houses not in water, river channel, or road; no two houses overlap.
   const houseBoxes = [];
+  const houseTypes = [];
   const housesByKind = {};
   if (data.houses) {
     const roadList = Object.entries(data.roads || {});
@@ -331,6 +438,7 @@ export async function runChecksAndReport(blueprint, coords, files, context) {
       const box = houseBox(kind, inst.matrix);
       houseBoxes.push(box);
       const typeName = kind.house_type ?? kind.node;
+      houseTypes.push(typeName);
       housesByKind[typeName] = (housesByKind[typeName] || 0) + 1;
       const co = Math.cos(box.rotY), si = Math.sin(box.rotY);
       const [dx, dy] = coords.fromGame(box.x, -box.z);
@@ -406,8 +514,12 @@ export async function runChecksAndReport(blueprint, coords, files, context) {
     if (why) throw new Error(`Invalid blueprint at ${key}: (${it.x}, ${it.y}) is not on walkable land (${why})`);
   }
 
+  // Set piece checks: land/house clearance first, then road clearance, then walkability so errors name the real cause.
+  checkSetsOnLandAndOutsideHouses(blueprint.sets, data.sets, coords, baseTerrain, houseBoxes, houseTypes);
+  checkRoadsClearOfSets(data.roads, data.sets, coords, setIndex, baseTerrain);
+
   // Hard check 2: walkability from spawn to every reach: true place.
-  const walkDistances = checkReachability(data, blueprint, coords, baseTerrain, sites, houseBoxes);
+  const walkDistances = checkReachability(data, blueprint, coords, baseTerrain, sites, houseBoxes, houseTypes, setIndex);
 
   const round1 = v => Math.round(v * 10) / 10, round2 = v => Math.round(v * 100) / 100;
   const report = {
@@ -424,7 +536,10 @@ export async function runChecksAndReport(blueprint, coords, files, context) {
     }),
     houses: { total: houseBoxes.length, byKind: housesByKind },
     trees: vegStats,
-    sets: setStats || { itemsTotal: 0, byType: {}, wallsTotal: 0 },
+    sets: {
+      ...(setStats || { itemsTotal: 0, byType: {}, wallsTotal: 0 }),
+      colliders: { circles: setPlan.circles.length, boxes: setPlan.boxes.length },
+    },
     rivers: riverReports,
     patchCells: patchStats?.totalCells ?? 0,
     paddies: paddies.map(p => ({ entry: p.entry, level: round2(p.level), paddyCells: p.paddyCells, bundCells: p.bundCells })),
