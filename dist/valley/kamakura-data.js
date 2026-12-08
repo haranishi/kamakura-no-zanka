@@ -4,6 +4,7 @@ import { validateFires } from './kamakura-fire.js';
 import { validateLights } from './kamakura-lamps.js';
 import { validateSea } from './kamakura-shore.js';
 import { decodeWorks, worksEnabled } from './kamakura-works.js';
+import { decodeSets, setsEnabled } from './kamakura-sets.js';
 import { validateMist } from './kamakura-mist.js';
 import { validateWisps } from './kamakura-wisp.js';
 import { validateBackdrop } from './kamakura-backdrop.js';
@@ -125,6 +126,10 @@ export async function loadKamakura(fetcher = fetch, search = globalThis.location
   if (meta.works && worksEnabled(search)) {
     if (meta.works.file !== 'works.json') throw new Error('港の作り物のファイルが不正です');
     data.works = decodeWorks(await (await read('works.json')).json());
+  }
+  if (meta.sets && setsEnabled(search)) {
+    if (meta.sets.file !== 'sets.json') throw new Error('陣営の作り物のファイルが不正です');
+    data.sets = decodeSets(await (await read('sets.json')).json());
   }
   data.surface = null;
   if (meta.surface) {
