@@ -16,7 +16,7 @@ function fixture({search='?debug=1', quality='standard', town=true, camera=null,
   class Person {
     constructor(roster,who) {
       created++;characters.push(this);this.tpl=roster.templates.get(who);this.model=this.tpl.scene.clone(true);this.root=new THREE.Group();this.root.add(this.model);
-      this.ikCalls=0;this.legs={undo(){},apply:()=>{this.ikCalls++;},reset:false};
+      this.ikCalls=0;this.legs={undo(){},apply:(dt,ground)=>{this.ikCalls++;this.lastGround=ground;},reset:false};
       this.height=meta.characters[who].height;this.mixer=new THREE.AnimationMixer(this.model);this.current=null;this.currentName=null;this.actions=new Map();
       const update=this.mixer.update.bind(this.mixer);this.mixer.update=dt=>{updates++;return update(dt);};
     }
@@ -211,4 +211,57 @@ test('walking families stay beside each other while preserving the hero clearanc
   const distance=Math.hypot(actors[0].x-actors[1].x,actors[0].z-actors[1].z);assert(distance>=.5&&distance<.9);
   for(const a of actors)assert(Math.hypot(a.x-f.hero.pos.x,a.z-f.hero.pos.z)>=PEOPLE.heroGap);
   f.close();
+});
+
+// Pack-train handlers (meta.horses) walk the road like travellers, on a world that has no meta.flight.
+const horseWorld=()=>({meta:{horses:{trains:[{road:'kaido',count:2,size:[2,2],speed:1}]}},roads:{kaido:{kind:'trail',width_m:4,xyz_m:[[0,-60,0],[0,60,0]]}}});
+test('handlers: with horses and no meta.flight the travelling equipment is fitted; without horses (or with &horses=0) it is not',async()=>{
+  const gear=f=>f.characters.flatMap(c=>c.root.children.filter(o=>o.name==='traveller-equipment'));
+  const withHorses=fixture();withHorses.context.data=horseWorld();withHorses.frame.time=30;await withHorses.settle();
+  assert.equal(withHorses.context.data.meta.flight,undefined);
+  const handlers=withHorses.snapshot().actors.filter(a=>a.role==='traveller');
+  assert(handlers.length>0,'handlers walk without meta.flight');assert(gear(withHorses).length>0,'the handlers carry the traveller equipment');
+  assert.equal(gear(withHorses).length,handlers.length);withHorses.close();
+  const noHorses=fixture();noHorses.frame.time=30;await noHorses.settle();
+  assert(noHorses.snapshot().actors.length>0);assert.equal(noHorses.snapshot().byRole.traveller,0);assert.equal(gear(noHorses).length,0);noHorses.close();
+  const off=fixture({search:'?debug=1&horses=0'});off.context.data=horseWorld();off.frame.time=30;await off.settle();
+  assert.equal(off.snapshot().byRole.traveller,0);assert.equal(gear(off).length,0);off.close();
+});
+test('handlers: the travellers sub-layer of the crowd draws them too',async()=>{
+  const {createKamakuraCrowd}=await import('../dist/valley/kamakura-crowd-view.js');
+  const {prepareFlight,sampleFlight}=await import('../dist/valley/kamakura-people.js');
+  const f=fixture();f.context.data=horseWorld();f.frame.time=30;
+  const crowd=createKamakuraCrowd(f.context,true);crowd.update(f.frame);
+  assert(globalThis.__kzFlight().drawn>0,'the road people are drawn without meta.flight');
+  const spots=prepareFlight(f.context);assert(spots.length>0&&spots.every(p=>p.handler),'only handlers: there is no meta.flight');
+  for(const p of spots)sampleFlight(p,30,f.context.terrain,p);
+  let seen=0;
+  for(const mesh of f.scene.children.filter(m=>m.name.startsWith('kamakura-travellers')&&!m.name.includes('shadow'))){
+    const g=mesh.geometry;
+    for(let i=0;i<g.instanceCount;i++){const p=spots.find(p=>Math.hypot(p.x-g.attributes.crowdAnchor.getX(i),p.z-g.attributes.crowdAnchor.getZ(i))<.001);assert(p,'every drawn traveller is a handler');seen++;}
+  }
+  assert(seen>0);crowd.dispose();f.close();
+});
+test('moving people (travellers and handlers) stand on the walking surface; people on the spot and the bare ground are unchanged',async()=>{
+  const deckAt=(x,z)=>Math.abs(z)<60?1:0;
+  for(const withGame of [true,false]){
+    const f=fixture({town:false});f.context.data=horseWorld();
+    const deck={...f.context.terrain,heightAt:deckAt};if(withGame)f.context.game={terrain:deck};
+    f.frame.time=30;await f.settle();
+    const actors=f.snapshot().actors.filter(a=>a.role==='traveller');assert(actors.length>0);
+    let onDeck=0;
+    for(const a of actors){
+      const ch=f.characters.find(c=>c.root.visible&&Math.hypot(c.root.position.x-a.x,c.root.position.z-a.z)<.001);assert(ch);
+      assert.equal(ch.root.position.y,withGame?deckAt(a.x,a.z):0,'root height');
+      assert.equal(ch.lastGround,withGame?deck:f.context.terrain,'the feet are planted on the same surface');
+      if(withGame&&deckAt(a.x,a.z)===1)onDeck++;
+    }
+    if(withGame)assert(onDeck>0,'a traveller really walks on the deck');
+    f.close();
+  }
+  // a person on the spot keeps the bare ground even when the game offers another surface
+  const town=fixture();town.context.game={terrain:{...town.context.terrain,heightAt:()=>5}};await town.settle();
+  assert(town.snapshot().actors.length>0);
+  for(const root of town.scene.children)assert.equal(root.position.y,0);
+  town.close();
 });

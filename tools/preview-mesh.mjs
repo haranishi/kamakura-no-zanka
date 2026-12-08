@@ -7,6 +7,8 @@ import fs from 'node:fs/promises';
 import * as THREE from '../dist/vendor/three.module.min.js';
 import { prepareWorks } from '../dist/valley/kamakura-works.js';
 import { worksRockGeometry, worksPierGeometry, worksBoatGeometry, WORKS_ART } from '../dist/valley/kamakura-works-kit.js';
+import { prepareSets } from '../dist/valley/kamakura-sets.js';
+import { buildSetsGeometries, setsInstanceColor } from '../dist/valley/kamakura-sets-kit.js';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { houseFrame,buildHouse,HOUSE_PARTS,HOUSE2,house2SurfaceColor } from '../dist/valley/kamakura-house-build.js';
@@ -253,9 +255,80 @@ export async function writeWorksPreviews(directory) {
   await fs.writeFile(path.join(directory,'works.svg'),`<svg xmlns="http://www.w3.org/2000/svg" width="1800" height="2100"><g shape-rendering="crispEdges">${panels.join('')}</g></svg>`);
   return {rocks:fixture.result.rocks.length,piers:fixture.result.piers.length,moorings:fixture.result.moorings.length,work:fixture.result.work};
 }
+export function setsPreviewMesh(source,terrain={heightAt:()=>0}) {
+  const plan=prepareSets(source,terrain),built=buildSetsGeometries(plan);
+  const p=[],c=[],v=new THREE.Vector3(),dummy=new THREE.Object3D(),up=new THREE.Vector3(0,1,0),dir=new THREE.Vector3();
+  const pushGeo=(g,matrix=null,tint=null,doubleSide=false)=>{
+    if(!g)return;
+    const pos=g.attributes.position,col=g.attributes.color;
+    const tr=tint?[tint.r,tint.g,tint.b]:[1,1,1];
+    for(let i=0;i<pos.count;i+=3){
+      const pts=[],cols=[];
+      for(let k=0;k<3;k++){
+        v.fromBufferAttribute(pos,i+k);if(matrix)v.applyMatrix4(matrix);
+        pts.push([v.x,v.y,v.z]);cols.push([col.getX(i+k)*tr[0],col.getY(i+k)*tr[1],col.getZ(i+k)*tr[2]]);
+      }
+      for(let k=0;k<3;k++){p.push(...pts[k]);c.push(...cols[k]);}
+      if(doubleSide)for(const k of [0,2,1]){p.push(...pts[k]);c.push(...cols[k]);}
+    }
+  };
+  if(built.log){
+    for(const it of plan.logs){
+      dir.set(it.dx,it.dy,it.dz);dummy.position.set(it.x,it.y,it.z);dummy.quaternion.setFromUnitVectors(up,dir);dummy.scale.set(it.diameter,it.len,it.diameter);dummy.updateMatrix();
+      pushGeo(built.log,dummy.matrix,setsInstanceColor(it.type,it.tint));
+    }
+  }
+  if(built.bale){
+    for(const it of plan.bales){
+      dummy.position.set(it.x,it.y,it.z);dummy.rotation.set(it.rotX||0,it.rotY||0,it.rotZ||0,'YXZ');dummy.scale.set(1,1,1);dummy.updateMatrix();
+      pushGeo(built.bale,dummy.matrix,setsInstanceColor(it.type,it.tint));
+    }
+  }
+  pushGeo(built.solidNear);pushGeo(built.wallNear);pushGeo(built.clothNear,null,null,true);pushGeo(built.emberNear);
+  for(const g of [built.log,built.bale,built.solidNear,built.wallNear,built.clothNear,built.emberNear,built.solidFar,built.wallFar])g?.dispose();
+  return {positions:new Float32Array(p),colors:new Float32Array(c),stats:built.stats};
+}
+export async function writeSetsPreviews(directory) {
+  await fs.mkdir(directory,{recursive:true});
+  const flat={heightAt:()=>0}, slope={heightAt:(x,z)=>Math.max(0,-z*.24)};
+  const itemSpecs=[
+    ['banner',{items:[{type:'banner',x:0,y:0,yaw:180,height:5}]},flat],
+    ['tent',{items:[{type:'tent',x:-7,y:0,yaw:180,style:'ridge',size:[5.5,4]},{type:'tent',x:0,y:0,yaw:180,style:'awning',size:[5,4]},{type:'tent',x:7,y:0,yaw:180,style:'lean',size:[5,3.5]}]},flat],
+    ['tower',{items:[{type:'tower',x:0,y:0,yaw:180,height:6}]},flat],
+    ['lookout',{items:[{type:'lookout',x:0,y:0,yaw:180,height:1.2,size:[3.2,3]}]},flat],
+    ['bales',{items:[{type:'bales',x:0,y:0,yaw:180,count:12}]},flat],
+    ['lumber',{items:[{type:'lumber',x:0,y:0,yaw:180,count:9,length:5}]},flat],
+    ['cart',{items:[{type:'cart',x:-1.6,y:0,yaw:180,load:'none'},{type:'cart',x:1.6,y:0,yaw:180,load:'bales'}]},flat],
+    ['campfire',{items:[{type:'campfire',x:0,y:0,yaw:180}]},flat],
+    ['shed',{items:[{type:'shed',x:-5,y:0,yaw:180,size:[6,3.8],roof:'thatch',wall:'none'},{type:'shed',x:5,y:0,yaw:180,size:[6,3.8],roof:'board',wall:'back'}]},flat],
+    ['gate',{items:[{type:'gate',x:0,y:0,yaw:180,width:3.6}]},flat],
+    ['torii',{items:[{type:'torii',x:0,y:0,yaw:180,width:3.2}]},flat],
+    ['shrine',{items:[{type:'shrine',x:0,y:0,yaw:180,size:[4.5,5]}]},flat],
+    ['shimenawa',{items:[{type:'shimenawa',x:0,y:0,yaw:180,radius:.8}]},flat],
+    ['steps',{items:[{type:'steps',xy_m:[[0,0],[0,6]],width:2.2}]},slope],
+  ];
+  const wallSpecs=[
+    ['palisade',{walls:[{type:'palisade',xy_m:[[-4,0],[4,0]],height:2.2}]},flat],
+    ['bamboo_fence',{walls:[{type:'bamboo_fence',xy_m:[[-4,0],[4,0]],height:1.1}]},flat],
+    ['curtain',{walls:[{type:'curtain',xy_m:[[-4,0],[4,0]],height:1.8}]},flat],
+    ['stakes',{walls:[{type:'stakes',xy_m:[[-4,0],[4,0]],height:1.3}]},flat],
+  ];
+  const files=[];
+  for(const [name,part,terrain] of [...itemSpecs,...wallSpecs]){
+    const mesh=setsPreviewMesh({schema:'kz-sets/0.1',...part},terrain);
+    const fast=mesh.positions.length/9>600;
+    const panels=['oblique','front','side'].map((view,i)=>`<g transform="translate(${i*PREVIEW.width},0)">${previewMesh(mesh,{view,fast})}</g>`);
+    const file=name+'.svg';
+    await fs.writeFile(path.join(directory,file),`<svg xmlns="http://www.w3.org/2000/svg" width="${PREVIEW.width*3}" height="${PREVIEW.height}" viewBox="0 0 ${PREVIEW.width*3} ${PREVIEW.height}"><g shape-rendering="crispEdges">${panels.join('')}</g><text x="14" y="${PREVIEW.height-12}" font-family="sans-serif" font-size="15">${name} | near ${mesh.stats.nearTriangles} tris | far ${mesh.stats.farTriangles} tris</text></svg>`);
+    files.push(file);
+  }
+  return {items:itemSpecs.length,walls:wallSpecs.length,files};
+}
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
   if(process.argv[2]==='--townlife')await writeTownlifePreviews(process.argv[3]);
   else if(process.argv[2]==='--works')console.log(JSON.stringify(await writeWorksPreviews(process.argv[3])));
+  else if(process.argv[2]==='--sets')console.log(JSON.stringify(await writeSetsPreviews(process.argv[3])));
+  else if(process.argv[2]==='--horses'){const {writeHorsesPreviews}=await import('./lib/preview-horses.mjs');console.log(JSON.stringify(await writeHorsesPreviews(process.argv[3])));}
   else if(process.argv[2]==='--private')await writePrivatePreviews(process.argv[3],process.env.KZ_WORLD_DIR);
   else if(process.argv[2]==='--demo')await writeHousePreviews(process.argv[3],{debug:process.argv.includes('debug'),uv:process.argv.includes('uv')});
   else {const mesh=JSON.parse(await fs.readFile(process.argv[2],'utf8'));await fs.writeFile(process.argv[3],previewMesh(mesh));}
