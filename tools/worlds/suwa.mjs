@@ -54,16 +54,28 @@ export const MAP = freeze({
         [215, 925], [70, 1012], [-120, 1037], [-340, 1012], [-545, 925],
         [-2000, 925], [-2000, 2500], [2000, 2500], [2000, 925],
       ],
-      slope: 25,
-      cap: 175,
+      slope: 20,
+      cap: 48,
       round: 40,
-      relief: { amp: 20, wave: 280 },
+      relief: { amp: 10, wave: 260 },
     },
-    // Separate summits on the far range so the skyline has peaks and saddles instead of one even wall.
-    { op: 'mound', at: [-470, 1350], radius: [330, 300], rot: 15, height: 60, shape: 'cos' },
-    { op: 'mound', at: [-40, 1400], radius: [380, 330], rot: -10, height: 85, shape: 'cos' },
-    { op: 'mound', at: [270, 1250], radius: [300, 320], rot: 30, height: 55, shape: 'cos' },
-    { op: 'mound', at: [-720, 760], radius: [300, 340], rot: 0, height: 65, shape: 'cos' },
+    // The far side of the lake, seen from the overlook 1.0 to 1.4 km away where the top of the frame stands 8 degrees
+    // above the horizon, is built in layers so that it does not read as one wall:
+    //   wooded spurs on the shore (their tree tops stand 1.4 degrees above the horizon from the overlook, below every
+    //   summit), a valley behind them where the morning mist gathers, and three summits behind the
+    //   valley, highest right of the middle and falling to the left, with saddles between them and sky above.
+    // Slopes stay under 42 degrees (steeper ground gets no trees and shows as a bare band from across the lake).
+    { op: 'mound', at: [140, 1095], radius: [175, 135], rot: 20, height: 34, shape: 'cos' },
+    { op: 'mound', at: [-100, 1115], radius: [165, 125], rot: -12, height: 31, shape: 'cos' },
+    { op: 'mound', at: [-330, 1100], radius: [170, 130], rot: 15, height: 33, shape: 'cos' },
+    { op: 'mound', at: [-60, 1190], radius: [620, 80], rot: 0, height: -16, shape: 'cos' },
+    { op: 'mound', at: [100, 1410], radius: [230, 235], rot: 0, height: 112, shape: 'cos' },
+    { op: 'mound', at: [-200, 1410], radius: [200, 220], rot: 0, height: 88, shape: 'cos' },
+    { op: 'mound', at: [-500, 1380], radius: [230, 210], rot: 0, height: 62, shape: 'cos' },
+    { op: 'mound', at: [330, 1330], radius: [220, 230], rot: 0, height: 70, shape: 'cos' },
+    // The west summit stands back from the lake: its foot ends at the shore and its slope, added to the rim's 28 degrees,
+    // stays under 38. Nearer and higher, its flank stood 39 m above the water's edge and the bank below was a rock wall.
+    { op: 'mound', at: [-850, 760], radius: [300, 340], rot: 0, height: 44, shape: 'cos' },
     // West rim (~30 m behind the west shore, curving smoothly into the south hills).
     {
       op: 'massif',
@@ -89,9 +101,17 @@ export const MAP = freeze({
       round: 30,
       relief: { amp: 7, wave: 80 },
     },
-    // Shrine hill dome and flat summit.
-    { op: 'mound', at: [40, 143], radius: [34, 27], rot: 20, height: 11.5, shape: 'cos' },
-    { op: 'flat', circle: [36, 142, 8], height: 16.5, blend: 7 },
+    // Shrine knoll and its flat summit, ten metres above the camp. The knoll is wide for its height and stands clear of
+    // the camp's terrace: when the terrace cut its foot and the summit's flat stood above a smaller mound, the banks
+    // were 45 degrees steep and showed as bare rock as soon as the trees in front of the shrine were cleared.
+    { op: 'mound', at: [40, 156], radius: [38, 42], rot: 0, height: 16, shape: 'cos' },
+    { op: 'flat', circle: [40, 156, 8], height: 16.5, blend: 6 },
+    // Two tongues of land in the lake (the basin's outline goes round them): a wooded headland from the west shore, which
+    // enters the overlook at its left edge, and a cape from the far shore. Without them the far waterline was one line.
+    // Each mound ends inside its tongue: where the outline cut a mound that still stood eight metres high, the ten
+    // metres of bank down to the water were a cliff of bare rock.
+    { op: 'mound', at: [-450, 552], radius: [112, 36], rot: 0, height: 13, shape: 'cos' },
+    { op: 'mound', at: [-140, 915], radius: [55, 95], rot: 0, height: 20, shape: 'cos' },
     // Camp yard terrace.
     { op: 'flat', rect: [8, 52, 77, 125], height: 6.5, blend: 5 },
     // Enclosed lake basin at water level 0.
@@ -100,8 +120,10 @@ export const MAP = freeze({
       poly: [
         [-300, 120], [-220, 140], [-160, 170], [-105, 180], [-46, 173],
         [-27, 189], [-10, 205], [5, 230], [14, 320], [30, 500],
-        [70, 700], [150, 895], [60, 985], [-120, 1010], [-330, 985], [-520, 900],
-        [-590, 640], [-560, 380], [-470, 230], [-400, 150],
+        [70, 700], [150, 895], [60, 985], [-40, 1000], [-70, 930], [-108, 826], [-152, 822], [-200, 900],
+        [-215, 1000], [-330, 985], [-520, 900],
+        [-590, 640], [-585, 606], [-430, 600], [-338, 578], [-318, 548], [-345, 514], [-420, 496], [-575, 482],
+        [-560, 380], [-470, 230], [-400, 150],
       ],
       depth: 6,
       shore: 25,
@@ -128,7 +150,7 @@ export const MAP = freeze({
       id: 'kaido',
       name: '湖畔街道',
       kind: 'kaido',
-      width: 4,
+      width: 5.5,
       // The only bridge of the map is where this road crosses the brook. It stops on the shore, before the pier.
       xy: [
         [150, -150], [95, -90], [60, -40], [40, 10], [27, 40], [21, 54], [13, 63], [5, 67.5],
@@ -156,7 +178,7 @@ export const MAP = freeze({
       kind: 'trail',
       width: 2,
       grade: 32,
-      xy: [[8, 127], [14, 131], [27, 138], [34, 141]],
+      xy: [[8, 127], [14, 132], [31, 148], [36, 152.5]],
     },
     {
       id: 'mountain_path',
@@ -186,9 +208,19 @@ export const MAP = freeze({
   ],
   landuse: [
     { class: 'soil', rect: [8, 52, 77, 125], feather: 3 },
-    // Two rows of flooded paddies, each row on its own level. Bunds close every plot automatically; a dike splits a row in two.
-    { class: 'paddy', rect: [-46, -18, 50, 62], level: 'auto', dikes: [[[-33, 50], [-33, 62]]] },
-    { class: 'paddy', rect: [-46, -24, 62, 74], level: 'auto', dikes: [[[-35, 62], [-35, 74]]] },
+    // One block of flooded paddies west of the large house. Three dikes run toward the overlook and cut it into four
+    // strips, and a cross dike halves each strip at its own place: eight plots, every one longer toward the overlook than
+    // across. Rice is planted along a plot's long side, so the rows run toward the viewer and show as rows from up there
+    // (rows across the look close up into one flat green). As three separate rows of plots, each with its own ring of
+    // bunds, the paddies stood four to eight metres apart and read as ponds in a lawn.
+    {
+      class: 'paddy', level: 'auto',
+      poly: [[-61, 41], [-45, 35], [-27, 35], [-18, 43], [-19, 60], [-22, 70], [-40, 72], [-58, 71], [-64, 57]],
+      dikes: [
+        [[-51, 37], [-52, 56], [-50, 71.5]], [[-41, 35], [-42, 55], [-40, 72]], [[-30, 35], [-31, 56], [-30, 71]],
+        [[-64, 54], [-52, 54]], [[-52, 59], [-42, 59]], [[-42, 52], [-31, 52]], [[-31, 58], [-19, 58]],
+      ],
+    },
     // Two vegetable plots (~5 x 7 m) kept cleanly west of the brook bank.
     { class: 'soil', rect: [-5.5, -0.5, 50, 57] },
     { class: 'soil', rect: [-1.5, 3.5, 43.5, 49.5] },
@@ -211,15 +243,28 @@ export const MAP = freeze({
         mix: { cedar: 0.28, evergreen: 0.22, deciduous: 0.42, pine: 0.08 },
         height: [13, 24],
       },
-      // Shrine hill woods (top cleared by radius 9 clearing).
+      // Shrine hill woods (top cleared by radius 9 clearing, front by the polygon below).
       {
         where: [
-          [36, 172], [58, 164], [68, 142], [58, 120],
-          [36, 114], [16, 122], [8, 142], [16, 162],
+          [38, 196], [66, 186], [80, 160], [72, 132],
+          [44, 118], [14, 128], [0, 150], [10, 178],
         ],
         density: 240,
         mix: { deciduous: 0.55, cedar: 0.35, evergreen: 0.10 },
         height: [13, 22],
+      },
+      // The headland and the cape in the lake.
+      {
+        where: [[-585, 604], [-430, 598], [-340, 576], [-321, 548], [-346, 516], [-420, 498], [-575, 484]],
+        density: 300,
+        mix: { pine: 0.35, deciduous: 0.35, evergreen: 0.2, cedar: 0.1 },
+        height: [12, 20],
+      },
+      {
+        where: [[-42, 1000], [-72, 930], [-109, 828], [-151, 824], [-198, 900], [-213, 1000]],
+        density: 300,
+        mix: { pine: 0.3, deciduous: 0.4, evergreen: 0.2, cedar: 0.1 },
+        height: [12, 20],
       },
       // Scattered trees on remaining grass outside the hamlet.
       {
@@ -231,20 +276,57 @@ export const MAP = freeze({
     ],
     clearings: [
       [-5, -33, 10],
-      [36, 142, 9],
+      // The overlook camera hangs over the spur's north slope at the height of the tree tops: nothing may stand around
+      // it or in the wedge it looks down, as far as the hamlet's own clearing (trees are drawn from a seeded shuffle,
+      // so any change elsewhere moves them). The one tree that frames the picture is placed by hand below.
+      [[-10, -9], [10, -9], [36, 42], [-36, 42]],
+      [40, 156, 9],
+      // The shrine's front: the south and west faces of its hill, with the torii and the steps, and the north end of the
+      // camp below it. The low sun stands in the west-north-west, so trees on that side would lay their shadows across
+      // the whole hill; the woods stay north and east of the hall, and the shrine shows from the overlook against them.
+      [[6, 122], [58, 120], [64, 140], [52, 152], [49, 166], [36, 170], [20, 180], [2, 166], [0, 138]],
       // Keep the hamlet and camp open so scattered trees stay on the outer meadows.
-      [[-72, 52], [-55, 38], [52, 42], [56, 112], [16, 118], [6, 150], [14, 178], [-64, 174], [-74, 120]],
+      [[-74, 52], [-55, 34], [52, 42], [56, 112], [16, 118], [6, 150], [14, 178], [-64, 174], [-100, 172], [-100, 110], [-80, 78]],
     ],
     margin: { road: 2.5, river: 2, house: 3, set: 3, water: 1.5 },
   },
+  // Bamboo: a pale band between the camp and the dark cedars of the east slope (seen from the overlook to the right of the
+  // shrine knoll), and a small grove behind the hamlet by the shore.
+  bamboo: [
+    { where: [[80, 112], [112, 104], [124, 150], [112, 196], [86, 200], [80, 160]], density: 520, height: [9, 15] },
+    { where: [[-96, 176], [-74, 172], [-70, 196], [-92, 204]], density: 420, height: [7, 12] },
+  ],
   trees: [
     { species: 'deciduous', x: -30, y: 150, height: 18, crown: 7 },
     { species: 'deciduous', x: 1.5, y: 123, height: 17, crown: 6.5 },
     { species: 'deciduous', x: -62, y: 150, height: 19, crown: 7.5 },
     { species: 'deciduous', x: -20, y: 68, height: 16, crown: 6.5 },
-    { species: 'deciduous', x: 22, y: 100, height: 17, crown: 7 },
+    // Outside the camp's west palisade (inside the yard it hid the tents and the shrine from the overlook).
+    { species: 'deciduous', x: -1, y: 88.5, height: 17, crown: 7 },
+    // Frames the lower left corner of the overlook.
+    { species: 'deciduous', x: -13, y: 19, height: 15, crown: 5.5 },
+    // Among the western houses and on the shore: pines by the water, broadleaf trees between the roofs.
+    { species: 'deciduous', x: -86, y: 108, height: 16, crown: 7 },
+    { species: 'deciduous', x: -71, y: 150, height: 15, crown: 6.5 },
+    { species: 'cedar', x: -97, y: 147, height: 20, crown: 5 },
+    { species: 'deciduous', x: -52, y: 104, height: 14, crown: 6 },
+    { species: 'pine', x: -6, y: 191, height: 14, crown: 5 },
+    { species: 'pine', x: 13, y: 187, height: 15, crown: 5.5 },
+    { species: 'pine', x: -104, y: 168, height: 13, crown: 5 },
+    // The knoll is wooded on both flanks, left of the steps and right of the line from the overlook to the hall; its
+    // front between them stays grass, so the steps, the torii and the hall show from the overlook under the trees' shade.
+    { species: 'deciduous', x: 4, y: 144, height: 15, crown: 6.5 },
+    { species: 'deciduous', x: 12, y: 152, height: 17, crown: 7.5 },
+    { species: 'cedar', x: 21, y: 165, height: 21, crown: 5 },
+    { species: 'deciduous', x: 52, y: 134, height: 16, crown: 7 },
+    { species: 'deciduous', x: 60, y: 146, height: 18, crown: 8 },
+    { species: 'evergreen', x: 63, y: 133, height: 15, crown: 6.5 },
+    // The shrine stands under old trees: two behind the hall and one beside it, all north and east of the cleared front.
+    { species: 'deciduous', x: 49, y: 163, height: 19, crown: 8.5 },
+    { species: 'deciduous', x: 38, y: 168, height: 18, crown: 8 },
+    { species: 'cedar', x: 51, y: 151, height: 23, crown: 5.5 },
     // Sacred tree beside the shrine (wrapped by shimenawa).
-    { species: 'cedar', x: 30, y: 147, height: 26, crown: 10 },
+    { species: 'cedar', x: 34.5, y: 160.5, height: 26, crown: 10 },
   ],
   houses: {
     roofs: {
@@ -266,18 +348,30 @@ export const MAP = freeze({
       ['koya', -56, 116, 70],
       ['koya_b', -62, 134, 72],
       ['koya_d', -64, 158, 75],
+      // Further west, toward the shore: the hamlet fills the left of the overlook as far as the frame's edge.
+      ['koya_c', -72, 100, 80],
+      ['koya', -79, 121, 95],
+      ['koya_b', -84, 143, 70],
+      ['koya_d', -91, 161, 60],
+      ['banya_b', -68, 84, 55],
+      ['koya_d', -58, 98, 60],
+      ['koya_c', -74, 136, 85],
+      ['koya_b', -96, 126, 85],
+      ['koya', -94, 110, 70],
+      ['koya_b', -104, 140, 80],
       // Between the highway and the brook.
       ['koya_c', -36, 119, 255],
-      ['koya_d', -45.75, 148, 0],
       // East of the brook, beside the camp lane.
       ['kura', -5.5, 98.5, 195],
       ['koya_c', -16.5, 125, 265],
       ['koya_d', -8, 118, 250],
+      ['koya', -15, 142, 255],
       // Lakeside row.
       ['koya', -28, 168, 250],
       ['koya_b', -14, 160, 260],
       ['banya_b', -3, 172, 260],
       ['koya_c', 8, 157, 250],
+      ['koya', -2, 150, 255],
       // Storehouses east of the highway.
       ['kura_b', 30, 62, 290],
       ['banya', 36, 52, 290],
@@ -292,6 +386,9 @@ export const MAP = freeze({
     moorings: [
       { x: -58, y: 190, yaw_deg: 20, kind: 'boat' },
       { x: -66, y: 186, yaw_deg: 200, kind: 'boat' },
+      { x: -35, y: 197, yaw_deg: 70, kind: 'boat' },
+      { x: -100, y: 193, yaw_deg: 110, kind: 'boat' },
+      { x: -84, y: 214, yaw_deg: 40, kind: 'boat' },
     ],
   },
   sets: {
@@ -301,20 +398,27 @@ export const MAP = freeze({
       { type: 'palisade', xy_m: [[22, 77], [8, 77], [8, 81]] },
       { type: 'bamboo_fence', xy_m: [[-4.7, 49.8], [-0.3, 49.8], [-0.3, 57.2], [-4.7, 57.2], [-4.7, 49.8]] },
       { type: 'bamboo_fence', xy_m: [[-1.7, 43.3], [3.7, 43.3], [3.7, 49.7], [-1.7, 49.7], [-1.7, 43.3]] },
+      // Cloth screen behind the back row of tents.
+      { type: 'curtain', xy_m: [[14, 120.5], [46, 120.5]] },
     ],
     items: [
       { type: 'gate', x: 28, y: 77, yaw: 180, width: 5 },
-      { type: 'tower', x: 47, y: 100, yaw: 270 },
-      { type: 'tent', style: 'ridge', x: 20, y: 112, yaw: 180 },
-      { type: 'tent', style: 'ridge', x: 34, y: 114, yaw: 180 },
-      { type: 'tent', style: 'ridge', x: 44, y: 110, yaw: 200 },
-      { type: 'tent', style: 'ridge', x: 40, y: 92, yaw: 250 },
-      { type: 'banner', x: 24, y: 76 },
-      { type: 'banner', x: 32, y: 76 },
-      { type: 'banner', x: 12, y: 100 },
-      { type: 'banner', x: 30, y: 104 },
-      { type: 'banner', x: 48, y: 118 },
-      { type: 'banner', x: 16, y: 122 },
+      { type: 'tower', x: 47, y: 100, yaw: 270, height: 9 },
+      { type: 'tent', style: 'awning', x: 20, y: 113, yaw: 180, size: [11, 6.5] },
+      { type: 'tent', style: 'awning', x: 34, y: 114.5, yaw: 180, size: [11, 6.5] },
+      { type: 'tent', style: 'ridge', x: 44, y: 110, yaw: 200, size: [9, 5.5] },
+      { type: 'tent', style: 'ridge', x: 40, y: 92, yaw: 250, size: [9, 5.5] },
+      { type: 'tent', style: 'ridge', x: 15, y: 82.5, yaw: 90 },
+      { type: 'banner', x: 24, y: 76, height: 7.5 },
+      { type: 'banner', x: 32, y: 76, height: 7.5 },
+      { type: 'banner', x: 12, y: 100, height: 7.5 },
+      { type: 'banner', x: 30, y: 104, height: 7.5 },
+      { type: 'banner', x: 48, y: 118, height: 7.5 },
+      { type: 'banner', x: 16, y: 122, height: 7.5 },
+      { type: 'banner', x: 40, y: 92, height: 7.5 },
+      { type: 'banner', x: 20, y: 110, height: 7.5 },
+      { type: 'banner', x: 44, y: 106, height: 7.5 },
+      { type: 'banner', x: 34, y: 122, height: 7.5 },
       { type: 'bales', x: 14, y: 90, count: 18 },
       { type: 'bales', x: 18, y: 86, count: 10 },
       { type: 'lumber', x: 46, y: 84, yaw: 90 },
@@ -326,17 +430,25 @@ export const MAP = freeze({
       // north its posts stood 0.2 m inside the wall of the house to the north (only its centre used to be checked).
       { type: 'shed', x: 41, y: 57.7, yaw: 270, size: [6, 4], roof: 'board' },
       { type: 'lumber', x: 41, y: 57.7, yaw: 0 },
-      { type: 'torii', x: 15, y: 131, yaw: 240 },
-      { type: 'shrine', x: 38, y: 144, yaw: 230 },
-      { type: 'shimenawa', x: 30, y: 147, radius: 0.9 },
-      { type: 'steps', xy_m: [[10, 128], [27, 138]], width: 2 },
+      { type: 'torii', x: 19.5, y: 137.2, yaw: 227, width: 4.6 },
+      { type: 'shrine', x: 42, y: 158, yaw: 229, size: [7, 6.5] },
+      { type: 'shimenawa', x: 34.5, y: 160.5, radius: 0.9 },
+      { type: 'steps', xy_m: [[14, 132], [31, 148]], width: 2 },
       { type: 'campfire', x: 30, y: 98 },
+      { type: 'campfire', x: 27, y: 107 },
+      { type: 'campfire', x: 37.5, y: 104 },
+      // Cooking fires of the hamlet, which feeds the gathering men.
+      { type: 'campfire', x: -41, y: 89.5 },
+      { type: 'campfire', x: -21, y: 164 },
+      { type: 'campfire', x: -66, y: 124 },
+      { type: 'campfire', x: -86, y: 131 },
+      { type: 'campfire', x: -20, y: 134 },
       { type: 'cart', x: 25, y: 69, yaw: 40, load: 'bales' },
     ],
   },
   // Pack trains and riders follow the highway; the rest stand in and around the camp.
   horses: {
-    trains: [{ road: 'kaido', count: 2, size: [2, 3], speed: 0.9, load: 'bales', handler: true }],
+    trains: [{ road: 'kaido', count: 3, size: [3, 4], speed: 0.9, load: 'bales', handler: true }],
     riders: [{ road: 'kaido', count: 1, size: [2, 3], speed: 6.5, reverse: true }],
     standing: [
       { x: 15, y: 104, yaw: 100, pose: 'stand', load: 'none' },
@@ -345,6 +457,10 @@ export const MAP = freeze({
       { x: 43, y: 100, yaw: 290, pose: 'stand', load: 'saddle', rider: true },
       { x: 27.5, y: 71, yaw: 220, pose: 'stand', load: 'bales' },
       { x: -27, y: 103, yaw: 200, pose: 'graze' },
+      // A pack train waits on the east verge of the highway below the bridge (the walking trains pass beside it).
+      { x: 27.8, y: 46.2, yaw: 337, pose: 'stand', load: 'bales' },
+      { x: 25.4, y: 51.7, yaw: 337, pose: 'stand', load: 'bales' },
+      { x: 21.2, y: 58.3, yaw: 318, pose: 'stand', load: 'bales' },
     ],
   },
   // About forty men, gathered in clumps (the painting shows the camp filling up).
@@ -358,13 +474,15 @@ export const MAP = freeze({
     { x: 46.5, y: 96, yaw: 270, kind: 'guard', count: 2, spread: 1.6, form: 'line' },
     { x: 18, y: 97, yaw: 120, kind: 'spear', count: 8, spread: 3.5, form: 'cluster' },
     { x: 40, y: 84, yaw: 270, kind: 'spear', count: 6, spread: 3, form: 'line' },
-    { x: 27, y: 111, yaw: 0, kind: 'archer', count: 4, spread: 2, form: 'ring', pose: 'sit' },
+    { x: 27, y: 107, yaw: 0, kind: 'archer', count: 4, spread: 2.2, form: 'ring', pose: 'sit' },
+    { x: 29.6, y: 49.4, yaw: 250, kind: 'guard', count: 1 },
+    { x: 23.6, y: 60.4, yaw: 230, kind: 'guard', count: 1 },
   ],
   places: [
     { id: 'spur', name: '南の丘', x: -5, y: -33 },
     { id: 'hamlet', name: '湖畔の里', x: -20, y: 95, reach: true },
     { id: 'camp', name: '結集の陣', x: 30, y: 100, reach: true },
-    { id: 'shrine', name: '丘の社', kind: 'shrine', x: 36, y: 142, reach: true },
+    { id: 'shrine', name: '丘の社', kind: 'shrine', x: 39, y: 154, reach: true },
     { id: 'pier', name: '桟橋', x: -60, y: 170, reach: true },
     { id: 'bridge', name: '小川の橋', x: -2.5, y: 69, reach: true },
   ],
@@ -372,11 +490,18 @@ export const MAP = freeze({
   meta: {
     title: '諏訪',
     time: 'morning',
-    overlook: { east: 0, north: 0, height: 30.5, bearing: 0, pitch: 10, fov: 36 },
+    // Wide and looking well down, as the painting does: the far shore a quarter of the way down the frame, the
+    // paddies, the large house, the brook and the storehouses in the lower half.
+    overlook: { east: 0, north: 0, height: 30.5, bearing: 0, pitch: 14, fov: 44 },
     veg_policy: { range: 1600, far: 46000 }, // every single tree of the far range is drawn; fewer would leave a bare band
     house_policy: { full_m: 160, swap_m: 220, cap: 60 },
     sea: { surf_scale: 0.08, calm: 1 },
-    air: { haze: 3, mist: 6 },
+    // The morning sun stands left of the view and a little behind the scene, as in the painting the map is laid out after.
+    // Thirty degrees nearer the viewer it lights the walls that face the overlook, but the long shadows and the bright
+    // edges of roofs and trees are lost and the picture goes flat.
+    sun: { turn_deg: 170, lift_deg: 10 },
+    // Haze strong enough that the far shore steps back in layers: the headland dark, the ranges behind it pale and blue.
+    air: { haze: 5, mist: 4 },
     mist: { gain: 1.2, floor_m: 0 },
     // Far blue ranges behind the lake rim (angular silhouettes drawn behind the terrain).
     horizon: [
@@ -388,9 +513,23 @@ export const MAP = freeze({
       { bearing_deg: 150, width_deg: 70, height_deg: 4.0, kind: 'range' },
       { bearing_deg: 215, width_deg: 60, height_deg: 4.6, kind: 'range' },
     ],
-    flight: { road: 'kaido', groups: 3, size: [2, 4], speed: 0.9 },
-    paddy: { water: true },
-    fields: { density: 1 },
+    // Morning mist lying on the lake in bands, and caught in the tree tops of the east slope.
+    wisps: [
+      { x: -170, y: 330, radius_m: 150, height_m: 6, lift_m: 1.5, strength: 0.55 },
+      { x: -380, y: 420, radius_m: 160, height_m: 7, lift_m: 2, strength: 0.6 },
+      { x: -60, y: 520, radius_m: 150, height_m: 6, lift_m: 1.5, strength: 0.5 },
+      { x: -280, y: 640, radius_m: 160, height_m: 8, lift_m: 2, strength: 0.6 },
+      { x: -80, y: 760, radius_m: 160, height_m: 8, lift_m: 2, strength: 0.6 },
+      { x: -440, y: 760, radius_m: 160, height_m: 8, lift_m: 3, strength: 0.6 },
+      { x: 110, y: 230, radius_m: 110, height_m: 10, lift_m: 22, strength: 0.5 },
+      { x: 140, y: 480, radius_m: 150, height_m: 12, lift_m: 24, strength: 0.5 },
+    ],
+    flight: { road: 'kaido', groups: 6, size: [2, 5], speed: 0.9 },
+    // Rows half a metre apart: from the overlook half to two thirds of the water shows between the young rice and holds
+    // the sky (at the default 0.3 m, a third to a half).
+    paddy: { water: true, rows_m: 0.5 },
+    // Reeds on the lake shore and the brook's banks, white-flowered shrubs at the wood's edge and by the paths.
+    fields: { density: 1, reeds: true, shrubs: true },
   },
 });
 
