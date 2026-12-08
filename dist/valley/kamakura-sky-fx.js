@@ -48,6 +48,14 @@ export function cloudOfMap(strength, map, out) {
 export const SHAFT_TAPS = 24;
 const clamp = x => Math.max(0, Math.min(1, x));
 const smooth = (a, b, x) => { const t = clamp((x-a)/(b-a)); return t*t*(3-2*t); };
+// Which ground takes a cloud's shadow, by its brightness in the picture (linear luminance): none of it below `low`, all of it
+// from `high` up. Dark woods and ground already in shade would turn black under a shadow laid on at full strength. Sunlit
+// grass is about .2 and takes a ninth: on a map of open grassland the shadows show on roofs and bare earth only. Such a map
+// may divide both numbers by meta.air.cloud_take (cloudTakeOf in kamakura-atmosphere.js): at 3 grass takes nearly all of the
+// shadow and a wood at .05 a twenty-fifth. A map that does not ask keeps the program text it had (cloudGlsl).
+export const CLOUD_TAKE = Object.freeze({ low: .08, high: .65 });
+const CLOUD_TAKE_GLSL = 'smoothstep(.08,.65,lum)';
+export const cloudTake = (lum, take = 1) => smooth(CLOUD_TAKE.low / take, CLOUD_TAKE.high / take, lum);
 export function lightSettings(time) { return Object.hasOwn(LIGHT_TIMES,time) ? LIGHT_TIMES[time] : LIGHT_TIMES.noon; }
 export function shaftVisibility(x, y, strength) {
   // The sun may sit a little outside the frame (rays still enter from the edge); strength already fades beyond the edge.
@@ -105,7 +113,7 @@ float kzCloudDensity(vec2 xz) {
 float kzCloudAmount(vec3 pointWorld, vec3 colorValue) {
   vec2 cloudXZ=pointWorld.xz+lightDirection.xz*((${CLOUD.height.toFixed(1)}-pointWorld.y)/max(.08,lightDirection.y));
   float lum=dot(colorValue,vec3(.2126,.7152,.0722));
-  return kzCloudDensity(cloudXZ)*cloudStrength*${CLOUD.gain.toFixed(2)}*smoothstep(.08,.65,lum);
+  return kzCloudDensity(cloudXZ)*cloudStrength*${CLOUD.gain.toFixed(2)}*${CLOUD_TAKE_GLSL};
 }
 `;
 export const SHAFT_SHADERS = {
@@ -141,6 +149,10 @@ function cloudGlsl(options) {
     const band = `smoothstep(${CLOUD.low.toFixed(2)},${CLOUD.high.toFixed(2)},density)`;
     if (!glsl.includes(band) || !glsl.includes('uniform vec2 cloudDirection;')) throw Error('Cloud field boundary missing');
     glsl = glsl.replace(band, `smoothstep(${options.cloudmap[0].toFixed(4)},${options.cloudmap[1].toFixed(4)},density)`).replace('uniform vec2 cloudDirection;', 'uniform vec2 cloudDirection;\nuniform float cloudHaze;');
+  }
+  if (options.cloudtake > 1) { // the map lets darker ground take the shadow: its two brightnesses are written into the text
+    if (!glsl.includes(CLOUD_TAKE_GLSL)) throw Error('Cloud field boundary missing');
+    glsl = glsl.replace(CLOUD_TAKE_GLSL, `smoothstep(${(CLOUD_TAKE.low / options.cloudtake).toFixed(4)},${(CLOUD_TAKE.high / options.cloudtake).toFixed(4)},lum)`);
   }
   return glsl;
 }

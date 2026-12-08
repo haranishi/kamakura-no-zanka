@@ -233,12 +233,16 @@ export function visualSun(time, dir, place = {}) {
 // meta.air.cloud_cover spreads the cores over more of the land and meta.air.cloud_edge narrows the soft edge round each core
 // (all 1 = as it is; cloudOfMap in kamakura-sky-fx.js gives the exact meaning). `&aircloud=`, `&aircloud_fine=`,
 // `&aircloud_cover=` and `&aircloud_edge=` override them.
+// A shadow is laid only on ground that is bright in the picture, so that woods and ground in shade do not turn black under it;
+// sunlit grass is dark enough to lose eight ninths of it. A map of open grassland may let darker ground take the shadow:
+// meta.air.cloud_take divides the two brightnesses of that rule (cloudTake in kamakura-sky-fx.js; 1 = as it is).
+// `&aircloud_take=` overrides it.
 // The ground's patches of light and dark are made for an eye at walking height; from the air the ground calms them between two
 // eye heights. A map looked at from a low hill may bring those heights down: meta.air.ground_calm divides both and, above 1,
 // calms the grain of the grass with them (groundFarAir in kamakura-ground-far.js; 1 = as it is). `&airground_calm=` overrides it.
-export const AIR = Object.freeze({ hazeMax: 20, mistMax: 40, cloudMax: 3, cloudFineMax: 16, cloudCoverMax: 3, cloudEdgeMax: 8, groundCalmMax: 6 }); // largest multipliers a map may ask for
+export const AIR = Object.freeze({ hazeMax: 20, mistMax: 40, cloudMax: 3, cloudFineMax: 16, cloudCoverMax: 3, cloudEdgeMax: 8, cloudTakeMax: 4, groundCalmMax: 6 }); // largest multipliers a map may ask for
 // name, largest value, smallest value the address may ask for (0 clears the haze, the mist or the shadows for a comparison).
-const AIR_FIELDS = Object.freeze([['haze', AIR.hazeMax, 0], ['mist', AIR.mistMax, 0], ['cloud', AIR.cloudMax, 0], ['cloud_fine', AIR.cloudFineMax, 1], ['cloud_cover', AIR.cloudCoverMax, 1], ['cloud_edge', AIR.cloudEdgeMax, 1], ['ground_calm', AIR.groundCalmMax, 1]]);
+const AIR_FIELDS = Object.freeze([['haze', AIR.hazeMax, 0], ['mist', AIR.mistMax, 0], ['cloud', AIR.cloudMax, 0], ['cloud_fine', AIR.cloudFineMax, 1], ['cloud_cover', AIR.cloudCoverMax, 1], ['cloud_edge', AIR.cloudEdgeMax, 1], ['cloud_take', AIR.cloudTakeMax, 1], ['ground_calm', AIR.groundCalmMax, 1]]);
 function readAir(meta, search, names) {
   const air = meta?.air;
   if (air !== undefined && (!air || typeof air !== 'object' || Array.isArray(air) || Object.keys(air).some(key => !AIR_FIELDS.some(([name]) => name === key)))) throw new RangeError('Invalid air');
@@ -258,6 +262,8 @@ export function cloudOf(meta, search = '') {
   const { cloud, cloud_fine, cloud_cover, cloud_edge } = readAir(meta, search, ['cloud', 'cloud_fine', 'cloud_cover', 'cloud_edge']);
   return { shade: cloud, fine: cloud_fine, cover: cloud_cover, edge: cloud_edge };
 }
+// The divisor of the two brightnesses between which ground takes a cloud's shadow (1 = as it is).
+export function cloudTakeOf(meta, search = '') { return readAir(meta, search, ['cloud_take']).cloud_take; }
 // The divisor of the two eye heights between which the ground calms its walking patches (1 = as it is).
 export function groundCalmOf(meta, search = '') { return readAir(meta, search, ['ground_calm']).ground_calm; }
 // dir is a unit [east, up, south]. A new unit array; no turn and no lift return the same numbers.
