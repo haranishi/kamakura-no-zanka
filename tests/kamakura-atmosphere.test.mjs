@@ -185,20 +185,21 @@ test('map air: the scene fog and the fog chunk of the map carry the thickened va
   thick.dispose();
   assert.match(source('world-kamakura.js'), /mapAir: airOf\(data\.meta, search\) \}\)/);
 });
-test('map cloud shadows: meta.air.cloud darkens them, cloud_fine shrinks the patches, cloud_cover spreads them; the address overrides all three', () => {
-  const plain = { shade: 1, fine: 1, cover: 1 }, asked = { air: { cloud: 2, cloud_fine: 5, cloud_cover: 2.5 } }, read = { shade: 2, fine: 5, cover: 2.5 };
+test('map cloud shadows: meta.air.cloud darkens them, cloud_fine shrinks the patches, cloud_cover spreads them, cloud_edge sharpens them; the address overrides all four', () => {
+  const plain = { shade: 1, fine: 1, cover: 1, edge: 1 }, asked = { air: { cloud: 2, cloud_fine: 5, cloud_cover: 2.5, cloud_edge: 3 } }, read = { shade: 2, fine: 5, cover: 2.5, edge: 3 };
   assert.deepEqual(cloudOf(undefined), plain); assert.deepEqual(cloudOf({ air: { haze: 6 } }), plain); assert.deepEqual(cloudOf(asked), read);
-  assert.deepEqual(cloudOf(asked, '?aircloud=0&aircloud_fine=1&aircloud_cover=1'), { shade: 0, fine: 1, cover: 1 }, 'the address may clear the shadows and bring the wide, scattered patches back');
-  for (const search of ['?aircloud=', '?aircloud=%20', '?aircloud=+', '?aircloud=x', `?aircloud=${AIR.cloudMax + .1}`, '?aircloud=-1', '?aircloud_fine=0', '?aircloud_fine=.5', `?aircloud_fine=${AIR.cloudFineMax + 1}`, '?aircloud_cover=0', `?aircloud_cover=${AIR.cloudCoverMax + .1}`]) {
+  assert.deepEqual(cloudOf(asked, '?aircloud=0&aircloud_fine=1&aircloud_cover=1&aircloud_edge=1'), { shade: 0, fine: 1, cover: 1, edge: 1 }, 'the address may clear the shadows and bring the wide, scattered, soft patches back');
+  assert.deepEqual(cloudOf({ air: { cloud_edge: 2 } }, '?aircloud_edge=6'), { ...plain, edge: 6 });
+  for (const search of ['?aircloud=', '?aircloud=%20', '?aircloud=+', '?aircloud=x', `?aircloud=${AIR.cloudMax + .1}`, '?aircloud=-1', '?aircloud_fine=0', '?aircloud_fine=.5', `?aircloud_fine=${AIR.cloudFineMax + 1}`, '?aircloud_cover=0', `?aircloud_cover=${AIR.cloudCoverMax + .1}`, '?aircloud_edge=0', '?aircloud_edge=.5', `?aircloud_edge=${AIR.cloudEdgeMax + .1}`, '?aircloud_edge=sharp']) {
     assert.deepEqual(cloudOf(asked, search), read, search);
   }
   assert.deepEqual(airOf({ air: { haze: 6, ...asked.air } }, '?aircloud=0'), { haze: 6, mist: 1 }, 'the haze and the mist read as before beside the cloud fields');
   assert.deepEqual(airOf({ air: { haze: 6, mist: 3 } }, '?airhaze=%20&airmist=+'), { haze: 6, mist: 3 }, 'a blank value in the address is no value (Number of a space is 0, which would clear them)');
-  for (const air of [{ cloud: .5 }, { cloud: AIR.cloudMax + .1 }, { cloud: '2' }, { cloud_fine: .9 }, { cloud_fine: AIR.cloudFineMax + 1 }, { cloud_fine: NaN }, { cloud_cover: .9 }, { cloud_cover: AIR.cloudCoverMax + .1 }, { cloud: 2, shade: 1 }]) {
+  for (const air of [{ cloud: .5 }, { cloud: AIR.cloudMax + .1 }, { cloud: '2' }, { cloud_fine: .9 }, { cloud_fine: AIR.cloudFineMax + 1 }, { cloud_fine: NaN }, { cloud_cover: .9 }, { cloud_cover: AIR.cloudCoverMax + .1 }, { cloud_edge: .9 }, { cloud_edge: AIR.cloudEdgeMax + .1 }, { cloud_edge: '3' }, { cloud: 2, shade: 1 }, { cloud: 2, edge: 3 }]) {
     assert.throws(() => cloudOf({ air }), RangeError); assert.throws(() => airOf({ air }), RangeError);
     const f = fixture(); f.meta.air = air; assert.throws(() => validateMeta(f.meta));
   }
-  const f = fixture(); f.meta.air = { haze: 4, cloud: AIR.cloudMax, cloud_fine: AIR.cloudFineMax, cloud_cover: AIR.cloudCoverMax }; assert.equal(validateMeta(f.meta), f.meta);
+  const f = fixture(); f.meta.air = { haze: 4, cloud: AIR.cloudMax, cloud_fine: AIR.cloudFineMax, cloud_cover: AIR.cloudCoverMax, cloud_edge: AIR.cloudEdgeMax }; assert.equal(validateMeta(f.meta), f.meta);
   assert.match(source('world-kamakura.js'), /mapCloud: cloudOf\(data\.meta, search\)/);
 });
 test('world absent never initializes Kamakura even with time and atmosphere query parameters', async()=>{

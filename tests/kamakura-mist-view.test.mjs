@@ -85,9 +85,9 @@ test('compositor rejects genuine empty sky already; finite upward mist is gated 
   assert(fragments[0].includes('*down*kzMistSky(rise,0.0)'));assert(!fragments[1].includes('kzMistSky'));
   assert.equal(fragments[0].replace(/\nfloat kzMistSky\(float rayY,float skyPixel\)\{[\s\S]*?\}\n/,'').replace('*down*kzMistSky(rise,0.0)','*down'),fragments[1]);
 });
-test('a map\'s own cloud shadows: darker up to the cap, finer patches that drift as slowly, a wider cover, a fade into the haze; without a map value nothing changes',()=>{
+test('a map\'s own cloud shadows: darker up to the cap, finer patches that drift as slowly, a wider cover, a narrower edge, a fade into the haze; without a map value nothing changes',()=>{
   const plain={own:false,strength:.3,scale:1,low:CLOUD.low,high:CLOUD.high};
-  assert.deepEqual(cloudOfMap(.3,undefined,{}),plain);assert.deepEqual(cloudOfMap(.3,{shade:1,fine:1,cover:1},{}),plain);
+  assert.deepEqual(cloudOfMap(.3,undefined,{}),plain);assert.deepEqual(cloudOfMap(.3,{shade:1,fine:1,cover:1},{}),plain);assert.deepEqual(cloudOfMap(.3,{shade:1,fine:1,cover:1,edge:1},{}),plain);
   assert.deepEqual(cloudOfMap(.3,{shade:2,fine:5},{}),{...plain,own:true,strength:.6,scale:.2});assert.equal(cloudOfMap(.3,{shade:3,fine:1},{}).strength,CLOUD_MAP.shadeMax);
   assert.equal(cloudOfMap(.3,{shade:0,fine:4},{}).strength,0);assert.equal(cloudOfMap(.9,{shade:1,fine:2},{}).strength,.9,'a preset is never capped, only a map\'s request');
   // Cover: the share of the land under a core (more than half the shade) grows from a fifth to a half and to three fifths, and
@@ -98,6 +98,15 @@ test('a map\'s own cloud shadows: darker up to the cap, finer patches that drift
   assert(core1>.12&&core1<.35,`cover 1 ${core1}`);assert(core25>.42&&core25<.58,`cover 2.5 ${core25}`);assert(core3>.52&&core3<.68,`cover 3 ${core3}`);
   assert(edge25<edge1*.75&&edge3<edge25,`edges ${edge1} ${edge25} ${edge3}`);
   for(const cover of [1.5,2,2.5,3]){const {low,high,own}=cloudOfMap(.3,{cover},{});assert(own&&low>0&&low<high&&high<1);}
+  // Edge: the band narrows round the same middle. The cores keep their share of the land; the half shade round them gives
+  // way to ground in the full sun (two fifths of the land without, two thirds at edge 3).
+  const sunShare=(cover,edge)=>{const {low,high}=cloudOfMap(.3,{cover,edge},{});let cores=0,clear=0,count=0;
+    for(let z=-5000;z<5000;z+=50)for(let x=-5000;x<5000;x+=50){const d=cloudDensity(x,z,0,1,0,low,high);count++;cores+=d>.5;clear+=d===0;}return [cores/count,clear/count];};
+  const [coreA,sunA]=sunShare(1,1),[coreB,sunB]=sunShare(1,3),[coreC,sunC]=sunShare(2.5,3),[,sunD]=sunShare(2.5,1);
+  assert.equal(coreA,coreB,'the cores keep their share');assert(sunA>.3&&sunA<.5,`edge 1 ${sunA}`);assert(sunB>.6&&sunB<.76,`edge 3 ${sunB}`);
+  assert(Math.abs(coreC-core25)<1e-9&&sunC>sunD+.08,`cover 2.5: ${sunD} -> ${sunC}`);
+  for(const cover of [1,2,3])for(const edge of [1.5,3,8]){const a=cloudOfMap(.3,{cover},{}),b=cloudOfMap(.3,{cover,edge},{});
+    assert(b.own&&b.low>a.low&&b.high<a.high&&b.low<b.high);assert(Math.abs((b.low+b.high)-(a.low+a.high))<1e-12);assert(Math.abs((b.high-b.low)*edge-(a.high-a.low))<1e-12);}
   assert.equal(cloudDensity(120,-340,3),cloudDensity(120,-340,3,1,0,CLOUD.low,CLOUD.high));
   // Default time: strength .25. The map asks for shadows twice as dark in patches a quarter of the size; the scene fog is 0.0004/m.
   let t=0;const r=stub(),p=createKamakuraPost({renderer:r,terrain,search:'?debug=1&mist=0&shafts=0',sunDir:sun(),params:{fogDensity:.0004},mapCloud:{shade:2,fine:4,cover:1},now:()=>t+=50});
@@ -123,9 +132,14 @@ test('a map\'s own cloud shadows: darker up to the cap, finer patches that drift
     else{assert(!Object.hasOwn(u2,'cloudScale'));assert(!Object.hasOwn(u2,'cloudHaze'));assert(m2.fragmentShader.includes('smoothstep(0.46,0.80,density)')&&!m2.fragmentShader.includes('cloudHaze')&&!m2.fragmentShader.includes('cloudScale'));}
     p2.dispose();
   }
+  // Only the edge asked: the map's program with the narrower band, at the preset's strength and the plain scale.
+  {const r4=stub(),p4=createKamakuraPost({renderer:r4,terrain,search:'?debug=1&mist=0&shafts=0&cloudhigh=0',sunDir:sun(),mapCloud:{shade:1,fine:1,cover:1,edge:4}});
+    p4.render(new THREE.Scene(),camera());const m4=r4.draws.at(-1).material,b4=cloudOfMap(.25,{edge:4},{});
+    assert.equal(m4.uniforms.cloudStrength.value,.25);assert.equal(m4.uniforms.cloudScale.value,1);assert(Object.hasOwn(m4.uniforms,'cloudHaze'));
+    assert(m4.fragmentShader.includes(`smoothstep(${b4.low.toFixed(4)},${b4.high.toFixed(4)},density)`));assert.equal(b4.low.toFixed(4),'0.5875');assert.equal(b4.high.toFixed(4),'0.6725');p4.dispose();}
   // Cleared by the address (`&aircloud=0` over a map's own values): the old program again, at no strength.
   for(const search of ['?debug=1&mist=0&shafts=0&cloudhigh=0','?debug=1&mist=0&shafts=0']){
-    const r3=stub(),p3=createKamakuraPost({renderer:r3,terrain,search,sunDir:sun(),params:{fogDensity:.0004},mapCloud:{shade:0,fine:8,cover:2.5}});
+    const r3=stub(),p3=createKamakuraPost({renderer:r3,terrain,search,sunDir:sun(),params:{fogDensity:.0004},mapCloud:{shade:0,fine:8,cover:2.5,edge:3}});
     p3.render(new THREE.Scene(),camera());const m3=r3.draws.at(-1).material;
     assert.equal(m3.uniforms.cloudStrength.value,0);assert(!Object.hasOwn(m3.uniforms,'cloudHaze'));
     assert(m3.fragmentShader.includes('smoothstep(0.46,0.80,density)')&&!m3.fragmentShader.includes('cloudHaze'));p3.dispose();

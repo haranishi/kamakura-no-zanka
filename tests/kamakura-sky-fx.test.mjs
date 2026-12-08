@@ -97,7 +97,7 @@ test('all light shader variants are balanced, uniforms supplied, no reserved ide
   // A map's own cloud shadows (another band, the scale and the haze uniforms) in every combination that draws clouds.
   for(const shafts of [0,1])for(const mist of [0,1])for(const high of [0,1])for(const debug of ['','cloud']){
     const search=`?shafts=${shafts}&mist=${mist}&cloudhigh=${high}&postdebug=${debug}`;
-    const r=stub(),p=createKamakuraPost({renderer:r,search,sunDir:sun(),params:{fogDensity:.0005},mapCloud:{shade:2,fine:8,cover:2.5},terrain:{bounds:{minX:-512,maxX:512,minZ:-512,maxZ:512},heightAt:()=>20}});p.render(new THREE.Scene(),camera());
+    const r=stub(),p=createKamakuraPost({renderer:r,search,sunDir:sun(),params:{fogDensity:.0005},mapCloud:{shade:2,fine:8,cover:2.5,edge:3},terrain:{bounds:{minX:-512,maxX:512,minZ:-512,maxZ:512},heightAt:()=>20}});p.render(new THREE.Scene(),camera());
     const m=r.draws.at(-1).material,names=checkGLSL(m.fragmentShader);checkGLSL(expand(m.fragmentShader));
     for(const name of names)assert(Object.hasOwn(m.uniforms,name),name+' missing value');
     assert(names.has('cloudHaze')&&names.has('cloudScale'));p.dispose();
