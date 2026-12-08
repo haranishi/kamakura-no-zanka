@@ -2,7 +2,8 @@ import { duskSeaColor, seaDuskFragment, seaDiscFragment, sea4Fragment, seaSurfSc
 import { shore6Enabled, SHORE_R6_GLSL } from './kamakura-shore-r6.js';
 import { shore4Enabled, SHORE_R4_GLSL } from './kamakura-shore-r4.js';
 import * as THREE from 'three';
-import { SHELTER, shelterEnabled, swellEnabled, createSignedShoreJob, registerShoreView, unregisterShoreView, SHORE_GLSL, SEA_PALETTE, SEA_CHROMA, BREAKERS, wetReachAt, shore2Enabled, shore3Enabled } from './kamakura-shore.js';
+import { SHELTER, shelterEnabled, swellEnabled, seaCalmOf, createSignedShoreJob, registerShoreView, unregisterShoreView, SHORE_GLSL, SEA_PALETTE, SEA_CHROMA, BREAKERS, wetReachAt, shore2Enabled, shore3Enabled } from './kamakura-shore.js';
+import { seaCalmFragment } from './kamakura-sea-calm.js';
 import { LEGACY_ATMOS as ATMOS } from './atmosphere.js';
 import { atmosphereOptions, kamakuraAtmosphere, eveningEnabled, visualSun, sunPlace, SUN_DISC, duskAirEnabled } from './kamakura-atmosphere.js';
 import { waveEnvelope } from './kamakura-sea-audio.js';
@@ -18,6 +19,7 @@ export function buildKamakuraSea(terrain, data, {search='',quality='standard',su
   const sea3=sea2&&sea3Enabled(search),sea3Colors=new URLSearchParams(search).get('sea3debug')==='1';
   const debugSea2=new URLSearchParams(search).get('debug')==='1',sea2Colors=new URLSearchParams(search).get('sea2debug')==='1';
   const surfScale=data.meta?.sea?.surf_scale??1,sea4=sea3&&data.meta?.sea?.surf_scale!==undefined;
+  const seaCalm=seaCalmOf(data.meta?.sea,search);
   const glitter=sea4GlitterEnabled(search,quality);
   let lastCamera=null;
   const shore6=shore6Enabled(search),shore2=shore2Enabled(search),shore3=shore3Enabled(search),shore4=shore4Enabled(search);
@@ -77,6 +79,7 @@ export function buildKamakuraSea(terrain, data, {search='',quality='standard',su
   if(sea2&&data.meta?.sea?.surf_scale!==undefined)u.uSurfScale={value:surfScale};
   if(sea4)u.uSea4Glitter={value:+(glitter&&disc?.enabled!==false)};
   if(sea3){u.uSea3={value:1};u.uSea3Lines={value:sea3Count(quality)};u.uSea3Detail={value:quality==='light'?0:1};u.uSea3Debug={value:+sea3Colors};}
+  if(seaCalm>0){u.uSeaCalm={value:seaCalm};u.uCalmSkyCool={value:new THREE.Color(sky.hazeCool??sky.fogColor)};u.uCalmSkyWarm={value:new THREE.Color(sky.hazeWarm??sky.horizon)};}
   const sunReader=()=>({enabled:enabled&&!!u.uDiscPath?.value,count:enabled&&u.uDiscPath?.value?1:0,triangles:enabled?2:0,draws:enabled?1:0,addedDraws:0,preparationWork:0,step,path2:sunPath,
     nearest:{distance:lastCamera?Math.abs(lastCamera.position.y):null,bearing:disc?(Math.atan2(disc.dir[0],-disc.dir[2])*180/Math.PI+360)%360:null},
     direction:u.SUN_DIR_W.value.toArray(),strength:u.uDiscPath?.value??0});
@@ -246,8 +249,9 @@ export function buildKamakuraSea(terrain, data, {search='',quality='standard',su
       material.onBeforeCompile=shader=>{compile(shader);Object.assign(shader.uniforms,{uDuskSea:u.uDuskSea,uDuskSkyCool:u.uDuskSkyCool,uDuskSkyWarm:u.uDuskSkyWarm,uDuskSkyPower:u.uDuskSkyPower});shader.fragmentShader=seaDuskFragment(shader.fragmentShader,search);};
     }
     if(disc){const compile=material.onBeforeCompile;material.onBeforeCompile=shader=>{compile(shader);shader.fragmentShader=seaDiscFragment(shader.fragmentShader.replace('#include <common>','#include <common>\nuniform float uDiscPath; uniform float uDiscPathDebug; uniform float uDiscPathDetail;'),{path:sunPath});};}
+    if(seaCalm>0){const compile=material.onBeforeCompile;material.onBeforeCompile=shader=>{compile(shader);shader.fragmentShader=seaCalmFragment(shader.fragmentShader);};}
     const legacyCacheKey=()=> swell?'kamakura-sea-19-swell-'+(+shelter)+(+sea2)+(+sea3):shelter?'kamakura-sea-19-shelter-'+(+sea2)+(+sea3):sea3?'kamakura-sea-19-foam':sea2?'kamakura-sea-18-far':'kamakura-sea-11-shore6';
-    material.customProgramCacheKey=()=>legacyCacheKey()+(sea2&&data.meta?.sea?.surf_scale!==undefined?'-surf-scale':'')+(disc?'-disc'+(sunPath?'-path2':''):'')+(duskSea?'-dusk-sea':'');
+    material.customProgramCacheKey=()=>legacyCacheKey()+(sea2&&data.meta?.sea?.surf_scale!==undefined?'-surf-scale':'')+(disc?'-disc'+(sunPath?'-path2':''):'')+(duskSea?'-dusk-sea':'')+(seaCalm>0?'-calm':'');
   }
   return {group,mesh,uniforms:u,textures,jobs,props,bank,get preparedShore(){return jobIndex>=jobs.length;},
     update(dt,pos,audioTime) {

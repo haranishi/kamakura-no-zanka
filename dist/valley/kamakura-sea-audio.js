@@ -30,8 +30,9 @@ export function waveEnvelope(t, seed = SEA_AUDIO.seed) {
 }
 export class KamakuraAudio extends ValleyAudio {
   // gainScale: 1 = the tuned level; ?seagain=2 in the URL doubles it (for the listener to tune the surf by ear).
-  constructor(onUnavailable, { sea = true, gainScale = 1, steps9 = false, mix10 = false } = {}) {
+  constructor(onUnavailable, { sea = true, gainScale = 1, seaCalm = 0, steps9 = false, mix10 = false } = {}) {
     super(onUnavailable); this.steps9 = steps9; this.grassMix = null; this.seaEnabled = sea; this.seaDistance = Infinity; this.seaGain = 0; this.seaScale = Number.isFinite(gainScale) && gainScale > 0 ? Math.min(gainScale, 8) : 1;
+    this.seaCalm = Number.isFinite(seaCalm) ? Math.max(0, Math.min(1, seaCalm)) : 0;
     this.mix10 = mix10; this.buses = null; this.stepRouting = false;
     this.listening = { x: 0, y: 0, z: 0, yaw: 0, time: 0, windX: 1, windZ: 0, wind: 0, flying: false, received: false };
     this.mixState = { wind: 0, meadow: 0, forest: 0, riverGain: 0, riverPan: 0, seaPan: 0, steps: 0 };
@@ -110,7 +111,7 @@ export class KamakuraAudio extends ValleyAudio {
         swell.start(); foam.start();
       }
       const t = ctx.currentTime, smooth = SEA_AUDIO.smoothing;
-      this.seaGain = (this.mix10 ? MIX.sea.gain : SEA_AUDIO.gain) * this.seaScale * seaNear(this.seaDistance);
+      this.seaGain = (this.mix10 ? MIX.sea.gain : SEA_AUDIO.gain) * this.seaScale * (1 - this.seaCalm) * seaNear(this.seaDistance);
       voice.gain.gain.setTargetAtTime(this.seaGain, t, smooth);
       voice.swell.gain.setTargetAtTime(.85 * waveEnvelope(t), t, smooth);
       voice.foam.gain.setTargetAtTime(.5 * waveEnvelope(t - .9) ** 3, t, smooth);
