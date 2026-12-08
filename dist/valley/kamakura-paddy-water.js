@@ -3,11 +3,13 @@ export const PADDY = Object.freeze({
   code: 7, minCells: 3, unevenM: 0.25, // metres of ground rise that means the basin was not levelled
   depthDefault: 0.06, depthMin: 0.03, depthMax: 0.15, // metres of water over the lowest mud
   rowsDefault: 0.3, rowsMin: 0.2, rowsMax: 0.6, alongM: 0.25, jitterM: 0.04, // row spacing / along-row pitch / deterministic offset
-  heightMin: 0.18, heightMax: 0.28, bladeM: 0.08, // seedling height and the local width scaled onto the tuft
+  // A tuft is rice of early summer, a few weeks after planting: four leaves a hand and a half to two hands high, each as
+  // wide at its foot as `bladeBaseM` and leaning out by 0.55 of `bladeM`; every other leaf stops at `tipLow` of the height.
+  heightMin: 0.30, heightMax: 0.44, bladeM: 0.16, blades: 4, bladeBaseM: 0.06, tipLow: 0.86,
   rangeM: 50, lightRangeM: 30, capacity: 24000, lightCapacity: 8000,
   fill: 0.9, reachSpeedM: 16, // share of the pool a plan may count on / metres per second the reach moves when that changes
   edge: 0.75, // a cell whose centre lies this share of a cell past the reach can still hold a seedling inside it (half a diagonal)
-  bankM: 4, cover: 0.05, // metres of water that mirror the bund / how fast seedlings hide the water as the look flattens
+  bankM: 4, dipMin: 0.03, // metres of water that mirror the bund / the flattest look (sine of its dip) the far rows are worked out for
   work: 384, budgetMs: 1.5, cellsPerFrame: 4, tuftsPerCommit: 24,
   // step 0 full, 1 and 2 thinner, 3 stripes only (the water shader keeps the rows)
   steps: Object.freeze([
@@ -23,6 +25,25 @@ export function validatePaddy(paddy) {
   if (!paddy || typeof paddy !== 'object' || Array.isArray(paddy) || Object.keys(paddy).some(k => !KEYS.includes(k)) || paddy.water !== true) throw new Error('水田の指定が不正です');
   if (paddy.rows_m !== undefined && (!Number.isFinite(paddy.rows_m) || paddy.rows_m < PADDY.rowsMin || paddy.rows_m > PADDY.rowsMax)) throw new Error('水田の指定が不正です');
   if (paddy.depth_m !== undefined && (!Number.isFinite(paddy.depth_m) || paddy.depth_m < PADDY.depthMin || paddy.depth_m > PADDY.depthMax)) throw new Error('水田の指定が不正です');
+}
+// How much of the water a stand of tufts hides, from their own shape and spacing. `side` is the leaf area over one square
+// metre of paddy as it shows from the side (the mean over a tuft's turn), `top` as it shows from straight above.
+export function paddyCover(rows_m = PADDY.rowsDefault) {
+  const half = PADDY.bladeBaseM / 2, lean = PADDY.bladeM * 0.55;
+  const tip = (PADDY.heightMin + PADDY.heightMax) / 2 * (PADDY.tipLow + 1) / 2;
+  const leaves = PADDY.blades / (rows_m * PADDY.alongM);
+  return { side: leaves * half * tip * 2 / Math.PI, top: leaves * half * lean };
+}
+// The share of the water hidden along a look that dips by the angle whose sine is `dip`: an eighth from straight above, half
+// from a hill, all of it along the surface. A leaf shows |side' cos t + top'| of itself as the tuft turns by t (side' and top'
+// its heights across and along the look); the mean of that over the turn is the leaf area in the way of the look, and
+// tufts scattered over the water hide 1 - exp(-area / dip) of it. The far rows of the water are drawn with this share (the
+// shader holds the same sum), so a paddy is as green beyond the reach of its tufts as within it.
+export function paddyHidden(cover, dip) {
+  const s = Math.min(1, Math.max(Math.abs(dip), PADDY.dipMin));
+  const side = cover.side * Math.sqrt(1 - s * s), top = cover.top * s * 2 / Math.PI;
+  const leaf = top >= side ? top * Math.PI / 2 : Math.sqrt(side * side - top * top) + top * Math.asin(top / side);
+  return 1 - Math.exp(-leaf / s);
 }
 export function paddySettings(paddy) {
   return { water: true, rows_m: paddy?.rows_m ?? PADDY.rowsDefault, depth_m: paddy?.depth_m ?? PADDY.depthDefault };
