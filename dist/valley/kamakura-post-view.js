@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { POST_DEFAULTS, postOptions, postRoute, bloomSizes, projectSun, bloomCap, neutralToneChunk, shadeSettings, SHADE_GLSL } from './kamakura-post.js';
 import { atmosphereOptions, isEveningLike, DUSK, DUSK_LEGACY, DUSK_AIR, duskAirEnabled } from './kamakura-atmosphere.js';
-import { lightSettings, shaftVisibility, advanceCloudTime, cloudHigh, lightFinalShader, SHAFT_SHADERS } from './kamakura-sky-fx.js';
+import { lightSettings, shaftVisibility, advanceCloudTime, cloudHigh, cloudOfMap, lightFinalShader, SHAFT_SHADERS } from './kamakura-sky-fx.js';
 import { farShadowEnabled } from './kamakura-far-shadow.js';
 import { createFarShadowView } from './kamakura-far-shadow-view.js';
 import { MIST, MIST_GLSL, mistShader, mistSkyShader, createMistField, mistStrength } from './kamakura-mist.js';
@@ -60,7 +60,7 @@ export function duskMistShader(shader,search='') {
   return shader;
 }
 const TONES = { none: THREE.NoToneMapping, aces: THREE.ACESFilmicToneMapping, neutral: THREE.NeutralToneMapping, agx: THREE.AgXToneMapping };
-export function createKamakuraPost({ renderer, quality = 'standard', search = '', params = {}, sunDir, disc = null, now = () => performance.now(), cloudDirection = [1, 0], terrain = null, farSources = null }) {
+export function createKamakuraPost({ renderer, quality = 'standard', search = '', params = {}, sunDir, disc = null, now = () => performance.now(), cloudDirection = [1, 0], terrain = null, farSources = null, mapCloud = undefined }) {
   const options = postOptions(search), savedTone = renderer.toneMapping, savedExposure = renderer.toneMappingExposure;
   options.farshadow = !!(terrain && farSources && sunDir) && farShadowEnabled(search);
   const farMode=new URLSearchParams(search).get('postdebug');
@@ -70,12 +70,16 @@ export function createKamakuraPost({ renderer, quality = 'standard', search = ''
   const mirrorGain = mirrorEnabled(search) ? mirrorStrength(seaCalmOf(terrain?.meta?.sea, search)) : 0;
   if (mirrorGain > 0) { options.mirror = true; if (farMode === 'mirror') options.postdebug = 'mirror'; }
   const shade = shadeSettings(search, params), light = lightSettings(atmosphereOptions(search).time === 'dusk' ? 'dusk' : isEveningLike(atmosphereOptions(search).time) ? 'evening' : atmosphereOptions(search).time);
+  // The map's own cloud shadows (meta.air.cloud / cloud_fine / cloud_cover): another band, scale and strength, and a fade into
+  // the haze. A map that asks for none keeps the program it had.
+  const mapShade = cloudOfMap(light.cloud, mapCloud, {});
+  options.cloudmap = options.cloud && mapShade.own ? [mapShade.low, mapShade.high] : null;
   const glareDir = disc ? new THREE.Vector3(...disc.dir) : sunDir;
   const needsDepth = options.shafts || options.cloud || options.mist || options.farshadow || options.mirror;
   let farShadow=null,farAdapt=0;
   let cloudTime = 0, lastTime = null, shaftStrength = 0;
   const debugLight = () => ({ shafts: { active: active && shaftStrength > 0, strength: active ? shaftStrength : 0 },
-    cloud: { strength: active && options.cloud ? light.cloud*highCloud.strength : 0, time: cloudTime }, depth: !!targets?.[0].depthTexture,
+    cloud: { strength: active && options.cloud ? mapShade.strength*highCloud.strength : 0, time: cloudTime }, depth: !!targets?.[0].depthTexture,
     ...(options.mirror ? { mirror: { active, strength: active ? mirrorGain : 0 } } : {}),
     sun: { x: projected.x, y: projected.y, strength: projected.strength } });
   const debug = new URLSearchParams(search).get('debug') === '1';
@@ -124,9 +128,10 @@ export function createKamakuraPost({ renderer, quality = 'standard', search = ''
     });
     if (options.cloud) Object.assign(final.uniforms, {
       lightDirection:{value:sunDir ? sunDir.clone().normalize() : new THREE.Vector3(0,1,0)},
-      cloudDirection:{value:new THREE.Vector2(...cloudDirection).normalize()},cloudTime:{value:0},cloudStrength:{value:light.cloud},
+      cloudDirection:{value:new THREE.Vector2(...cloudDirection).normalize()},cloudTime:{value:0},cloudStrength:{value:mapShade.strength},
     });
-    if(options.cloud && options.cloudhigh) final.uniforms.cloudScale={value:1};
+    if(options.cloud && (options.cloudhigh || options.cloudmap)) final.uniforms.cloudScale={value:mapShade.scale};
+    if(options.cloudmap) final.uniforms.cloudHaze={value:Number.isFinite(params.fogDensity) ? params.fogDensity : 0};
     if(options.mist) {
       const horizon=new THREE.Color(params.horizon ?? params.fogColor);
       const cool=new THREE.Color(params.hazeCool ?? params.fogColor),warm=new THREE.Color(params.hazeWarm ?? params.fogColor);
@@ -264,10 +269,10 @@ export function createKamakuraPost({ renderer, quality = 'standard', search = ''
         }
         if(options.cloud) {
           if(options.cloudhigh)cloudHigh(terrain ? Math.max(0,view.position.y-terrain.heightAt(view.position.x,view.position.z)) : 0,options.cloudhigh,highCloud);
-          final.uniforms.cloudTime.value=cloudTime;
-          final.uniforms.cloudStrength.value=light.cloud*highCloud.strength;
-          if(options.cloudhigh)final.uniforms.cloudScale.value=highCloud.scale;
-          air.cloud.scale=highCloud.scale;air.cloud.strength=final.uniforms.cloudStrength.value;air.cloud.height=highCloud.height;
+          final.uniforms.cloudTime.value=cloudTime*mapShade.scale;
+          final.uniforms.cloudStrength.value=mapShade.strength*highCloud.strength;
+          if(options.cloudhigh || options.cloudmap)final.uniforms.cloudScale.value=highCloud.scale*mapShade.scale;
+          air.cloud.scale=highCloud.scale*mapShade.scale;air.cloud.strength=final.uniforms.cloudStrength.value;air.cloud.height=highCloud.height;
         }
         if(options.mist) { advanceMist(); final.uniforms.mistTime.value=cloudTime; }
         if(options.mirror) final.uniforms.mirrorTime.value=cloudTime;

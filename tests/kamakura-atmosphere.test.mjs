@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { atmosphereOptions, atmospherePolicy, kamakuraAtmosphere, validateAtmosphere, DEFAULT_TIME, KAMAKURA_TIMES, SUN_PLACE, sunPlace, placeSun, AIR, airOf } from '../dist/valley/kamakura-atmosphere.js';
+import { atmosphereOptions, atmospherePolicy, kamakuraAtmosphere, validateAtmosphere, DEFAULT_TIME, KAMAKURA_TIMES, SUN_PLACE, sunPlace, placeSun, AIR, airOf, cloudOf } from '../dist/valley/kamakura-atmosphere.js';
 import { validateMeta } from '../dist/valley/kamakura-data.js';
 import { THREE, load, source } from './helpers/tree-modules.mjs';
 import { startWorld } from '../dist/valley/world-entry.js';
@@ -184,6 +184,21 @@ test('map air: the scene fog and the fog chunk of the map carry the thickened va
   near(number(THREE.ShaderChunk.fog_fragment), number(plainChunk) * 16, 2e-5);
   thick.dispose();
   assert.match(source('world-kamakura.js'), /mapAir: airOf\(data\.meta, search\) \}\)/);
+});
+test('map cloud shadows: meta.air.cloud darkens them, cloud_fine shrinks the patches, cloud_cover spreads them; the address overrides all three', () => {
+  const plain = { shade: 1, fine: 1, cover: 1 }, asked = { air: { cloud: 2, cloud_fine: 5, cloud_cover: 2.5 } }, read = { shade: 2, fine: 5, cover: 2.5 };
+  assert.deepEqual(cloudOf(undefined), plain); assert.deepEqual(cloudOf({ air: { haze: 6 } }), plain); assert.deepEqual(cloudOf(asked), read);
+  assert.deepEqual(cloudOf(asked, '?aircloud=0&aircloud_fine=1&aircloud_cover=1'), { shade: 0, fine: 1, cover: 1 }, 'the address may clear the shadows and bring the wide, scattered patches back');
+  for (const search of ['?aircloud=', '?aircloud=x', `?aircloud=${AIR.cloudMax + .1}`, '?aircloud=-1', '?aircloud_fine=0', '?aircloud_fine=.5', `?aircloud_fine=${AIR.cloudFineMax + 1}`, '?aircloud_cover=0', `?aircloud_cover=${AIR.cloudCoverMax + .1}`]) {
+    assert.deepEqual(cloudOf(asked, search), read, search);
+  }
+  assert.deepEqual(airOf({ air: { haze: 6, ...asked.air } }, '?aircloud=0'), { haze: 6, mist: 1 }, 'the haze and the mist read as before beside the cloud fields');
+  for (const air of [{ cloud: .5 }, { cloud: AIR.cloudMax + .1 }, { cloud: '2' }, { cloud_fine: .9 }, { cloud_fine: AIR.cloudFineMax + 1 }, { cloud_fine: NaN }, { cloud_cover: .9 }, { cloud_cover: AIR.cloudCoverMax + .1 }, { cloud: 2, shade: 1 }]) {
+    assert.throws(() => cloudOf({ air }), RangeError); assert.throws(() => airOf({ air }), RangeError);
+    const f = fixture(); f.meta.air = air; assert.throws(() => validateMeta(f.meta));
+  }
+  const f = fixture(); f.meta.air = { haze: 4, cloud: AIR.cloudMax, cloud_fine: AIR.cloudFineMax, cloud_cover: AIR.cloudCoverMax }; assert.equal(validateMeta(f.meta), f.meta);
+  assert.match(source('world-kamakura.js'), /mapCloud: cloudOf\(data\.meta, search\)/);
 });
 test('world absent never initializes Kamakura even with time and atmosphere query parameters', async()=>{
   let valley=0; await startWorld('?time=morning&atmos=0',{valley:()=>valley++,kamakura:()=>assert.fail(),fallback:()=>assert.fail()}); assert.equal(valley,1);
