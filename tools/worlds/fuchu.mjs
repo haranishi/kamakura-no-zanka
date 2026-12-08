@@ -1,0 +1,712 @@
+// Blueprint: Fuchu, a post town on the highway, on a warm early-summer afternoon.
+// Design coordinates: x east, y north (metres), origin under the overlook camera.
+//
+// The lie of the land: a broad valley floor that falls gently to the north-east. The highway crosses it from the south
+// and runs north-north-east through the town. A stone-lined brook runs beside it on its east side, with a lane and
+// flooded paddies beyond. A fenced camp stands west of the highway in front of the overlook; behind the town, west of
+// the highway, a wooded hill carries the shrine. A wooded mountain closes the west (a riders' road climbs it), a higher
+// range closes the north, and in the north-east the valley opens onto more paddies and a hamlet below low far ridges.
+const freeze = v => {
+  if (v && typeof v === 'object') {
+    Object.values(v).forEach(freeze);
+    Object.freeze(v);
+  }
+  return v;
+};
+
+const ROAD = 30; // ground level of the highway under the overlook; the valley floor falls 1.6 m per 100 m to the north
+const CAMERA = ROAD + 17; // the overlook stands 17 m above the foreground highway, as measured in the picture
+const SHRINE = [-10, 171]; // centre of the shrine hill's top
+const SHRINE_TOP = 37; // level of that top: about 9 m above the town at its foot
+
+// The highway. Through the frame it runs on the measured line (-5, 27) .. (79, 196); beyond, it goes on up the valley.
+// Round 4: a bend at (-6.2, 15) brings the road into the overlook's bottom edge nearer the middle (it entered at the
+// lower-left corner), and beyond the town it bends east so that it leaves the picture towards the upper right (it
+// turned back to the middle).
+const KAIDO = [
+  [-20, -150], [-14, -60], [-9, 0], [-6.2, 15], [-5, 27], [-1, 36], [5, 43], [14, 60], [28, 85], [48, 129], [79, 196], [110, 270],
+  [140, 360], [185, 470], [235, 580], [290, 690], [330, 790],
+];
+
+// Point and bearing (degrees clockwise from north) of a polyline at a given northing.
+const at = (line, y) => {
+  for (let i = 1; i < line.length; i++) {
+    if (y <= line[i][1]) {
+      const [a, b] = [line[i - 1], line[i]], t = (y - a[1]) / (b[1] - a[1]);
+      return { x: a[0] + (b[0] - a[0]) * t, y, bearing: (Math.atan2(b[0] - a[0], b[1] - a[1]) * 180) / Math.PI };
+    }
+  }
+  throw new Error(`northing ${y} outside the line`);
+};
+const r1 = v => Math.round(v * 10) / 10;
+
+// A line `d` metres to the right of a polyline in its direction of travel (to the left when negative).
+const beside = (xy, d) =>
+  xy.map(([x, y], i) => {
+    const [ax, ay] = xy[Math.max(0, i - 1)];
+    const [bx, by] = xy[Math.min(xy.length - 1, i + 1)];
+    const len = Math.hypot(bx - ax, by - ay);
+    return [r1(x + ((by - ay) / len) * d), r1(y - ((bx - ax) / len) * d)];
+  });
+
+// Trodden earth along a road: the painted road alone is one or two cells wide and fades into the grass. Mud, not soil:
+// grass grows on soil, and the highway read as a grassy strip from the overlook.
+const trodden = (xy, half) => ({ class: 'mud', poly: [...beside(xy, half), ...beside(xy, -half).reverse()], feather: 1 });
+
+// A block of flooded paddies, cut into plots by dikes every `stepX` metres east and `stepY` metres north.
+const paddyBlock = (w, e, s, n, stepX, stepY) => ({
+  class: 'paddy',
+  level: 'auto',
+  rect: [w, e, s, n],
+  dikes: [
+    ...Array.from({ length: Math.round((e - w) / stepX) - 1 }, (_, i) => [[w + (i + 1) * stepX, s], [w + (i + 1) * stepX, n]]),
+    ...Array.from({ length: Math.round((n - s) / stepY) - 1 }, (_, i) => [[w, s + (i + 1) * stepY], [e, s + (i + 1) * stepY]]),
+  ],
+});
+
+// Depth of each house kind from its front to its back (the larger of the private kit and the stand-in boxes used
+// without it): a town house is narrow on the street and long behind.
+const DEPTH = {
+  machiya: 15.6, machiya_b: 15.7, machiya_c: 16.5, machiya_d: 16.7, koya: 5.2, koya_b: 7.1, koya_c: 5.5, koya_d: 6.5,
+  kura: 7.4, kura_b: 10.3, banya: 10.8, banya_b: 11.8,
+};
+const KAIDO_WIDTH = 5.5;
+// A house of `kind` beside the highway at northing `y`, turned to face the road (and `turn` degrees off it), its front
+// `setback` metres from the road's edge. side +1 = east of the road, -1 = west.
+const facing = (kind, y, side, setback, turn = 0) => {
+  const offset = KAIDO_WIDTH / 2 + setback + DEPTH[kind] / 2, p = at(KAIDO, y), b = (p.bearing * Math.PI) / 180;
+  const yaw = Math.round(p.bearing - 90 * side + turn + 360) % 360;
+  return [kind, r1(p.x + Math.cos(b) * offset * side), r1(y - Math.sin(b) * offset * side), yaw];
+};
+// Every house kind of the kit, ordered so that neighbours differ in kind, roof and height (ridge heights in the kit:
+// kura_b 10 m, machiya_b 8, kura 7.9, banya_b 7.5; machiya 5.8, machiya_c 5.7, machiya_d 5.4, koya_b 5.3; koya 3.9,
+// koya_d 3.6, koya_c 3.5, banya 3.1). The critic read one kind repeated as "brown boxes with a roof on top".
+// Round 4: thatched and plank roofs alternate (the thatched kinds are set in houses.roofs): the critic read the town as
+// plank boxes where the picture's is mostly thick thatch.
+const TOWN_KINDS = [
+  'machiya', 'koya_c', 'machiya_c', 'kura_b', 'koya', 'machiya_b', 'banya', 'machiya_d', 'koya_d', 'kura', 'koya_b', 'banya_b',
+];
+const SMALL_KINDS = ['koya_d', 'kura', 'koya_b', 'koya_c', 'banya', 'kura_b', 'koya'];
+// Trees mixed in kind and size (the critic read one round broadleaf repeated): never two alike side by side.
+const TREE_MIX = [
+  ['deciduous', 8, 6], ['cedar', 13, 4], ['pine', 10, 5], ['evergreen', 6, 4.5], ['deciduous', 11, 7], ['pine', 7, 4],
+  ['cedar', 9, 3.5], ['evergreen', 12, 6], ['deciduous', 5.5, 4.5],
+];
+// Set-backs (m) and turns off the road's line (degrees), cycled with lengths prime to the kinds' so they never repeat
+// in step with them.
+const SETBACKS = [1.6, 3.4, 2.2, 4, 2.8, 1.8, 3.8];
+const TURNS = [7, -10, 5, -6, 12, -8, 9, -5, 11];
+// A row of such houses, one every `pitch` metres of northing. Kinds cycle through `kinds` from `start`; `skip` leaves
+// gaps; every `gap`-th slot is left for a broad tree (returned in `trees`) instead of a house.
+const row = (from, to, pitch, side, setback, kinds, { skip = () => false, start = 0, gap = 0, treeAt = 9 } = {}) => {
+  const houses = [], trees = [];
+  for (let y = from, k = 0; y <= to; y += pitch, k++) {
+    const i = k + start;
+    if (gap && k % gap === gap - 1) {
+      const t = verge(y, (KAIDO_WIDTH / 2 + treeAt) * side);
+      const [species, height, crown] = TREE_MIX[(i * 4 + (side > 0 ? 3 : 0)) % TREE_MIX.length];
+      if (!skip(t.x, t.y)) trees.push({ species, ...t, height, crown });
+      continue;
+    }
+    const house = facing(kinds[i % kinds.length], y, side, setback + SETBACKS[i % SETBACKS.length], TURNS[i % TURNS.length]);
+    if (!skip(house[1], house[2])) houses.push(house);
+  }
+  return { houses, trees };
+};
+// A market stall (a cloth awning) on the highway's east verge, facing the road.
+const stall = y => {
+  const p = at(KAIDO, y), b = (p.bearing * Math.PI) / 180, offset = KAIDO_WIDTH / 2 + 2.6;
+  const yaw = Math.round(p.bearing + 270) % 360;
+  return { type: 'tent', style: 'awning', x: r1(p.x + Math.cos(b) * offset), y: r1(y - Math.sin(b) * offset), yaw, size: [4, 3] };
+};
+// A point `d` metres right of the highway's centre line (left when negative) at northing `y`.
+const verge = (y, d) => {
+  const p = at(KAIDO, y), b = (p.bearing * Math.PI) / 180;
+  return { x: r1(p.x + Math.cos(b) * d), y: r1(y - Math.sin(b) * d) };
+};
+// A smaller awning on the road's edge in front of the roadside row (the houses' fronts stand 5.25 m from the centre
+// line; the pack trains keep to the centre line). side +1 = east, -1 = west.
+const verandaStall = (y, side) => ({
+  type: 'tent',
+  style: 'awning',
+  ...verge(y, 3.3 * side),
+  yaw: Math.round(at(KAIDO, y).bearing + (side > 0 ? 270 : 90)) % 360,
+  size: [3.5, 2.5],
+});
+
+// The approach to the shrine: from the highway west to the torii, then the stone steps up the hill.
+const SANDO = [[48.5, 131], [30, 141], [12, 148], [4, 150]];
+const STEPS = [[4, 150], [-1.5, 157], [-4.5, 161.5]];
+const nearSando = (x, y) => Math.hypot(x - 44, y - 133) < 10;
+// The hand-placed houses round the large house and the shop (the second row keeps clear of them).
+const HAND_HOUSES = [[4, 63], [16, 78], [-17, 117], [-24, 76], [-2, 80], [4, 124], [-38, 104], [2, 106]];
+// The second row of small houses and sheds behind the roadside rows (the picture shows about thirty roofs along 200 m
+// of road; one row on each side left wide lawns between them). It keeps off the shrine hill's slope, the approach to
+// the shrine and the hand-placed houses.
+const nearBrook = (x, y, d) =>
+  BROOK.some(([ax, ay], i) => {
+    if (!i) return false;
+    const [bx, by] = BROOK[i - 1], len2 = (bx - ax) ** 2 + (by - ay) ** 2;
+    const t = Math.max(0, Math.min(1, ((x - ax) * (bx - ax) + (y - ay) * (by - ay)) / len2));
+    return Math.hypot(x - ax - (bx - ax) * t, y - ay - (by - ay) * t) < d;
+  });
+const backRowSkip = (x, y) =>
+  Math.hypot(x + 12, y - 174) < 54 || nearBrook(x, y, 10) || HAND_HOUSES.some(([hx, hy]) => Math.hypot(x - hx, y - hy) < 13) ||
+  SANDO.some(([sx, sy]) => Math.hypot(x - sx, y - sy) < 12);
+
+// The brook: it comes from the south under the overlook, runs beside the highway on its east side and turns away
+// north-east down the valley to the east edge of the grid.
+const BROOK = [
+  [-3, -150], [-1, -60], [0, 0], [1, 24], [5, 33], [8, 38], [18, 53], [27, 62], [42, 77], [68, 102], [96, 140],
+  [124, 190], [150, 250], [180, 330], [215, 420], [265, 540], [330, 630], [450, 690], [560, 720], [644, 730],
+];
+const EAST_LANE = [[9, -40], [8, 0], [8, 24], [10, 32], [17, 40], [27, 58], [36, 60], [46, 56]];
+// The riders' road: round the camp's west side, along the foot of the west mountain (measured from (-40, 75) to
+// (-68, 196)), then up the mountain's face to the north-west.
+// Beyond (-150, 380) it goes on up the face at the same slant, so that a stretch of it shows in the upper left of the
+// overlook above the shrine hill's grove (24.6: riders go up it).
+const MOUNTAIN_ROAD = [
+  [-9, 0], [-22, 12], [-36, 22], [-42, 45], [-40, 75], [-44, 94], [-55, 135], [-68, 196], [-78, 235], [-88, 275],
+  [-102, 315], [-122, 350], [-150, 380], [-171, 425], [-192, 470],
+];
+// A band of `cls` ground `half` metres either side of a line.
+const band = (cls, xy, half, feather = 1) => ({ class: cls, poly: [...beside(xy, half), ...beside(xy, -half).reverse()], feather });
+
+// The town along the highway: roadside rows of every kind, second rows of small houses and stores behind them, and
+// a broad tree in every fifth slot of the roadside rows (the town had almost no green between its roofs).
+const WEST_ROW = row(92, 282, 10, -1, 0.5, TOWN_KINDS, { skip: nearSando, gap: 5 });
+const EAST_ROW = row(122, 282, 10, 1, 0.5, TOWN_KINDS, { start: 5, gap: 5 });
+const WEST_BACK = row(97, 277, 10, -1, 23, SMALL_KINDS, { skip: backRowSkip, start: 2 });
+const EAST_BACK = row(127, 257, 10, 1, 23, SMALL_KINDS, { skip: backRowSkip, start: 4 });
+// Low bushes along the brook beyond the plank bridge, on both banks.
+const BROOK_BUSHES = [...beside(BROOK.slice(8, 11), 3), ...beside(BROOK.slice(7, 11), -3)].map(([x, y], i) => ({
+  species: 'deciduous', x, y, height: 2.2 + (i % 3) * 0.4, crown: 2.6,
+}));
+// A mantle of low broad trees along the west wood's edge, beyond the riders' road at its foot: from the overlook the
+// edge read as a wall of bare dark trunks where the picture has a sunny wooded slope.
+const WOOD_EDGE = (() => {
+  // Set back irregularly (12 to 20 m from the road) and in uneven steps: at an even 11 m on one line they read as a
+  // planted row.
+  const out = [], OFF = [12, 17, 14, 20, 13, 18], STEP = [9, 13, 8, 12, 10];
+  for (let i = 1, k = 0; i < 9 - 3; i++) {
+    const a = MOUNTAIN_ROAD[i + 2], b = MOUNTAIN_ROAD[i + 3], len = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    for (let s = 0; s < len; s += STEP[k % STEP.length], k++) {
+      const t = s / len, from = beside([a, b].map(([px, py]) => [px, py]), -OFF[k % OFF.length])[0];
+      const [x, y] = from.map((v, q) => v + (b[q] - a[q]) * t);
+      const [species, height, crown] = TREE_MIX[(k * 5) % TREE_MIX.length];
+      // (Kept low: taller ones hid the riders' road behind them.)
+      out.push({ species, x: r1(x), y: r1(y), height: r1(height * 0.7), crown: crown + 0.5 });
+    }
+  }
+  return out;
+})();
+
+// Round 4: the right half of the overlook read as one flat green with pale paddy rectangles floating on it. The fields
+// there are now small plots (8 to 11 m; smaller ones were mostly bund on the 2 m grid) in five blocks; each block is
+// its own entry, so each takes its own level from the falling ground and the blocks step down a little towards the
+// north-east. Bare footpaths run between the blocks and along the brook, with bushes, a few trees and a field shed on
+// them.
+const plots = (poly, xs, ys) => {
+  const px = poly.map(p => p[0]), py = poly.map(p => p[1]);
+  const [w, e, s, n] = [Math.min(...px), Math.max(...px), Math.min(...py), Math.max(...py)];
+  return { class: 'paddy', level: 'auto', poly, dikes: [...xs.map(x => [[x, s], [x, n]]), ...ys.map(y => [[w, y], [e, y]])] };
+};
+const FIELDS = [
+  // Beside the lane, below the plank bridge (the lower right corner of the overlook).
+  plots([[12, 20], [13.5, 31], [15.5, 33.5], [46, 33.5], [46, 20]], [22.5, 33], [27]),
+  // (A dike at x 35 carries the place 田の畦 (35, 42): in x3 it stood in the rice.)
+  plots([[19.5, 37.5], [20.5, 38.5], [29.5, 52], [46, 52], [46, 37.5]], [27.5, 35], []),
+  // East of the brook beyond the plank bridge, kept 7 m from its line.
+  plots([[38, 63], [66, 63], [68, 74], [48, 74]], [48, 57], []),
+  plots([[52, 77], [79, 77], [81, 88], [62, 88]], [62, 71], []),
+  plots([[73, 97], [96, 97], [100, 110], [83, 110]], [83, 91], []),
+];
+const FOOTPATHS = [
+  [[14, 35.5], [46, 35.5]],
+  beside([[27, 62], [42, 77], [68, 102], [90, 131]], 5),
+  [[47, 75.5], [80, 75.5]],
+  [[62, 92], [92, 92]],
+];
+const FIELD_TREES = [
+  // Bushes and trees on the footpaths between the blocks.
+  { species: 'deciduous', x: 24, y: 35.5, height: 2, crown: 2.2 },
+  { species: 'pine', x: 33, y: 35.6, height: 6, crown: 3.5 },
+  { species: 'deciduous', x: 41, y: 35.4, height: 2.4, crown: 2.6 },
+  { species: 'deciduous', x: 52, y: 75.5, height: 7.5, crown: 5 },
+  { species: 'deciduous', x: 62, y: 75.6, height: 2.2, crown: 2.4 },
+  { species: 'cedar', x: 80, y: 92, height: 9, crown: 3.5 },
+  { species: 'deciduous', x: 66, y: 92.2, height: 2.3, crown: 2.5 },
+  // A line of trees along the far field's east edge, between it and the brook (the far right of the overlook ran out
+  // as a blank band).
+  ...[310, 321, 331, 342, 352, 363, 374, 384].map((y, i) => ({
+    species: ['deciduous', 'cedar', 'evergreen', 'pine'][i % 4],
+    x: r1(160 + (30 * (y - 300)) / 90 + 4.5),
+    y,
+    height: [8, 11, 6.5, 9.5, 7, 12, 8.5, 6][i],
+    crown: [5.5, 4, 5, 4.5, 6, 4, 5, 4.5][i],
+  })),
+  // Copses east of the brook on the far plain.
+  ...[[192, 300], [225, 375], [262, 455]].flatMap(([cx, cy], c) =>
+    [[0, 0], [5, 3], [-4, 4], [3, -5], [-5, -3], [7, -2], [1, 7]].slice(0, 6 + (c % 2)).map(([dx, dy], i) => {
+      const [species, height, crown] = TREE_MIX[(c * 2 + i * 4) % TREE_MIX.length];
+      return { species, x: cx + dx, y: cy + dy, height: height + 1, crown: crown + 0.5 };
+    })),
+];
+
+export const MAP = freeze({
+  id: 'fuchu',
+  title: '府中',
+  seed: 2608,
+  grid: {
+    west: -640,
+    east: 640,
+    south: -150,
+    north: 1100,
+    cell: 2,
+    minHeight: 0,
+    maxHeight: 220,
+    walk: [-160, 260, -130, 430],
+  },
+  terrain: [
+    // The valley floor, falling gently to the north-east.
+    { op: 'plane', height: ROAD, at: [0, 0], tilt: [-0.012, -0.016] },
+    { op: 'noise', amp: 0.8, wave: 150, octaves: 2 },
+    // The wooded mountain in the west, its foot along the camp and the mountain road.
+    {
+      op: 'massif',
+      poly: [
+        [-2000, -400], [-60, -400], [-52, -100], [-48, 0], [-50, 60], [-56, 100], [-64, 140], [-70, 200], [-64, 260],
+        [-70, 330], [-100, 420], [-140, 600], [-2000, 700],
+      ],
+      slope: 26,
+      cap: 92,
+      round: 30,
+      relief: { amp: 8, wave: 150 },
+    },
+    // The range that closes the valley in the north: high behind the shrine hill, it ends east of the middle of the
+    // frame so the valley opens to the north-east.
+    {
+      op: 'massif',
+      poly: [[-2000, 700], [-140, 700], [-60, 730], [60, 760], [160, 820], [240, 920], [290, 1050], [320, 1400], [-2000, 1400]],
+      slope: 22,
+      cap: 110,
+      round: 50,
+      relief: { amp: 14, wave: 200 },
+    },
+    // Low far ridges across the north-east, closing the open valley at the far edge of the grid. With their trees they
+    // stand 1 to 2 degrees above the overlook's horizon and hide the pale band the game draws beyond the grid.
+    {
+      op: 'massif',
+      poly: [[-300, 900], [120, 860], [300, 840], [560, 820], [2000, 800], [2000, 1400], [-300, 1400]],
+      slope: 18,
+      cap: 55,
+      round: 50,
+      relief: { amp: 10, wave: 220 },
+    },
+    // The shrine hill and its flat top. The hill is wide for its height and the top's edge is eased over 12 m: with a
+    // 6 m ease the bank under the hall stood at 45 degrees (bare rock, no trees).
+    { op: 'mound', at: [-12, 174], radius: [46, 44], rot: 0, height: 12, shape: 'cos' },
+    { op: 'flat', circle: [...SHRINE, 13], height: SHRINE_TOP, blend: 12 },
+    // The camp yard.
+    { op: 'flat', rect: [-31, -7, 27, 56], height: ROAD - 0.4, blend: 4 },
+  ],
+  rivers: [
+    // Narrow: the water is drawn pale, and at width 3 with 2 m banks it read wider than the highway (24.4: about 3 m).
+    { id: 'brook', name: '小川', xy: BROOK, width: 2.4, depth: 0.4, bank: 1.4, into: 'edge' },
+  ],
+  roads: [
+    { id: 'kaido', name: '街道', kind: 'kaido', width: 5.5, xy: KAIDO },
+    { id: 'east_lane', name: '小川の東の道', kind: 'trail', width: 2.5, xy: EAST_LANE },
+    // The plank bridge: the only crossing of the brook (the generator bridges it where this path crosses).
+    { id: 'plank_bridge', name: '板橋の道', kind: 'trail', width: 2, xy: [[12.5, 57], [18, 53], [21.5, 49.5]] },
+    { id: 'sando', name: '参道', kind: 'trail', width: 2.5, xy: SANDO },
+    { id: 'shrine_steps', name: '石段', kind: 'trail', width: 2.2, grade: 32, xy: STEPS },
+    { id: 'mountain_road', name: '山道', kind: 'trail', width: 2.5, grade: 12, xy: MOUNTAIN_ROAD },
+  ],
+  landuse: [
+    // The camp yard is grass (as one trodden face it filled a third of the overlook with flat brown): bare earth only
+    // round the tents, the horse and the bales, and on the path from the gate.
+    { class: 'mud', circle: [-25, 49, 4.5], feather: 1.5 },
+    { class: 'mud', circle: [-16, 50, 4], feather: 1.5 },
+    { class: 'mud', circle: [-25, 36, 4.5], feather: 1.5 },
+    { class: 'mud', circle: [-15, 33, 4], feather: 1.5 },
+    { class: 'mud', circle: [-21, 43, 3], feather: 1.5 },
+    { class: 'mud', rect: [-24, -8.5, 40.5, 43.5], feather: 1 },
+    // Dark grass banks along the brook (forest-floor colour), under the highway's band where they meet.
+    band('forest', BROOK.slice(2, 12), 3, 0.5),
+    trodden(EAST_LANE, 1.8),
+    trodden(MOUNTAIN_ROAD, 2),
+    // Footpaths of bare earth between the field blocks and along the brook (1.5 to 2 m).
+    // (Hard-edged: with a 1 m feather they broke into scattered brown dots.)
+    ...FOOTPATHS.map(xy => ({ ...trodden(xy, 1.1), feather: 0.2 })),
+    // Three small clearings of grass on the west mountain where the riders' road crosses them: the wood there read as
+    // one dark mass.
+    // (The two on the road are hidden behind the shrine hill's grove from the overlook; the two off it show on the open
+    // slope above the camp, joined to the road by a trodden track.)
+    { class: 'grass', circle: [-84, 262, 12], feather: 3 },
+    { class: 'grass', circle: [-128, 248, 13], feather: 3 },
+    { class: 'grass', circle: [-148, 298, 12], feather: 3 },
+    { ...trodden([[-78, 235], [-104, 240], [-128, 248], [-140, 272], [-148, 298], [-158, 326]], 1.1), feather: 0.3 },
+    { class: 'grass', circle: [-116, 340, 12], feather: 3 },
+    { class: 'grass', circle: [-160, 405, 11], feather: 3 },
+    // The vegetable plot between the camp and the highway.
+    { class: 'soil', rect: [-4.3, 0.3, 47.7, 53.8] },
+    // The fields beside the lane and east of the brook (see FIELDS), and more in the open valley to the north-east.
+    ...FIELDS,
+    {
+      class: 'paddy',
+      level: 'auto',
+      rect: [50, 82, 24, 44],
+      dikes: [[[55, 24], [55, 44]], [[66, 24], [66, 44]], [[71, 24], [71, 44]], [[50, 33], [82, 33]], [[66, 39], [82, 39]]],
+    },
+    // Paddies between the highway and the brook up the valley, inside the overlook's frame (the blocks further east lie
+    // outside it, and the far right of the frame was an empty lawn). (Round 4: the block beyond it was taken out for the
+    // highway's new line to the north-east.)
+    {
+      class: 'paddy',
+      level: 'auto',
+      poly: [[138, 300], [160, 300], [190, 390], [168, 400]],
+      dikes: [[[150, 300], [178, 397]], [[140, 340], [175, 345]]],
+    },
+    // A wood at the foot of the north range east of the highway (its floor painted as forest).
+    { class: 'forest', poly: [[200, 600], [330, 590], [360, 700], [240, 780], [200, 700]], feather: 6 },
+    paddyBlock(225, 315, 340, 410, 30, 35),
+    paddyBlock(330, 426, 360, 440, 32, 40),
+    paddyBlock(265, 355, 440, 520, 30, 40),
+    // The highway's bare earth, one even 7.5 m from the overlook's bottom edge to its far end (round 3: 9 m, ending
+    // beyond the town, and lost in the flat earth before the camp; beyond the town it thinned to a line). Last, so that
+    // it lies over the brook's banks and the far wood's floor where they meet it.
+    trodden([[-19.6, -145], ...KAIDO.slice(1)], 3.75),
+  ],
+  forest: {
+    regions: [
+      { where: 'massifs', density: 260, mix: { deciduous: 4, evergreen: 3, cedar: 2, pine: 1 }, height: [14, 24] },
+      // The grove on the shrine hill.
+      {
+        where: [[-46, 150], [-24, 142], [-6, 146], [14, 160], [16, 186], [-8, 204], [-40, 200]],
+        density: 190,
+        mix: { cedar: 2, evergreen: 2, deciduous: 1 },
+        height: [14, 24],
+      },
+      {
+        where: [[200, 600], [330, 590], [360, 700], [240, 780], [200, 700]],
+        density: 110,
+        mix: { deciduous: 2, evergreen: 2, cedar: 1 },
+        height: [12, 20],
+      },
+      { where: 'rest', density: 5, mix: { deciduous: 3, evergreen: 1, pine: 0.5 }, height: [8, 14] },
+    ],
+    clearings: [
+      // The hall on the hill top, and the hill's face to the overlook with the torii and the steps: the hall shows
+      // against the wood behind it.
+      [...SHRINE, 12],
+      // A lit strip along the riders' road on the west mountain's foot and face, so that it reads from the overlook.
+      // (6 m each side still showed a wall of dark trunks at the frame's upper left; the picture has a sunny slope.)
+      [...beside(MOUNTAIN_ROAD.slice(4, 8), 11), ...beside(MOUNTAIN_ROAD.slice(4, 8), -11).reverse()],
+      // Where it climbs the face, the whole slope below it is open (trees there hid it from the overlook).
+      [...beside(MOUNTAIN_ROAD.slice(7), 28), ...beside(MOUNTAIN_ROAD.slice(7), -9).reverse()],
+      // Round 4: three small grassy clearings where the road crosses the wood (their floor is grass in landuse).
+      [-84, 262, 15], [-116, 340, 15], [-160, 405, 14], [-128, 248, 16], [-148, 298, 15],
+      // The hill's face is planted: open only along the steps' axis from the torii to the hall.
+      [[9, 148], [1, 145.5], [-8.5, 158], [-2, 164]],
+      // The camp, and the ground between it and the overlook (the trees there are placed by hand).
+      { rect: [-34, -4, 24, 59] },
+      [[-30, -10], [12, -10], [12, 24], [-30, 24]],
+      // The town along the highway, the brook and the paddies (scattered trees only by hand there).
+      [
+        [-30, 58], [0, 20], [90, 20], [90, 110], [140, 250], [130, 300], [80, 300], [40, 230], [18, 180], [16, 150], [-6, 140],
+        [-30, 140],
+      ],
+    ],
+    margin: { road: 2.5, river: 2, house: 3, set: 3, water: 1.5 },
+  },
+  trees: [
+    // The broad tree at the foot of the frame, between the brook and the lane, and a young one beside it.
+    { species: 'deciduous', x: 4.8, y: 22, height: 7.5, crown: 7 },
+    { species: 'deciduous', x: 4.6, y: 16.5, height: 5, crown: 5 },
+    // Outside the camp's south fence, at the lower left corner.
+    { species: 'pine', x: -14, y: 22, height: 5.5, crown: 4 },
+    // Behind the workshop.
+    { species: 'deciduous', x: -22.7, y: 62, height: 6.5, crown: 6 },
+    { species: 'cedar', x: -27, y: 66, height: 9, crown: 3.5 },
+    // By the brook beyond the plank bridge, at the right edge.
+    { species: 'deciduous', x: 35.7, y: 64.4, height: 8, crown: 7 },
+    { species: 'pine', x: 39, y: 68, height: 6.5, crown: 4 },
+    // Trees among the houses west of the highway, as in the picture (mixed kinds and heights).
+    { species: 'deciduous', x: -8, y: 90, height: 9, crown: 8 },
+    { species: 'pine', x: -26, y: 96, height: 11, crown: 5 },
+    { species: 'evergreen', x: 12, y: 113, height: 6.5, crown: 5 },
+    { species: 'cedar', x: -31, y: 130, height: 14, crown: 5 },
+    { species: 'deciduous', x: -30, y: 112, height: 8, crown: 7 },
+    // Bushes along the highway's west verge south of the camp.
+    { species: 'deciduous', ...verge(12, -7), height: 2.2, crown: 2.4 },
+    { species: 'deciduous', ...verge(22.5, -7.4), height: 1.8, crown: 2.2 },
+    ...FIELD_TREES,
+    // (The broad trees on the slope along the riders' road were taken out: they hid the road from the overlook.)
+    // Flanking the shrine's face, clear of the steps.
+    { species: 'evergreen', x: -24, y: 158, height: 9, crown: 6 },
+    { species: 'evergreen', x: 12, y: 162, height: 9, crown: 6 },
+    // Tall trees behind the hall and on both flanks of the hill, so that the hall reads as standing among trees (the
+    // hill's east flank lies in the town's clearing and showed as a bare lawn). The steps' axis stays open.
+    { species: 'cedar', x: -14, y: 190, height: 17, crown: 7 },
+    { species: 'evergreen', x: -2, y: 189, height: 15, crown: 8 },
+    { species: 'cedar', x: -26, y: 184, height: 16, crown: 7 },
+    { species: 'evergreen', x: 9, y: 184, height: 14, crown: 7 },
+    { species: 'deciduous', x: 19, y: 172, height: 12, crown: 7 },
+    { species: 'evergreen', x: 24, y: 185, height: 13, crown: 7 },
+    { species: 'deciduous', x: -34, y: 167, height: 12, crown: 7 },
+    { species: 'cedar', x: -36, y: 181, height: 15, crown: 6 },
+    // Behind the market, between the highway and the brook (an empty lawn in the overlook).
+    { species: 'cedar', x: 58, y: 104, height: 10, crown: 4 },
+    { species: 'deciduous', x: 22, y: 160, height: 11, crown: 6 },
+    { species: 'evergreen', x: 28, y: 170, height: 12, crown: 7 },
+    // The hill's face either side of the steps (only the steps' axis, the torii and the hall's roof stay open).
+    { species: 'evergreen', x: -8, y: 148, height: 8, crown: 5 },
+    { species: 'deciduous', x: -16, y: 153, height: 9, crown: 6 },
+    { species: 'evergreen', x: -22, y: 161, height: 10, crown: 6 },
+    { species: 'deciduous', x: 12, y: 155, height: 8, crown: 5 },
+    { species: 'evergreen', x: 10, y: 163, height: 10, crown: 6 },
+    // Green between the roofs of the town, and low bushes between the camp's palisade and the highway.
+    ...WEST_ROW.trees, ...EAST_ROW.trees,
+    { species: 'deciduous', x: 1.8, y: 50.5, height: 2.2, crown: 2.4 },
+    { species: 'deciduous', x: -5.4, y: 49, height: 2, crown: 2.2 },
+    ...BROOK_BUSHES,
+    ...WOOD_EDGE,
+  ],
+  houses: {
+    // Round 4: smaller bare-earth aprons round the houses (radius 3 by default): the road was lost in the bare earth
+    // through the town and before the camp.
+    apron: { radius: 1.5, feather: 1.5 },
+    // Shops (machiya) are shingled; cottages and the large house are thatched.
+    // Round 4: half the kinds along the road thatched (machiya and banya too), alternating with plank roofs.
+    roofs: {
+      koya_c: 'planks', koya: 'thatch', koya_b: 'thatch', koya_d: 'thatch', yashiki: 'thatch', yashiki_b: 'planks',
+      machiya_c: 'thatch', machiya: 'thatch', banya: 'thatch',
+    },
+    list: [
+      ['koya_c', 4, 63, 119], // the shingled shop: a small house (a 15.6 m town house filled a fifth of the frame's width)
+      ['koya_b', 16, 78, 119], // the house being re-thatched (an ordinary thatched house: no ladder or bare rafters)
+      ['yashiki', -17, 117, 150], // the large thatched house
+      // Cottages on the open ground between the workshop and the large house (it read as an empty lawn).
+      ['koya_b', -24, 76, 120], ['koya_c', -2, 80, 110],
+      // More of them further in (with the wider overlook the middle left of the frame was still a lawn).
+      ['koya_d', -14, 97, 135], ['koya_b', 2, 92, 115], ['koya_c', -42, 117, 100],
+      // Round 4: two more in the thin stretch between the camp and the market, west of the road.
+      ['koya', 6, 73, 115], ['koya_d', -12, 71, 125],
+      // Outbuildings round the large house and a storehouse behind the west row.
+      ['koya_d', 4, 124, 120], ['koya', -38, 104, 150], ['kura', 2, 106, 110],
+      // The hall on the shrine hill: the kit's largest roof.
+      ['yashiki_b', ...SHRINE, 145],
+      ...WEST_ROW.houses,
+      // East of the road: small houses behind the market stalls, then the row.
+      facing('koya', 101, 1, 6, 8), facing('kura', 112, 1, 5, -9),
+      ...EAST_ROW.houses,
+      // The second rows, behind the backs of the roadside rows.
+      ...WEST_BACK.houses,
+      ...EAST_BACK.houses,
+      // The hamlet in the north-east valley.
+      ['koya', 380, 462, 40], ['koya_b', 404, 478, 200], ['koya_c', 432, 470, 110], ['koya_d', 452, 494, 300],
+      ['koya', 396, 506, 60], ['koya_b', 372, 530, 150],
+    ],
+  },
+  works: {
+    schema: 'kz-works/0.1',
+    fences: [
+      // Log rails on the highway's east verge, up to the plank bridge's path, and again beyond it.
+      { id: 'road_rail', kind: 'rail', height_m: 1.1, xy_m: beside([[-3, 31.5], [-1, 36], [5, 43], [11, 54]], 3.4) },
+      { id: 'road_rail_north', kind: 'rail', height_m: 1.1, xy_m: beside([[14.5, 61], [28, 85]], 3.4) },
+      // Between the lane and the brook.
+      { id: 'lane_rail', kind: 'rail', height_m: 1, xy_m: beside([[8, 20], [8, 24], [10, 32], [16.5, 39.5]], -1.9) },
+    ],
+    rocks: [
+      // The brook's stone-lined banks in front of the overlook, clear of the plank bridge.
+      {
+        id: 'brook_stones_south', shape: 'line', xy_m: [[0.5, 14], [1, 24], [5, 33], [8, 38], [13.5, 46.5]], width: 4.5, count: 70,
+        size_m: [0.4, 1],
+      },
+      { id: 'brook_stones_north', shape: 'line', xy_m: [[22.5, 57.5], [27, 62], [42, 77]], width: 4.5, count: 40, size_m: [0.4, 1] },
+    ],
+  },
+  sets: {
+    schema: 'kz-sets/0.1',
+    items: [
+      // The camp: four tents, three banners, bales, a gate on the highway side.
+      // (Round 4: the camp's east side 1.5 m further from the highway, with its corner by the road cut off, so that a
+      // strip of grass parts the road from the palisade.)
+      { type: 'gate', x: -8.5, y: 42, yaw: 90, width: 4 },
+      { type: 'tent', style: 'ridge', x: -25, y: 49, yaw: 120 },
+      { type: 'tent', style: 'ridge', x: -16, y: 50, yaw: 150 },
+      { type: 'tent', style: 'ridge', x: -25, y: 36, yaw: 80 },
+      { type: 'tent', style: 'ridge', x: -15, y: 33, yaw: 20 },
+      { type: 'banner', x: -10.5, y: 46, height: 6 },
+      { type: 'banner', x: -10.5, y: 38, height: 6 },
+      { type: 'banner', x: -20, y: 43, height: 6 },
+      { type: 'bales', x: -12, y: 47, count: 14 },
+      { type: 'bales', x: -28, y: 30.5, count: 10, yaw: 90 },
+      // The open-fronted workshop, its timber, and stock along the road.
+      // (Its open front faces the highway at yaw 110: turned to 290, the walker by the timber saw the outside of the
+      // back wall; at 110 he sees through the open front to the shaded inside of the back wall.)
+      { type: 'shed', x: -10, y: 61, yaw: 110, size: [8, 5], roof: 'board', wall: 'back' },
+      { type: 'lumber', x: -4, y: 58, yaw: 20, length: 6, count: 10 },
+      { type: 'lumber', x: -16.5, y: 64, yaw: 100, length: 5, count: 9 },
+      { type: 'bales', x: 3, y: 56, count: 12, yaw: 30 },
+      // The cart stands on the road's verge: the centre line stays free for the pack trains.
+      { type: 'cart', x: 0.5, y: 45, yaw: 35, load: 'bales' },
+      // Round 4: the two carts that stood far up the road brought into the foreground, on the west verge, with a bale
+      // stack and short stakes marking the road's edge south of the camp.
+      { type: 'cart', ...verge(24.5, -4.2), yaw: 186, load: 'bales' },
+      { type: 'cart', ...verge(55, -5.3), yaw: 208, load: 'bales' },
+      { type: 'bales', ...verge(18.5, -7.6), count: 6, yaw: 10 },
+      // A small field shed between the paddy blocks east of the brook.
+      { type: 'shed', x: 72, y: 90.5, yaw: 135, size: [5, 3.5], roof: 'thatch', wall: 'back' },
+      // Bales and an awning by the houses.
+      { type: 'bales', x: -31, y: 79, count: 6, yaw: 10 },
+      { type: 'bales', x: 11, y: 79.5, count: 5, yaw: 30 },
+      verandaStall(260, 1), verandaStall(280, -1),
+      // The market under cloth awnings, east of the highway.
+      stall(90), stall(96), stall(101), stall(107), stall(112),
+      // More awnings and bale stacks along the road through the town, on both sides, in the slots the rows leave for
+      // trees (in front of a house turned off the road's line they stood inside it).
+      verandaStall(160, 1), verandaStall(210, 1), verandaStall(180, -1), verandaStall(230, -1),
+      { type: 'bales', ...verge(117, 3.6), count: 6, yaw: 25 },
+      { type: 'bales', ...verge(164.5, 3.6), count: 6, yaw: 25 },
+      { type: 'bales', ...verge(184.5, -3.6), count: 6, yaw: 25 },
+      { type: 'bales', ...verge(214.5, 3.6), count: 6, yaw: 25 },
+      // The shrine: a vermilion torii at the foot of the steps.
+      { type: 'torii', x: 4, y: 150, yaw: 140, width: 3.6, color: 'vermilion' },
+      { type: 'steps', xy_m: [[3, 151.2], [-4, 161]], width: 2.4 },
+      { type: 'bales', x: 12, y: 71.5, count: 8, yaw: 30 },
+      // An open thatched shed by the cottages at the foot of the west wood.
+      { type: 'shed', x: -33, y: 88, yaw: 100, size: [6, 4], roof: 'thatch' },
+    ],
+    walls: [
+      // The vegetable plot between the camp and the highway.
+      { type: 'bamboo_fence', xy_m: [[-4.5, 47.5], [0.5, 47.5], [0.5, 54], [-4.5, 54], [-4.5, 47.5]] },
+      // A garden fence by the cottages west of the highway.
+      { type: 'bamboo_fence', xy_m: [[-19, 90], [-19, 84], [-12, 84]] },
+      { type: 'palisade', xy_m: [[-8.5, 44.2], [-8.5, 56], [-31, 56], [-31, 27], [-11, 27], [-8.5, 31], [-8.5, 39.8]] },
+      // Short stakes along the highway's west edge south of the camp.
+      { type: 'stakes', xy_m: [verge(8, -5.4), verge(14, -5.4), verge(21.5, -5.4)].map(p => [p.x, p.y]) },
+    ],
+  },
+  horses: {
+    // (Three entries, seven trains: the engine spreads each entry's trains along the road. This combination puts one
+    // train of four horses on the highway between the plank bridge and the re-thatched house when the map opens, and
+    // another in the far end of the town.)
+    trains: [
+      { road: 'kaido', count: 1, size: [3, 4], speed: 0.8, load: 'bales', handler: true },
+      { road: 'kaido', count: 3, size: [4, 4], speed: 0.8, load: 'bales', handler: true },
+      { road: 'kaido', count: 3, size: [3, 4], speed: 0.8, load: 'bales', handler: true },
+    ],
+    riders: [
+      { road: 'mountain_road', count: 1, size: [3, 3], speed: 3 },
+      { road: 'mountain_road', count: 1, size: [3, 4], speed: 2.5, reverse: true },
+    ],
+    // Round 4: two pack horses standing on the highway's west half in the foreground, with men beside them (the pack
+    // trains were small in the distance).
+    standing: [
+      { x: -22, y: 43, yaw: 250, pose: 'stand', load: 'saddle' },
+      { ...verge(31, -3), yaw: 204, pose: 'stand', load: 'bales' },
+      { ...verge(48, -4), yaw: 28, pose: 'graze', load: 'bundles' },
+    ],
+  },
+  soldiers: [
+    // Three armoured guards in the camp, one beside the gate inside its north post (standing in the opening at (-9.5,
+    // 42) he stopped a walker 1.9 m past the gate).
+    // Two guards outside the gate, either side of the opening and clear of its posts (y 40 and 44).
+    { x: -6.3, y: 38.2, yaw: 90, kind: 'guard', count: 1 },
+    { x: -6.3, y: 45.8, yaw: 90, kind: 'guard', count: 1 },
+    { x: -18, y: 38, yaw: 120, kind: 'guard', count: 2, spread: 1.6 },
+    // On the highway, off its centre line (the pack trains keep to it): spearmen, and men in wide straw hats (the
+    // scout figure is the only one with such a hat).
+    { x: -3.5, y: 37.5, yaw: 40, kind: 'spear', count: 1 },
+    { x: 17.3, y: 71.3, yaw: 25, kind: 'spear', count: 2, spread: 1.4, form: 'line' },
+    { x: 1, y: 41.5, yaw: 210, kind: 'scout', count: 1 },
+    { x: 7.5, y: 49.5, yaw: 30, kind: 'scout', count: 1 },
+    // Further up the highway, toward the market.
+    { x: 22.5, y: 82, yaw: 205, kind: 'scout', count: 2, spread: 1.2, form: 'line' },
+    { x: 35, y: 104, yaw: 25, kind: 'scout', count: 1 },
+    // On the lane east of the brook.
+    { x: 13.5, y: 36, yaw: 220, kind: 'scout', count: 1 },
+    { x: 9.2, y: 27, yaw: 10, kind: 'scout', count: 2, spread: 1.2, form: 'line' },
+    { x: 20.3, y: 46, yaw: 30, kind: 'scout', count: 1 },
+    // More people on the highway in the foreground, as in the picture (off the centre line).
+    // Groups of three to five within 70 m of the overlook: single figures read as dots at this distance.
+    // Round 4: groups of four and five standing close (spread 1.2-1.3 m; at 0.9 only three of five found room) so that
+    // each reads as one group, and men beside the two standing pack horses.
+    { ...verge(22.5, -2.2), yaw: 20, kind: 'scout', count: 5, spread: 1.3 },
+    { ...verge(45.5, 1.7), yaw: 210, kind: 'spear', count: 5, spread: 1.3 },
+    { ...verge(62, -3.2), yaw: 25, kind: 'scout', count: 5, spread: 1.3 },
+    { ...verge(74, 3.4), yaw: 205, kind: 'spear', count: 4, spread: 1.2 },
+    { ...verge(30, 2), yaw: 200, kind: 'scout', count: 1 },
+    { ...verge(33, -1.6), yaw: 230, kind: 'scout', count: 2, spread: 0.9, form: 'line' },
+    { ...verge(50.5, -2.6), yaw: 200, kind: 'scout', count: 2, spread: 0.9, form: 'line' },
+    // Through the town, on both edges of the highway (off its centre line and clear of the awnings and bales).
+    { ...verge(68, -3.4), yaw: 30, kind: 'scout', count: 1 },
+    { ...verge(92, 3.4), yaw: 200, kind: 'spear', count: 1 },
+    { ...verge(110, -3.4), yaw: 25, kind: 'scout', count: 2, spread: 1.2, form: 'line' },
+    { ...verge(137, 3.4), yaw: 205, kind: 'scout', count: 1 },
+    { ...verge(160, -3.4), yaw: 25, kind: 'spear', count: 1 },
+    { ...verge(176, 3.4), yaw: 210, kind: 'scout', count: 2, spread: 1.2, form: 'line' },
+  ],
+  places: [
+    { id: 'pack_train', name: '荷馬の列の横', x: 11, y: 54, reach: true },
+    { id: 'workshop', name: '作業小屋', x: -4, y: 63, reach: true },
+    { id: 'plank_bridge', name: '板橋', x: 18, y: 53, reach: true },
+    { id: 'camp_gate', name: '営の門', x: -4.5, y: 42, reach: true },
+    { id: 'shrine', name: '社寺', kind: 'shrine', x: -4.5, y: 161.5, reach: true },
+    { id: 'paddy_dike', name: '田の畦', x: 35, y: 42, reach: true },
+    { id: 'north_town', name: '北の町並み', x: 76, y: 190, reach: true },
+  ],
+  spawn: { x: -9, y: 0, yaw: 15 },
+  // Lighter grass and forest floor than the default olive: with the default the overlook's grass and the wooded
+  // slope on the left measured 55 to 90 of 255 against the picture's 98 to 120. The trodden earth darker than the
+  // default: with the sun behind the viewer the camp yard measured 143 against the picture's 115.
+  // The trodden earth lighter again now that the camp yard is grass: the highway must be the lightest line.
+  // Round 4: greener grass, lighter and less yellow earth, a darker and more saturated paddy green: the critic read the
+  // picture as flat and ochre, with the road lost in the grass and the paddies pale.
+  ground: { grass: [120, 154, 74], forest: [102, 110, 66], paddy: [64, 104, 44], mud: [200, 182, 148], road: [204, 186, 150] },
+  meta: {
+    title: '府中',
+    time: 'golden',
+    // The painting is drawn with a wider angle than a 36 degree view: with that the camp filled the lower-left 45 % of
+    // the frame and the town looked large and sparse. Wider, from a little further east and turned a little west.
+    // Round 4: 1.5 m further west and turned 1 degree west, so that the highway enters the bottom edge near x 330 of
+    // 1600 (it entered at the lower-left corner).
+    overlook: { east: 6.5, north: 0, height: CAMERA, bearing: 357, pitch: 18, fov: 46 },
+    veg_policy: { range: 1500, far: 46000 },
+    house_policy: { full_m: 160, swap_m: 220, cap: 80 },
+    // A warm afternoon. The picture's light comes from the left back, but the game draws faces turned from the sun
+    // dark (no glow on back-lit grass): with the golden preset's sun (bearing 240, 22 degrees up) turned to 310 the
+    // town measured 62 of 255 against the picture's 99. Turned the other way to 210 (south-south-west, behind the
+    // viewer's left shoulder) and raised to 37 degrees, the town measures 94 and the shadows still fall to the right.
+    // Round 3: lift 35 gave the most contrast of four variants (town sd 40 vs 34) with the roofs still lit.
+    // Round 4: of -30/35, 0/30, 20/28 and -10/22, 0/30 (sun from the west-south-west) throws the shadows of houses and
+    // trees across the road rather than along it, with the road and the town almost as light as at -30/35 (town 106
+    // vs 110 of 255, sd 39 for both); the lower sun at -10/22 laid the foreground tree's shadow over the road.
+    sun: { turn_deg: 0, lift_deg: 30 },
+    // Haze 8 as in map 6: with 5 the far right of the overlook measured 98 against the picture's 115 (now 124).
+    air: { haze: 8, mist: 6, cloud: 1.7, cloud_fine: 9, cloud_cover: 1.5, cloud_edge: 4 },
+    // Far blue ranges beyond the north-east ridges, where the valley opens (drawn behind the terrain).
+    horizon: [
+      // Ranges of different height and bearing, so that their ridges overlap behind the wooded mountain.
+      { bearing_deg: 6, width_deg: 34, height_deg: 5, kind: 'range' },
+      { bearing_deg: 26, width_deg: 36, height_deg: 3.6, kind: 'range' },
+      { bearing_deg: 46, width_deg: 40, height_deg: 4.6, kind: 'range' },
+      { bearing_deg: 70, width_deg: 44, height_deg: 2.8, kind: 'range' },
+    ],
+    // Mist in the hollows at the foot of the wooded range behind the town and over the open valley, all of it more
+    // than 10 m below the overlook's eyes (golden light draws wisps at 0.3 of their strength).
+    wisps: [
+      { x: -60, y: 760, radius_m: 120, height_m: 8, lift_m: 4, strength: 1 },
+      { x: 120, y: 800, radius_m: 140, height_m: 8, lift_m: 3, strength: 1 },
+      { x: 300, y: 620, radius_m: 150, height_m: 8, lift_m: 2, strength: 1 },
+    ],
+    flight: { road: 'kaido', groups: 6, size: [1, 3], speed: 0.9 },
+    // Rows closer (0.5 in round 3) and shallower water: the plots read as pale rectangles.
+    paddy: { water: true, rows_m: 0.25, depth_m: 0.03 },
+    fields: { density: 0.2, reeds: true, shrubs: true },
+  },
+});
+
+export default MAP;
