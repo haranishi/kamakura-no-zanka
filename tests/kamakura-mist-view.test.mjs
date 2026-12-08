@@ -4,8 +4,8 @@ import { createHash } from 'node:crypto';
 import { THREE,load,source } from './helpers/tree-modules.mjs';
 import { MIST } from '../dist/valley/kamakura-mist.js';
 import { postOptions } from '../dist/valley/kamakura-post.js';
-import { cloudHigh, CLOUD, CLOUD_HIGH, CLOUD_MAP, cloudOfMap, cloudDensity, lightFinalShader } from '../dist/valley/kamakura-sky-fx.js';
-import { KAMAKURA_TIMES } from '../dist/valley/kamakura-atmosphere.js';
+import { cloudHigh, CLOUD, CLOUD_HIGH, CLOUD_MAP, CLOUD_TAKE, CLOUD_GLSL, cloudOfMap, cloudDensity, cloudTake, lightFinalShader } from '../dist/valley/kamakura-sky-fx.js';
+import { KAMAKURA_TIMES, AIR } from '../dist/valley/kamakura-atmosphere.js';
 const {createKamakuraPost,POST_SHADERS}=await load('kamakura-post-view.js');
 const terrain={bounds:{minX:-512,maxX:512,minZ:-512,maxZ:512},heightAt:x=>50+Math.min(80,Math.abs(x)*.4)};
 function stub(){let target=null,w=1280,h=720;const draws=[],resources=new Map();
@@ -148,4 +148,39 @@ test('a map\'s own cloud shadows: darker up to the cap, finer patches that drift
   assert.equal(lightFinalShader(POST_SHADERS.final,{...old,cloudmap:null}),lightFinalShader(POST_SHADERS.final,old));
   const own=lightFinalShader(POST_SHADERS.final,{...old,cloudmap:[.434,.57]});
   assert.equal(own.replace('smoothstep(0.4340,0.5700,density)','smoothstep(0.46,0.80,density)').replace('\nuniform float cloudHaze;','').replace('*exp(-dot(pointView,pointView)*cloudHaze*cloudHaze)',''),lightFinalShader(POST_SHADERS.final,postOptions('?shafts=0&mist=0')));
+});
+test('cloud shadows on open grassland: a map may let darker ground take the shadow; a map that does not ask keeps its program',()=>{
+  const plainSmooth=(a,b,x)=>{const t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3-2*t);};
+  // The rule as it was: nothing below .08, all from .65 up. The text of the program carries the same two numbers.
+  assert.deepEqual(CLOUD_TAKE,{low:.08,high:.65});assert(Object.isFrozen(CLOUD_TAKE));
+  assert.equal(CLOUD_GLSL.split('smoothstep(.08,.65,lum)').length,2,'the rule stands once in the cloud text');
+  for(const lum of [0,.05,.08,.2,.4,.65,1]){assert.equal(cloudTake(lum),plainSmooth(.08,.65,lum));assert.equal(cloudTake(lum,1),cloudTake(lum));}
+  // Sunlit grass (about .2) takes a ninth as it is: the shadows show on roofs and bare earth only. At 3 it takes nearly all.
+  assert(cloudTake(.2)>.09&&cloudTake(.2)<.14,`grass as it is ${cloudTake(.2)}`);assert(cloudTake(.2,3)>.95,`grass at 3 ${cloudTake(.2,3)}`);
+  assert(cloudTake(.2,2)>.45&&cloudTake(.2,2)<.6,`grass at 2 ${cloudTake(.2,2)}`);
+  // A dark wood (.05) takes none as it is and little at 3; what is nearly black (.02) takes none at any allowed value.
+  assert.equal(cloudTake(.05),0);assert(cloudTake(.05,3)>0&&cloudTake(.05,3)<.06,`wood at 3 ${cloudTake(.05,3)}`);
+  for(const take of [1,1.5,2,3,AIR.cloudTakeMax]){assert.equal(cloudTake(.02,take),0,`black at ${take}`);
+    for(const lum of [.05,.1,.2,.4])assert(cloudTake(lum,take)>=cloudTake(lum,1),'a larger value never takes less');}
+  assert.equal(AIR.cloudTakeMax,4);assert(CLOUD_TAKE.low/AIR.cloudTakeMax>=.02,'the darkest ground that may take a shadow');
+  // The program: no value, 1, or no shadows at all leave the text as it was, byte for byte.
+  const text=options=>{const r=stub(),p=createKamakuraPost({renderer:r,terrain,search:'?debug=1&mist=0&shafts=0',sunDir:sun(),params:{fogDensity:.0004},...options});
+    p.render(new THREE.Scene(),camera());const m=r.draws.at(-1).material,out={shader:m.fragmentShader,uniforms:Object.keys(m.uniforms).sort().join()};p.dispose();return out;};
+  const none=text({}),one=text({cloudTake:1}),three=text({cloudTake:3});
+  assert.equal(one.shader,none.shader);assert.equal(one.uniforms,none.uniforms);assert(none.shader.includes('*smoothstep(.08,.65,lum);'));
+  // A map that asks: the two numbers divided, in that one place, and nothing else in the text or the uniforms.
+  assert(three.shader.includes('*smoothstep(0.0267,0.2167,lum);'));assert(!three.shader.includes('smoothstep(.08,.65,lum)'));
+  assert.equal(three.shader.replace('smoothstep(0.0267,0.2167,lum)','smoothstep(.08,.65,lum)'),none.shader);assert.equal(three.uniforms,none.uniforms);
+  assert(text({cloudTake:AIR.cloudTakeMax}).shader.includes('*smoothstep(0.0200,0.1625,lum);'));assert(text({cloudTake:1.5}).shader.includes('*smoothstep(0.0533,0.4333,lum);'));
+  // Beside a map's own shadows (band, scale and fade): both changes, each in its own place.
+  const own=text({mapCloud:{shade:2,fine:4,cover:1.5,edge:2}}),both=text({mapCloud:{shade:2,fine:4,cover:1.5,edge:2},cloudTake:3});
+  assert.equal(both.shader.replace('smoothstep(0.0267,0.2167,lum)','smoothstep(.08,.65,lum)'),own.shader);assert.equal(both.uniforms,own.uniforms);assert.notEqual(own.shader,none.shader);
+  // Shadows cleared (by the map's strength 0 or by `&cloud=0`): the value is not read into the text.
+  assert.equal(text({mapCloud:{shade:0,fine:1,cover:1,edge:1},cloudTake:3}).shader,text({mapCloud:{shade:0,fine:1,cover:1,edge:1}}).shader);
+  const off=options=>{const r=stub(),p=createKamakuraPost({renderer:r,terrain,search:'?debug=1&mist=0&shafts=0&cloud=0',sunDir:sun(),...options});p.render(new THREE.Scene(),camera());const out=r.draws.at(-1).material.fragmentShader;p.dispose();return out;};
+  assert.equal(off({cloudTake:3}),off({}));assert(!off({cloudTake:3}).includes('kzCloudAmount'));
+  // The text function itself: the option alone decides, and a text without the rule is refused.
+  const old=postOptions('?shafts=0&mist=0&cloudhigh=0'),plain=lightFinalShader(POST_SHADERS.final,old);
+  for(const cloudtake of [undefined,0,1,.5])assert.equal(lightFinalShader(POST_SHADERS.final,{...old,cloudtake}),plain);
+  assert.equal(lightFinalShader(POST_SHADERS.final,{...old,cloudtake:2}).replace('smoothstep(0.0400,0.3250,lum)','smoothstep(.08,.65,lum)'),plain);
 });

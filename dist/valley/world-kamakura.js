@@ -37,7 +37,7 @@ import { windUniforms } from './vegetation.js';
 import { createWind, stepWind, toUniforms } from './wind.js';
 import { createKamakuraPost } from './kamakura-post-view.js';
 import { createKamakuraAtmosphere } from './kamakura-atmosphere-view.js';
-import { sunPlace, airOf, cloudOf, sceneSearch, visualSun, atmosphereOptions } from './kamakura-atmosphere.js';
+import { sunPlace, airOf, cloudOf, cloudTakeOf, sceneSearch, visualSun, atmosphereOptions } from './kamakura-atmosphere.js';
 import { waterEnabled, prepareRivers } from './kamakura-rivers.js';
 import { buildKamakuraWater } from './kamakura-water-view.js';
 import { adaptOptions, createAdapt, stepAdapt, adaptPolicy, adaptPixelRatio } from './kamakura-adapt.js';
@@ -96,7 +96,7 @@ export async function bootKamakura(data, search) {
     atmosphere = createKamakuraAtmosphere({ scene, renderer, search, quality, sunPlace: sunPlace(data.meta, search), mapAir: airOf(data.meta, search) });
     const disc = visualSun(atmosphereOptions(search).time, atmosphere.sunDir.toArray(), sunPlace(data.meta, search));
     // W2c-9f: isolate HDR/grade from the shared valley renderer.
-    post = createKamakuraPost({ renderer, quality, search, terrain: t, params: atmosphere.atmosphere?.params, sunDir: atmosphere.sunDir, disc, mapCloud: cloudOf(data.meta, search), farSources: { data, houses: () => houses, facilities: () => facilities, flying: () => !!flight?.active } });
+    post = createKamakuraPost({ renderer, quality, search, terrain: t, params: atmosphere.atmosphere?.params, sunDir: atmosphere.sunDir, disc, mapCloud: cloudOf(data.meta, search), cloudTake: cloudTakeOf(data.meta, search), farSources: { data, houses: () => houses, facilities: () => facilities, flying: () => !!flight?.active } });
     roster = await loadRoster({ names: ['hero'] });
     // W2c-10 harmony: the hero is MeshStandardMaterial too and took ~2.5x the shade-side light of the Lambert world; a small own-envMap
     // intensity (a bit above the houses so the figure stays readable in shade) puts it on the same ambient (&henv=0 restores the old look).
