@@ -222,7 +222,8 @@ function baleLayout(count) {
   const maxRows = Math.max(...perRank.map(rows => rows.length));
   return { ranks, perRank, w: maxCols * S.balePitch, d: ranks * S.baleRankPitch, maxRows };
 }
-function footprintOf(item) {
+// Exported so the map tool checks the same ground rectangle the game seats an item on.
+export function footprintOf(item) {
   if (item.type === 'banner') return [.6, .2];
   if (item.type === 'campfire') return [1.1, 1.1];
   if (item.type === 'shimenawa') return [item.radius * 2, item.radius * 2];

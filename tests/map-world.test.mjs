@@ -146,6 +146,8 @@ test('map-world: fixture builds quickly, decodes cleanly and has every optional 
   assert.equal(fx.report.bridges.length, 1);
   assert.equal(bridgeSites(fxData, fxTerrain).length, 1);
   assert.equal(fx.report.houses.total, 3);
+  assert(fx.report.sets.colliders.circles > 0, 'fixture sets should report circle colliders');
+  assert(Number.isInteger(fx.report.sets.colliders.boxes) && fx.report.sets.colliders.boxes >= 0);
   for (const id of ['west_end', 'east_end', 'yard']) assert(fx.report.walkDistances[id]?.reachable, `${id} unreachable`);
   const walked = withBridgeDecks(fxTerrain, bridgeSites(fxData, fxTerrain));
   for (const s of bridgeSites(fxData, fxTerrain)) assert(walked.walkable(s.x, s.z));
@@ -570,6 +572,223 @@ test('map-world: feather and apron ranges are validated (E)', async () => {
   await rejects(bp => { bp.landuse[1].feather = 16; }, /landuse\[1\]\.feather/);
   await rejects(bp => { bp.houses.apron.radius = 11; }, /houses\.apron\.radius/);
   await rejects(bp => { bp.houses.apron.class = 'paddy'; }, /houses\.apron\.class/);
+});
+
+test('map-world: walk check counts set colliders and links through gates without roads', async () => {
+  const closedRing = [[188, 168], [202, 168], [202, 182], [188, 182], [188, 168]];
+  await rejects(bp => {
+    bp.sets.walls.push({ type: 'palisade', xy_m: closedRing });
+    bp.places.push({ id: 'stockade', name: '砦', x: 195, y: 175, reach: true });
+  }, /Unreachable place/);
+  // A place just inside the palisade must not snap to an open lattice node outside the wall.
+  await rejects(bp => {
+    bp.sets.walls.push({ type: 'palisade', xy_m: closedRing });
+    bp.places.push({ id: 'edge_inside', name: '柵内', x: 195, y: 169, reach: true });
+  }, /Unreachable place/);
+
+  // Same ring with a 3 m gap and a gate in the gap (no road through it): reachable.
+  const gated = fixture();
+  gated.sets.walls.push({
+    type: 'palisade',
+    xy_m: [[196.5, 168], [202, 168], [202, 182], [188, 182], [188, 168], [193.5, 168]],
+  });
+  gated.sets.items.push({ type: 'gate', x: 195, y: 168, yaw: 180, width: 3 });
+  gated.places.push({ id: 'stockade', name: '砦', x: 195, y: 175, reach: true });
+  const out = await mapWorld(gated);
+  assert.equal(out.report.walkDistances.stockade?.reachable, true);
+  assert(out.report.sets.colliders.circles > fx.report.sets.colliders.circles);
+  assert(out.report.sets.colliders.boxes > 0);
+});
+
+test('map-world: set pieces must stay off road centrelines, out of water/rivers and outside houses', async () => {
+  // Road centreline clearance (rule 2).
+  await rejects(bp => {
+    bp.sets.items.push({ type: 'tent', style: 'ridge', x: 190, y: 120, yaw: 0 });
+  }, /Set piece blocks road "lane" near \(-?\d+\.\d, -?\d+\.\d\): sets\.items\[2\] \(tent\)/);
+  await rejects(bp => {
+    bp.sets.walls.push({ type: 'palisade', xy_m: [[190, 114], [190, 126]] });
+  }, /Set piece blocks road "lane" near \(-?\d+\.\d, -?\d+\.\d\): sets\.walls\[1\] \(palisade\)/);
+  // A gate keeps its posts beside the road, so a road through a gate passes.
+  const roadGate = fixture();
+  roadGate.sets.items.push({ type: 'gate', x: 190, y: 120, yaw: 90, width: 4 });
+  await mapWorld(roadGate);
+
+  // Land and house clearance (rule 3).
+  await rejects(bp => {
+    bp.sets.items.push({ type: 'banner', x: 160, y: 262 });
+  }, /Set piece sets\.items\[2\] \(banner\) at \(160\.0, 262\.0\) stands in water/);
+  await rejects(bp => {
+    bp.sets.items.push({ type: 'bales', x: 160, y: 50 });
+  }, /Set piece sets\.items\[2\] \(bales\) at \(160\.0, 50\.0\) stands in a river channel/);
+  await rejects(bp => {
+    bp.sets.items.push({ type: 'bales', x: 100, y: 135 });
+  }, /Set piece sets\.items\[2\] \(bales\) at \(100\.0, 135\.0\) is inside house #0 \(koya\)/);
+  await rejects(bp => {
+    bp.sets.walls.push({ type: 'palisade', xy_m: [[154, 50], [166, 50]] });
+  }, /Set piece sets\.walls\[1\] \(palisade\).*stands in a river channel/);
+  await rejects(bp => {
+    bp.sets.items.push({ type: 'steps', xy_m: [[150, 220], [150, 250]], width: 2 });
+  }, /Set piece sets\.items\[2\] \(steps\).*stands in water/);
+
+  // Maps without sets still report zero colliders.
+  const bare = fixture();
+  delete bare.sets;
+  const bareOut = await mapWorld(bare);
+  assert.deepEqual(bareOut.report.sets.colliders, { circles: 0, boxes: 0 });
+});
+
+// Openings in a palisade ring round (195, 175) on the fixture, whose walk lattice has 2 m steps on even coordinates.
+// The south side runs along y = 168 from the west end round the ring to the east end; [west, east] is the opening.
+const ringOpenSouth = (west, east) => [[east, 168], [202, 168], [202, 182], [188, 182], [188, 168], [west, 168]];
+const STOCKADE = { id: 'stockade', name: '砦', x: 195, y: 175, reach: true };
+async function walkWith(edit) {
+  const bp = fixture();
+  edit(bp);
+  return (await mapWorld(bp)).report.walkDistances;
+}
+
+test('map-world: gaps between wall ends are linked wherever the lattice lines fall (1, 8)', async () => {
+  // A walker (0.25 m) fits through each of these; on the lattice alone they pass or fail with their position.
+  for (const [w, cx] of [[2.0, 194.75], [2.0, 195], [2.0, 195.25], [2.4, 195]]) {
+    const walk = await walkWith(bp => {
+      bp.sets.walls.push({ type: 'palisade', xy_m: ringOpenSouth(cx - w / 2, cx + w / 2) });
+      bp.places.push(STOCKADE);
+    });
+    assert.equal(walk.stockade?.reachable, true, `opening ${w} m at x = ${cx}`);
+  }
+  // Wider than 8 m the gap rule stays out and the lattice walks through on its own.
+  const wide = await walkWith(bp => {
+    bp.sets.walls.push({ type: 'palisade', xy_m: ringOpenSouth(190.5, 199.5) });
+    bp.places.push(STOCKADE);
+  });
+  assert.equal(wide.stockade?.reachable, true);
+  // A ring whose ends meet has no gap; the message says why a narrow passage may be missed (8).
+  await rejects(bp => {
+    bp.sets.walls.push({ type: 'palisade', xy_m: [[188, 168], [202, 168], [202, 182], [188, 182], [188, 168]] });
+    bp.places.push(STOCKADE);
+  }, /Unreachable place "stockade" \(砦\) at \(195, 175\): no walkable path from spawn; the search walks a lattice of 2 m, so a passage narrower than that is only found where a road, a gate, a torii or a gap between wall ends leads through it/);
+});
+
+test('map-world: a gate in a gap is linked by the gate rule alone, the gap rule leaves it (1)', async () => {
+  // 2.5 m gate in a 2.5 m opening: unreachable on the lattice, reachable only through the gate link.
+  const gate = await walkWith(bp => {
+    bp.sets.walls.push({ type: 'palisade', xy_m: ringOpenSouth(193.75, 196.25) });
+    bp.sets.items.push({ type: 'gate', x: 195, y: 168, yaw: 0, width: 2.5 });
+    bp.places.push(STOCKADE);
+  });
+  assert.equal(gate.stockade?.reachable, true);
+  // The same opening with a 6 m gate turned across it (posts in the passage line, 6.3 m apart): only the second axis
+  // (along the posts) is free, so the tool does not depend on which way the author turned the gate.
+  const turned = await walkWith(bp => {
+    bp.sets.walls.push({ type: 'palisade', xy_m: ringOpenSouth(193.75, 196.25) });
+    bp.sets.items.push({ type: 'gate', x: 195, y: 168, yaw: 90, width: 6 });
+    bp.places.push(STOCKADE);
+  });
+  assert.equal(turned.stockade?.reachable, true);
+  // A gate set into the wall 2 m west of a 2.4 m gap (within gap / 2 + 1) has the wall running through it. The gap is
+  // left to that gate, which is shut, so the place stays unreachable: the gap rule does not stand in for a gate.
+  await rejects(bp => {
+    bp.sets.walls.push({ type: 'palisade', xy_m: ringOpenSouth(193.8, 196.2) });
+    bp.sets.items.push({ type: 'gate', x: 193, y: 168, yaw: 0, width: 2.5 });
+    bp.places.push(STOCKADE);
+  }, /Unreachable place "stockade"/);
+});
+
+test('map-world: a gate link tries shorter free stretches and never opens a shut gate (2)', async () => {
+  const gateRing = bp => {
+    bp.sets.walls.push({ type: 'palisade', xy_m: ringOpenSouth(193.75, 196.25) });
+    bp.sets.items.push({ type: 'gate', x: 195, y: 168, yaw: 0, width: 2.5 });
+    bp.places.push(STOCKADE);
+  };
+  // A banner 1.5 m in front of the gate: one walks round it.
+  const banner = await walkWith(bp => { gateRing(bp); bp.sets.items.push({ type: 'banner', x: 195, y: 166.5 }); });
+  assert.equal(banner.stockade?.reachable, true);
+  // Two banners just inside, 1 m apart: the 1 m stretch ends where no node is reached by a clear step, the 2 m one does.
+  const flanked = await walkWith(bp => {
+    gateRing(bp);
+    bp.sets.items.push({ type: 'banner', x: 194.5, y: 169.5 }, { type: 'banner', x: 195.5, y: 169.5 });
+  });
+  assert.equal(flanked.stockade?.reachable, true);
+  // A wall straight behind the gate across the whole ring shuts it.
+  await rejects(bp => {
+    gateRing(bp);
+    bp.sets.walls.push({ type: 'palisade', xy_m: [[188, 170], [202, 170]] });
+  }, /Unreachable place "stockade"/);
+});
+
+test('map-world: the walk check snaps, steps and pads against set colliders as the walker does', async () => {
+  // Ring shifted 0.5 m off the lattice lines: nodes and step midpoints all miss the wall, only the segment test sees it.
+  await rejects(bp => {
+    bp.sets.walls.push({ type: 'palisade', xy_m: [[188.5, 168.5], [202.5, 168.5], [202.5, 182.5], [188.5, 182.5], [188.5, 168.5]] });
+    bp.places.push({ id: 'shifted', name: '柵内', x: 195.5, y: 175.5, reach: true });
+  }, /Unreachable place "shifted"/);
+  // A place 0.45 m inside a wall whose nearest node lies outside: the snap must not step through the wall.
+  await rejects(bp => {
+    bp.sets.walls.push({ type: 'palisade', xy_m: [[188, 168.5], [202, 168.5], [202, 182], [188, 182], [188, 168.5]] });
+    bp.places.push({ id: 'snap', name: '柵際', x: 195, y: 168.95, reach: true });
+  }, /Unreachable place "snap"/);
+  // A thin box collider (a shed's back wall, 0.2 m) closing a U of palisade half way between lattice rows.
+  await rejects(bp => {
+    bp.sets.walls.push({ type: 'palisade', xy_m: [[187, 168.5], [187, 182], [203, 182], [203, 168.5]] });
+    bp.sets.items.push({ type: 'shed', x: 195, y: 169.94, yaw: 0, size: [16, 3], wall: 'back' });
+    bp.places.push({ id: 'shed_yard', name: '小屋裏', x: 195, y: 176, reach: true });
+  }, /Unreachable place "shed_yard"/);
+  // A spawn 0.3 m from a banner pole (0.1 m) is inside the walker's 0.25 m, and across a 4 m index cell from it.
+  await rejects(bp => {
+    bp.spawn = { x: 64, y: 142, yaw: 90 };
+    bp.sets.items.push({ type: 'banner', x: 63.7, y: 142 });
+  }, /Spawn at \(64, 142\) is not walkable \(blocked=set piece sets\.items\[2\] \(banner\)\)/);
+});
+
+test('map-world: set pieces are checked over their footprint, steps along their line (3, 4)', async () => {
+  // A 12 x 8 tent whose centre is on land but whose south half reaches into the lake (shore near y = 231).
+  await rejects(bp => {
+    bp.sets.items.push({ type: 'tent', style: 'ridge', x: 120, y: 228, yaw: 0, size: [12, 8] });
+  }, /Set piece sets\.items\[2\] \(tent\) at \(-?\d+\.\d, 23\d\.\d\) stands in water/);
+  // The same tent 6 m north of the house at (100, 135): its south edge cuts the house.
+  await rejects(bp => {
+    bp.sets.items.push({ type: 'tent', style: 'ridge', x: 100, y: 141, yaw: 0, size: [12, 8] });
+  }, /Set piece sets\.items\[2\] \(tent\) at \(100\.0, 137\.0\) is inside house #0 \(koya\)/);
+  // A 16 x 7 shed turned north-south, centre 0.8 m past the grown house: the whole house lies inside its footprint.
+  await rejects(bp => {
+    bp.sets.items.push({ type: 'shed', x: 100, y: 139, yaw: 90, size: [16, 7] });
+  }, /Set piece sets\.items\[2\] \(shed\) at \(100\.0, 135\.0\) is inside house #0 \(koya\)/);
+  // A palisade running east through the house at (100, 135) (5 x 5.4 m, grown by 0.5 m to x 97..103).
+  await rejects(bp => {
+    bp.sets.walls.push({ type: 'palisade', xy_m: [[90.5, 135], [110.5, 135]] });
+  }, /Set piece sets\.walls\[1\] \(palisade\) at \(97\.5, 135\.0\) is inside house #0 \(koya\)/);
+  // Steps across the creek (x about 160) with both ends on dry land.
+  await rejects(bp => {
+    bp.sets.items.push({ type: 'steps', xy_m: [[152, 50], [168, 50]], width: 2 });
+  }, /Set piece sets\.items\[2\] \(steps\) at \(1[56]\d\.0, 50\.0\) stands in a river channel/);
+});
+
+test('map-world: errors name the piece that really blocks, and opening links have their walked length (5, 6, 7)', async () => {
+  // A long shed with a post on the road and a banner beside it whose centre is nearer the blocked point.
+  await rejects(bp => {
+    bp.sets.items.push({ type: 'shed', x: 190, y: 121.3, yaw: 0, size: [16, 3] }, { type: 'banner', x: 183, y: 124 });
+  }, /Set piece blocks road "lane" near \(-?\d+\.\d, -?\d+\.\d\): sets\.items\[2\] \(shed\)$/);
+  // A spawn or a place standing in a set piece or a house says so.
+  await rejects(bp => {
+    bp.spawn = { x: 60, y: 140, yaw: 90 };
+    bp.sets.items.push({ type: 'cart', x: 60, y: 140 });
+  }, /Spawn at \(60, 140\) is not walkable \(blocked=set piece sets\.items\[2\] \(cart\)\)/);
+  await rejects(bp => {
+    bp.sets.items.push({ type: 'cart', x: 60, y: 140 });
+    bp.places.push({ id: 'cart', name: '荷車', x: 60, y: 140, reach: true });
+  }, /Unreachable place "cart" \(荷車\) at \(60, 140\): target blocked \(set piece sets\.items\[2\] \(cart\)\)/);
+  await rejects(bp => {
+    bp.places.push({ id: 'indoors', name: '屋内', x: 100, y: 135, reach: true });
+  }, /Unreachable place "indoors" \(屋内\) at \(100, 135\): target blocked \(house #0 \(koya\)\)/);
+  // Through the 2.5 m gate the walk runs node (194, 166) -> end (195, 166) -> end (195, 170) -> node (194, 170).
+  const walk = await walkWith(bp => {
+    bp.sets.walls.push({ type: 'palisade', xy_m: ringOpenSouth(193.75, 196.25) });
+    bp.sets.items.push({ type: 'gate', x: 195, y: 168, yaw: 0, width: 2.5 });
+    bp.places.push({ id: 'gate_out', name: '門前', x: 194, y: 166, reach: true }, { id: 'gate_in', name: '門内', x: 194, y: 170, reach: true });
+  });
+  const link = Math.hypot(195 - 194, 0) + (170 - 166) + Math.hypot(194 - 195, 0);
+  const through = walk.gate_in.distanceM - walk.gate_out.distanceM;
+  assert(Math.abs(through - link) <= 0.11, `gate link walked ${through.toFixed(2)} m, expected ${link} m`);
 });
 
 const worldFiles = (await fs.readdir(WORLDS_DIR)).filter(n => n.endsWith('.mjs')).sort();
