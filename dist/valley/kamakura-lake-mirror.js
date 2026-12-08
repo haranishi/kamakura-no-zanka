@@ -13,7 +13,8 @@ export const MIRROR = Object.freeze({
   steps: 3, // refinements of the distance along the mirrored ray
   minHitM: 1.5, // nearer than this along the ray is the camera's own foreground, not a reflection
   agree: 0.25, agreeM: 8, // the last two distances must agree: share of the distance, plus metres
-  edge: 0.07, // share of the screen height over which an image that leaves the frame fades out
+  over: 0.35, // share of the screen height an image may run past the top of the frame: the top row is stretched over it and fades out
+  inset: 0.002, // reads stay this far inside the frame
   shiftNear: 0.012, shiftFar: 0.035, // sideways tries (share of the screen width) when something near hides the far shore
   tint: Object.freeze([0.90, 0.94, 0.95]), // water takes a little light away
 });
@@ -31,23 +32,24 @@ export function mirrorWeight(downY, strength) {
   return strength * (M.facing + (1 - M.facing) * Math.pow(1 + Math.max(-1, downY), M.grazePower));
 }
 export function mirrorPlaneTolerance(range) { return M.planeM + M.planeGrow * Math.max(0, range); }
-export function mirrorEdge(u, v) { return smooth(0, M.edge, 1 - v) * smooth(0, M.edge * .5, u) * smooth(0, M.edge * .5, 1 - u); }
+// An image that would be read above the top of the frame keeps the top row and fades with the distance past it.
+export function mirrorOver(v) { return 1 - smooth(0, M.over, Math.max(0, v - 1)); }
 export const MIRROR_SHIFTS = Object.freeze([0, M.shiftNear, -M.shiftNear, M.shiftFar, -M.shiftFar]);
 // CPU copy of the search in kzMirror, for tests. project(point) gives {u, v, w} on the screen (w <= 0 is behind the camera);
-// seen(u, v) gives the world point drawn there, or null for open sky. Returns {u, v, sky, shift} or null when nothing usable is on screen.
+// seen(u, v) gives the world point drawn there, or null for open sky. Returns {u, v, sky, shift, fade} or null when nothing usable is on screen.
 export function mirrorTrace(surface, ray, project, seen) {
   for (const shift of MIRROR_SHIFTS) {
-    let along = M.startM, u = 0, v = 0;
+    let along = M.startM;
     for (let i = 0; i <= M.steps; i++) {
       const p = project([surface[0] + ray[0] * along, surface[1] + ray[1] * along, surface[2] + ray[2] * along]);
-      if (!(p.w > 0)) break;
-      u = p.u + shift; v = p.v;
-      if (u <= 0 || u >= 1 || v <= 0 || v >= 1) break;
+      if (!(p.w > 0) || p.v <= 0 || p.v - 1 >= M.over) break;
+      const fade = mirrorOver(p.v);
+      const u = Math.max(M.inset, Math.min(1 - M.inset, p.u + shift)), v = Math.max(M.inset, Math.min(1 - M.inset, p.v));
       const point = seen(u, v);
-      if (!point) return { u, v, sky: true, shift };
+      if (!point) return { u, v, sky: true, shift, fade };
       const next = (point[0] - surface[0]) * ray[0] + (point[1] - surface[1]) * ray[1] + (point[2] - surface[2]) * ray[2];
       if (next < M.minHitM) break;
-      if (i === M.steps) { if (Math.abs(next - along) < along * M.agree + M.agreeM) return { u, v, sky: false, shift }; break; }
+      if (i === M.steps) { if (Math.abs(next - along) < along * M.agree + M.agreeM) return { u, v, sky: false, shift, fade }; break; }
       along = next;
     }
   }
@@ -63,9 +65,6 @@ float kzMirrorNoise(vec2 p) {
   u = u * u * (3.0 - 2.0 * u);
   return mix(mix(kzMirrorHash(cell), kzMirrorHash(cell + vec2(1.0, 0.0)), u.x),
     mix(kzMirrorHash(cell + vec2(0.0, 1.0)), kzMirrorHash(cell + vec2(1.0, 1.0)), u.x), u.y);
-}
-float kzMirrorEdge(vec2 hit) {
-  return smoothstep(0.0, ${f(M.edge)}, 1.0 - hit.y) * smoothstep(0.0, ${f(M.edge * .5)}, hit.x) * smoothstep(0.0, ${f(M.edge * .5)}, 1.0 - hit.x);
 }
 // xy: where the finished frame is read. z: share of the pixel that becomes the image. w: 1 when the image is open sky.
 vec4 kzMirror(vec3 seen, vec3 eye) {
@@ -89,6 +88,7 @@ vec4 kzMirror(vec3 seen, vec3 eye) {
     float shift = attempt == 0 ? 0.0 : (attempt == 1 ? ${f(M.shiftNear)} : (attempt == 2 ? -${f(M.shiftNear)} : (attempt == 3 ? ${f(M.shiftFar)} : -${f(M.shiftFar)})));
     float along = ${f(M.startM, 1)};
     vec2 hit = vec2(0.0);
+    float fade = 0.0;
     bool found = false;
     bool sawSky = false;
     for (int step = 0; step <= ${M.steps}; step++) {
@@ -96,7 +96,10 @@ vec4 kzMirror(vec3 seen, vec3 eye) {
       if (clip.w <= 0.0) break;
       hit = clip.xy / clip.w * 0.5 + 0.5;
       hit.x += shift;
-      if (hit.x <= 0.0 || hit.x >= 1.0 || hit.y <= 0.0 || hit.y >= 1.0) break;
+      float past = max(hit.y - 1.0, 0.0);
+      if (hit.y <= 0.0 || past >= ${f(M.over)}) break;
+      fade = 1.0 - smoothstep(0.0, ${f(M.over)}, past);
+      hit = clamp(hit, vec2(${f(M.inset)}), vec2(${f(1 - M.inset)}));
       float depthThere = texture2D(depthTex, hit).x;
       if (kzSky(depthThere)) { found = true; sawSky = true; break; }
       float next = dot(kzWorldPosition(kzViewPosition(hit, depthThere)) - surface, ray);
@@ -104,7 +107,7 @@ vec4 kzMirror(vec3 seen, vec3 eye) {
       if (step == ${M.steps}) { found = abs(next - along) < along * ${f(M.agree)} + ${f(M.agreeM, 1)}; break; }
       along = next;
     }
-    if (found) return vec4(hit, weight * kzMirrorEdge(hit), sawSky ? 1.0 : 0.0);
+    if (found) return vec4(hit, weight * fade, sawSky ? 1.0 : 0.0);
   }
   return vec4(0.0);
 }

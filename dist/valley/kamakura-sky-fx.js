@@ -134,14 +134,16 @@ export function lightFinalShader(legacy, options) {
     if(dot(farNormal,cameraWorld[3].xyz-farPoint)<0.0)farNormal=-farNormal;
     float farAmount=skyPixel?0.0:kzFarShadow(farPoint,farNormal);` : '';
   // The still lake's image goes in first, so shade, cloud shadow and mist then fall on the water as on any other surface.
-  // The far shore itself only gets its mist in this pass, so its image takes the same mist here.
+  // The far shore itself only gets its mist in this pass, so its image takes mist here too: as much as, with the water's own
+  // mist that follows, adds up to what the shore itself shows. Counting both in full would whiten the image twice.
   const mirror=options.mirror ? `
     vec4 mirrorHit=skyPixel?vec4(0.):kzMirror(kzWorldPosition(pointView),cameraWorld[3].xyz);
     if(mirrorHit.z>0.){
       vec3 mirrorColor=max(texture2D(sceneTex,mirrorHit.xy).rgb,vec3(0.));`+(options.mist ? `
       if(mirrorHit.w<.5){
         vec3 mirrorPoint=kzWorldPosition(kzViewPosition(mirrorHit.xy,texture2D(depthTex,mirrorHit.xy).x));
-        float mirrorMist=kzMistAmount(mirrorPoint);
+        float mirrorOwn=kzMistAmount(kzWorldPosition(pointView));
+        float mirrorMist=max(0.,(kzMistAmount(mirrorPoint)-mirrorOwn)/max(1.-mirrorOwn,.0001));
         if(mirrorMist>0.) mirrorColor=mix(mirrorColor,kzMistColor(mirrorPoint),mirrorMist);
       }` : '')+`
       c=mix(c,mirrorColor*vec3(${MIRROR.tint.map(v=>v.toFixed(2)).join(',')}),mirrorHit.z);
