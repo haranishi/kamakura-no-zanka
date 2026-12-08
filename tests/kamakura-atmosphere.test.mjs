@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { atmosphereOptions, atmospherePolicy, kamakuraAtmosphere, validateAtmosphere, DEFAULT_TIME, KAMAKURA_TIMES, SUN_PLACE, sunPlace, placeSun, AIR, airOf, cloudOf } from '../dist/valley/kamakura-atmosphere.js';
+import { atmosphereOptions, atmospherePolicy, kamakuraAtmosphere, validateAtmosphere, DEFAULT_TIME, KAMAKURA_TIMES, SUN_PLACE, sunPlace, placeSun, AIR, airOf, cloudOf, groundCalmOf } from '../dist/valley/kamakura-atmosphere.js';
 import { validateMeta } from '../dist/valley/kamakura-data.js';
 import { THREE, load, source } from './helpers/tree-modules.mjs';
 import { startWorld } from '../dist/valley/world-entry.js';
@@ -201,6 +201,23 @@ test('map cloud shadows: meta.air.cloud darkens them, cloud_fine shrinks the pat
   }
   const f = fixture(); f.meta.air = { haze: 4, cloud: AIR.cloudMax, cloud_fine: AIR.cloudFineMax, cloud_cover: AIR.cloudCoverMax, cloud_edge: AIR.cloudEdgeMax }; assert.equal(validateMeta(f.meta), f.meta);
   assert.match(source('world-kamakura.js'), /mapCloud: cloudOf\(data\.meta, search\)/);
+});
+test('ground from a low hill: meta.air.ground_calm is read beside the other air fields; the address overrides it', () => {
+  const asked = { air: { ground_calm: 4 } };
+  assert.equal(groundCalmOf(undefined), 1); assert.equal(groundCalmOf({ air: { haze: 6 } }), 1); assert.equal(groundCalmOf(asked), 4);
+  assert.equal(groundCalmOf(asked, '?airground_calm=1'), 1, 'the address may bring the patches back for a comparison');
+  assert.equal(groundCalmOf({ air: { haze: 3 } }, '?airground_calm=2.5'), 2.5);
+  for (const search of ['?airground_calm=', '?airground_calm=%20', '?airground_calm=+', '?airground_calm=0', '?airground_calm=.5', `?airground_calm=${AIR.groundCalmMax + .1}`, '?airground_calm=low']) {
+    assert.equal(groundCalmOf(asked, search), 4, search);
+  }
+  assert.deepEqual(airOf({ air: { haze: 6, ground_calm: 4 } }), { haze: 6, mist: 1 }, 'the haze and the mist read as before beside it');
+  assert.deepEqual(cloudOf(asked), { shade: 1, fine: 1, cover: 1, edge: 1 });
+  for (const air of [{ ground_calm: .9 }, { ground_calm: AIR.groundCalmMax + .1 }, { ground_calm: '4' }, { ground_calm: NaN }, { groundCalm: 4 }, { ground_calm: 4, calm: 2 }]) {
+    assert.throws(() => groundCalmOf({ air }), RangeError); assert.throws(() => airOf({ air }), RangeError);
+    const f = fixture(); f.meta.air = air; assert.throws(() => validateMeta(f.meta));
+  }
+  const f = fixture(); f.meta.air = { haze: 4, ground_calm: AIR.groundCalmMax }; assert.equal(validateMeta(f.meta), f.meta);
+  assert.match(source('kamakura-ground-tone.js'), /const calm=groundFarEnabled\(search\)\?groundCalmOf\(data\.meta,search\):1;/);
 });
 test('world absent never initializes Kamakura even with time and atmosphere query parameters', async()=>{
   let valley=0; await startWorld('?time=morning&atmos=0',{valley:()=>valley++,kamakura:()=>assert.fail(),fallback:()=>assert.fail()}); assert.equal(valley,1);

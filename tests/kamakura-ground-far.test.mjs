@@ -15,7 +15,8 @@ import { vegPolicy } from '../dist/valley/kamakura-veg.js';
 import { kamakuraPaths } from '../dist/valley/kamakura-roads.js';
 import { STAND_COLOR } from '../dist/valley/kamakura-stands.js';
 import { registerShoreView, unregisterShoreView } from '../dist/valley/kamakura-shore.js';
-import { GROUND_FAR as C, GROUND_FAR_GLSL, groundFarToneWeight, groundFarChannel, groundFarCanopy, groundFarCrownFade, groundFarRoadCoverage, groundFarCanopyColor } from '../dist/valley/kamakura-ground-far.js';
+import { GROUND_FAR as C, GROUND_FAR_GLSL, groundFarToneWeight, groundFarChannel, groundFarCanopy, groundFarCrownFade, groundFarRoadCoverage, groundFarCanopyColor, groundFarAir, groundFarAirRelief, groundFarAirGrain } from '../dist/valley/kamakura-ground-far.js';
+import { AIR } from '../dist/valley/kamakura-atmosphere.js';
 
 function data(){
   const d=fixture({width:33,height:33,cell:4});d.meta.surface={};d.ground=new Uint8Array(33*33*3).fill(140);d.surface=new Uint8Array(33*33).fill(4);
@@ -155,6 +156,68 @@ test('G4/G5 assembled GLSL, real include hooks, max 16 samplers including shadow
   }
   for(const hook of ['common','begin_vertex'])assert(THREE.ShaderLib.lambert.vertexShader.includes('#include <'+hook+'>'));
   for(const hook of ['normal_fragment_begin','color_fragment','dithering_fragment'])assert(THREE.ShaderLib.lambert.fragmentShader.includes('#include <'+hook+'>'));
+});
+
+test('seen from a low hill: a map may bring down the eye heights that calm the walking patches, and the grass grain then fades with them',async()=>{
+  const smooth=(a,b,x)=>{const t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3-2*t);};
+  // Without the map's value the law is the one the far ground had: 12 m to 70 m of eye height, down to airKeep, and the grain untouched.
+  for(const h of [-5,0,1.7,12,28,41,70,150]){
+    assert.equal(groundFarAirRelief(h),1-(1-C.airKeep)*smooth(12,70,h));assert.equal(groundFarAirRelief(h,1),groundFarAirRelief(h));
+    assert.equal(groundFarAirGrain(h),1);
+  }
+  assert.equal(C.airFrom,12);assert.equal(C.airTo,70);assert.equal(C.airKeep,.3);
+  // A hill 28 m over open ground keeps 87% of the patches; a map that divides the heights by 4 leaves airKeep of both.
+  assert(Math.abs(groundFarAirRelief(28)-.87)<.005);
+  assert(Math.abs(groundFarAirRelief(28,4)-C.airKeep)<1e-12);assert.equal(groundFarAirGrain(28,4),groundFarAirRelief(28,4));
+  for(const calm of [1,1.5,2,4,AIR.groundCalmMax]){
+    // The eye of someone walking on level ground loses nothing, whatever a map may ask.
+    assert.equal(groundFarAirRelief(1.7,calm),1);assert.equal(groundFarAirGrain(1.7,calm),1);
+    assert(C.airFrom/calm>=2,'the lowest height stays above a walker\'s eye');
+    let previous=0;for(let h=0;h<=200;h+=.5){
+      const w=groundFarAir(h,calm);assert(w>=previous&&w>=0&&w<=1);previous=w;
+      assert(groundFarAir(h,calm)>=groundFarAir(h,1),'a larger value never brings patches back');
+      assert(groundFarAirRelief(h,calm)>=C.airKeep-1e-12&&groundFarAirGrain(h,calm)>=C.airKeep-1e-12);
+    }
+    assert.equal(previous,1);
+  }
+  // A map without the value keeps the text it had, to the letter (these three lines are the ones main wrote before the value existed).
+  const plainRelief='relief*=mix(1.0,0.3,smoothstep(12.0,70.0,cameraPosition.y-world.y));';
+  const plainGrain='if(dist>250.0)result*=mix(vec3(1.0),groundGrassDetail(p,dist,weights.r*smoothstep(.45,.85,normalY)),groundFarToneWeight(dist));\n  else result*=groundGrassDetail(p,dist,weights.r*smoothstep(.45,.85,normalY));';
+  const texts=new Map(),keys=new Map();
+  for(const [name,air,search] of [['none',undefined,''],['other fields',{haze:3,cloud:2},''],['cleared by the address',{ground_calm:4},'&airground_calm=1'],['four',{ground_calm:4},''],['four by the address',undefined,'&airground_calm=4'],['largest',{ground_calm:AIR.groundCalmMax},''],['fraction',{ground_calm:1.5},'']]){
+    const d=data();if(air)d.meta.air=air;
+    const h=setup('?debug=1'+search,'standard',d);try{
+      await h.owner.far.ready;
+      const f=h.shader.fragmentShader;validateGLSL(f);texts.set(name,f);keys.set(name,h.material.customProgramCacheKey());
+      assert(!f.includes('uGroundFarAir'),'the heights are written into the text: no uniform, no sampler');
+    }finally{h.dispose();}
+  }
+  for(const name of ['none','other fields','cleared by the address']){
+    assert(texts.get(name).includes(plainRelief),name);assert(texts.get(name).includes(plainGrain),name);
+    assert.equal(texts.get(name),texts.get('none'),name);assert.equal(keys.get(name),keys.get('none'),name);assert(!keys.get(name).includes('calm'));
+  }
+  // Divided by four: 3 m and 17.5 m, once for the relief and once in each branch of the grain.
+  const air4='smoothstep(3.0,17.5,cameraPosition.y-world.y)',grain4='groundGrassDetail(p,dist,weights.r*smoothstep(.45,.85,normalY)*mix(1.0,0.3,'+air4+'))';
+  for(const name of ['four','four by the address']){
+    const f=texts.get(name);
+    assert(f.includes('relief*=mix(1.0,0.3,'+air4+');'),name);assert.equal(f.split(grain4).length,3,name+': near and far branches both take the calmed grain');
+    assert.equal(f.split(air4).length,4);assert(!f.includes('smoothstep(12.0,70.0,cameraPosition.y-world.y)'));
+    assert(!f.includes('groundGrassDetail(p,dist,weights.r*smoothstep(.45,.85,normalY))'),'no branch keeps the grain as it was');
+    assert.equal(f,texts.get('four'));assert.equal(keys.get(name).replace('|calm4',''),keys.get('none'));assert.equal(keys.get(name).split('|calm4').length,2,'a text of its own has a key of its own');
+    // Nothing else moves: the two texts differ in these three places only.
+    assert.equal(f.replace('relief*=mix(1.0,0.3,'+air4+');',plainRelief).split(grain4).join('groundGrassDetail(p,dist,weights.r*smoothstep(.45,.85,normalY))'),texts.get('none'));
+  }
+  assert(texts.get('largest').includes('smoothstep(2.0,'+String(70/AIR.groundCalmMax)+',cameraPosition.y-world.y)'));assert.equal(keys.get('largest').replace('|calm'+AIR.groundCalmMax,''),keys.get('none'));assert.notEqual(keys.get('largest'),keys.get('four'));
+  assert(texts.get('fraction').includes('smoothstep(8.0,'+String(70/1.5)+',cameraPosition.y-world.y)'));assert.equal(keys.get('fraction').replace('|calm1.5',''),keys.get('none'));assert.notEqual(keys.get('fraction'),keys.get('none'));
+  // Maps of the wrong kind stop at the door, as with the other air fields.
+  const bad=data();bad.meta.air={ground_calm:AIR.groundCalmMax+1};assert.throws(()=>setup('',undefined,bad),RangeError);
+  // The opt-out keeps the original text: no height law at all, whatever the map asks.
+  const asked=data();asked.meta.air={ground_calm:4};
+  const off=setup('?gfar=0','standard',asked),plainOff=setup('?gfar=0');try{
+    assert.equal(off.shader.fragmentShader,plainOff.shader.fragmentShader);assert.equal(off.material.customProgramCacheKey(),plainOff.material.customProgramCacheKey());
+    assert(!off.shader.fragmentShader.includes('cameraPosition.y-world.y'));
+    assert(off.shader.fragmentShader.includes('result*=groundGrassDetail(p,dist,weights.r*smoothstep(.45,.85,normalY));'));
+  }finally{off.dispose();plainOff.dispose();}
 });
 
 test('G5 packed near fields retain exact LOD0 bytes after contact/path changes; dispose once, cancelled bake, frame allocations',async()=>{
