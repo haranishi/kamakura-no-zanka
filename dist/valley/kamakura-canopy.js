@@ -36,7 +36,7 @@ export function canopyClumps(prepared, { quality = 'standard', existing = [], ce
     occupied.get(k).push(i);
   }
   // Stable summation and species ties, even if the caller reorders its spatial buckets.
-  const trees = prepared.active.filter(i => !i.excluded && i.species !== 5).slice().sort((a, b) => a.id - b.id);
+  const trees = prepared.active.filter(i => !i.excluded && i.species !== 5 && i.sourceSpecies !== 5).slice().sort((a, b) => a.id - b.id);
   let passes = 0, scanned = 0;
   for (;;) {
     passes++;

@@ -272,6 +272,25 @@ export async function writeOverlookPreview(directory, blueprint, coords, built, 
     const [tx, ty] = coords.fromGame(t[0], -t[1]);
     const base = coords.sampleGrid(heights, tx, ty);
     const sp = t[6], treeH = t[4], crown = t[5];
+    if (sp === 5) {
+      // Bamboo clump: slender green culm bundle + slim pale yellow-green plume (taller than wide).
+      const tone = 1 + 0.14 * t[9];
+      const stemCol = [108, 138, 56].map(v => Math.round(clamp(v * tone, 0, 255)));
+      const plumeCol = [152, 194, 78].map(v => clamp(v * tone, 0, 255));
+      const stemW = Math.max(0.28, crown * 0.28);
+      block(tx, ty, base, stemW, stemW, treeH * 0.58, stemCol);
+      const apex = project(tx, ty, base + treeH);
+      if (apex[2] <= 1) continue;
+      const baseZ = base + treeH * 0.42;
+      const cr = Math.min(crown * 0.72, treeH * 0.20);
+      const pL = project(tx - cr, ty, baseZ), pR = project(tx + cr, ty, baseZ);
+      const pF = project(tx, ty - cr, baseZ), pB = project(tx, ty + cr, baseZ);
+      tri(apex, pL, pF, plumeCol.map(v => Math.round(v * 1.0)));
+      tri(apex, pF, pR, plumeCol.map(v => Math.round(v * 0.86)));
+      tri(apex, pR, pB, plumeCol.map(v => Math.round(v * 0.72)));
+      tri(apex, pB, pL, plumeCol.map(v => Math.round(v * 0.90)));
+      continue;
+    }
     const mapped = mapVeg({ sourceSpecies: sp, tier: 0, variant: t[8], tint: t[9] });
     if (!mapped) continue;
     const tone = 1 + 0.14 * t[9];

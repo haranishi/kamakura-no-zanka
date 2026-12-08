@@ -78,7 +78,7 @@
 - ✅ 26e 馬と人の列：荷馬・騎馬・つないだ馬（`meta.horses`。`&horses=0`・`&horsedust=0`。`w2c-26-horses-validation.md`）。口取りのいる列は、主人公に道を譲らない（綱が手から離れるため）。
 - ✅ 26f 立っている兵：斥候・弓手・槍の兵・番兵（`meta.soldiers`。`&soldiers=0`。記録は 26e と同じ）。
 - ✅ 26g 画面の文字を、場所の名前で出す（`meta.title`。未指定は「鎌倉」のまま）。
-- ⬜ 26h 植物：竹林（`&bamboo=0`）・岸の葦・白い花の低木（`meta.fields`）。
+- ✅ 26h 植物：竹林（`&bamboo=0`）・岸の葦・白い花の低木（`meta.fields` の `reeds`・`shrubs`）。設計図では `bamboo` に竹林の範囲を書く（`w2c-26-plants-validation.md`）。遠くの竹の塊の見た目は、平野のマップで見直す。
 - ✅ 26i 焚き火の煙（陣の物の焚き火から、今ある煙を上げる）。時刻によらず 1 本ずつ。記録は `w2c-26-sets-validation.md`。
 - ✅ 26j 道具の検査の残り：陣の物（天幕・柵など）を、歩いて行けるかの検査と、道・家・水との重なりの検査に入れる（19.3）。記録は `w2c-26-generator-validation.md` の「陣の物の検査」。
 

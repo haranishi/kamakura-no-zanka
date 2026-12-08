@@ -147,6 +147,15 @@ test('nearestFree: identity, rings avoid obstacle and water, bounded failure', (
   assert.equal(nearestFree(c, flat(), 0, 0, 0.3, 1), null);
   assert.equal(nearestFree(c, flat({ walkable: () => false }), 4, 4), null);
 });
+test('a circle is listed in every 8 m cell that the wider of its two radii touches', () => {
+  // What walks into the circle uses r; what must not grow on it (grass under a bamboo clump) uses excludeRadius, and looks
+  // the circle up from the cell it stands in. Listed by r alone, the circle is missing from the cell next door.
+  const wide = { x: 7.5, z: 4, r: 0.3, excludeRadius: 2 }, plain = { x: 7.5, z: 12, r: 0.3 };
+  const c = colliders({ extraCircles: [wide, plain] });
+  const keysOf = o => [...c.grid].filter(([, list]) => list.some(e => e.x === o.x && e.z === o.z)).map(([key]) => key).sort();
+  assert.deepEqual(keysOf(wide), ['0,0', '1,0']);
+  assert.deepEqual(keysOf(plain), ['0,1']);
+});
 test('trees are filtered by center bounds, with species-specific trunk radii', () => {
   const c = colliders({ trees: { x: [0, 1, 2, 51, -50], z: [0, 0, 0, 0, 0], s: [1, 2, 3, 1, 1], kind: [0, 1, 2, 1, 0] } });
   assert.equal(c.circles.length, 4);

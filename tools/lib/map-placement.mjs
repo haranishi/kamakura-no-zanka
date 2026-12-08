@@ -15,8 +15,9 @@ export const SPECIES_CODE = Object.freeze({
   maple: 6,
 });
 const CODE_TO_SPECIES = Object.freeze({
-  0: 'evergreen', 1: 'pine', 2: 'cedar', 3: 'deciduous', 6: 'maple',
+  0: 'evergreen', 1: 'pine', 2: 'cedar', 3: 'deciduous', 5: 'bamboo', 6: 'maple',
 });
+const BAMBOO_DEFAULT_RADIUS = Object.freeze([0.9, 1.8]);
 const DEFAULT_MARGIN = Object.freeze({ road: 2.5, river: 2, house: 3, set: 3, water: 1.5 });
 // Margins in use; the road and river spatial indexes are padded to these so lookups never miss a near segment.
 export const forestMargins = blueprint => ({ ...DEFAULT_MARGIN, ...(blueprint.forest?.margin || {}) });
@@ -171,6 +172,84 @@ export function placeTrees(blueprint, coords, state, housePlacements, roadIndex,
   const claimed = new Uint8Array(w * h);
   let forestCount = 0;
 
+  // 1b. Bamboo groves (sourceSpecies 5): placed before forest regions using an isolated RNG stream
+  // so blueprints without bamboo produce byte-identical forest placement.
+  const bambooShapes = (blueprint.bamboo || []).map(g => prepareShape({ poly: g.where }));
+  const inBambooGrove = (x, y) => {
+    for (let b = 0; b < bambooShapes.length; b++) if (shapeContains(x, y, bambooShapes[b])) return true;
+    return false;
+  };
+  if (bambooShapes.length) {
+    const bambooRng = createRng(seed ^ 0x6b2a4d);
+    for (let gIdx = 0; gIdx < blueprint.bamboo.length; gIdx++) {
+      const grove = blueprint.bamboo[gIdx];
+      const polyShape = bambooShapes[gIdx];
+      const [hMin, hMax] = grove.height;
+      const [rMin, rMax] = grove.radius || BAMBOO_DEFAULT_RADIUS;
+      const meanR = (rMin + rMax) * 0.5;
+      const minSpacing = 1.6 * meanR;
+      const eligible = [];
+      for (let j = 0; j < h; j++) {
+        const y = cellY(j);
+        if (y < polyShape.minY || y > polyShape.maxY) continue;
+        for (let i = 0; i < w; i++) {
+          const x = cellX(i);
+          if (x < polyShape.minX || x > polyShape.maxX) continue;
+          const k = j * w + i;
+          if (inBasin[k] || heights[k] <= 0 || slopes[k] > 42) continue;
+          const sc = surface[k];
+          if (sc === SURFACE_CODE.soil || sc === SURFACE_CODE.paddy || sc === SURFACE_CODE.sand || sc === SURFACE_CODE.mud) continue;
+          if (!shapeContains(x, y, polyShape)) continue;
+          let cleared = false;
+          for (const cl of clearings) if (shapeContains(x, y, cl)) { cleared = true; break; }
+          if (cleared) continue;
+          if (Math.hypot(x - spawnX, y - spawnY) <= 3.2) continue;
+          if (nearWater(x, y)) continue;
+          const rNear = roadIndex.near(x, y);
+          if (rNear && rNear.dist <= rNear.road.width / 2 + margin.road) continue;
+          const vNear = riverIndex.near(x, y);
+          if (vNear && vNear.dist <= vNear.width / 2 + margin.river) continue;
+          const gx = coords.toGameEast(x), gz = coords.toGameZ(y);
+          if (houseIdx.hits(gx, gz, margin.house)) continue;
+          if (nearSet(x, y)) continue;
+          eligible.push(k);
+        }
+      }
+      if (!eligible.length) continue;
+      const areaHa = (eligible.length * cell * cell) / 10000;
+      const target = Math.round(areaHa * grove.density);
+      if (target <= 0) continue;
+      const maxAttempts = Math.max(target * 18, 600);
+      let placed = 0;
+      for (let a = 0; a < maxAttempts && placed < target; a++) {
+        const k = eligible[Math.floor(bambooRng() * eligible.length)];
+        const i = k % w, j = (k - i) / w;
+        const x = clamp(cellX(i) + (bambooRng() - 0.5) * cell, coords.west + 0.5, coords.east - 0.5);
+        const y = clamp(cellY(j) + (bambooRng() - 0.5) * cell, coords.south + 0.5, coords.north - 0.5);
+        if (!shapeContains(x, y, polyShape)) continue;
+        let cleared = false;
+        for (const cl of clearings) if (shapeContains(x, y, cl)) { cleared = true; break; }
+        if (cleared) continue;
+        if (Math.hypot(x - spawnX, y - spawnY) <= 3.2) continue;
+        if (nearWater(x, y) || slopeAtPt(x, y) > 42) continue;
+        const rNear = roadIndex.near(x, y);
+        if (rNear && rNear.dist <= rNear.road.width / 2 + margin.road) continue;
+        const vNear = riverIndex.near(x, y);
+        if (vNear && vNear.dist <= vNear.width / 2 + margin.river) continue;
+        const gx = coords.toGameEast(x), gz = coords.toGameZ(y);
+        if (houseIdx.hits(gx, gz, margin.house)) continue;
+        if (nearSet(x, y)) continue;
+        const clumpH = hMin + (hMax - hMin) * bambooRng();
+        const clumpR = rMin + (rMax - rMin) * bambooRng();
+        if (tooClose(x, y, clumpR, minSpacing)) continue;
+        const row = makeRow(x, y, clumpH, clumpR, 5);
+        vegRows.push(row);
+        registerTree(x, y, clumpR);
+        placed++;
+      }
+    }
+  }
+
   for (const [rIdx, region] of (blueprint.forest?.regions || []).entries()) {
     const polyShape = Array.isArray(region.where) ? prepareShape({ poly: region.where }) : null;
     const eligible = [];
@@ -182,6 +261,7 @@ export function placeTrees(blueprint, coords, state, housePlacements, roadIndex,
         const sc = surface[k];
         if (sc === SURFACE_CODE.soil || sc === SURFACE_CODE.paddy || sc === SURFACE_CODE.sand || sc === SURFACE_CODE.mud) continue;
         const x = cellX(i);
+        if (bambooShapes.length && inBambooGrove(x, y)) continue;
         let inRegion = false;
         if (region.where === 'massifs') inRegion = inMassif[k] === 1;
         else if (region.where === 'rest') inRegion = claimed[k] === 0;
@@ -210,6 +290,7 @@ export function placeTrees(blueprint, coords, state, housePlacements, roadIndex,
       const x = clamp(cellX(i) + (rng() - 0.5) * cell, coords.west + 0.5, coords.east - 0.5);
       const y = clamp(cellY(j) + (rng() - 0.5) * cell, coords.south + 0.5, coords.north - 0.5);
       if (polyShape && !shapeContains(x, y, polyShape)) continue;
+      if (bambooShapes.length && inBambooGrove(x, y)) continue;
       let cleared = false;
       for (const cl of clearings) if (shapeContains(x, y, cl)) { cleared = true; break; }
       if (cleared) continue;
@@ -253,6 +334,7 @@ export function placeTrees(blueprint, coords, state, housePlacements, roadIndex,
   }
 
   const bySpecies = { evergreen: 0, pine: 0, cedar: 0, deciduous: 0, maple: 0 };
+  if (bambooShapes.length) bySpecies.bamboo = 0;
   for (const row of vegRows) bySpecies[CODE_TO_SPECIES[row[6]]]++;
 
   const bin = Buffer.alloc(vegRows.length * 16 * 4);

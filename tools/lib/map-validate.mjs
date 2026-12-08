@@ -13,6 +13,7 @@
 //   class paddy: level 'auto' (default, never below 0.3) or >= 0.3, dikes?: [[[x, y], ...], ...] inside; bunds are automatic (key bund rejected)
 // forest?: { regions?: [{ where: 'massifs'|'rest'|poly, density >= 0 trees/ha, mix: {species: weight >= 0, sum > 0}, height: [min > 0, max >= min] }],
 //   clearings?: [[x, y, r] | poly | {poly|rect|circle}], margin?: { road, river, house, set, water: 0..30 metres } }
+// bamboo?: [{ where: poly inside, density (0, 900] clumps/ha, height: [4..18, min..18], radius?: [0.6..3, min..3] }], total area_ha*density <= 12000
 // trees?: [{ species: evergreen|pine|cedar|deciduous|maple, x, y inside, height > 0, crown >= 0 }]
 // houses?: { roofs?: {kind: roof key}, apron?: { radius? 0..10 (3), feather? 0..15 (2.5), class? non-paddy class (soil) }, list: [[kind, x, y inside, yaw]] }
 // works?: { schema? kz-works/0.1, rocks?, piers?, moorings?, fences?, crags?: arrays of objects with x, y or xy_m inside } content judged by decodeWorks
@@ -42,11 +43,18 @@ export const ALLOWED_META_KEYS = Object.freeze([
 
 const TOP_KEYS = new Set([
   'id', 'title', 'seed', 'grid', 'terrain', 'rivers', 'roads', 'landuse',
-  'forest', 'trees', 'houses', 'works', 'sets', 'places', 'spawn', 'ground', 'meta',
+  'forest', 'bamboo', 'trees', 'houses', 'works', 'sets', 'places', 'spawn', 'ground', 'meta',
   'horses', 'soldiers',
 ]);
 // Forest margins are honoured by widening the spatial index padding; beyond this the index would grow unreasonably.
 export const MAX_FOREST_MARGIN = 30;
+// Cap total estimated bamboo clumps across all groves so a blueprint cannot exceed the bamboo layer's budget.
+export const MAX_BAMBOO_CLUMPS = 12000;
+function polyArea(poly) {
+  let a = 0;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) a += (poly[j][0] + poly[i][0]) * (poly[j][1] - poly[i][1]);
+  return Math.abs(a) * 0.5;
+}
 // Paddy water can never sit below the +0.3 m land floor, so a lower plot could not hold water.
 export const MIN_PADDY_LEVEL = 0.3;
 export const APRON_DEFAULTS = Object.freeze({ radius: 3, feather: 2.5, class: 'soil' });
@@ -282,6 +290,32 @@ function validateLanduseForestTrees(bp, inside) {
       for (const [k, v] of Object.entries(bp.forest.margin)) checkNum(v, `forest.margin.${k}`, 0, MAX_FOREST_MARGIN);
     }
   }
+  if (bp.bamboo !== undefined) {
+    if (!Array.isArray(bp.bamboo)) fail('bamboo', 'expected array');
+    const bKeys = new Set(['where', 'density', 'height', 'radius']);
+    let totalEstimatedClumps = 0;
+    for (let i = 0; i < bp.bamboo.length; i++) {
+      const g = bp.bamboo[i], p = `bamboo[${i}]`;
+      checkKeys(g, bKeys, p);
+      checkPoly(g.where, `${p}.where`);
+      inside.line(g.where, `${p}.where`);
+      if (!isFiniteNum(g.density) || !(g.density > 0) || g.density > 900) {
+        fail(`${p}.density`, 'expected finite number in (0, 900]');
+      }
+      if (!Array.isArray(g.height) || g.height.length !== 2 || !isFiniteNum(g.height[0]) || !isFiniteNum(g.height[1]) ||
+          g.height[0] < 4 || g.height[1] > 18 || g.height[1] < g.height[0]) {
+        fail(`${p}.height`, 'expected [min, max] in [4, 18] with min <= max');
+      }
+      if (g.radius !== undefined && (!Array.isArray(g.radius) || g.radius.length !== 2 || !isFiniteNum(g.radius[0]) || !isFiniteNum(g.radius[1]) ||
+          g.radius[0] < 0.6 || g.radius[1] > 3 || g.radius[1] < g.radius[0])) {
+        fail(`${p}.radius`, 'expected [min, max] in [0.6, 3] with min <= max');
+      }
+      totalEstimatedClumps += (polyArea(g.where) / 10000) * g.density;
+    }
+    if (totalEstimatedClumps > MAX_BAMBOO_CLUMPS) {
+      fail('bamboo', `estimated total clumps (${Math.round(totalEstimatedClumps)}) exceeds maximum ${MAX_BAMBOO_CLUMPS}`);
+    }
+  }
   if (bp.trees !== undefined) {
     if (!Array.isArray(bp.trees)) fail('trees', 'expected array');
     const tKeys = new Set(['species', 'x', 'y', 'height', 'crown']);
@@ -292,6 +326,13 @@ function validateLanduseForestTrees(bp, inside) {
       checkNum(t.x, `${p}.x`); checkNum(t.y, `${p}.y`);
       inside.xy(t.x, t.y, p);
       checkNum(t.height, `${p}.height`, 1e-3); checkNum(t.crown, `${p}.crown`, 0);
+      if (bp.bamboo) {
+        for (let gIdx = 0; gIdx < bp.bamboo.length; gIdx++) {
+          if (pointInPoly(t.x, t.y, bp.bamboo[gIdx].where)) {
+            fail(p, `authored tree lies inside bamboo[${gIdx}] grove polygon`);
+          }
+        }
+      }
     }
   }
 }
