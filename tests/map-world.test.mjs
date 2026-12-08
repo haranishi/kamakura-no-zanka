@@ -21,6 +21,8 @@ import { houseFrame } from '../dist/valley/kamakura-house-build.js';
 import { townBoxesOverlap } from '../dist/valley/kamakura-town-fill.js';
 import { kamakuraPaths } from '../dist/valley/kamakura-roads.js';
 import { decodeVeg, prepareVeg, VEG_FIELDS } from '../dist/valley/kamakura-veg.js';
+import { prepareHorses } from '../dist/valley/kamakura-horses.js';
+import { prepareSoldiers } from '../dist/valley/kamakura-soldiers.js';
 import { parseGlb, readAccessor } from '../tools/lib/glb.mjs';
 import { readPrivateHouses } from '../tools/lib/kamakura-house-validation.mjs';
 
@@ -577,13 +579,58 @@ for (const name of worldFiles) {
   if (mod.MAP) mapWorlds.push([name.replace(/\.mjs$/, ''), mod.MAP]);
 }
 
+// Builds are deterministic, so tests that need a built blueprint share one build per map.
+const builtWorlds = new Map();
+async function builtWorld(id, bp) {
+  if (!builtWorlds.has(id)) builtWorlds.set(id, await mapWorld(bp));
+  return builtWorlds.get(id);
+}
+
 test('map-world: every blueprint in tools/worlds validates, builds and passes the hard checks', async () => {
   assert(mapWorlds.length >= 1, 'no map blueprints found');
   for (const [id, bp] of mapWorlds) {
     validateBlueprint(bp);
-    const out = await mapWorld(bp);
+    const out = await builtWorld(id, bp);
     assert.equal(out.report.id, bp.id, `${id} report id`);
   }
+});
+
+// The generator has its own "stands on walkable land" check; the game decides again with its own rule when it
+// loads the map. Asking the game's rule here keeps the two from drifting apart: nothing a blueprint places may
+// be dropped, moved onto no road or thinned at load time.
+test('map-world: the game keeps every horse and soldier a blueprint places (D)', async () => {
+  const cases = [['fixture', fixture(), fx.files]];
+  for (const [id, bp] of mapWorlds) cases.push([id, bp, (await builtWorld(id, bp)).files]);
+  let checked = 0;
+  for (const [id, bp, files] of cases) {
+    const { data, terrain } = await decode(files);
+    if (bp.horses) {
+      const { counts } = prepareHorses({ data, terrain, search: '' });
+      assert.equal(counts.standingDropped, 0, `${id}: a standing horse is off walkable land`);
+      assert.equal(counts.standing, (bp.horses.standing || []).length, `${id}: standing horses`);
+      assert.equal(counts.switchedOff, 0, `${id}: a train or rider group has no usable road`);
+      assert.equal(counts.trimmed, 0, `${id}: a road is too short for its groups`);
+      const moving = [...(bp.horses.trains || []), ...(bp.horses.riders || [])];
+      if (moving.length) assert(counts.trains + counts.riders > 0, `${id}: no horse on the road`);
+      checked++;
+    }
+    if (bp.soldiers) {
+      const { dropped, counts } = prepareSoldiers({ data, terrain, search: '' });
+      assert.equal(dropped, 0, `${id}: a soldier is off walkable land or on top of another`);
+      assert.equal(counts.total, bp.soldiers.reduce((n, s) => n + (s.count ?? 1), 0), `${id}: soldiers`);
+      checked++;
+    }
+  }
+  assert(checked >= 2, 'no blueprint with horses or soldiers was checked');
+
+  // Control: the game's rule really reads the terrain. In the middle of the fixture's lake both are dropped.
+  const lake = { x: 160 - OFFSET.x, y: 262 - OFFSET.y };
+  const wet = structuredClone(fxData.meta);
+  wet.horses.standing[0] = { ...wet.horses.standing[0], ...lake };
+  wet.soldiers[0] = { ...wet.soldiers[0], ...lake, count: 1 };
+  const wetData = { ...fxData, meta: wet };
+  assert.equal(prepareHorses({ data: wetData, terrain: fxTerrain, search: '' }).counts.standingDropped, 1);
+  assert.equal(prepareSoldiers({ data: wetData, terrain: fxTerrain, search: '' }).dropped, 1);
 });
 
 test('map-world: a 1.2 km by 1.9 km map at 2 m cells builds in a few seconds', async () => {
