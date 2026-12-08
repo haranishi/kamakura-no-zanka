@@ -3,10 +3,12 @@ import { isEveningLike } from './kamakura-atmosphere.js';
 import { SANDO, sandoLength, sandoSample, sandoStones, sandoHouses } from './kamakura-sando.js';
 import { kamakuraPaths } from './kamakura-roads.js';
 import { pathRadius } from './kamakura-ground-path.js';
+import { setsEnabled } from './kamakura-sets.js';
 export const SANDO_LANTERN = Object.freeze({ first: 4, every: 10 });   // metres along an approach: the first pair, then one pair every so far
 export const PROP_KINDS = Object.freeze(['lantern', 'gorinto', 'jizo', 'nobori', 'smoke', 'yard', 'boat', 'paver']);
 export const PROPS = Object.freeze({ range: 220, smokeRange: 350, boatRange: 400, refresh: 60, fade: 30, triangles: 60000, batch: 64, budget: 3 });
 export const propHash = (x, z, salt = 0) => { const n = Math.sin(x * 12.9898 + z * 78.233 + salt * 37.719) * 43758.5453; return n - Math.floor(n); };
+export const CAMP_SMOKE = Object.freeze({ lift: .45, scale: .6 }); // a camp fire's thread of smoke: metres above the ground (over the logs) / width against a hearth's
 export const propCounts = () => Object.fromEntries(PROP_KINDS.map(k => [k, 0]));
 export const propRange = (kind, quality = 'standard', step = 0) => (kind === 'smoke' ? PROPS.smokeRange : kind === 'boat' ? PROPS.boatRange : kind === 'paver' ? SANDO.range : PROPS.range) * (quality === 'light' ? .75 : 1) * (step >= 2 ? .6 : 1);
 export function propFade(distance, range) { const t = Math.max(0, Math.min(1, (distance - range + PROPS.fade) / PROPS.fade)); return 1 - t * t * (3 - 2 * t); }
@@ -208,6 +210,14 @@ export function* propPlacementBatches(context, { time = 'noon', only = null } = 
     }
     if ((i + 1) % PROPS.batch === 0) yield result;
   }
+  // A camp fire (a set piece: stones, logs and a pot) smokes at any hour, unlike a hearth; the map put it there to be burning.
+  // Not when set pieces are switched off: there is no fire to see then.
+  const fires = setsEnabled(context.search || '') && Array.isArray(data.sets?.items) ? data.sets.items : [];
+  for (const item of fires) {
+    if (item?.type !== 'campfire' || !Number.isFinite(item.x) || !Number.isFinite(item.y)) continue;
+    const p = candidate('smoke', item.x, -item.y, 0); p.y += CAMP_SMOKE.lift; p.yaw = 0; p.scale = CAMP_SMOKE.scale; add(p);
+  }
+  if (fires.length) yield result;
   for (const mark of marks) {
     if (!['coast', 'port'].includes(mark.kind)) continue;
     if (!wanted('boat')) continue;
