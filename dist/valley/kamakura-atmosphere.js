@@ -229,12 +229,13 @@ export function visualSun(time, dir, place = {}) {
 // (both 1 = as it is). `&airhaze=` and `&airmist=` in the address override them (for tuning and captures).
 // The cloud shadows are made for the same wide map: one patch is several hundred metres across, its dark core covers a fifth
 // of the land and takes a third of the light at most, so a hill 100 m wide lies in the sun or in a faint shade as a whole. A map may
-// ask for more: meta.air.cloud multiplies their darkness, meta.air.cloud_fine divides the size of the patches and
-// meta.air.cloud_cover spreads the cores over more of the land (all 1 = as it is; cloudOfMap in kamakura-sky-fx.js gives the
-// exact meaning). `&aircloud=`, `&aircloud_fine=` and `&aircloud_cover=` override them.
-export const AIR = Object.freeze({ hazeMax: 20, mistMax: 40, cloudMax: 3, cloudFineMax: 16, cloudCoverMax: 3 }); // largest multipliers a map may ask for
+// ask for more: meta.air.cloud multiplies their darkness, meta.air.cloud_fine divides the size of the patches,
+// meta.air.cloud_cover spreads the cores over more of the land and meta.air.cloud_edge narrows the soft edge round each core
+// (all 1 = as it is; cloudOfMap in kamakura-sky-fx.js gives the exact meaning). `&aircloud=`, `&aircloud_fine=`,
+// `&aircloud_cover=` and `&aircloud_edge=` override them.
+export const AIR = Object.freeze({ hazeMax: 20, mistMax: 40, cloudMax: 3, cloudFineMax: 16, cloudCoverMax: 3, cloudEdgeMax: 8 }); // largest multipliers a map may ask for
 // name, largest value, smallest value the address may ask for (0 clears the haze, the mist or the shadows for a comparison).
-const AIR_FIELDS = Object.freeze([['haze', AIR.hazeMax, 0], ['mist', AIR.mistMax, 0], ['cloud', AIR.cloudMax, 0], ['cloud_fine', AIR.cloudFineMax, 1], ['cloud_cover', AIR.cloudCoverMax, 1]]);
+const AIR_FIELDS = Object.freeze([['haze', AIR.hazeMax, 0], ['mist', AIR.mistMax, 0], ['cloud', AIR.cloudMax, 0], ['cloud_fine', AIR.cloudFineMax, 1], ['cloud_cover', AIR.cloudCoverMax, 1], ['cloud_edge', AIR.cloudEdgeMax, 1]]);
 function readAir(meta, search, names) {
   const air = meta?.air;
   if (air !== undefined && (!air || typeof air !== 'object' || Array.isArray(air) || Object.keys(air).some(key => !AIR_FIELDS.some(([name]) => name === key)))) throw new RangeError('Invalid air');
@@ -249,10 +250,10 @@ function readAir(meta, search, names) {
   return out;
 }
 export function airOf(meta, search = '') { return readAir(meta, search, ['haze', 'mist']); }
-// { shade, fine, cover }: the map's three cloud fields, for the cloud shadows (cloudOfMap in kamakura-sky-fx.js).
+// { shade, fine, cover, edge }: the map's four cloud fields, for the cloud shadows (cloudOfMap in kamakura-sky-fx.js).
 export function cloudOf(meta, search = '') {
-  const { cloud, cloud_fine, cloud_cover } = readAir(meta, search, ['cloud', 'cloud_fine', 'cloud_cover']);
-  return { shade: cloud, fine: cloud_fine, cover: cloud_cover };
+  const { cloud, cloud_fine, cloud_cover, cloud_edge } = readAir(meta, search, ['cloud', 'cloud_fine', 'cloud_cover', 'cloud_edge']);
+  return { shade: cloud, fine: cloud_fine, cover: cloud_cover, edge: cloud_edge };
 }
 // dir is a unit [east, up, south]. A new unit array; no turn and no lift return the same numbers.
 export function placeSun(dir, { turn = 0, lift = 0 } = {}) {

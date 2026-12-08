@@ -23,22 +23,26 @@ export function cloudHigh(height, enabled, out) {
   out.height=height; out.scale=1+(CLOUD_HIGH.scale-1)*t; out.strength=(1-t)+CLOUD_HIGH.strength*t;
   return out;
 }
-// A map's own cloud shadows ({ shade, fine, cover } from cloudOf in kamakura-atmosphere.js).
+// A map's own cloud shadows ({ shade, fine, cover, edge } from cloudOf in kamakura-atmosphere.js).
 // shade: that many times darker, but never beyond shadeMax (a core that takes more leaves black patches on the grass).
 // fine: patches that many times smaller. The renderer divides the field's time by it as well: at the full 10 m/s a patch
 //   60 m wide would cross a hill in a few seconds.
 // cover: 1 keeps CLOUD.low/high (cores over a fifth of the land, with edges as wide as the cores: scattered cloud). A larger
 //   value lowers the middle of the band by coverStep each (the field's median is .50, so 2.5 puts half the land under a core
 //   and 3 three fifths) and narrows the band by the same factor: broken cloud, whose shadows have edges one can see.
-// own: the map asked for any of the three. Its shadows then also fade into the haze with distance (see cloudGlsl): small dark
+// edge: narrows the band round the same middle that many times more, so the cores keep their share of the land and the
+//   half shade round them gives way to sunlit ground: at cover 1 and edge 3 two thirds of the land lie in the full sun
+//   (two fifths without). Shadows of heaped cloud on a clear day; without it a small hill under them looked stained.
+// own: the map asked for any of the four. Its shadows then also fade into the haze with distance (see cloudGlsl): small dark
 //   patches drawn at full strength over a hazy far valley read as stains on the air (real Chrome), wide soft ones did not.
 export const CLOUD_MAP = Object.freeze({ shadeMax: .7, coverStep: .0855 });
 export function cloudOfMap(strength, map, out) {
-  const shade = map?.shade ?? 1, fine = map?.fine ?? 1, cover = map?.cover ?? 1;
-  out.own = shade !== 1 || fine !== 1 || cover !== 1;
+  const shade = map?.shade ?? 1, fine = map?.fine ?? 1, cover = map?.cover ?? 1, edge = map?.edge ?? 1;
+  out.own = shade !== 1 || fine !== 1 || cover !== 1 || edge !== 1;
   out.strength = shade === 1 ? strength : Math.min(CLOUD_MAP.shadeMax, strength * shade); out.scale = 1 / fine;
-  const middle = (CLOUD.low + CLOUD.high) / 2 - CLOUD_MAP.coverStep * (cover - 1), half = (CLOUD.high - CLOUD.low) / 2 / cover;
-  out.low = cover === 1 ? CLOUD.low : middle - half; out.high = cover === 1 ? CLOUD.high : middle + half;
+  const middle = (CLOUD.low + CLOUD.high) / 2 - CLOUD_MAP.coverStep * (cover - 1), half = (CLOUD.high - CLOUD.low) / 2 / (cover * edge);
+  const plain = cover === 1 && edge === 1;
+  out.low = plain ? CLOUD.low : middle - half; out.high = plain ? CLOUD.high : middle + half;
   return out;
 }
 export const SHAFT_TAPS = 24;
