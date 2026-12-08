@@ -3,7 +3,7 @@ import { shore6Enabled, SHORE_R6_GLSL } from './kamakura-shore-r6.js';
 import { shore4Enabled, SHORE_R4_GLSL } from './kamakura-shore-r4.js';
 import * as THREE from 'three';
 import { SHELTER, shelterEnabled, swellEnabled, seaCalmOf, createSignedShoreJob, registerShoreView, unregisterShoreView, SHORE_GLSL, SEA_PALETTE, SEA_CHROMA, BREAKERS, wetReachAt, shore2Enabled, shore3Enabled } from './kamakura-shore.js';
-import { seaCalmFragment } from './kamakura-sea-calm.js';
+import { seaCalmFragment, calmPlaneArrays } from './kamakura-sea-calm.js';
 import { LEGACY_ATMOS as ATMOS } from './atmosphere.js';
 import { atmosphereOptions, kamakuraAtmosphere, eveningEnabled, visualSun, sunPlace, SUN_DISC, duskAirEnabled } from './kamakura-atmosphere.js';
 import { waveEnvelope } from './kamakura-sea-audio.js';
@@ -11,6 +11,12 @@ import { buildBankWet } from './kamakura-bank-wet.js';
 import { prepareRivers, waterEnabled } from './kamakura-rivers.js';
 import { buildShoreProps } from './kamakura-shore-props.js';
 const SHORE_FRAME_BUDGET_MS=3; // original budget when shelter=0
+function calmPlaneGeometry(bounds) {
+  const sheet=calmPlaneArrays(bounds),geometry=new THREE.BufferGeometry();
+  geometry.setAttribute('position',new THREE.BufferAttribute(sheet.positions,3));geometry.setAttribute('normal',new THREE.BufferAttribute(sheet.normals,3));geometry.setAttribute('uv',new THREE.BufferAttribute(sheet.uvs,2));
+  geometry.setIndex(sheet.indices);
+  return geometry;
+}
 // W2c-9e2: coarse unsigned coast -> sub-cell signed surf and atmosphere-derived sea.
 export function buildKamakuraSea(terrain, data, {search='',quality='standard',sunDir=new THREE.Vector3(.5,.17,.85),disc=undefined}={}) {
   const sunPath=new URLSearchParams(search).get('sunpath2')!=='0',duskSea=duskAirEnabled(search);
@@ -24,8 +30,10 @@ export function buildKamakuraSea(terrain, data, {search='',quality='standard',su
   let lastCamera=null;
   const shore6=shore6Enabled(search),shore2=shore2Enabled(search),shore3=shore3Enabled(search),shore4=shore4Enabled(search);
   const enabled=new URLSearchParams(search).get('seav')!=='0', b=terrain.bounds;
-  const geometry=new THREE.PlaneGeometry(enabled?200000:(b.maxX-b.minX)*1.2,enabled?200000:(b.maxZ-b.minZ)*1.2);geometry.rotateX(-Math.PI/2);
+  // Still water is read back by depth after the frame is drawn (the lake mirror), so its sheet is cut fine near the map: see calmPlaneLines.
+  const geometry=enabled&&seaCalm>0?calmPlaneGeometry(b):new THREE.PlaneGeometry(enabled?200000:(b.maxX-b.minX)*1.2,enabled?200000:(b.maxZ-b.minZ)*1.2).rotateX(-Math.PI/2);
   const material=enabled?new THREE.MeshStandardMaterial({color:0xffffff,roughness:.22,envMapIntensity:.5}):new THREE.MeshLambertMaterial({color:0x426f83});material.fog=true;
+  const seaTriangles=geometry.index.count/3;
   const group=new THREE.Group(),mesh=new THREE.Mesh(geometry,material);mesh.updateMatrix();mesh.matrixAutoUpdate=false;group.add(mesh);
   let disposed=false,elapsed=0,jobIndex=0,step=0,packed=null,packCursor=0,distanceShown=false,interim=null;
   const channels=swell?4:shelter?(sea2?4:2):(sea2?2:1),format=swell?THREE.RGBAFormat:shelter?(sea2?THREE.RGBAFormat:THREE.RGFormat):(sea2?THREE.RGFormat:THREE.RedFormat);
@@ -80,7 +88,7 @@ export function buildKamakuraSea(terrain, data, {search='',quality='standard',su
   if(sea4)u.uSea4Glitter={value:+(glitter&&disc?.enabled!==false)};
   if(sea3){u.uSea3={value:1};u.uSea3Lines={value:sea3Count(quality)};u.uSea3Detail={value:quality==='light'?0:1};u.uSea3Debug={value:+sea3Colors};}
   if(seaCalm>0){u.uSeaCalm={value:seaCalm};u.uCalmSkyCool={value:new THREE.Color(sky.hazeCool??sky.fogColor)};u.uCalmSkyWarm={value:new THREE.Color(sky.hazeWarm??sky.horizon)};}
-  const sunReader=()=>({enabled:enabled&&!!u.uDiscPath?.value,count:enabled&&u.uDiscPath?.value?1:0,triangles:enabled?2:0,draws:enabled?1:0,addedDraws:0,preparationWork:0,step,path2:sunPath,
+  const sunReader=()=>({enabled:enabled&&!!u.uDiscPath?.value,count:enabled&&u.uDiscPath?.value?1:0,triangles:enabled?seaTriangles:0,draws:enabled?1:0,addedDraws:0,preparationWork:0,step,path2:sunPath,
     nearest:{distance:lastCamera?Math.abs(lastCamera.position.y):null,bearing:disc?(Math.atan2(disc.dir[0],-disc.dir[2])*180/Math.PI+360)%360:null},
     direction:u.SUN_DIR_W.value.toArray(),strength:u.uDiscPath?.value??0});
   if(debugSea2&&disc)globalThis.__kzSunPath=sunReader;
@@ -94,12 +102,12 @@ export function buildKamakuraSea(terrain, data, {search='',quality='standard',su
         if(r<distance){distance=r;bearing=(Math.atan2(dx,-dz)*180/Math.PI+360)%360;}
       }
     }
-    return {surfScale,glitter:sea4&&!!u.uSea4Glitter.value,...(swell?{swellReducedFraction:jobs[0]?.swellReducedFraction??0,swellFromDeg:data.meta.sea.swell_from_deg}:{}),shelteredFraction:shelter?jobs[0]?.shelteredFraction??0:0,shelterReady:jobIndex>=jobs.length,preparationWork:jobs[0]?.work??0,lines:u.uSea3Lines?.value??0,fieldCell:field?.cell??jobs[0]?.field.cell??null,range:{from:SEA3.fromM,to:SEA3.toM},nearest:{distance:Number.isFinite(distance)?distance:null,bearing},triangles:enabled?2:0,draws:enabled?1:0};
+    return {surfScale,glitter:sea4&&!!u.uSea4Glitter.value,...(swell?{swellReducedFraction:jobs[0]?.swellReducedFraction??0,swellFromDeg:data.meta.sea.swell_from_deg}:{}),shelteredFraction:shelter?jobs[0]?.shelteredFraction??0:0,shelterReady:jobIndex>=jobs.length,preparationWork:jobs[0]?.work??0,lines:u.uSea3Lines?.value??0,fieldCell:field?.cell??jobs[0]?.field.cell??null,range:{from:SEA3.fromM,to:SEA3.toM},nearest:{distance:Number.isFinite(distance)?distance:null,bearing},triangles:enabled?seaTriangles:0,draws:enabled?1:0};
   };
   const debugReader=()=>{
     const cosine=lastCamera?Math.abs(lastCamera.matrixWorld.elements[9]):0;
     const range=lastCamera?Math.abs(lastCamera.position.y)/Math.max(cosine,1e-6):0;
-    return {enabled:sea2&&(sea3||step<3),grazing:seaGrazing(cosine),swell:sea2&&step<3?seaSwellGain(range)*u.uSea2Swell.value:0,lines:sea2?u.uSea2Lines.value:0,step,triangles:enabled?2:0,draws:enabled?1:0,nearest:{distance:lastCamera?Math.abs(lastCamera.position.y):null,bearing:null}};
+    return {enabled:sea2&&(sea3||step<3),grazing:seaGrazing(cosine),swell:sea2&&step<3?seaSwellGain(range)*u.uSea2Swell.value:0,lines:sea2?u.uSea2Lines.value:0,step,triangles:enabled?seaTriangles:0,draws:enabled?1:0,nearest:{distance:lastCamera?Math.abs(lastCamera.position.y):null,bearing:null}};
   };
   if(debugSea2){globalThis.__kzSea2=debugReader;mesh.onBeforeRender=(_renderer,_scene,camera)=>{lastCamera=camera;};}
   if(debugSea2&&sea3)globalThis.__kzSea3=sea3Reader;
