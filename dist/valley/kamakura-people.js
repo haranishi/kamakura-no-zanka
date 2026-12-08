@@ -1,6 +1,7 @@
 // W2c-17a: world-anchored people, with no renderer, shared RNG or clock.
 import { harborEnabled, harborPlacementBatches, harborOverlap } from './kamakura-harbor.js';
 import { kamakuraPaths } from './kamakura-roads.js';
+import { horseHandlerSpots } from './kamakura-horses.js';
 import { createPropSite, propInBox, propPlacementBatches } from './kamakura-props.js';
 
 export const PEOPLE_ROLES = Object.freeze(['walker', 'chat', 'sitter', 'farmer', 'worshipper', 'child', 'shore']);
@@ -31,7 +32,11 @@ export function validateFlight(value) {
       value.size[0] > value.size[1] || !Number.isFinite(value.speed) || value.speed < .4 || value.speed > 1.6) throw new Error('道を行く人の指定が不正です');
   return value;
 }
+// Road travellers from meta.flight, followed by the handlers who lead pack trains (meta.horses; gone with &horses=0).
 export function prepareFlight(context) {
+  return roadTravellers(context).concat(horseHandlerSpots(context));
+}
+function roadTravellers(context) {
   const config = validateFlight(context.data?.meta?.flight);
   if (!config || !flightEnabled(context.search)) return [];
   const path = context.data?.roads?.[config.road] || context.data?.patches?.paths?.[config.road];

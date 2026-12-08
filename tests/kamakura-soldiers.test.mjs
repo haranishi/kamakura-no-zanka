@@ -1,0 +1,188 @@
+// W2c-26: posted foot soldiers — pure rules, the shared figure, the view and its shader text.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs/promises';
+import * as THREE from '../dist/vendor/three.module.min.js';
+import { SOLDIERS as S, SOLDIER_RIG, SOLDIER_POSE_GLSL, validateSoldiers, soldiersEnabled, soldiersPolicy, prepareSoldiers, soldierPose,
+  applySoldierPosePoint, soldierShows, soldierCircles } from '../dist/valley/kamakura-soldiers.js';
+import { soldierGeometry, riderGeometry } from '../dist/valley/kamakura-figure-kit.js';
+import { createKamakuraSoldiers, installSoldiersShader, SOLDIERS_ATTRIBUTE_SLOTS, SOLDIERS_VERTEX_PARS, SOLDIERS_VERTEX_STATE,
+  SOLDIERS_VERTEX_NORMAL, SOLDIERS_VERTEX_POSITION, SOLDIERS_VERTEX_COLOR } from '../dist/valley/kamakura-soldiers-view.js';
+import { buildColliders } from '../dist/valley/collision.js';
+import { expand, balanced, glslLint } from './helpers/kamakura-glsl-lint.mjs';
+
+const tris = g => (g.index ? g.index.count : g.attributes.position.count) / 3;
+const BOUNDS = { minX: -500, maxX: 500, minZ: -500, maxZ: 500 };
+const ground = (extra = {}) => ({ bounds: BOUNDS, heightAt: () => 2, waterAt: () => 0, walkable: () => true, ...extra });
+const entry = () => ({ x: 30, y: 100, yaw: 180, kind: 'spear', count: 6, spread: 3, form: 'cluster', pose: 'stand', cape: .3 });
+function context(soldiers = [entry()], { search = '?debug=1', terrain = ground() } = {}) {
+  return { data: { meta: { soldiers } }, search, quality: 'standard', terrain, scene: new THREE.Scene(), camera: new THREE.PerspectiveCamera(),
+    colliders: buildColliders({ bounds: BOUNDS }) };
+}
+
+test('validation: every key, type, range and limit; defaults; one Japanese message', () => {
+  assert.equal(validateSoldiers(undefined), null); assert.equal(validateSoldiers(null), null);
+  const d = validateSoldiers([{ x: 0, y: 0, kind: 'scout' }])[0];
+  assert.deepEqual([d.yaw, d.count, d.spread, d.form, d.pose, d.cape], [0, 1, 0, 'cluster', 'stand', 0]);
+  assert.equal(validateSoldiers([{ x: 0, y: 0, kind: 'guard', count: 3 }])[0].spread, 1.5);
+  for (const kind of S.kinds) for (const pose of S.poses) for (const form of S.forms) validateSoldiers([{ ...entry(), kind, pose, form }]);
+  const bad = [e => e.extra = 1, e => e.x = NaN, e => e.y = Infinity, e => e.x = '1', e => e.yaw = NaN, e => e.kind = 'cavalry', e => delete e.kind,
+    e => e.count = 0, e => e.count = 13, e => e.count = 2.5, e => e.spread = -.1, e => e.spread = 10.1, e => e.form = 'square', e => e.pose = 'lie',
+    e => e.cape = -.1, e => e.cape = 1.1, e => e.cape = '0'];
+  for (const mutate of bad) { const e = entry(); mutate(e); assert.throws(() => validateSoldiers([e]), /兵の指定が不正です/, mutate.toString()); }
+  for (const v of [{}, 'x', 3, [null], [[]]]) assert.throws(() => validateSoldiers(v), /兵の指定が不正です/);
+  assert.throws(() => validateSoldiers(Array.from({ length: 49 }, () => ({ x: 0, y: 0, kind: 'spear' }))), /兵の指定が不正です/);
+  assert.equal(validateSoldiers(Array.from({ length: 48 }, () => ({ x: 0, y: 0, kind: 'spear' }))).length, 48);
+  assert.throws(() => validateSoldiers(Array.from({ length: 17 }, () => ({ x: 0, y: 0, kind: 'spear', count: 12 }))), /兵の指定が不正です/, '204 figures');
+  assert.equal(validateSoldiers(Array.from({ length: 20 }, () => ({ x: 0, y: 0, kind: 'spear', count: 10 }))).length, 20, 'exactly 200');
+});
+
+test('determinism', () => {
+  const pick = p => JSON.stringify(p.soldiers.map(s => [s.id, s.x, s.z, s.yaw, s.scale, s.seed, s.cape, s.tintIndex]));
+  const list = [entry(), { ...entry(), x: -40, form: 'ring', kind: 'archer', count: 8 }];
+  assert.equal(pick(prepareSoldiers(context(list))), pick(prepareSoldiers(context(list))));
+});
+
+const angle = a => Math.atan2(Math.sin(a), Math.cos(a));
+test('forms keep the 0.8 m gap and the facing rule', () => {
+  for (const spread of [0, .5, 1.5, 4, 10]) for (const count of [1, 2, 5, 12]) {
+    const list = S.forms.map((form, i) => ({ x: i * 60, y: 0, yaw: 37, kind: 'spear', count, spread, form }));
+    const p = prepareSoldiers(context(list));
+    for (let i = 0; i < p.soldiers.length; i++) for (let j = i + 1; j < p.soldiers.length; j++)
+      assert(Math.hypot(p.soldiers[i].x - p.soldiers[j].x, p.soldiers[i].z - p.soldiers[j].z) >= S.minGap - 1e-9);
+    const base = -37 * Math.PI / 180;
+    for (const s of p.soldiers) {
+      const e = list[s.entry];
+      if (e.form === 'line') { assert(Math.abs(angle(s.yaw - base)) < 1e-9); }
+      if (e.form === 'cluster') { assert(Math.abs(angle(s.yaw - base)) <= 35 * Math.PI / 180 + 1e-9); assert(Math.hypot(s.x - e.x, s.z + e.y) <= spread + 1e-9); }
+      if (e.form === 'ring' && count > 1 && spread > 0) {
+        const fx = -Math.sin(s.yaw), fz = -Math.cos(s.yaw), tx = e.x - s.x, tz = -e.y - s.z, l = Math.hypot(tx, tz);
+        assert(Math.abs(fx * tx / l + fz * tz / l - 1) < 1e-9, 'faces the centre');
+      }
+    }
+  }
+  // a line is a rank 1.1 m apart across the facing direction
+  const line = prepareSoldiers(context([{ x: 0, y: 0, yaw: 0, kind: 'guard', count: 4, form: 'line' }])).soldiers;
+  assert.deepEqual(line.map(s => +s.x.toFixed(6)), [-1.65, -.55, .55, 1.65]); assert(line.every(s => Math.abs(s.z) < 1e-9));
+});
+
+test('figures on water or outside the walkable ground are dropped and counted', () => {
+  const t = ground({ waterAt: x => x > 5 ? .5 : 0, walkable: x => x > -5 });
+  const p = prepareSoldiers(context([{ x: 0, y: 0, kind: 'spear', count: 12, form: 'line' }], { terrain: t }));
+  assert(p.dropped > 0); assert.equal(p.soldiers.length + p.dropped, 12);
+  for (const s of p.soldiers) assert(s.x <= 5 && s.x > -5);
+  const outside = prepareSoldiers(context([{ x: 900, y: 0, kind: 'scout' }]));
+  assert.equal(outside.dropped, 1); assert.equal(outside.soldiers.length, 0);
+  assert.equal(prepareSoldiers(context([entry()])).soldiers[0].y, 2, 'stands on the terrain height');
+});
+
+function lowest(g, kind, pose, parts) {
+  const p = g.attributes.position, a = g.attributes.aSoldierPart, o = {}, ps = soldierPose(kind, pose, 0, .3);
+  let m = Infinity;
+  for (let i = 0; i < p.count; i++) {
+    const part = Math.round(a.getX(i)); if (!soldierShows(kind, Math.round(a.getY(i)), true) || (parts && !parts.includes(part))) continue;
+    m = Math.min(m, applySoldierPosePoint(p.getX(i), p.getY(i), p.getZ(i), part, ps, o).y);
+  }
+  return m;
+}
+test('feet on the ground in every pose (2 cm) and the weapon butt stays on the ground', () => {
+  const g = soldierGeometry(false);
+  for (const kind of S.kinds) for (const pose of S.poses) {
+    assert(Math.abs(lowest(g, kind, pose, [3, 5])) < .02, `${kind} ${pose} feet ${lowest(g, kind, pose, [3, 5])}`);
+    assert(lowest(g, kind, pose) > -.02, `${kind} ${pose} nothing under the ground`);
+    assert(Math.abs(lowest(g, kind, pose, [10])) < .02, `${kind} ${pose} weapon butt`);
+    for (const t of [0, 3.3, 9.1, 17]) {
+      const a = soldierPose(kind, pose, t, .3), b = soldierPose(kind, pose, 0, .3);
+      assert.equal(a.weaponTilt, b.weaponTilt); assert.equal(a.weaponZ, b.weaponZ);
+    }
+  }
+  const far = soldierGeometry(true);
+  for (const kind of S.kinds) for (const pose of S.poses) assert(Math.abs(lowest(far, kind, pose, [3, 5])) < .04, `far ${kind} ${pose}`);
+});
+
+test('soldierPose: periodic over its idle period, continuous and bounded', () => {
+  const P = SOLDIER_RIG.idle.period;
+  for (const kind of S.kinds) for (const pose of S.poses) for (let t = 0; t < 2 * P; t += .173) {
+    const a = soldierPose(kind, pose, t, .41), b = soldierPose(kind, pose, t + P, .41), c = soldierPose(kind, pose, t + .01, .41);
+    for (const k of Object.keys(a)) { assert(Number.isFinite(a[k])); assert(Math.abs(a[k] - b[k]) < 1e-9, `${k} periodic`); assert(Math.abs(a[k] - c[k]) < .02, `${k} continuous`); }
+    assert(Math.abs(a.headYaw) <= SOLDIER_RIG.idle.lookAmp + 1e-9 && Math.abs(a.swayX) < .03 && Math.abs(a.headPitch) < .05);
+  }
+  let turned = false; for (let t = 0; t < P; t += .1) if (Math.abs(soldierPose('spear', 'stand', t, .2).headYaw) > .3) turned = true;
+  assert(turned, 'looks around now and then');
+});
+
+test('triangle budgets of the shared figure; one figure for rider and soldier code', () => {
+  assert(tris(soldierGeometry(false)) <= S.nearTris); assert(tris(soldierGeometry(true)) <= S.farTris);
+  assert(tris(riderGeometry(false)) > 0);
+  const a = soldierGeometry(false).attributes.aSoldierPart;
+  for (let i = 0; i < a.count; i++) { assert(Number.isInteger(a.getX(i)) && a.getX(i) >= 0 && a.getX(i) <= 10); assert(a.getY(i) >= 0 && a.getY(i) <= 7); }
+  for (const v of soldierGeometry(false).attributes.position.array) assert(Number.isFinite(v));
+  assert.deepEqual(S.kinds.map(k => [1, 2, 3, 4, 5, 6].filter(t => soldierShows(k, t))), [[1, 3, 5], [1, 4, 5], [2, 3, 5], [1, 6]]);
+  assert(soldierShows('scout', 7, true) && !soldierShows('scout', 7, false) && soldierShows('guard', 0));
+});
+
+test('policy, switches and the factory: null without data, colliders added and removed, at most three draws', () => {
+  const s = soldiersPolicy('standard', 0), l = soldiersPolicy('light', 0);
+  assert.deepEqual([s.farDist, l.farDist, s.cullDist], [S.farDist, S.farDistLight, S.cullDist]);
+  assert(soldiersPolicy('standard', 3).farDist < soldiersPolicy('standard', 2).farDist && soldiersPolicy('standard', 2).farDist < s.farDist);
+  assert(soldiersEnabled('') && !soldiersEnabled('?soldiers=0') && !soldiersEnabled('?layers=0'));
+  assert.equal(createKamakuraSoldiers({ data: { meta: {} }, search: '' }), null);
+  assert.equal(createKamakuraSoldiers(context([entry()], { search: '?soldiers=0' })), null);
+  assert.equal(createKamakuraSoldiers(context([entry()], { search: '?layers=0' })), null);
+  assert.throws(() => createKamakuraSoldiers(context({ x: 1 })), /兵の指定が不正です/);
+  const list = Array.from({ length: 20 }, (_, i) => ({ x: (i % 5) * 20, y: Math.floor(i / 5) * 20, kind: S.kinds[i % 4], pose: S.poses[i % 3], count: 10, spread: 4, form: S.forms[i % 3], cape: .5 }));
+  const ctx = context(list), layer = createKamakuraSoldiers(ctx), n = prepareSoldiers(ctx).soldiers.length;
+  assert.equal(ctx.colliders.circles.length, n); assert.equal(soldierCircles(prepareSoldiers(ctx).soldiers)[0].r, S.colliderRadius);
+  ctx.camera.position.set(40, 2, -30); layer.update({ dt: .016, time: 3, camera: ctx.camera });
+  let r = globalThis.__kzSoldiers();
+  assert.equal(r.total, n); assert.equal(r.drawn.near, n); assert(r.draws <= S.maxDraws); assert.equal(r.triangles, n * tris(soldierGeometry(false)));
+  assert.deepEqual(Object.values(r.byKind).reduce((a, b) => a + b, 0), n);
+  ctx.camera.position.set(40, 2, -600); layer.update({ dt: .016, time: 4, camera: ctx.camera });
+  r = globalThis.__kzSoldiers(); assert.equal(r.drawn.far, n); assert.equal(r.triangles, n * tris(soldierGeometry(true)));
+  layer.setPaused(true); layer.update({ dt: .016, time: 50, camera: ctx.camera }); assert.equal(globalThis.__kzSoldiers().time, 4, 'frozen while paused');
+  layer.dispose(); layer.dispose();
+  assert.equal(ctx.colliders.circles.length, 0); assert.equal(ctx.scene.children.length, 0); assert.equal(globalThis.__kzSoldiers, undefined);
+});
+
+test('steady update owns no arrays, objects, closures or Three constructors', async () => {
+  const src = await fs.readFile(new URL('../dist/valley/kamakura-soldiers-view.js', import.meta.url), 'utf8');
+  const section = src.slice(src.indexOf('  function put(b, i) {'), src.indexOf('  function inspect() {'));
+  assert(section.length > 400);
+  assert.doesNotMatch(section.replace('.subarray(', '.SUB('), /\bnew\b|=>|\.map\(|\.filter\(|\.slice\(|\.clone\(|\.\.\./);
+  assert.doesNotMatch(section, /=\s*\[|=\s*\{/);
+});
+
+test('GLSL: hooks, brackets, reserved words, float literals, declared identifiers, at most twelve slots', () => {
+  glslLint([SOLDIERS_VERTEX_PARS, SOLDIERS_VERTEX_STATE, SOLDIERS_VERTEX_NORMAL, SOLDIERS_VERTEX_POSITION, SOLDIERS_VERTEX_COLOR].join('\n'),
+    new Set(['uniform', 'attribute', 'varying', 'const', 'return', 'if', 'else', 'vec2', 'vec3', 'vec4', 'float', 'struct', 'normal', 'position',
+      'transformed', 'objectNormal', 'vColor']));
+  for (const key of ['lambert', 'basic', 'depth']) {
+    const base = THREE.ShaderLib[key], m = key === 'depth' ? new THREE.MeshDepthMaterial() : new THREE.MeshLambertMaterial();
+    installSoldiersShader(m, {}, key === 'basic', key === 'depth');
+    const shader = { uniforms: {}, vertexShader: base.vertexShader, fragmentShader: base.fragmentShader }; m.onBeforeCompile(shader);
+    const v = expand(shader.vertexShader); balanced(v);
+    assert(v.indexOf('KzSoldierPose kzSol') < v.indexOf('kzSoldierApplyPos(transformed'));
+    m.dispose();
+  }
+  const custom = [...SOLDIERS_VERTEX_PARS.matchAll(/^attribute \w+ (\w+);/gm)].map(m => m[1]);
+  assert.deepEqual(custom, ['aSoldierPart', 'aSoldierState', 'aSoldierLook']);
+  assert(3 + custom.length + 4 <= SOLDIERS_ATTRIBUTE_SLOTS && SOLDIERS_ATTRIBUTE_SLOTS <= 12);
+  for (const [k, v] of Object.entries(SOLDIER_RIG.sit)) if (v) assert(SOLDIER_POSE_GLSL.includes(Math.abs(v).toFixed(6)), k);
+});
+
+test('worst case: 200 soldiers all near, then all far, stay inside measured limits', t => {
+  const list = Array.from({ length: 20 }, (_, i) => ({ x: (i % 5) * 20, y: Math.floor(i / 5) * 20, kind: S.kinds[i % 4], pose: S.poses[i % 3], count: 10, spread: 4, form: S.forms[i % 3], cape: .5 }));
+  const ctx = context(list), layer = createKamakuraSoldiers(ctx);
+  ctx.camera.position.set(40, 2, -30); layer.update({ dt: .016, time: 3, camera: ctx.camera });
+  const near = globalThis.__kzSoldiers();
+  ctx.camera.position.set(40, 2, -600); layer.update({ dt: .016, time: 4, camera: ctx.camera });
+  const far = globalThis.__kzSoldiers();
+  t.diagnostic(JSON.stringify({ total: near.total, near: { drawn: near.drawn, triangles: near.triangles, draws: near.draws }, far: { drawn: far.drawn, triangles: far.triangles, draws: far.draws } }));
+  assert.equal(near.total, 200); assert.equal(near.drawn.near, 200); assert.equal(far.drawn.far, 200);
+  // Measured on 2026-12-08 (see .kiro/specs/world-map/w2c-26-horses-validation.md) times 1.10.
+  assert(near.triangles <= LIMITS.nearTriangles && near.draws <= LIMITS.nearDraws, `near ${near.triangles} tris ${near.draws} draws`);
+  assert(far.triangles <= LIMITS.farTriangles && far.draws <= LIMITS.farDraws, `far ${far.triangles} tris ${far.draws} draws`);
+  assert(near.draws <= S.maxDraws && far.draws <= S.maxDraws);
+  layer.dispose();
+});
+const LIMITS = { nearTriangles: 137500, nearDraws: 1, farTriangles: 38500, farDraws: 1 }; // measured 125,000 / 1 and 35,000 / 1

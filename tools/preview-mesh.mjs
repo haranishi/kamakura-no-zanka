@@ -328,6 +328,7 @@ if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
   if(process.argv[2]==='--townlife')await writeTownlifePreviews(process.argv[3]);
   else if(process.argv[2]==='--works')console.log(JSON.stringify(await writeWorksPreviews(process.argv[3])));
   else if(process.argv[2]==='--sets')console.log(JSON.stringify(await writeSetsPreviews(process.argv[3])));
+  else if(process.argv[2]==='--horses'){const {writeHorsesPreviews}=await import('./lib/preview-horses.mjs');console.log(JSON.stringify(await writeHorsesPreviews(process.argv[3])));}
   else if(process.argv[2]==='--private')await writePrivatePreviews(process.argv[3],process.env.KZ_WORLD_DIR);
   else if(process.argv[2]==='--demo')await writeHousePreviews(process.argv[3],{debug:process.argv.includes('debug'),uv:process.argv.includes('uv')});
   else {const mesh=JSON.parse(await fs.readFile(process.argv[2],'utf8'));await fs.writeFile(process.argv[3],previewMesh(mesh));}
