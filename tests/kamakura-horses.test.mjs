@@ -3,12 +3,12 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import * as THREE from '../dist/vendor/three.module.min.js';
-import { HORSES as H, HORSE_RIG, HORSE_LOADS, validateHorses, horsesEnabled, horseDustEnabled, horsesPolicy, prepareHorses, sampleHorse,
+import { HORSES as H, HORSE_RIG, HORSE_GAITS, HORSE_LOADS, validateHorses, horsesEnabled, horseDustEnabled, horsesPolicy, prepareHorses, sampleHorse,
   horsePose, applyHorsePosePoint, ropeHandShift, gaitForSpeed, strideForGait, horseHandlerSpots, createHorseDustBuffer, sampleHorseDust, horseCircles,
   HORSE_POSE_GLSL } from '../dist/valley/kamakura-horses.js';
 import { horseGeometry, horseLoadGeometry, horseRiderGeometry, horseFarExtraGeometry } from '../dist/valley/kamakura-horses-kit.js';
 import { createKamakuraHorses, installHorsesShader, installHorsesDustShader, HORSES_ATTRIBUTE_SLOTS, HORSES_VERTEX_PARS, HORSES_VERTEX_STATE,
-  HORSES_VERTEX_NORMAL, HORSES_VERTEX_POSITION, HORSES_VERTEX_COLOR, HORSES_DUST_VERTEX, HORSES_DUST_PROJECT, HORSES_DUST_FRAGMENT_PARS,
+  HORSES_VERTEX_NORMAL, HORSES_VERTEX_POSITION, HORSES_VERTEX_SHADOW, HORSES_VERTEX_COLOR, HORSES_DUST_VERTEX, HORSES_DUST_PROJECT, HORSES_DUST_FRAGMENT_PARS,
   HORSES_DUST_FRAGMENT } from '../dist/valley/kamakura-horses-view.js';
 import { prepareFlight, sampleFlight } from '../dist/valley/kamakura-people.js';
 import { buildColliders } from '../dist/valley/collision.js';
@@ -403,7 +403,7 @@ test('steady update owns no arrays, objects, closures or Three constructors', as
 const GLSL_KNOWN = new Set(['uniform', 'attribute', 'varying', 'const', 'return', 'if', 'else', 'vec2', 'vec3', 'vec4', 'float', 'struct', 'normal', 'position',
   'transformed', 'objectNormal', 'vColor', 'diffuseColor', 'modelViewMatrix', 'projectionMatrix', 'gl_Position', 'mvPosition']);
 test('GLSL: hooks exist in Lambert, basic and depth; balanced; no reserved words or integer literals; identifiers declared; at most twelve slots', () => {
-  const chunks = [HORSES_VERTEX_PARS, HORSES_VERTEX_STATE, HORSES_VERTEX_NORMAL, HORSES_VERTEX_POSITION, HORSES_VERTEX_COLOR,
+  const chunks = [HORSES_VERTEX_PARS, HORSES_VERTEX_STATE, HORSES_VERTEX_NORMAL, HORSES_VERTEX_POSITION, HORSES_VERTEX_SHADOW, HORSES_VERTEX_COLOR,
     HORSES_DUST_VERTEX, HORSES_DUST_PROJECT, HORSES_DUST_FRAGMENT_PARS, HORSES_DUST_FRAGMENT].join('\n');
   glslLint(chunks, GLSL_KNOWN);
   assert(HORSE_POSE_GLSL.includes(HORSE_RIG.walk.fAmp.toFixed(6)), 'the shader is generated from the same constants');
@@ -415,6 +415,9 @@ test('GLSL: hooks exist in Lambert, basic and depth; balanced; no reserved words
     const v = expand(shader.vertexShader); balanced(v);
     assert(v.indexOf('KzHorsePose kzPose') < v.indexOf('transformed = kzHorse'), 'state before use');
     if (key !== 'depth') assert(v.indexOf('KzHorsePose kzPose') < v.indexOf('vColor.rgb *= mix') || key === 'basic');
+    // Only the shadow pass drops the travelling horses, and only after the parts that are not shown have been folded away.
+    assert.equal(v.includes(HORSES_VERTEX_SHADOW.trim()), key === 'depth', `${kind} ${key}`);
+    if (key === 'depth') assert(v.indexOf('transformed *= kzShown;') < v.indexOf(HORSES_VERTEX_SHADOW.trim()));
     m.dispose();
   }
   for (const key of ['lambert', 'basic']) {
@@ -437,6 +440,38 @@ test('the shader pose matches horsePose: constants for every gait appear in the 
     assert(HORSE_POSE_GLSL.includes(Math.abs(v).toFixed(6)), `${g}.${k}`);
   for (const [k, v] of Object.entries(HORSE_RIG.pivots)) assert(HORSE_POSE_GLSL.includes(v[1].toFixed(6)), k);
   assert.equal(HORSE_LOADS.saddle, 4);
+});
+
+test('while the camera flies, only the horses that keep their place cast into the scene shadow', () => {
+  // The shadow pass tells the travelling horses from the others by their gait.
+  assert.equal(HORSES_VERTEX_SHADOW.trim(), `transformed *= 1.0 - uHorseStillShadow * step(${(HORSE_GAITS.walk - .5).toFixed(6)}, aHorseState.x);`);
+  for (const g of ['stand', 'graze']) assert(HORSE_GAITS[g] < HORSE_GAITS.walk - .5, g);
+  for (const g of ['walk', 'trot', 'gallop']) assert(HORSE_GAITS[g] > HORSE_GAITS.walk - .5, g);
+  const ctx = context(config()), layer = createKamakuraHorses(ctx), horses = prepareHorses(ctx).horses;
+  assert(horses.some(h => h.moving) && horses.some(h => !h.moving));
+  for (const h of horses) assert.equal(h.gaitId >= HORSE_GAITS.walk, h.moving, h.id);
+  // Every casting mesh reads the same switch as the layer.
+  const casters = ctx.scene.children[0].children.filter(m => m.castShadow);
+  assert.deepEqual(casters.map(m => m.name).sort(), ['horses-body-near', 'horses-load-near', 'horses-rider-near']);
+  const switches = casters.map(m => {
+    const shader = { uniforms: {}, vertexShader: THREE.ShaderLib.depth.vertexShader, fragmentShader: THREE.ShaderLib.depth.fragmentShader };
+    m.customDepthMaterial.onBeforeCompile(shader);
+    assert(shader.vertexShader.includes(HORSES_VERTEX_SHADOW.trim()), m.name);
+    return shader.uniforms.uHorseStillShadow;
+  });
+  const frame = { dt: 1 / 60, time: 1, camera: ctx.camera, flying: false };
+  layer.update(frame); const walking = globalThis.__kzHorses();
+  assert.equal(walking.stillShadow, false); for (const u of switches) assert.equal(u.value, 0);
+  frame.flying = true; layer.update(frame); const flying = globalThis.__kzHorses();
+  assert.equal(flying.stillShadow, true); for (const u of switches) assert.equal(u.value, 1);
+  // Nothing else changes: the same horses are drawn, and the meshes go on casting for the horses that stand.
+  assert.deepEqual(flying.drawn, walking.drawn); assert.deepEqual(flying.batches, walking.batches);
+  assert.deepEqual(ctx.scene.children[0].children.filter(m => m.castShadow), casters);
+  frame.flying = false; layer.update(frame); for (const u of switches) assert.equal(u.value, 0);
+  delete frame.flying; layer.update(frame); for (const u of switches) assert.equal(u.value, 0);
+  // The switch follows the camera even while the layer is paused.
+  layer.setPaused(true); frame.flying = true; layer.update(frame); for (const u of switches) assert.equal(u.value, 1);
+  layer.dispose();
 });
 
 // The surface people walk on: a bridge deck 1 m up between z = -90 and z = -30.

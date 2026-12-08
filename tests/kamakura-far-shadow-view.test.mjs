@@ -65,12 +65,26 @@ test('post=0, light, initial adapt2, farshadow=0 construct no map or field; enab
   const f=fixture(),r=renderer(),p=createKamakuraPost({renderer:r,...f,farSources:f.sources,params:KAMAKURA_TIMES.golden,search:'?debug=1&mist=0&cloud=0&shafts=0&bloom=0',now:()=>0}),camera=new THREE.PerspectiveCamera();
   for(let i=0;i<50&&!globalThis.__kzFarShadow?.().ready;i++)p.render(f.world,camera);
   assert(globalThis.__kzFarShadow().ready);r.draws.length=0;p.render(f.world,camera);assert.equal(r.draws.length,2);assert(r.draws[0].shadowEnabled);
-  f.setFlying(true);r.draws.length=0;p.render(f.world,camera);assert.equal(r.draws.length,2);assert.equal(r.draws[0].shadowEnabled,false);assert.equal(r.shadowMap.enabled,true);
+  // Materials go on reading the last scene shadow map, so the first frame of a ready flight still draws it (the layers have just taken their travelling casters out).
+  f.setFlying(true);r.draws.length=0;p.render(f.world,camera);assert.equal(r.draws.length,2);assert.equal(r.draws[0].shadowEnabled,true,'the first flying frame redraws the scene shadow');
+  for(let i=0;i<3;i++){r.draws.length=0;p.render(f.world,camera);assert.equal(r.draws.length,2);assert.equal(r.draws[0].shadowEnabled,false);assert.equal(r.shadowMap.enabled,true);}
+  f.setFlying(false);r.draws.length=0;p.render(f.world,camera);assert.equal(r.draws[0].shadowEnabled,true);
+  f.setFlying(true);r.draws.length=0;p.render(f.world,camera);assert.equal(r.draws[0].shadowEnabled,true,'every new flight starts with one redraw');
+  r.draws.length=0;p.render(f.world,camera);assert.equal(r.draws[0].shadowEnabled,false);
   f.setFlying(false);r.draws.length=0;p.render(f.world,camera);assert.equal(r.draws[0].shadowEnabled,true);
   const mat=r.draws[1].material,shader=mat.fragmentShader;assert(shader.indexOf('c=kzFarApply')<shader.indexOf('if(bloomStrength>0.)'));
   const before=r.resources.size;for(let i=0;i<1000;i++)p.render(f.world,camera);assert.equal(r.resources.size,before);
   p.setAdapt(2);assert.equal(mat.uniforms.farReady.value,0);assert.equal(globalThis.__kzFarShadow,undefined);p.dispose();p.dispose();
   for(const count of r.resources.values())assert.equal(count,1);
+});
+test('a flight that was under way before the map was ready draws the scene shadow once more, then stops',()=>{
+  const f=fixture(),r=renderer(),p=createKamakuraPost({renderer:r,...f,farSources:f.sources,params:KAMAKURA_TIMES.golden,search:'?debug=1&mist=0&cloud=0&shafts=0&bloom=0',now:()=>0}),camera=new THREE.PerspectiveCamera();
+  f.setFlying(true);
+  for(let i=0;i<50&&!globalThis.__kzFarShadow?.().ready;i++)p.render(f.world,camera);
+  assert(globalThis.__kzFarShadow().ready);
+  r.draws.length=0;p.render(f.world,camera);assert.equal(r.draws.length,2);assert.equal(r.draws[0].shadowEnabled,true);
+  for(let i=0;i<3;i++){r.draws.length=0;p.render(f.world,camera);assert.equal(r.draws[0].shadowEnabled,false);assert.equal(r.shadowMap.enabled,true);}
+  p.dispose();
 });
 test('early cancellation releases all allocated resources exactly once, including a failed depth render; housefar=0 falls back to boxes',()=>{
   for(const stop of [0,1,3,6,12,30]){
