@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { performance } from 'node:perf_hooks';
-import { prepareProps, propPlacementBatches, createPropSite, PROP_KINDS, PROPS, PROP_HOLLOW, propBoxDistance, propInBox, propFade, propRange } from '../dist/valley/kamakura-props.js';
+import { prepareProps, propPlacementBatches, createPropSite, PROP_KINDS, PROPS, PROP_HOLLOW, CAMP_SMOKE, propBoxDistance, propInBox, propFade, propRange } from '../dist/valley/kamakura-props.js';
 import { createHabitat } from '../dist/valley/kamakura-habitat.js';
 import { createKamakuraTerrain } from '../dist/valley/kamakura-terrain.js';
 import { readPrivateData } from '../tools/lib/kamakura-validation.mjs';
@@ -122,6 +122,35 @@ test('8% of houses at noon and 14% morning/evening, selected by stable coordinat
   // A map with fires is a town on fire: no hearth smoke at any time of day.
   w.data = { ...(w.data || {}), meta: { ...(w.data?.meta || {}), fires: [{ x: 0, y: 0, radius_m: 10, strength: 1 }] } };
   for (const time of ['noon', 'evening', 'dusk']) assert.equal(prepareProps(w, { time, only: 'smoke' }).placed.smoke, 0);
+});
+
+test('a camp fire sends up one thin thread of smoke at any hour; none without set pieces, none from a fire in the sea', () => {
+  const w = world(); w.houses.boxes = [];
+  // North is -z: the first fire stands on dry ground at z = -120, the last one in the sea of the fixture (z >= 850).
+  const items = [{ type: 'campfire', x: 300, y: 120 }, { type: 'tent', x: 310, y: 120, yaw: 0 }, { type: 'banner', x: 300, y: 124 }, { type: 'campfire', x: 320, y: -900 }];
+  w.data = { ...w.data, sets: { schema: 'kz-sets/0.1', items } };
+  for (const time of ['noon', 'morning', 'evening', 'dusk']) {
+    const r = prepareProps(w, { time, only: 'smoke' });
+    assert.equal(r.placed.smoke, 1, time); assert.equal(r.skipped.smoke, 1, time); assert.deepEqual(r.why.smoke, { walk: 1 }, time); // the fixture's sea is not walkable
+    const p = r.items[0];
+    assert.deepEqual([p.kind, p.x, p.z, p.yaw], ['smoke', 300, -120, 0]);
+    assert.equal(p.y, w.terrain.heightAt(300, -120) + CAMP_SMOKE.lift);
+    assert.equal(p.scale, CAMP_SMOKE.scale);
+  }
+  assert(CAMP_SMOKE.lift > 0 && CAMP_SMOKE.lift < 2 && CAMP_SMOKE.scale > 0 && CAMP_SMOKE.scale < 1, 'above the logs, below the pot; thinner than a hearth');
+  // The whole placement still holds the fire's smoke, and batches end the same way.
+  const all = prepareProps(w), job = propPlacementBatches(w); let next; do next = job.next(); while (!next.done);
+  assert.equal(all.items.filter(p => p.kind === 'smoke').length, 1); assert.deepEqual(next.value.items, all.items);
+  // A map on fire silences the hearths, not a fire the map itself placed.
+  const burning = { ...w, data: { ...w.data, meta: { ...w.data.meta, fires: [{ x: 0, y: 0, radius_m: 10, strength: 1 }] } } };
+  assert.equal(prepareProps(burning, { time: 'dusk', only: 'smoke' }).placed.smoke, 1);
+  // Set pieces switched off in the address: no fire is drawn, so nothing smokes. Any other address leaves it.
+  for (const search of ['?sets=0', '?world=kamakura&sets=0', '?layers=0']) assert.equal(prepareProps({ ...w, search }, { only: 'smoke' }).placed.smoke, 0, search);
+  for (const search of ['', '?sets=1', '?world=kamakura']) assert.equal(prepareProps({ ...w, search }, { only: 'smoke' }).placed.smoke, 1, search);
+  // Data that is not a list of items is the set layer's to report, not a crash here.
+  for (const sets of [undefined, null, {}, { items: null }, { items: 'x' }, { items: [null, { type: 'campfire' }, { type: 'campfire', x: 'a', y: 1 }] }]) {
+    assert.equal(prepareProps({ ...w, data: { ...w.data, sets } }, { only: 'smoke' }).placed.smoke, 0);
+  }
 });
 
 test('batching gives the same placement and bounds house terrain work per iteration; distance policy has smooth limits', t => {
