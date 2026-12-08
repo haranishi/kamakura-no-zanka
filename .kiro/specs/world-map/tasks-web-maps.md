@@ -83,6 +83,7 @@
 - ✅ 26j 道具の検査の残り：陣の物（天幕・柵など）を、歩いて行けるかの検査と、道・家・水との重なりの検査に入れる（19.3）。記録は `w2c-26-generator-validation.md` の「陣の物の検査」。
 - ✅ 26k 雲の影：マップが、影の濃さ・斑の大きさ・覆う割合を選べる（`meta.air` の `cloud`・`cloud_fine`・`cloud_cover`。番地では `&aircloud=`・`&aircloud_fine=`・`&aircloud_cover=`。19.13）。指定の無いマップは変わらない。記録は `w2c-26-cloud-validation.md`。
 - ✅ 26l 雲の影の縁：影の芯はそのままに、まわりの薄い影を狭くできる（`meta.air.cloud_edge`。番地では `&aircloud_edge=`。19.13）。⑥ を開いて、縁がぼやけた影が染みに見えたので足した。記録は `w2c-26-cloud-validation.md` の追記。
+- ✅ 26m 進む馬の影：飛ぶ視点では、道を進む馬を場面の影から外す（19.14）。場面の影を止めるのは、飛び始めて 2 コマ目からにした。⑦ を開いて、騎馬が去った道に影だけが残ったので直した。記録は `w2c-26-horse-shadow-validation.md`。
 
 ## W2c-27 第 2 章：諏訪（WW20）
 
