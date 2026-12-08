@@ -1,4 +1,5 @@
 import { KamakuraAudio } from './kamakura-sea-audio.js';
+import { seaCalmOf } from './kamakura-shore.js';
 import { kamakuraStepSurface, STEP_NAMES } from './kamakura-step-rules.js';
 import { STEP_TABLE } from './audio-rules.js';
 import { mulberry32 } from './scatter.js';
@@ -8,12 +9,13 @@ import { habitatGround } from './kamakura-habitat.js';
 const MUTE_KEY = 'kamakura-audio-muted';
 const RIVER_HEARING_M = 300;
 // W2c-9a: own Kamakura controls and surf; inherited valley synthesis is unchanged.
-export function createKamakuraAudio({ search = '', terrain, habitat, button, onUnavailable = () => {},
+export function createKamakuraAudio({ search = '', terrain, meta = terrain?.meta, habitat, button, onUnavailable = () => {},
   target = globalThis, storage = () => globalThis.localStorage, flying = () => false } = {}) {
   const params = new URLSearchParams(search), enabled = params.get('audio') !== '0';
   const steps9 = params.get('steps9') !== '0';
   const mix10 = params.get('mix10') !== '0';
-  const audio = enabled ? new KamakuraAudio(onUnavailable, { mix10, steps9, sea: params.get('sea') !== '0', gainScale: params.has('seagain') ? Number(params.get('seagain')) : 1 }) : null;
+  const seaCalm = seaCalmOf(meta?.sea, search);
+  const audio = enabled ? new KamakuraAudio(onUnavailable, { mix10, steps9, sea: params.get('sea') !== '0', seaCalm, gainScale: params.has('seagain') ? Number(params.get('seagain')) : 1 }) : null;
   const events = new AbortController(), gestures = new AbortController();
   let disposed = false, paused = false, steps = 0, elapsed = 0;
   let attached = null, currentSurface = null, lastSurface = null;

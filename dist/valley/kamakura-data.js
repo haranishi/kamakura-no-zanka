@@ -3,6 +3,8 @@ import { validateFlight } from './kamakura-people.js';
 import { validateFires } from './kamakura-fire.js';
 import { validateLights } from './kamakura-lamps.js';
 import { validateSea } from './kamakura-shore.js';
+import { validatePaddy } from './kamakura-paddy-water.js';
+import { validateTitle } from './kamakura-title.js';
 import { decodeWorks, worksEnabled } from './kamakura-works.js';
 import { validateMist } from './kamakura-mist.js';
 import { validateWisps } from './kamakura-wisp.js';
@@ -42,6 +44,8 @@ export function validateMeta(m) {
   validateLights(m.lights);
   housePolicy(m.house_policy);
   validateSea(m.sea);
+  validatePaddy(m.paddy);
+  validateTitle(m.title);
   validateMist(m.mist);
   validateWisps(m.wisps);
   validateFires(m.fires, m);
