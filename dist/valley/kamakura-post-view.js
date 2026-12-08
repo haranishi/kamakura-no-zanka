@@ -97,7 +97,7 @@ export function createKamakuraPost({ renderer, quality = 'standard', search = ''
   // compiles (this runs before the first render) and put back on dispose; both the final pass and the no-post route include it.
   const toe = options.toe ?? params.postToe ?? POST_DEFAULTS.toe, savedToneChunk = THREE.ShaderChunk.tonemapping_pars_fragment;
   THREE.ShaderChunk.tonemapping_pars_fragment = neutralToneChunk(savedToneChunk, toe);
-  let active = false, latched = false, disposed = false, targets = null, width = 0, height = 0;
+  let active = false, latched = false, disposed = false, targets = null, width = 0, height = 0, farHeld = false;
   let scene, camera, mesh, geometry, down, combine, final, shaftMask, shaftBlur;
   const size = new THREE.Vector2(), direction = new THREE.Vector3(), projected = { x: .5, y: .5, strength: 0 };
   function material(fragmentShader, uniforms) {
@@ -237,7 +237,11 @@ export function createKamakuraPost({ renderer, quality = 'standard', search = ''
       const previous=renderer.getRenderTarget(),autoClear=renderer.autoClear,shadowEnabled=renderer.shadowMap?.enabled;
       try {
         farShadow?.update(view);
-        if(farShadow?.ready && farShadow.uniforms.farFlying.value>.5 && renderer.shadowMap)renderer.shadowMap.enabled=false;
+        // A ready flight stops drawing the scene shadow from its second frame. The first one still draws it, after the layers
+        // have taken their travelling casters out: materials go on reading the last map, so it must not hold their shadows.
+        const farOnly=!!(farShadow?.ready && farShadow.uniforms.farFlying.value>.5);
+        if(farOnly && farHeld && renderer.shadowMap)renderer.shadowMap.enabled=false;
+        farHeld=farOnly;
         renderer.autoClear=true; renderer.setRenderTarget(targets[0]); renderer.render(world,view);
         if(renderer.shadowMap)renderer.shadowMap.enabled=shadowEnabled;
         if(options.bloom){

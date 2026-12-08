@@ -20,6 +20,7 @@ attribute vec4 aHorseState; // gait id, stride phase (or seconds while standing)
 attribute vec4 aHorseLook;  // coat (body) or lacing (rider) linear RGB, load code
 attribute vec4 aHorseFlags; // rider, horn crest, lead-rope hand shift x and z (body batch only; local units)
 uniform float uHorseRiderDetail;
+uniform float uHorseStillShadow; // 1 while the camera flies
 #ifdef HORSE_BODY
 attribute vec2 aHorsePart;
 #endif
@@ -96,6 +97,11 @@ transformed = kzHorseApplyPos(transformed, 0.0, kzPose, 0.0, vec2(0.0));
 #endif
 transformed *= kzShown;
 `;
+// While the camera flies, the scene shadow map is drawn until the far shadows are ready and then kept as it is. A horse
+// that travels would leave its shadow behind on the road, so only the horses that keep their place cast into it then.
+export const HORSES_VERTEX_SHADOW = `
+transformed *= 1.0 - uHorseStillShadow * step(${gl(HORSE_GAITS.walk - .5)}, aHorseState.x);
+`;
 export const HORSES_VERTEX_COLOR = `
 #ifdef HORSE_DEBUG
 vColor.rgb = kzRiderPart > -0.5 ? vec3(${[A.debugRider >> 16 & 255, A.debugRider >> 8 & 255, A.debugRider & 255].map(v => gl(v / 255)).join(', ')})
@@ -157,9 +163,9 @@ export function installHorsesShader(material, uniforms, kind, debug = false, dep
     hook(shader, 'batching_vertex', HORSES_VERTEX_STATE);
     if (!depth) hook(shader, 'beginnormal_vertex', HORSES_VERTEX_NORMAL);
     // The colour lines follow the pose state (color_vertex itself runs before batching_vertex, where the state is not declared yet).
-    hook(shader, 'begin_vertex', depth ? HORSES_VERTEX_POSITION : HORSES_VERTEX_POSITION + HORSES_VERTEX_COLOR);
+    hook(shader, 'begin_vertex', HORSES_VERTEX_POSITION + (depth ? HORSES_VERTEX_SHADOW : HORSES_VERTEX_COLOR));
   };
-  material.customProgramCacheKey = () => `kamakura-horses-${kind}-${+debug}-${+depth}-2`;
+  material.customProgramCacheKey = () => `kamakura-horses-${kind}-${+debug}-${+depth}-3`;
 }
 export function installHorsesDustShader(material, debug = false) {
   if (debug) material.defines = { ...material.defines, HORSE_DEBUG: 1 };
@@ -186,7 +192,7 @@ export function createKamakuraHorses(context) {
   const dustTerrain = context.terrain;
   const group = new THREE.Group(); group.name = 'kamakura-horses'; context.scene.add(group);
   let policy = horsesPolicy(context.quality, 0);
-  const uniforms = { uHorseRiderDetail: { value: 1 } };
+  const uniforms = { uHorseRiderDetail: { value: 1 }, uHorseStillShadow: { value: 0 } };
   const dustOn = horseDustEnabled(context.search);
   const batches = [];
   function batch(name, kind, geometry, { shadow = false, side = THREE.FrontSide } = {}) {
@@ -249,7 +255,9 @@ export function createKamakuraHorses(context) {
     if (h.led && b.kind === 'body') { ropeHandShift(h, h.scale * h.alpha, hand); b.flags.array[j + 2] = hand.x; b.flags.array[j + 3] = hand.z; }
   }
   function update(frame) {
-    if (disposed || paused) return;
+    if (disposed) return;
+    uniforms.uHorseStillShadow.value = frame?.flying ? 1 : 0;
+    if (paused) return;
     time = Number.isFinite(frame?.time) ? frame.time : time + Math.max(0, frame?.dt || 0);
     const eye = frame?.camera?.position || context.camera?.position || frame?.pos || viewer;
     viewer.x = eye.x; viewer.y = eye.y ?? 0; viewer.z = eye.z;
@@ -295,6 +303,7 @@ export function createKamakuraHorses(context) {
     const c = prepared.counts;
     return { trains: c.trains, riders: c.riders, standing: c.standing, total: c.total, handlers: c.handlers, switchedOff: c.switchedOff, trimmed: c.trimmed, standingDropped: c.standingDropped,
       drawn: { ...drawn }, triangles: drawn.triangles, draws: drawn.draws, puffs: drawn.puffs, policy: { ...policy }, dust: dustOn,
+      stillShadow: uniforms.uHorseStillShadow.value === 1,
       batches: batches.map(b => ({ name: b.name, count: b.count, triangles: b.triangles })), time };
   }
   if (q.get('debug') === '1') globalThis.__kzHorses = inspect;
