@@ -22,6 +22,7 @@ export const SETS_ART = Object.freeze({
     woodChar: scale(HP.post, .55),
     woodPale: mix(HP.roof, HP.lime, .42),
     woodWeathered: mix(HP.wood, HP.stone, .55),
+    vermilion: linear('#9c3a2a'), // muted lacquer red for shrine-gate posts and beams.
     thatch: HP.thatch,
     thatchDark: scale(HP.oldThatch, .85),
     cloth: linear('#d8d2c2'),
@@ -60,46 +61,46 @@ function resolveColor(role, type, tint, debug) {
 }
 
 function makeBuilder(withWind = false, withMeta = true) {
-  const pos = [], nor = [], col = [], cen = [], rnk = [], wnd = [];
-  function pushVert(p, n, c, center, rank, wind) {
+  const pos = [], nor = [], col = [], cen = [], wnd = [];
+  function pushVert(p, n, c, center, wind) {
     pos.push(p[0], p[1], p[2]);
     nor.push(n[0], n[1], n[2]);
     col.push(c[0], c[1], c[2]);
-    if (withMeta) { cen.push(center[0], center[1], center[2]); rnk.push(rank); }
+    if (withMeta) cen.push(center[0], center[1], center[2]);
     if (withWind) {
       if (wind) wnd.push(wind[0], wind[1], wind[2], wind[3]);
       else wnd.push(0, 0, 0, 0);
     }
   }
-  function tri(a, b, c, color, center, rank, wa = null, wb = null, wc = null, na = null, nb = null, nc = null) {
+  function tri(a, b, c, color, center, wa = null, wb = null, wc = null, na = null, nb = null, nc = null) {
     const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2];
     const vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2];
     const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
     const len = Math.hypot(nx, ny, nz);
     if (!(len > 1e-8)) return;
     const fn = [nx / len, ny / len, nz / len];
-    pushVert(a, na || fn, color, center, rank, wa);
-    pushVert(b, nb || fn, color, center, rank, wb);
-    pushVert(c, nc || fn, color, center, rank, wc);
+    pushVert(a, na || fn, color, center, wa);
+    pushVert(b, nb || fn, color, center, wb);
+    pushVert(c, nc || fn, color, center, wc);
   }
-  function quad(a, b, c, d, color, center, rank, wa = null, wb = null, wc = null, wd = null, na = null, nb = null, nc = null, nd = null) {
-    tri(a, b, c, color, center, rank, wa, wb, wc, na, nb, nc);
-    tri(a, c, d, color, center, rank, wa, wc, wd, na, nc, nd);
+  function quad(a, b, c, d, color, center, wa = null, wb = null, wc = null, wd = null, na = null, nb = null, nc = null, nd = null) {
+    tri(a, b, c, color, center, wa, wb, wc, na, nb, nc);
+    tri(a, c, d, color, center, wa, wc, wd, na, nc, nd);
   }
-  function box(x, y, z, w, h, d, rotY, color, center, rank) {
+  function box(x, y, z, w, h, d, rotY, color, center) {
     if (w <= 1e-4 || h <= 1e-4 || d <= 1e-4) return;
     const hw = w / 2, hh = h / 2, hd = d / 2, cs = Math.cos(rotY), sn = Math.sin(rotY);
     const pt = (lx, ly, lz) => [x + lx * cs + lz * sn, y + ly, z - lx * sn + lz * cs];
     const v0 = pt(-hw, -hh, -hd), v1 = pt(hw, -hh, -hd), v2 = pt(hw, hh, -hd), v3 = pt(-hw, hh, -hd);
     const v4 = pt(-hw, -hh, hd), v5 = pt(hw, -hh, hd), v6 = pt(hw, hh, hd), v7 = pt(-hw, hh, hd);
-    quad(v1, v0, v3, v2, color, center, rank); // -Z front
-    quad(v4, v5, v6, v7, color, center, rank); // +Z back
-    quad(v0, v4, v7, v3, color, center, rank); // -X left
-    quad(v5, v1, v2, v6, color, center, rank); // +X right
-    quad(v7, v6, v2, v3, color, center, rank); // +Y top
-    quad(v0, v1, v5, v4, color, center, rank); // -Y bottom
+    quad(v1, v0, v3, v2, color, center); // -Z front
+    quad(v4, v5, v6, v7, color, center); // +Z back
+    quad(v0, v4, v7, v3, color, center); // -X left
+    quad(v5, v1, v2, v6, color, center); // +X right
+    quad(v7, v6, v2, v3, color, center); // +Y top
+    quad(v0, v1, v5, v4, color, center); // -Y bottom
   }
-  function pole(a, b, r0, r1, sides, capTop, capBot, color, center, rank, capColor = null) {
+  function pole(a, b, r0, r1, sides, capTop, capBot, color, center, capColor = null) {
     const dx = b[0] - a[0], dy = b[1] - a[1], dz = b[2] - a[2], len = Math.hypot(dx, dy, dz);
     if (len <= 1e-4 || (r0 <= 1e-4 && r1 <= 1e-4)) return;
     const tx = dx / len, ty = dy / len, tz = dz / len;
@@ -115,14 +116,14 @@ function makeBuilder(withWind = false, withMeta = true) {
     const lo = ring(a, r0), hi = ring(b, r1), cap = capColor || color;
     for (let i = 0; i < sides; i++) {
       const j = (i + 1) % sides;
-      if (r1 > 1e-4 && r0 > 1e-4) quad(lo[i], lo[j], hi[j], hi[i], color, center, rank);
-      else if (r0 > 1e-4) tri(lo[i], lo[j], b, color, center, rank);
-      else tri(a, hi[j], hi[i], color, center, rank);
+      if (r1 > 1e-4 && r0 > 1e-4) quad(lo[i], lo[j], hi[j], hi[i], color, center);
+      else if (r0 > 1e-4) tri(lo[i], lo[j], b, color, center);
+      else tri(a, hi[j], hi[i], color, center);
     }
-    if (capTop && r1 > 1e-4) for (let i = 1; i < sides - 1; i++) tri(hi[0], hi[i], hi[i + 1], cap, center, rank);
-    if (capBot && r0 > 1e-4) for (let i = 1; i < sides - 1; i++) tri(lo[0], lo[i + 1], lo[i], cap, center, rank);
+    if (capTop && r1 > 1e-4) for (let i = 1; i < sides - 1; i++) tri(hi[0], hi[i], hi[i + 1], cap, center);
+    if (capBot && r0 > 1e-4) for (let i = 1; i < sides - 1; i++) tri(lo[0], lo[i + 1], lo[i], cap, center);
   }
-  function wheel(rec, color, hubColor, center, rank) {
+  function wheel(rec, color, hubColor, center) {
     const cs = Math.cos(rec.rotY), sn = Math.sin(rec.rotY);
     const pt = (lx, ly, lz) => [rec.x + lx * cs + lz * sn, rec.y + ly, rec.z - lx * sn + lz * cs];
     const rOut = rec.r, rIn = rec.r - A.wheelRim, hw = A.wheelWidth / 2, segs = A.wheelSegs;
@@ -133,26 +134,26 @@ function makeBuilder(withWind = false, withMeta = true) {
       const oR0 = pt(hw, s0 * rOut, c0 * rOut), oR1 = pt(hw, s1 * rOut, c1 * rOut);
       const iL0 = pt(-hw, s0 * rIn, c0 * rIn), iL1 = pt(-hw, s1 * rIn, c1 * rIn);
       const iR0 = pt(hw, s0 * rIn, c0 * rIn), iR1 = pt(hw, s1 * rIn, c1 * rIn);
-      quad(oR0, oR1, oL1, oL0, color, center, rank); // outer tread
-      quad(iL0, iL1, iR1, iR0, hubColor, center, rank); // inner rim
-      quad(iL0, oL0, oL1, iL1, color, center, rank); // -X face
-      quad(oR0, iR0, iR1, oR1, color, center, rank); // +X face
+      quad(oR0, oR1, oL1, oL0, color, center); // outer tread
+      quad(iL0, iL1, iR1, iR0, hubColor, center); // inner rim
+      quad(iL0, oL0, oL1, iL1, color, center); // -X face
+      quad(oR0, iR0, iR1, oR1, color, center); // +X face
     }
     // Hub cylinder and wooden spokes.
-    pole(pt(-.075, 0, 0), pt(.075, 0, 0), .085, .085, 6, true, true, hubColor, center, rank);
+    pole(pt(-.075, 0, 0), pt(.075, 0, 0), .085, .085, 6, true, true, hubColor, center);
     for (let i = 0; i < A.wheelSpokes; i++) {
       const a = i * Math.PI * 2 / A.wheelSpokes, ca = Math.cos(a), sa = Math.sin(a);
-      pole(pt(0, sa * .07, ca * .07), pt(0, sa * (rIn + .005), ca * (rIn + .005)), .024, .022, 4, false, false, color, center, rank);
+      pole(pt(0, sa * .07, ca * .07), pt(0, sa * (rIn + .005), ca * (rIn + .005)), .024, .022, 4, false, false, color, center);
     }
   }
-  function pot(rec, color, center, rank) {
+  function pot(rec, color, center) {
     const r = rec.r, h = rec.h, sides = A.potSides, y0 = rec.y - h * .5;
     const profile = [
       [0, r * .55], [.28, r], [.68, r * .92], [.88, r * .78], [1.0, r * .96],
     ];
     for (let k = 0; k < profile.length - 1; k++) {
       const [f0, r0] = profile[k], [f1, r1] = profile[k + 1];
-      pole([rec.x, y0 + h * f0, rec.z], [rec.x, y0 + h * f1, rec.z], r0, r1, sides, k === profile.length - 2, k === 0, color, center, rank);
+      pole([rec.x, y0 + h * f0, rec.z], [rec.x, y0 + h * f1, rec.z], r0, r1, sides, k === profile.length - 2, k === 0, color, center);
     }
   }
   function finish() {
@@ -162,7 +163,6 @@ function makeBuilder(withWind = false, withMeta = true) {
     g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
     if (withMeta) {
       g.setAttribute('aSetsCenter', new THREE.Float32BufferAttribute(cen, 3));
-      g.setAttribute('aSetsRank', new THREE.Float32BufferAttribute(rnk, 1));
     }
     if (withWind) g.setAttribute('aSetsWind', new THREE.Float32BufferAttribute(wnd, 4));
     g.computeBoundingBox();
@@ -178,8 +178,8 @@ export function setsLogGeometry(sides = A.logSides, debug = false) {
   const bark = debug ? [1, 1, 1] : A.palette.woodDark;
   const tip = debug ? [1, 1, 1] : A.palette.woodPale;
   const r = .5, split = A.logTipStart;
-  b.pole([0, 0, 0], [0, split, 0], r, r * .96, sides, false, false, bark, [0, 0, 0], 0);
-  b.pole([0, split, 0], [0, 1, 0], r * .96, 0, sides, false, false, tip, [0, 0, 0], 0);
+  b.pole([0, 0, 0], [0, split, 0], r, r * .96, sides, false, false, bark, [0, 0, 0]);
+  b.pole([0, split, 0], [0, 1, 0], r * .96, 0, sides, false, false, tip, [0, 0, 0]);
   return b.finish();
 }
 
@@ -190,11 +190,11 @@ export function setsBaleGeometry(debug = false) {
   const pale = debug ? [1, 1, 1] : A.palette.strawPale;
   const rope = debug ? [1, 1, 1] : A.palette.rope;
   const hl = S.baleLength / 2, r = S.baleDiameter / 2, sides = A.baleSides;
-  b.pole([0, 0, -hl], [0, 0, hl], r, r, sides, true, true, straw, [0, 0, 0], 0, pale);
+  b.pole([0, 0, -hl], [0, 0, hl], r, r, sides, true, true, straw, [0, 0, 0], pale);
   // Three proud hemp rope bands around the bale.
   const br = A.baleBandRadius, bw = A.baleBandWidth / 2;
   for (const bz of [-.22, 0, .22]) {
-    b.pole([0, 0, bz - bw], [0, 0, bz + bw], br, br, sides, false, false, rope, [0, 0, 0], 0);
+    b.pole([0, 0, bz - bw], [0, 0, bz + bw], br, br, sides, false, false, rope, [0, 0, 0]);
   }
   return b.finish();
 }
@@ -202,24 +202,24 @@ export function setsBaleGeometry(debug = false) {
 export function setsMergedGeometry(records, { debug = false, wind = false } = {}) {
   const b = makeBuilder(wind, true);
   for (const r of records) {
-    const center = [r.cx, r.cy, r.cz], rank = r.rank ?? 0;
+    const center = [r.cx, r.cy, r.cz];
     const color = resolveColor(r.role, r.type, r.tint ?? 1, debug);
     if (r.op === 'box') {
-      b.box(r.x, r.y, r.z, r.w, r.h, r.d, r.rotY ?? 0, color, center, rank);
+      b.box(r.x, r.y, r.z, r.w, r.h, r.d, r.rotY ?? 0, color, center);
     } else if (r.op === 'pole') {
       const capColor = r.capRole ? resolveColor(r.capRole, r.type, r.tint ?? 1, debug) : null;
-      b.pole([r.ax, r.ay, r.az], [r.bx, r.by, r.bz], r.r0, r.r1, r.sides ?? 5, !!r.capTop, !!r.capBot, color, center, rank, capColor);
+      b.pole([r.ax, r.ay, r.az], [r.bx, r.by, r.bz], r.r0, r.r1, r.sides ?? 5, !!r.capTop, !!r.capBot, color, center, capColor);
     } else if (r.op === 'quad') {
       const [p0, p1, p2, p3] = r.pts;
-      b.quad([p0.x, p0.y, p0.z], [p1.x, p1.y, p1.z], [p2.x, p2.y, p2.z], [p3.x, p3.y, p3.z], color, center, rank, p0.w, p1.w, p2.w, p3.w);
+      b.quad([p0.x, p0.y, p0.z], [p1.x, p1.y, p1.z], [p2.x, p2.y, p2.z], [p3.x, p3.y, p3.z], color, center, p0.w, p1.w, p2.w, p3.w);
     } else if (r.op === 'tri') {
       const [p0, p1, p2] = r.pts;
-      b.tri([p0.x, p0.y, p0.z], [p1.x, p1.y, p1.z], [p2.x, p2.y, p2.z], color, center, rank, p0.w, p1.w, p2.w);
+      b.tri([p0.x, p0.y, p0.z], [p1.x, p1.y, p1.z], [p2.x, p2.y, p2.z], color, center, p0.w, p1.w, p2.w);
     } else if (r.op === 'wheel') {
       const hubColor = resolveColor(r.hubRole || 'woodDark', r.type, r.tint ?? 1, debug);
-      b.wheel(r, color, hubColor, center, rank);
+      b.wheel(r, color, hubColor, center);
     } else if (r.op === 'pot') {
-      b.pot(r, color, center, rank);
+      b.pot(r, color, center);
     }
   }
   return b.finish();

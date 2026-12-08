@@ -9,9 +9,8 @@ export const SETS_ATTRIBUTE_SLOTS = 12; // max vertex-attribute slots per sets p
 
 export const SETS_SHADER_PARS = `
 uniform vec3 uSetsViewer;
-uniform float uSetsNear, uSetsFar, uSetsKeep;
+uniform float uSetsNear, uSetsFar;
 attribute vec3 aSetsCenter;
-attribute float aSetsRank;
 #ifdef SETS_CLOTH
 uniform float uTime, uWind;
 uniform vec2 uWindDir;
@@ -33,7 +32,8 @@ float setsVis = 1.0 - setsNear;
 #else
 float setsVis = setsNear;
 #endif
-setsVis *= (1.0 - step(uSetsFar, setsDist)) * (1.0 - step(uSetsKeep, aSetsRank));
+// Set pieces are a designed layout, so only distance culls them: the colliders never thin out, and neither may the drawing.
+setsVis *= 1.0 - step(uSetsFar, setsDist);
 #ifdef SETS_CLOTH
 float setsAmp = aSetsWind.x;
 if (setsAmp > 0.0001) {
@@ -89,7 +89,7 @@ export function installSetsShader(material, uniforms, mode, far = false, debug =
         .replace('#include <color_fragment>', '#include <color_fragment>\n' + SETS_EMBER_FRAGMENT);
     }
   };
-  material.customProgramCacheKey = () => `sets-${mode}-${+far}-${+debug}-1`;
+  material.customProgramCacheKey = () => `sets-${mode}-${+far}-${+debug}-2`;
 }
 
 // Register oriented box colliders into the shared collision index and remove only our own on dispose.
@@ -116,15 +116,7 @@ export function addSetsBoxes(col, boxes) {
   };
 }
 
-function bisectKeep(items, keep) {
-  let lo = 0, hi = items.length;
-  while (lo < hi) {
-    const mid = (lo + hi) >> 1;
-    if (items[mid].rank < keep) lo = mid + 1;
-    else hi = mid;
-  }
-  return lo;
-}
+const PART_LISTS = ['logs', 'bales', 'solids', 'wallParts', 'cloth', 'embers', 'farSolids', 'farWalls', 'circles', 'boxes'];
 
 export function createKamakuraSets(context) {
   if (!setsEnabled(context.search) || !context.data?.sets) return null;
@@ -146,7 +138,6 @@ export function createKamakuraSets(context) {
     uSetsViewer: { value: viewer },
     uSetsNear: { value: policy.near },
     uSetsFar: { value: policy.far },
-    uSetsKeep: { value: policy.keep },
     ...windUniforms,
   };
 
@@ -157,7 +148,6 @@ export function createKamakuraSets(context) {
   let result = null, ready = false, started = false, disposed = false, paused = false;
   let releaseCircles = null, releaseBoxes = null, nearestIndex = -1, nearestDistance = Infinity, text = '陣 配置中';
   let hasWallLogs = false, hasBales = false, hasCloth = false, hasEmbers = false;
-  let logKept = 0, baleKept = 0, lastKeep = -1;
 
   function addBatch(tag, mode, far, geometry, items = null, fillMatrix = null) {
     if (!geometry) return;
@@ -180,28 +170,24 @@ export function createKamakuraSets(context) {
       installSetsShader(mesh.customDepthMaterial, uniforms, mode, far, debug);
     }
     if (instanced) {
-      const centers = new Float32Array(items.length * 3), ranks = new Float32Array(items.length);
+      const centers = new Float32Array(items.length * 3);
       for (let i = 0; i < items.length; i++) {
         const it = items[i];
         centers[i * 3] = it.cx; centers[i * 3 + 1] = it.cy; centers[i * 3 + 2] = it.cz;
-        ranks[i] = it.rank;
         fillMatrix(mesh, i, it);
         mesh.setColorAt(i, setsInstanceColor(it.type, it.tint, debug));
       }
       geometry.setAttribute('aSetsCenter', new THREE.InstancedBufferAttribute(centers, 3));
-      geometry.setAttribute('aSetsRank', new THREE.InstancedBufferAttribute(ranks, 1));
       mesh.instanceMatrix.needsUpdate = true;
       if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
     }
     const perUnit = (geometry.index ? geometry.index.count : geometry.attributes.position.count) / 3;
     const totalTris = perUnit * (instanced ? items.length : 1);
     group.add(mesh);
-    batches.push({ tag, mode, far, instanced, mesh, items, perUnit, totalTris });
+    batches.push({ tag, mode, far, mesh, totalTris });
   }
 
   function build() {
-    result.logs.sort((a, b) => a.rank - b.rank);
-    result.bales.sort((a, b) => a.rank - b.rank);
     const built = buildSetsGeometries(result, { debug });
     const dummy = new THREE.Object3D(), up = new THREE.Vector3(0, 1, 0), dir = new THREE.Vector3();
 
@@ -234,7 +220,6 @@ export function createKamakuraSets(context) {
     hasBales = result.bales.length > 0;
     hasCloth = result.cloth.length > 0;
     hasEmbers = result.embers.length > 0;
-    lastKeep = -1;
 
     if (context.colliders) {
       if (result.circles.length) releaseCircles = addColliderCircles(context.colliders, result.circles);
@@ -244,6 +229,9 @@ export function createKamakuraSets(context) {
       colliderStats.total = result.circles.length + result.boxes.length;
     }
     text = `陣 物${result.items.length}・柵${result.wallCount}`;
+    // Geometry, instance matrices and colliders now own their data. A large camp holds hundreds of thousands of part records,
+    // so drop them; only counts, items, anchors and work stay for update() and inspect().
+    for (const key of PART_LISTS) result[key] = [];
   }
 
   function inspect() {
@@ -259,10 +247,12 @@ export function createKamakuraSets(context) {
       walls: result?.wallCount ?? 0,
       drawn: { ...drawn },
       submitted: { ...submitted },
-      policy: { near: uniforms.uSetsNear.value, far: uniforms.uSetsFar.value, keep: uniforms.uSetsKeep.value, quality: context.quality || 'standard', step },
+      policy: { near: uniforms.uSetsNear.value, far: uniforms.uSetsFar.value, quality: context.quality || 'standard', step },
       colliders: { ...colliderStats },
       nearest,
       work: { ...(result?.work || {}), ...work },
+      // Prepared part records still referenced after the build; stays 0 once ready (a leak guard for tests).
+      retainedParts: result ? PART_LISTS.reduce((n, key) => n + result[key].length, 0) : 0,
     };
   }
   if (q.get('debug') === '1') globalThis.__kzSets = inspect;
@@ -285,12 +275,7 @@ export function createKamakuraSets(context) {
         if (Number.isFinite(frame.wind)) windUniforms.uWind.value = frame.wind;
         if (frame.windDir) windUniforms.uWindDir.value.set(frame.windDir[0], frame.windDir[1]);
       }
-      const nearD = uniforms.uSetsNear.value, farD = uniforms.uSetsFar.value, keep = uniforms.uSetsKeep.value;
-      if (keep !== lastKeep) {
-        lastKeep = keep;
-        logKept = bisectKeep(result.logs, keep);
-        baleKept = bisectKeep(result.bales, keep);
-      }
+      const nearD = uniforms.uSetsNear.value, farD = uniforms.uSetsFar.value;
       drawn.near = 0; drawn.far = 0; drawn.triangles = 0; drawn.nearTriangles = 0; drawn.farTriangles = 0; drawn.draws = 0;
       work.distanceTests = 0;
       nearestIndex = -1; nearestDistance = Infinity;
@@ -299,7 +284,6 @@ export function createKamakuraSets(context) {
       for (let i = 0; i < anchors.length; i++) {
         const a = anchors[i];
         work.distanceTests++;
-        if (a.rank >= keep) continue;
         const d = Math.hypot(a.x - viewer.x, a.y - viewer.y, a.z - viewer.z);
         if (d >= farD) continue;
         if (d < nearestDistance) { nearestDistance = d; nearestIndex = i; }
@@ -323,16 +307,11 @@ export function createKamakuraSets(context) {
       }
       for (let i = 0; i < batches.length; i++) {
         const b = batches[i];
-        let show = false, tris = b.totalTris;
-        if (b.tag === 'log') {
-          b.mesh.count = logKept;
-          show = logNear > 0 && logKept > 0 && hasWallLogs;
-          tris = b.perUnit * logKept;
-        } else if (b.tag === 'bale') {
-          b.mesh.count = baleKept;
-          show = baleNear > 0 && baleKept > 0 && hasBales;
-          tris = b.perUnit * baleKept;
-        } else if (b.tag === 'solid' && !b.far) show = itemNear > 0;
+        let show = false;
+        const tris = b.totalTris;
+        if (b.tag === 'log') show = logNear > 0 && hasWallLogs;
+        else if (b.tag === 'bale') show = baleNear > 0 && hasBales;
+        else if (b.tag === 'solid' && !b.far) show = itemNear > 0;
         else if (b.tag === 'wall' && !b.far) show = wallNear > 0;
         else if (b.tag === 'cloth') show = clothNear > 0 && hasCloth;
         else if (b.tag === 'ember') show = emberNear > 0 && hasEmbers;
@@ -352,7 +331,6 @@ export function createKamakuraSets(context) {
       const p = setsPolicy(context.quality, step);
       uniforms.uSetsNear.value = p.near;
       uniforms.uSetsFar.value = p.far;
-      uniforms.uSetsKeep.value = p.keep;
     },
     setPaused(on) { paused = !!on; },
     debugText() { return disposed ? '' : text; },

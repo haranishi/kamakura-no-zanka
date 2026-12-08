@@ -4,11 +4,13 @@
 import { riverlifeHash as hash } from './kamakura-river-rocks.js';
 
 export const SETS = Object.freeze({
-  items: 600, walls: 64, wallPoints: 128, wallLength: 4000, // counts / m: hard input limits.
+  items: 400, walls: 64, wallPoints: 128, wallLength: 2500, // counts / m: hard input limits.
+  balesTotal: 2000, logsTotal: 800, cartBales: 6, // counts: bales over all bales items + loaded carts, lumber logs over all lumber items, bales on one loaded cart.
+  stepsLength: 150, stepsTotal: 1000, // m: longest flight of steps / all flights together; one tread per `tread` (~93 near triangles per metre).
   coordinate: 1e6, // m: finite east/north coordinate envelope.
   seatSpan: 1.5, skirtMax: 1.5, embed: .12, // m: slope seating span, max downward skirt/leg drop, ground bury.
   near: 350, nearLight: 175, far: 4000, farLight: 2500, // m: near/far LOD switch and cull distances.
-  adaptDistance: .16, keepLight: .75, adaptKeep: .18, // fractions: worksPolicy quality steps 0..3.
+  adaptDistance: .16, // fraction: distance shortened per quality step 0..3 (set pieces are never thinned, only culled by distance).
   nearTriangles: 220000, draws: 14, // submitted near triangles and main draws, shadows excluded.
   batch: 48, // placement items/walls processed per preparation frame.
   logCoarseThreshold: 9000, // logs: reduce cylinder sides beyond this count to protect budget.
@@ -27,7 +29,7 @@ export const SETS = Object.freeze({
   ridgeHeight: 2.4, awningHigh: 2.55, awningLow: 2.2, leanHeight: 2.35, clothSag: .15, // m: canvas tents.
   bannerCloth: .6, bannerDrop: .65, bannerRod: .72, // m / height fraction / m: nagare-bata war banner.
   gateHeight: 3.2, gatePost: .32, gateLeaf: 2.35, gateOpen: 82, // m / m / m / degrees inward: kabuki-mon.
-  toriiRatio: 1.15, toriiLean: .06, // ratio / height fraction: plain weathered shrine gate.
+  toriiRatio: 1.15, toriiLean: .06, // ratio / height fraction: shrine gate proportions (plain weathered or vermilion).
   shrineFloor: .7, shrineWall: 1.85, shrineRidge: 1.4, // m: raised village shrine hall.
   ropeHeight: 1.5, // m: sacred-tree shimenawa height above ground.
   campRadius: .5, tripodHeight: 2.0, // m: campfire stone ring radius and tripod apex.
@@ -93,7 +95,7 @@ function lineOf(value, limit) {
 const ITEM_EXTRAS = Object.freeze({
   banner: ['height'], tent: ['style', 'size'], tower: ['height'], lookout: ['height', 'size'],
   bales: ['count'], lumber: ['count', 'length'], cart: ['load'], campfire: [],
-  shed: ['size', 'roof', 'wall'], gate: ['width'], torii: ['width'], shrine: ['size'], shimenawa: ['radius'],
+  shed: ['size', 'roof', 'wall'], gate: ['width'], torii: ['width', 'color'], shrine: ['size'], shimenawa: ['radius'],
 });
 const WALL_HEIGHTS = Object.freeze({
   palisade: [1.6, 3.2, 2.2], bamboo_fence: [.8, 1.6, 1.1], curtain: [1.4, 2.4, 1.8], stakes: [.9, 1.8, 1.3],
@@ -104,7 +106,7 @@ function decodeItem(item) {
   if (item.type === 'steps') {
     keysOk(item, ['type', 'xy_m', 'width']);
     const span = lineOf(item.xy_m, 2);
-    if (span.pts.length !== 2) fail();
+    if (span.pts.length !== 2 || span.length > S.stepsLength) fail();
     return { type: 'steps', xy_m: span.pts, width: optional(item, 'width', v => num(v, 1, 5), 2) };
   }
   keysOk(item, ['type', 'x', 'y', 'yaw', ...ITEM_EXTRAS[item.type]]);
@@ -132,7 +134,10 @@ function decodeItem(item) {
     base.roof = optional(item, 'roof', v => (v === 'thatch' || v === 'board' ? v : fail()), 'thatch');
     base.wall = optional(item, 'wall', v => (v === 'none' || v === 'back' ? v : fail()), 'none');
   } else if (item.type === 'gate') base.width = optional(item, 'width', v => num(v, 2.5, 6), 3.6);
-  else if (item.type === 'torii') base.width = optional(item, 'width', v => num(v, 2, 5), 3);
+  else if (item.type === 'torii') {
+    base.width = optional(item, 'width', v => num(v, 2, 5), 3);
+    base.color = optional(item, 'color', v => (v === 'plain' || v === 'vermilion' ? v : fail()), 'plain');
+  }
   else if (item.type === 'shrine') base.size = optional(item, 'size', v => pair(v, 3, 8, 3, 8), [4.5, 5]);
   else if (item.type === 'shimenawa') base.radius = optional(item, 'radius', v => num(v, .3, 2), .8);
   return base;
@@ -145,6 +150,15 @@ export function decodeSets(source) {
   const rawWalls = source.walls === undefined ? [] : source.walls;
   if (!Array.isArray(rawItems) || !Array.isArray(rawWalls) || rawItems.length > S.items || rawWalls.length > S.walls) fail();
   const items = rawItems.map(decodeItem), walls = [];
+  // Whole-file ceilings: per-item maxima alone accept millions of near triangles (400 flights of 150 m steps alone make ~5.6 M).
+  let bales = 0, logs = 0, flights = 0;
+  for (const it of items) {
+    if (it.type === 'steps') flights += Math.hypot(it.xy_m[1][0] - it.xy_m[0][0], it.xy_m[1][1] - it.xy_m[0][1]);
+    if (it.type === 'bales') bales += it.count;
+    else if (it.type === 'cart' && it.load === 'bales') bales += S.cartBales;
+    else if (it.type === 'lumber') logs += it.count;
+  }
+  if (bales > S.balesTotal || logs > S.logsTotal || flights > S.stepsTotal) fail();
   let length = 0;
   for (const w of rawWalls) {
     keysOk(w, ['type', 'xy_m', 'height']);
@@ -168,7 +182,6 @@ export function setsPolicy(quality = 'standard', step = 0) {
   return {
     near: (light ? S.nearLight : S.near) * dist,
     far: (light ? S.farLight : S.far) * dist,
-    keep: (light ? S.keepLight : 1) * (1 - s * S.adaptKeep),
   };
 }
 
@@ -245,7 +258,7 @@ function seatItem(fr, item, terrain, out) {
 }
 
 function pushPart(ctx, bucket, rec) {
-  rec.type = ctx.type; rec.rank = ctx.rank; rec.tint = rec.tint ?? ctx.tint;
+  rec.type = ctx.type; rec.tint = rec.tint ?? ctx.tint;
   rec.cx = ctx.cx; rec.cy = ctx.cy; rec.cz = ctx.cz;
   ctx.out[bucket].push(rec);
 }
@@ -297,7 +310,7 @@ function addBale(ctx, lx, ly, lz, rotX = 0, rotZ = 0) {
   const p = ctx.fr.world(lx, ly, lz);
   ctx.out.bales.push({
     type: ctx.type, x: p.x, y: p.y, z: p.z, rotY: ctx.fr.rotY(), rotX, rotZ,
-    rank: ctx.rank, tint: ctx.tint, cx: ctx.cx, cy: ctx.cy, cz: ctx.cz,
+    tint: ctx.tint, cx: ctx.cx, cy: ctx.cy, cz: ctx.cz,
   });
 }
 function addShide(ctx, x, topY, z, phaseBase, facingAngle = 0) {
@@ -920,19 +933,21 @@ function buildGate(ctx) {
 function buildTorii(ctx) {
   const w = ctx.item.width, h = w * S.toriiRatio, x = w / 2, lean = h * S.toriiLean;
   const r = Math.max(.10, Math.min(.16, w * .042));
+  // One role for posts and beams; the model has no separate cap on the top beam, so nothing keeps the dark colour in the vermilion variant.
+  const role = ctx.item.color === 'vermilion' ? 'vermilion' : 'woodWeathered';
   for (const s of [-1, 1]) {
     const drop = clampedDrop(ctx, s * x, 0) - S.embed;
-    addPole(ctx, s * x, drop, 0, s * (x - lean), h - .04, 0, r, r * .90, 'woodWeathered', 'solids', 6, true);
+    addPole(ctx, s * x, drop, 0, s * (x - lean), h - .04, 0, r, r * .90, role, 'solids', 6, true);
     const p = ctx.fr.world(s * x, 0, 0);
     ctx.out.circles.push({ x: p.x, z: p.z, r: Math.max(.14, r + .03), height: h });
   }
-  // Straight overhanging top lintel (kasagi) and lower tie beam (nuki), weathered unpainted wood.
-  addBox(ctx, 0, h, 0, w * 1.56, .16, .18, 'woodWeathered');
-  addBox(ctx, 0, h * .78, 0, w * 1.24, .11, .09, 'woodWeathered', 'solids', 0, .92);
+  // Straight overhanging top lintel (kasagi) and lower tie beam (nuki).
+  addBox(ctx, 0, h, 0, w * 1.56, .16, .18, role);
+  addBox(ctx, 0, h * .78, 0, w * 1.24, .11, .09, role, 'solids', 0, .92);
   // Far torii: two leaning posts + lintels.
-  for (const s of [-1, 1]) addPole(ctx, s * x, 0, 0, s * (x - lean), h, 0, r, r, 'woodWeathered', 'farSolids', 4);
-  addBox(ctx, 0, h, 0, w * 1.56, .18, .18, 'woodWeathered', 'farSolids');
-  addBox(ctx, 0, h * .78, 0, w * 1.24, .11, .10, 'woodWeathered', 'farSolids');
+  for (const s of [-1, 1]) addPole(ctx, s * x, 0, 0, s * (x - lean), h, 0, r, r, role, 'farSolids', 4);
+  addBox(ctx, 0, h, 0, w * 1.56, .18, .18, role, 'farSolids');
+  addBox(ctx, 0, h * .78, 0, w * 1.24, .11, .10, role, 'farSolids');
 }
 
 function buildShrine(ctx) {
@@ -1031,8 +1046,8 @@ function buildSteps(item, index, terrain, out) {
   const n = Math.max(1, Math.round(len / S.tread)), treadD = len / n;
   const y0 = sampleGround(terrain, ax, az, out), y1 = sampleGround(terrain, bx, bz, out);
   const cx = (ax + bx) / 2, cy = (y0 + y1) / 2, cz = (az + bz) / 2;
-  const rank = setsHash(index, ax, az, 5), tint = .94 + setsHash(index, ax, az, 9) * .12;
-  const ctx = { out, type: 'steps', rank, tint, cx, cy, cz };
+  const tint = .94 + setsHash(index, ax, az, 9) * .12;
+  const ctx = { out, type: 'steps', tint, cx, cy, cz };
   for (let i = 0; i < n; i++) {
     const t = (i + .5) / n, x = ax + dx * t, z = az + dz * t;
     const hC = sampleGround(terrain, x, z, out);
@@ -1070,8 +1085,8 @@ function buildSteps(item, index, terrain, out) {
     pushPart(ctx, 'farSolids', { op: 'quad', pts, role: 'stone', tint });
   }
   out.counts.steps++;
-  out.items.push({ type: 'steps', index, x: cx, y: cy, z: cz, yawDeg: 0, rank, skirt: 0, deck: y0, lo: Math.min(y0, y1), hi: Math.max(y0, y1) });
-  out.anchors.push({ x: cx, y: cy, z: cz, rank, type: 'steps', kind: 'item' });
+  out.items.push({ type: 'steps', index, x: cx, y: cy, z: cz, yawDeg: 0, skirt: 0, deck: y0, lo: Math.min(y0, y1), hi: Math.max(y0, y1) });
+  out.anchors.push({ x: cx, y: cy, z: cz, type: 'steps', kind: 'item' });
 }
 
 const ITEM_BUILDERS = {
@@ -1085,13 +1100,12 @@ function placeItem(item, index, terrain, out) {
   const fr = makeFrame(item.x, item.y, item.yaw);
   const seated = seatItem(fr, item, terrain, out);
   fr.o.y = seated.deck;
-  const rank = setsHash(index, fr.o.x, fr.o.z, 5);
   const tint = .94 + setsHash(index, fr.o.x, fr.o.z, 9) * .12;
-  const ctx = { fr, item, index, terrain, out, type: item.type, rank, tint, cx: fr.o.x, cy: seated.deck, cz: fr.o.z, skirt: seated.skirt };
+  const ctx = { fr, item, index, terrain, out, type: item.type, tint, cx: fr.o.x, cy: seated.deck, cz: fr.o.z, skirt: seated.skirt };
   ITEM_BUILDERS[item.type](ctx);
   out.counts[item.type]++;
-  out.items.push({ type: item.type, index, x: fr.o.x, y: seated.deck, z: fr.o.z, yawDeg: item.yaw, rank, skirt: seated.skirt, deck: seated.deck, lo: seated.lo, hi: seated.hi });
-  out.anchors.push({ x: fr.o.x, y: seated.deck, z: fr.o.z, rank, type: item.type, kind: 'item' });
+  out.items.push({ type: item.type, index, x: fr.o.x, y: seated.deck, z: fr.o.z, yawDeg: item.yaw, skirt: seated.skirt, deck: seated.deck, lo: seated.lo, hi: seated.hi });
+  out.anchors.push({ x: fr.o.x, y: seated.deck, z: fr.o.z, type: item.type, kind: 'item' });
   out.work.placements++;
 }
 
@@ -1119,10 +1133,9 @@ function chunkMapFor(poly, wallIndex, wallType, terrain, out) {
     const t = Math.max(0, Math.min(1, (midDist - seg.start) / seg.len));
     const cx = seg.a.x + (seg.b.x - seg.a.x) * t, cz = seg.a.z + (seg.b.z - seg.a.z) * t;
     const cy = sampleGround(terrain, cx, cz, out) + 1;
-    const rank = setsHash(wallIndex * 257 + c, cx, cz, 21);
-    const chunk = { cx, cy, cz, rank };
+    const chunk = { cx, cy, cz };
     chunks.push(chunk);
-    out.anchors.push({ x: cx, y: cy, z: cz, rank, type: wallType, kind: 'wall' });
+    out.anchors.push({ x: cx, y: cy, z: cz, type: wallType, kind: 'wall' });
   }
   return dist => chunks[Math.min(chunks.length - 1, Math.floor(Math.max(0, dist) / S.wallChunk))];
 }
@@ -1183,7 +1196,7 @@ function placeWall(wall, index, terrain, out) {
         out.logs.push({
           type: wall.type, x, y: g - S.logEmbed, z, len, diameter,
           dx: hx / len, dy: up / len, dz: hz / len,
-          rank: chunk.rank, tint: .86 + s0 * .26, cx: chunk.cx, cy: chunk.cy, cz: chunk.cz,
+          tint: .86 + s0 * .26, cx: chunk.cx, cy: chunk.cy, cz: chunk.cz,
         });
         logSerial++;
       }
@@ -1202,7 +1215,7 @@ function placeWall(wall, index, terrain, out) {
             out.wallParts.push({
               op: 'pole', ax, ay: ag + h * ratio, az, bx, by: bg + h * ratio, bz,
               r0: S.lashRadius, r1: S.lashRadius, sides: 4, capTop: false, capBot: false,
-              role: 'woodDark', tint: 1, type: wall.type, rank: chunk.rank, cx: chunk.cx, cy: chunk.cy, cz: chunk.cz,
+              role: 'woodDark', tint: 1, type: wall.type, cx: chunk.cx, cy: chunk.cy, cz: chunk.cz,
             });
           }
         }
@@ -1223,7 +1236,7 @@ function placeWall(wall, index, terrain, out) {
         const role = stake ? 'woodDark' : 'wood';
         // Base band + sawtooth peak triangle -> genuine serrated top silhouette in 3 tris per ~1.5 m!
         out.farWalls.push({
-          op: 'quad', role, tint: 1, type: wall.type, rank: chunk.rank, cx: chunk.cx, cy: chunk.cy, cz: chunk.cz,
+          op: 'quad', role, tint: 1, type: wall.type, cx: chunk.cx, cy: chunk.cy, cz: chunk.cz,
           pts: [
             { x: x0, y: g0 - .05, z: z0, w: null },
             { x: x1, y: g1 - .05, z: z1, w: null },
@@ -1232,7 +1245,7 @@ function placeWall(wall, index, terrain, out) {
           ],
         });
         out.farWalls.push({
-          op: 'tri', role: 'woodPale', tint: 1, type: wall.type, rank: chunk.rank, cx: chunk.cx, cy: chunk.cy, cz: chunk.cz,
+          op: 'tri', role: 'woodPale', tint: 1, type: wall.type, cx: chunk.cx, cy: chunk.cy, cz: chunk.cz,
           pts: [
             { x: x0 + seg.leftX * shift, y: g0 + hDip, z: z0 + seg.leftZ * shift, w: null },
             { x: x1 + seg.leftX * shift, y: g1 + hDip, z: z1 + seg.leftZ * shift, w: null },
@@ -1255,10 +1268,10 @@ function placeWall(wall, index, terrain, out) {
         const ag = sampleGround(terrain, ax, az, out), bg = sampleGround(terrain, bx, bz, out);
         const chunk = chunkAt(seg.start + seg.len * (t0 + t1) / 2);
         if (j === 0 && si === 0) {
-          out.wallParts.push({ op: 'pole', ax, ay: ag - .10, az, bx: ax, by: ag + h, bz: az, r0: S.bambooRadius, r1: S.bambooRadius * .92, sides: 5, capTop: true, capBot: false, role: 'bambooDry', tint: 1, type: wall.type, rank: chunk.rank, cx: chunk.cx, cy: chunk.cy, cz: chunk.cz });
+          out.wallParts.push({ op: 'pole', ax, ay: ag - .10, az, bx: ax, by: ag + h, bz: az, r0: S.bambooRadius, r1: S.bambooRadius * .92, sides: 5, capTop: true, capBot: false, role: 'bambooDry', tint: 1, type: wall.type, cx: chunk.cx, cy: chunk.cy, cz: chunk.cz });
           posts++;
         }
-        out.wallParts.push({ op: 'pole', ax: bx, ay: bg - .10, az: bz, bx, by: bg + h, bz, r0: S.bambooRadius, r1: S.bambooRadius * .92, sides: 5, capTop: true, capBot: false, role: 'bambooDry', tint: 1, type: wall.type, rank: chunk.rank, cx: chunk.cx, cy: chunk.cy, cz: chunk.cz });
+        out.wallParts.push({ op: 'pole', ax: bx, ay: bg - .10, az: bz, bx, by: bg + h, bz, r0: S.bambooRadius, r1: S.bambooRadius * .92, sides: 5, capTop: true, capBot: false, role: 'bambooDry', tint: 1, type: wall.type, cx: chunk.cx, cy: chunk.cy, cz: chunk.cz });
         posts++;
         // Three horizontal bamboo rails (dull yellow-green & grey-brown).
         const rOff = .026;
@@ -1268,7 +1281,7 @@ function placeWall(wall, index, terrain, out) {
             op: 'pole', ax: ax + seg.leftX * rOff, ay: ag + h * ratio, az: az + seg.leftZ * rOff,
             bx: bx + seg.leftX * rOff, by: bg + h * ratio, bz: bz + seg.leftZ * rOff,
             r0: S.bambooRail, r1: S.bambooRail, sides: 4, capTop: false, capBot: false,
-            role: ri % 2 ? 'bambooDry' : 'bamboo', tint: .94 + (ri * .04), type: wall.type, rank: chunk.rank, cx: chunk.cx, cy: chunk.cy, cz: chunk.cz,
+            role: ri % 2 ? 'bambooDry' : 'bamboo', tint: .94 + (ri * .04), type: wall.type, cx: chunk.cx, cy: chunk.cy, cz: chunk.cz,
           });
         }
         // Thin vertical bamboo uprights about every 0.3 m.
@@ -1280,7 +1293,7 @@ function placeWall(wall, index, terrain, out) {
             op: 'pole', ax: ux + seg.leftX * uOff, ay: ug - .05, az: uz + seg.leftZ * uOff,
             bx: ux + seg.leftX * uOff, by: ug + h * .94, bz: uz + seg.leftZ * uOff,
             r0: S.bambooThin, r1: S.bambooThin, sides: 3, capTop: false, capBot: false,
-            role: k % 2 ? 'bamboo' : 'bambooDry', tint: .92 + (k % 3) * .05, type: wall.type, rank: chunk.rank, cx: chunk.cx, cy: chunk.cy, cz: chunk.cz,
+            role: k % 2 ? 'bamboo' : 'bambooDry', tint: .92 + (k % 3) * .05, type: wall.type, cx: chunk.cx, cy: chunk.cy, cz: chunk.cz,
           });
         }
       }
@@ -1293,7 +1306,7 @@ function placeWall(wall, index, terrain, out) {
         const g0 = sampleGround(terrain, x0, z0, out), g1 = sampleGround(terrain, x1, z1, out);
         const chunk = chunkAt(seg.start + seg.len * (t0 + t1) / 2);
         out.farWalls.push({
-          op: 'quad', role: 'bamboo', tint: 1, type: wall.type, rank: chunk.rank, cx: chunk.cx, cy: chunk.cy, cz: chunk.cz,
+          op: 'quad', role: 'bamboo', tint: 1, type: wall.type, cx: chunk.cx, cy: chunk.cy, cz: chunk.cz,
           pts: [{ x: x0, y: g0, z: z0, w: null }, { x: x1, y: g1, z: z1, w: null }, { x: x1, y: g1 + h, z: z1, w: null }, { x: x0, y: g0 + h, z: z0, w: null }],
         });
       }
@@ -1313,10 +1326,10 @@ function placeWall(wall, index, terrain, out) {
         const ag = sampleGround(terrain, ax, az, out), bg = sampleGround(terrain, bx, bz, out);
         const chunk = chunkAt(seg.start + seg.len * (t0 + t1) / 2);
         if (j === 0 && si === 0) {
-          out.wallParts.push({ op: 'pole', ax, ay: ag - .12, az, bx: ax, by: ag + h + .10, bz: az, r0: S.curtainRadius, r1: S.curtainRadius * .85, sides: 4, capTop: true, capBot: false, role: 'woodDark', tint: 1, type: wall.type, rank: chunk.rank, cx: chunk.cx, cy: chunk.cy, cz: chunk.cz });
+          out.wallParts.push({ op: 'pole', ax, ay: ag - .12, az, bx: ax, by: ag + h + .10, bz: az, r0: S.curtainRadius, r1: S.curtainRadius * .85, sides: 4, capTop: true, capBot: false, role: 'woodDark', tint: 1, type: wall.type, cx: chunk.cx, cy: chunk.cy, cz: chunk.cz });
           posts++;
         }
-        out.wallParts.push({ op: 'pole', ax: bx, ay: bg - .12, az: bz, bx, by: bg + h + .10, bz, r0: S.curtainRadius, r1: S.curtainRadius * .85, sides: 4, capTop: true, capBot: false, role: 'woodDark', tint: 1, type: wall.type, rank: chunk.rank, cx: chunk.cx, cy: chunk.cy, cz: chunk.cz });
+        out.wallParts.push({ op: 'pole', ax: bx, ay: bg - .12, az: bz, bx, by: bg + h + .10, bz, r0: S.curtainRadius, r1: S.curtainRadius * .85, sides: 4, capTop: true, capBot: false, role: 'woodDark', tint: 1, type: wall.type, cx: chunk.cx, cy: chunk.cy, cz: chunk.cz });
         posts++;
         // Top rope and subdivided hanging cloth panels with slight sag and free waving bottom hem.
         const spanLen = Math.hypot(bx - ax, bz - az), panels = Math.max(2, Math.round(spanLen / S.curtainPanel));
@@ -1335,7 +1348,7 @@ function placeWall(wall, index, terrain, out) {
           out.wallParts.push({
             op: 'pole', ax: p0x, ay: top0 + .01, az: p0z, bx: p1x, by: top1 + .01, bz: p1z,
             r0: S.curtainRope, r1: S.curtainRope, sides: 4, capTop: false, capBot: false,
-            role: 'rope', tint: 1, type: wall.type, rank: chunk.rank, cx: chunk.cx, cy: chunk.cy, cz: chunk.cz,
+            role: 'rope', tint: 1, type: wall.type, cx: chunk.cx, cy: chunk.cy, cz: chunk.cz,
           });
           // Upper dark band (anchored at top rope).
           const wTop0 = [0, 0, d0 * 1.3, 1], wTop1 = [0, 0, d1 * 1.3, 1];
@@ -1343,15 +1356,15 @@ function placeWall(wall, index, terrain, out) {
           const wMid0 = [.09, .025, d0 * 1.3 + 1.6, 1], wMid1 = [.09, .025, d1 * 1.3 + 1.6, 1];
           const wBot0 = [.24, .055, d0 * 1.3 + 2.8, 1], wBot1 = [.24, .055, d1 * 1.3 + 2.8, 1];
           out.cloth.push({
-            op: 'quad', role: 'clothBand', tint: 1, type: wall.type, rank: chunk.rank, cx: chunk.cx, cy: chunk.cy, cz: chunk.cz,
+            op: 'quad', role: 'clothBand', tint: 1, type: wall.type, cx: chunk.cx, cy: chunk.cy, cz: chunk.cz,
             pts: [{ x: p0x, y: band0, z: p0z, w: wBand0 }, { x: p1x, y: band1, z: p1z, w: wBand1 }, { x: p1x, y: top1, z: p1z, w: wTop1 }, { x: p0x, y: top0, z: p0z, w: wTop0 }],
           });
           out.cloth.push({
-            op: 'quad', role: 'cloth', tint: 1, type: wall.type, rank: chunk.rank, cx: chunk.cx, cy: chunk.cy, cz: chunk.cz,
+            op: 'quad', role: 'cloth', tint: 1, type: wall.type, cx: chunk.cx, cy: chunk.cy, cz: chunk.cz,
             pts: [{ x: p0x, y: mid0, z: p0z, w: wMid0 }, { x: p1x, y: mid1, z: p1z, w: wMid1 }, { x: p1x, y: band1, z: p1z, w: wBand1 }, { x: p0x, y: band0, z: p0z, w: wBand0 }],
           });
           out.cloth.push({
-            op: 'quad', role: 'cloth', tint: .97, type: wall.type, rank: chunk.rank, cx: chunk.cx, cy: chunk.cy, cz: chunk.cz,
+            op: 'quad', role: 'cloth', tint: .97, type: wall.type, cx: chunk.cx, cy: chunk.cy, cz: chunk.cz,
             pts: [{ x: p0x, y: bot0, z: p0z, w: wBot0 }, { x: p1x, y: bot1, z: p1z, w: wBot1 }, { x: p1x, y: mid1, z: p1z, w: wMid1 }, { x: p0x, y: mid0, z: p0z, w: wMid0 }],
           });
         }
@@ -1366,11 +1379,11 @@ function placeWall(wall, index, terrain, out) {
         const chunk = chunkAt(seg.start + seg.len * (t0 + t1) / 2);
         const b0 = g0 + h * .84, b1 = g1 + h * .84;
         out.farWalls.push({
-          op: 'quad', role: 'cloth', tint: 1, type: wall.type, rank: chunk.rank, cx: chunk.cx, cy: chunk.cy, cz: chunk.cz,
+          op: 'quad', role: 'cloth', tint: 1, type: wall.type, cx: chunk.cx, cy: chunk.cy, cz: chunk.cz,
           pts: [{ x: x0, y: g0 + .12, z: z0, w: null }, { x: x1, y: g1 + .12, z: z1, w: null }, { x: x1, y: b1, z: z1, w: null }, { x: x0, y: b0, z: z0, w: null }],
         });
         out.farWalls.push({
-          op: 'quad', role: 'clothBand', tint: 1, type: wall.type, rank: chunk.rank, cx: chunk.cx, cy: chunk.cy, cz: chunk.cz,
+          op: 'quad', role: 'clothBand', tint: 1, type: wall.type, cx: chunk.cx, cy: chunk.cy, cz: chunk.cz,
           pts: [{ x: x0, y: b0, z: z0, w: null }, { x: x1, y: b1, z: z1, w: null }, { x: x1, y: g1 + h, z: z1, w: null }, { x: x0, y: g0 + h, z: z0, w: null }],
         });
       }

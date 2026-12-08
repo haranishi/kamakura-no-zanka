@@ -6,9 +6,9 @@ import path from 'node:path';
 import * as THREE from '../dist/vendor/three.module.min.js';
 import { SETS as S, SET_ITEM_TYPES, SET_WALL_TYPES, decodeSets, setsEnabled, setsPolicy, setsWorld, prepareSets, setsPlacementBatches } from '../dist/valley/kamakura-sets.js';
 import { SETS_ART, buildSetsGeometries } from '../dist/valley/kamakura-sets-kit.js';
-import { createKamakuraSets, installSetsShader, SETS_ATTRIBUTE_SLOTS, SETS_SHADER_PARS, SETS_BEGIN_VERTEX, SETS_EMBER_FRAGMENT } from '../dist/valley/kamakura-sets-view.js';
+import { createKamakuraSets, addSetsBoxes, installSetsShader, SETS_ATTRIBUTE_SLOTS, SETS_SHADER_PARS, SETS_BEGIN_VERTEX, SETS_EMBER_FRAGMENT } from '../dist/valley/kamakura-sets-view.js';
 import { loadKamakura } from '../dist/valley/kamakura-data.js';
-import { buildColliders, moveActor, segmentBlocked } from '../dist/valley/collision.js';
+import { addColliderCircles, buildColliders, moveActor, segmentBlocked } from '../dist/valley/collision.js';
 import { fixture } from './helpers/kamakura-fixture.mjs';
 import { writeSetsPreviews } from '../tools/preview-mesh.mjs';
 
@@ -49,12 +49,15 @@ function allTypesSource() {
   };
 }
 
-function makeContext(source = allTypesSource(), { search = '?debug=1', quality = 'standard', terrain = flatTerrain, wind = makeWind() } = {}) {
-  return {
-    data: { sets: decodeSets(source) }, search, quality, terrain, wind,
+const bigBounds = { minX: -2000, maxX: 2000, minZ: -2000, maxZ: 2000 };
+function makeContext(source = allTypesSource(), { search = '?debug=1', quality = 'standard', terrain = flatTerrain, wind = makeWind(), colliders = buildColliders({ bounds: bigBounds }) } = {}) {
+  const c = {
+    data: { sets: decodeSets(source) }, search, quality, terrain,
     scene: new THREE.Scene(), camera: new THREE.PerspectiveCamera(),
-    colliders: buildColliders({ bounds: { minX: -2000, maxX: 2000, minZ: -2000, maxZ: 2000 } }),
   };
+  if (wind) c.wind = wind;
+  if (colliders) c.colliders = colliders;
+  return c;
 }
 function finish(layer, c) {
   c.camera.position.set(0, 10, 0);
@@ -112,6 +115,7 @@ test('decoder: accepts all 14 item types, 4 wall types, defaults, boundaries, an
   assert.equal(defaults.items[8].wall, 'none');
   assert.equal(defaults.items[9].width, 3.6);
   assert.equal(defaults.items[10].width, 3);
+  assert.equal(defaults.items[10].color, 'plain');
   assert.deepEqual(defaults.items[11].size, [4.5, 5]);
   assert.equal(defaults.items[12].radius, .8);
   assert.equal(defaults.items[13].width, 2);
@@ -133,24 +137,25 @@ test('decoder: accepts all 14 item types, 4 wall types, defaults, boundaries, an
       { type: 'shed', x: 0, y: 0, size: [4, 2.5], roof: 'board', wall: 'back' },
       { type: 'shed', x: 0, y: 0, size: [16, 7], roof: 'thatch', wall: 'none' },
       { type: 'gate', x: 0, y: 0, width: 2.5 }, { type: 'gate', x: 0, y: 0, width: 6 },
-      { type: 'torii', x: 0, y: 0, width: 2 }, { type: 'torii', x: 0, y: 0, width: 5 },
+      { type: 'torii', x: 0, y: 0, width: 2 }, { type: 'torii', x: 0, y: 0, width: 5, color: 'vermilion' },
       { type: 'shrine', x: 0, y: 0, size: [3, 3] }, { type: 'shrine', x: 0, y: 0, size: [8, 8] },
       { type: 'shimenawa', x: 0, y: 0, radius: .3 }, { type: 'shimenawa', x: 0, y: 0, radius: 2 },
       { type: 'steps', xy_m: [[0, 0], [1, 0]], width: 1 }, { type: 'steps', xy_m: [[0, 0], [0, 1]], width: 5 },
+      { type: 'steps', xy_m: [[0, 0], [90, 120]], width: 2 }, // exactly 150 m long: the longest accepted flight.
     ],
     walls: [
-      { type: 'palisade', xy_m: [[0, 0], [1000, 0]], height: 1.6 },
-      { type: 'palisade', xy_m: [[0, 10], [1000, 10]], height: 3.2 },
-      { type: 'bamboo_fence', xy_m: [[0, 20], [500, 20]], height: .8 },
-      { type: 'bamboo_fence', xy_m: [[0, 30], [500, 30]], height: 1.6 },
-      { type: 'curtain', xy_m: [[0, 40], [500, 40]], height: 1.4 },
+      { type: 'palisade', xy_m: [[0, 0], [600, 0]], height: 1.6 },
+      { type: 'palisade', xy_m: [[0, 10], [600, 10]], height: 3.2 },
+      { type: 'bamboo_fence', xy_m: [[0, 20], [300, 20]], height: .8 },
+      { type: 'bamboo_fence', xy_m: [[0, 30], [300, 30]], height: 1.6 },
+      { type: 'curtain', xy_m: [[0, 40], [300, 40]], height: 1.4 },
       { type: 'curtain', xy_m: [[0, 50], [200, 50]], height: 2.4 },
-      { type: 'stakes', xy_m: [[0, 60], [150, 60]], height: .9 },
-      { type: 'stakes', xy_m: [[0, 70], [150, 70]], height: 1.8 },
+      { type: 'stakes', xy_m: [[0, 60], [100, 60]], height: .9 },
+      { type: 'stakes', xy_m: [[0, 70], [100, 70]], height: 1.8 },
     ],
   });
   assert.equal(bounds.walls.length, 8);
-  // Exact 600 items, 64 walls, 128 points, 4000 m total wall length accepted.
+  // Exact item, wall, point and total wall length limits accepted (400 items, 64 walls, 128 points, 2,500 m).
   assert.equal(decodeSets({ schema: 'kz-sets/0.1', items: Array.from({ length: S.items }, (_, i) => ({ type: 'campfire', x: i, y: 0 })) }).items.length, S.items);
   assert.equal(decodeSets({ schema: 'kz-sets/0.1', walls: Array.from({ length: S.walls }, (_, i) => ({ type: 'curtain', xy_m: [[i, 0], [i, 10]] })) }).walls.length, S.walls);
   assert.equal(decodeSets({ schema: 'kz-sets/0.1', walls: [{ type: 'palisade', xy_m: Array.from({ length: S.wallPoints }, (_, i) => [i, 0]) }] }).walls[0].xy_m.length, S.wallPoints);
@@ -231,7 +236,11 @@ test('decoder: strictly rejects unknown schema/types/keys, bad types, out-of-ran
     { schema: 'kz-sets/0.1', items: Array.from({ length: S.items + 1 }, (_, i) => ({ type: 'campfire', x: i, y: 0 })) },
     { schema: 'kz-sets/0.1', walls: Array.from({ length: S.walls + 1 }, (_, i) => ({ type: 'curtain', xy_m: [[i, 0], [i, 1]] })) },
     { schema: 'kz-sets/0.1', walls: [{ type: 'palisade', xy_m: Array.from({ length: S.wallPoints + 1 }, (_, i) => [i, 0]) }] },
-    { schema: 'kz-sets/0.1', walls: [{ type: 'palisade', xy_m: [[0, 0], [4001, 0]] }] },
+    { schema: 'kz-sets/0.1', walls: [{ type: 'palisade', xy_m: [[0, 0], [2500.01, 0]] }] },
+    { schema: 'kz-sets/0.1', walls: [{ type: 'palisade', xy_m: [[0, 0], [1250, 0]] }, { type: 'curtain', xy_m: [[0, 5], [1250.01, 5]] }] },
+    { schema: 'kz-sets/0.1', items: [{ type: 'torii', x: 0, y: 0, color: 'red' }] },
+    { schema: 'kz-sets/0.1', items: [{ type: 'torii', x: 0, y: 0, color: 1 }] },
+    { schema: 'kz-sets/0.1', items: [{ type: 'gate', x: 0, y: 0, color: 'plain' }] },
   ];
   for (const sample of bad) assert.throws(() => decodeSets(sample), /陣営の作り物/);
 });
@@ -414,15 +423,21 @@ test('budgets: 300 items + 1,000m palisade stays <=14 draws and <=220,000 near t
   layer.dispose();
 });
 
-test('policy: standard and light quality distances and adapt steps 0..3', () => {
+test('policy: standard and light quality distances and adapt steps 0..3; nothing is thinned', () => {
   const s0 = setsPolicy('standard', 0), l0 = setsPolicy('light', 0);
-  near(s0.near, 350); near(s0.far, 4000); near(s0.keep, 1);
-  near(l0.near, 175); near(l0.far, 2500); near(l0.keep, .75);
+  near(s0.near, 350); near(s0.far, 4000);
+  near(l0.near, 175); near(l0.far, 2500);
+  // Set pieces are a designed layout and the colliders never thin, so the policy carries distances only.
+  assert.deepEqual(Object.keys(s0).sort(), ['far', 'near']);
+  assert.deepEqual(Object.keys(l0).sort(), ['far', 'near']);
+  for (const k of ['keepLight', 'adaptKeep', 'keep']) assert(!(k in S), `SETS.${k} must be gone`);
   for (const q of ['standard', 'light']) {
     let prev = setsPolicy(q, 0);
     for (let step = 1; step <= 3; step++) {
       const cur = setsPolicy(q, step);
-      assert(cur.near < prev.near && cur.far < prev.far && cur.keep < prev.keep);
+      assert(cur.near < prev.near && cur.far < prev.far);
+      near(cur.near, setsPolicy(q, 0).near * (1 - step * S.adaptDistance));
+      near(cur.far, setsPolicy(q, 0).far * (1 - step * S.adaptDistance));
       prev = cur;
     }
   }
@@ -522,12 +537,17 @@ test('view lifecycle: LOD switch, cull, adapt, debug colors, shared wind, pause 
   assert.equal(farInfo.drawn.near, 0);
   assert(farInfo.drawn.far > 0);
 
-  // Quality adapt step 3 shrinks policy and visible counts.
-  const beforeAdapt = farInfo.drawn.far;
+  // Quality adapt step 3 shortens the cull distance only: at 2,500 m everything is far-drawn at step 0 and culled at step 3 (far 2,080 m).
+  c.camera.position.set(0, 2500, 0);
+  layer.update(frame);
+  const beforeAdapt = globalThis.__kzSets().drawn.far;
+  assert(beforeAdapt > 0);
   layer.setAdapt(3);
   layer.update(frame);
-  assert(globalThis.__kzSets().drawn.far < beforeAdapt);
+  assert.equal(globalThis.__kzSets().drawn.far, 0);
+  assert.equal(globalThis.__kzSets().drawn.draws, 0);
   assert.equal(globalThis.__kzSets().policy.step, 3);
+  assert.deepEqual(Object.keys(globalThis.__kzSets().policy).sort(), ['far', 'near', 'quality', 'step']);
 
   // Culled beyond far distance (5000 m).
   layer.setAdapt(0);
@@ -578,10 +598,10 @@ test('GLSL: attribute slots <=12, valid Three.js shader hooks, balanced brackets
 
   // Attribute slot count check per program mode.
   const slotsOf = {
-    instanced: 1 + 1 + 1 + 4 + 1 + 1 + 1, // position, normal, color, instanceMatrix(4), instanceColor, aSetsCenter, aSetsRank = 10
-    merged: 1 + 1 + 1 + 1 + 1,            // position, normal, color, aSetsCenter, aSetsRank = 5
-    cloth: 1 + 1 + 1 + 1 + 1 + 1,         // position, normal, color, aSetsCenter, aSetsRank, aSetsWind = 6
-    ember: 1 + 1 + 1 + 1,                 // position, color, aSetsCenter, aSetsRank = 4
+    instanced: 1 + 1 + 1 + 4 + 1 + 1, // position, normal, color, instanceMatrix(4), instanceColor, aSetsCenter = 9
+    merged: 1 + 1 + 1 + 1,            // position, normal, color, aSetsCenter = 4
+    cloth: 1 + 1 + 1 + 1 + 1,         // position, normal, color, aSetsCenter, aSetsWind = 5
+    ember: 1 + 1 + 1,                 // position, color, aSetsCenter = 3
   };
   for (const [mode, slots] of Object.entries(slotsOf)) assert(slots <= SETS_ATTRIBUTE_SLOTS, `${mode} uses ${slots} slots`);
 
@@ -624,4 +644,304 @@ test('preview tool --sets generates one non-empty SVG per item type (14) and wal
   } finally {
     await fs.rm(dir, { recursive: true, force: true });
   }
+});
+
+// ---- Review fixes: limits, no thinning, release, vermilion torii, yaw/slope/foreign-collider/optional-context coverage ----
+
+const SRC = (items = [], walls = []) => ({ schema: 'kz-sets/0.1', items, walls });
+const gentle = { heightAt: (x, z) => 10 + .10 * x - .06 * z };
+
+test('decoder: a flight of steps is at most 150 m (and 1,000 m in total) on both sides of the limit', () => {
+  const flight = (dx, dy) => SRC([{ type: 'steps', xy_m: [[0, 0], [dx, dy]] }]);
+  assert.equal(S.stepsLength, 150);
+  assert.equal(decodeSets(flight(150, 0)).items.length, 1);
+  assert.equal(decodeSets(flight(90, 120)).items.length, 1); // 3-4-5: exactly 150 m on the diagonal
+  assert.equal(decodeSets(flight(-150, 0)).items.length, 1);
+  for (const [dx, dy] of [[150.01, 0], [0, -150.01], [91, 120], [1e6, 0], [2e6, 2e6]]) assert.throws(() => decodeSets(flight(dx, dy)), /陣営の作り物/);
+  // The part count is bounded: a longest flight is a few hundred treads, not millions.
+  const longest = prepareSets(flight(150, 0), flatTerrain);
+  assert(longest.solids.length < 2000, `parts ${longest.solids.length}`);
+  // Total length over all flights.
+  const six = Array.from({ length: 6 }, (_, i) => ({ type: 'steps', xy_m: [[0, i * 5], [150, i * 5]] }));
+  assert.equal(decodeSets(SRC([...six, { type: 'steps', xy_m: [[0, 40], [100, 40]] }])).items.length, 7);
+  assert.throws(() => decodeSets(SRC([...six, { type: 'steps', xy_m: [[0, 40], [100.01, 40]] }])), /陣営の作り物/);
+});
+
+test('decoder: whole-file ceilings for items, wall length, bales (loaded carts count), lumber logs', () => {
+  assert.deepEqual([S.items, S.walls, S.wallLength, S.balesTotal, S.logsTotal], [400, 64, 2500, 2000, 800]);
+  const stacks = n => Array.from({ length: n }, () => ({ type: 'bales', x: 0, y: 0, count: 80 }));
+  assert.equal(decodeSets(SRC(stacks(25))).items.length, 25); // exactly 2,000 bales
+  assert.throws(() => decodeSets(SRC([...stacks(25), { type: 'bales', x: 0, y: 0, count: 1 }])), /陣営の作り物/);
+  // A cart carrying bales spends 6 of the 2,000; an empty cart spends none.
+  const cart = load => ({ type: 'cart', x: 0, y: 0, load });
+  assert.equal(decodeSets(SRC([...stacks(24), { type: 'bales', x: 0, y: 0, count: 74 }, cart('bales')])).items.length, 26);
+  assert.throws(() => decodeSets(SRC([...stacks(24), { type: 'bales', x: 0, y: 0, count: 75 }, cart('bales')])), /陣営の作り物/);
+  assert.equal(decodeSets(SRC([...stacks(25), cart('none')])).items.length, 26);
+  const piles = n => Array.from({ length: n }, () => ({ type: 'lumber', x: 0, y: 0, count: 40 }));
+  assert.equal(decodeSets(SRC(piles(20))).items.length, 20); // exactly 800 logs
+  assert.throws(() => decodeSets(SRC([...piles(20), { type: 'lumber', x: 0, y: 0, count: 3 }])), /陣営の作り物/);
+  assert.throws(() => decodeSets(SRC([...piles(19), { type: 'lumber', x: 0, y: 0, count: 40 }, { type: 'lumber', x: 0, y: 0, count: 3 }])), /陣営の作り物/);
+  // A loaded cart really puts S.cartBales bales into the plan.
+  assert.equal(prepareSets(SRC([cart('bales')]), flatTerrain).bales.length, S.cartBales);
+  // Item count and wall length edges.
+  assert.equal(decodeSets(SRC(Array.from({ length: 400 }, (_, i) => ({ type: 'campfire', x: i, y: 0 })))).items.length, 400);
+  assert.throws(() => decodeSets(SRC(Array.from({ length: 401 }, (_, i) => ({ type: 'campfire', x: i, y: 0 })))), /陣営の作り物/);
+  assert.equal(decodeSets(SRC([], [{ type: 'palisade', xy_m: [[0, 0], [2500, 0]] }])).walls.length, 1);
+});
+
+test('no thinning: light quality and adapt steps draw every anchor in range, and the layer carries no rank', () => {
+  const items = Array.from({ length: 40 }, (_, i) => ({ ...(i % 5 === 0 ? { type: 'bales', count: 20 } : { type: 'banner' }), x: (i % 8) * 8 - 28, y: Math.floor(i / 8) * 8 - 16 }));
+  const src = SRC(items, [{ type: 'palisade', xy_m: [[-40, 30], [40, 30]] }, { type: 'curtain', xy_m: [[-40, -30], [40, -30]] }]);
+  const plan = prepareSets(src, flatTerrain);
+  assert(plan.anchors.length > 50);
+  // Part, anchor and item records have no rank any more.
+  for (const list of [plan.logs, plan.bales, plan.solids, plan.wallParts, plan.cloth, plan.farSolids, plan.farWalls, plan.anchors, plan.items]) {
+    for (const rec of list) assert(!('rank' in rec), `rank left on ${JSON.stringify(rec).slice(0, 80)}`);
+  }
+  const built = buildSetsGeometries(plan);
+  for (const g of [built.log, built.bale, built.solidNear, built.wallNear, built.clothNear, built.emberNear, built.solidFar, built.wallFar]) {
+    if (g) assert(!g.attributes.aSetsRank, 'aSetsRank attribute must be gone');
+    g?.dispose();
+  }
+  assert(!/uSetsKeep|aSetsRank/.test([SETS_SHADER_PARS, SETS_BEGIN_VERTEX, SETS_EMBER_FRAGMENT].join('\n')));
+  for (const quality of ['light', 'standard']) {
+    for (const step of [0, 3]) {
+      const c = makeContext(src, { quality, terrain: flatTerrain }), layer = createKamakuraSets(c), frame = finish(layer, c);
+      layer.setAdapt(step);
+      layer.update(frame);
+      const info = globalThis.__kzSets();
+      assert.equal(info.drawn.near, plan.anchors.length, `${quality} step ${step}: every anchor within ${info.policy.near} m must be drawn`);
+      assert.equal(info.drawn.far, 0);
+      const group = c.scene.children[0];
+      assert.equal(group.children.find(m => m.name === 'sets-log-near').count, plan.logs.length);
+      assert.equal(group.children.find(m => m.name === 'sets-bale-near').count, plan.bales.length);
+      assert(group.children.find(m => m.name === 'sets-log-near').visible);
+      assert.equal(info.drawn.nearTriangles, info.submitted.nearTriangles, 'all submitted near triangles are drawn');
+      layer.dispose();
+    }
+  }
+});
+
+test('worst accepted input: bounded near triangles, draws, colliders and build time', t => {
+  // Candidate mixes were measured; the heaviest per slot is: 80-bale stacks (6,080 tris), then 10 m towers (792), 150 m steps (93 per metre),
+  // 40-log piles (884) and palisade (71 per metre, just below the 9,000-log coarse switch).
+  const items = [];
+  const at = i => ({ x: (i % 20) * 30, y: Math.floor(i / 20) * 30 });
+  for (let i = 0; i < 25; i++) items.push({ type: 'bales', ...at(items.length), count: 80 });
+  for (let i = 0; i < 20; i++) items.push({ type: 'lumber', ...at(items.length), count: 40, length: 8 });
+  for (let i = 0; i < 6; i++) items.push({ type: 'steps', xy_m: [[i * 10, 700], [i * 10, 850]], width: 5 });
+  items.push({ type: 'steps', xy_m: [[100, 700], [100, 800]], width: 5 });
+  while (items.length < S.items) items.push({ type: 'tower', ...at(items.length), height: 10 });
+  const walls = Array.from({ length: S.walls }, (_, i) => ({ type: 'palisade', xy_m: [[0, 1000 + i * 3], [39, 1000 + i * 3]], height: 3.2 }));
+  const source = SRC(items, walls);
+  const data = decodeSets(source);
+  // The input really sits on every limit it can reach.
+  assert.equal(data.items.length, S.items);
+  assert.equal(data.walls.length, S.walls);
+  assert.equal(data.items.filter(i => i.type === 'bales').reduce((n, i) => n + i.count, 0), S.balesTotal);
+  assert.equal(data.items.filter(i => i.type === 'lumber').reduce((n, i) => n + i.count, 0), S.logsTotal);
+  const MEASURED = { nearTriangles: 717524, farTriangles: 10256, circles: 13936, boxes: 45, draws: 8 }; // gentle slope, measured 2026-12-08
+  const CEILING = k => Math.ceil(MEASURED[k] * 1.1);
+
+  const t0 = performance.now();
+  const plan = prepareSets(source, gentle);
+  const t1 = performance.now();
+  const built = buildSetsGeometries(plan);
+  const t2 = performance.now();
+  const s = built.stats;
+  t.diagnostic(JSON.stringify({ ...s, logs: plan.logs.length, bales: plan.bales.length, circles: plan.circles.length, boxes: plan.boxes.length, prepareMs: Math.round(t1 - t0), geometryMs: Math.round(t2 - t1) }));
+  assert.equal(plan.bales.length, S.balesTotal);
+  assert(plan.logs.length < S.logCoarseThreshold, 'palisade logs must stay on the full 6-sided shape for the worst case');
+  assert(s.nearTriangles <= CEILING('nearTriangles'), `near ${s.nearTriangles} > ${CEILING('nearTriangles')}`);
+  assert(s.farTriangles <= CEILING('farTriangles'), `far ${s.farTriangles}`);
+  assert(s.totalDraws <= S.draws);
+  assert(plan.circles.length <= CEILING('circles') && plan.boxes.length <= CEILING('boxes'));
+  for (const g of [built.log, built.bale, built.solidNear, built.wallNear, built.clothNear, built.emberNear, built.solidFar, built.wallFar]) g?.dispose();
+
+  // Through the view: same bound, colliders registered, records released.
+  const c = makeContext(source, { terrain: gentle }), layer = createKamakuraSets(c);
+  finish(layer, c);
+  const info = globalThis.__kzSets();
+  assert(info.submitted.nearTriangles <= CEILING('nearTriangles'));
+  assert(info.submitted.draws <= S.draws);
+  assert(info.colliders.circles <= CEILING('circles') && info.colliders.boxes <= CEILING('boxes'));
+  assert.equal(info.retainedParts, 0);
+  layer.dispose();
+});
+
+test('release: after the build the layer holds no prepared part records, and inspect() is unchanged', () => {
+  const src = allTypesSource(), plan = prepareSets(src, flatTerrain);
+  const c = makeContext(src), layer = createKamakuraSets(c), frame = finish(layer, c);
+  const info = globalThis.__kzSets();
+  assert.equal(info.retainedParts, 0);
+  assert.deepEqual(info.counts, plan.counts);
+  assert.equal(info.items, plan.items.length);
+  assert.equal(info.walls, plan.wallCount);
+  assert.equal(info.colliders.circles, plan.circles.length);
+  assert.equal(info.colliders.boxes, plan.boxes.length);
+  assert.equal(info.submitted.nearTriangles, buildSetsGeometries(plan).stats.nearTriangles);
+  assert.match(layer.debugText(), /陣 物18・柵4/);
+  // Drawing, culling and the nearest-anchor read keep working off anchors alone.
+  c.camera.position.set(0, 700, 0);
+  layer.update(frame);
+  const far = globalThis.__kzSets();
+  assert(far.drawn.far > 0 && far.nearest && far.work.distanceTests === plan.anchors.length);
+  c.camera.position.set(0, 10, 0);
+  layer.update(frame);
+  assert(globalThis.__kzSets().drawn.near > 0);
+  assert.equal(globalThis.__kzSets().retainedParts, 0);
+  layer.dispose();
+});
+
+test('torii colour: plain by default, vermilion on request, in decoder, parts and geometry colours', () => {
+  assert.equal(decodeSets(SRC([{ type: 'torii', x: 0, y: 0 }])).items[0].color, 'plain');
+  assert.equal(decodeSets(SRC([{ type: 'torii', x: 0, y: 0, color: 'plain' }])).items[0].color, 'plain');
+  assert.equal(decodeSets(SRC([{ type: 'torii', x: 0, y: 0, color: 'vermilion' }])).items[0].color, 'vermilion');
+  for (const color of ['red', 'Vermilion', '', null, 3, true]) assert.throws(() => decodeSets(SRC([{ type: 'torii', x: 0, y: 0, color }])), /陣営の作り物/);
+  const pal = SETS_ART.palette;
+  assert(pal.vermilion[0] > pal.vermilion[1] * 3 && pal.vermilion[0] > pal.vermilion[2] * 3, 'vermilion must read red');
+  const ratio = c => c[0] / c[1];
+  const roles = color => {
+    const plan = prepareSets(SRC([{ type: 'torii', x: 0, y: 0, width: 3.4, ...(color ? { color } : {}) }]), flatTerrain);
+    return { plan, set: new Set([...plan.solids, ...plan.farSolids].map(p => p.role)) };
+  };
+  const plain = roles(), red = roles('vermilion');
+  assert.deepEqual([...plain.set], ['woodWeathered']);
+  assert.deepEqual([...red.set], ['vermilion']);
+  // Same shape either way: only the colour changes, and the colliders match.
+  assert.equal(red.plan.solids.length, plain.plan.solids.length);
+  assert.deepEqual(red.plan.circles, plain.plan.circles);
+  for (const [plan, expected] of [[plain.plan, pal.woodWeathered], [red.plan, pal.vermilion]]) {
+    const built = buildSetsGeometries(plan);
+    for (const g of [built.solidNear, built.solidFar]) {
+      const col = g.attributes.color;
+      for (let i = 0; i < col.count; i++) {
+        const got = [col.getX(i), col.getY(i), col.getZ(i)];
+        near(ratio(got), ratio(expected), 1e-3 * ratio(expected)); // tint scales all channels equally
+      }
+      g.dispose();
+    }
+  }
+  assert(Math.abs(ratio(pal.vermilion) - ratio(pal.woodWeathered)) > 1, 'the two variants must be clearly different colours');
+});
+
+test('colliders keep working with yaw 37 and 200: gate and torii openings pass, posts block', () => {
+  const place = [['gate', 0, 37], ['gate', 100, 200], ['torii', 200, 37], ['torii', 300, 200]];
+  const items = place.map(([type, x, yaw]) => ({ type, x, y: 0, yaw, ...(type === 'gate' ? { width: 3.6 } : { width: 3 }) }));
+  const c = makeContext(SRC(items)), layer = createKamakuraSets(c);
+  finish(layer, c);
+  for (const [type, x, yaw] of place) {
+    const w = (lx, lz) => { const p = setsWorld(x, 0, yaw, lx, 0, lz); return { x: p.x, y: 6, z: p.z }; };
+    const a = w(0, 3), b = w(0, -3);
+    const walked = moveActor(c.colliders, flatTerrain, { x: a.x, y: 5, z: a.z }, b.x - a.x, b.z - a.z);
+    const along = Math.hypot(walked.x - a.x, walked.z - a.z);
+    assert(along > 5.9 && !walked.blocked, `${type} yaw ${yaw}: walked ${along.toFixed(2)} m, blocked ${walked.blocked}`);
+    assert(!segmentBlocked(c.colliders, flatTerrain, w(0, 2), w(0, -2)), `${type} yaw ${yaw}: opening must be clear`);
+    const postX = type === 'gate' ? 1.96 : 1.5;
+    for (const s of [-1, 1]) assert(segmentBlocked(c.colliders, flatTerrain, w(s * postX, 2), w(s * postX, -2)), `${type} yaw ${yaw}: post at ${s * postX} must block`);
+  }
+  layer.dispose();
+});
+
+test('slope seating: cart wheels and shaft tips, palisade and bamboo posts, and steps meet the ground', () => {
+  const ground = (x, z) => gentle.heightAt(x, z);
+  const cart = prepareSets(SRC([{ type: 'cart', x: 20, y: 0, yaw: 0, load: 'bales' }]), gentle);
+  const wheels = cart.solids.filter(p => p.op === 'wheel');
+  assert.equal(wheels.length, 2);
+  for (const wh of wheels) near(wh.y - wh.r, ground(wh.x, wh.z), 1e-9); // tread touches the ground under each wheel
+  assert(Math.abs(wheels[0].y - wheels[1].y) > .1, 'wheels sit at different heights on the slope');
+  const tipZ = 0 - (S.bedLength / 2 + S.shaftLength);
+  for (const sx of [-.38, .38]) {
+    const shaft = cart.solids.find(p => p.op === 'pole' && Math.abs(p.bx - (20 + sx)) < 1e-9 && Math.abs(p.bz - tipZ) < 1e-9);
+    assert(shaft, `shaft at ${sx}`);
+    near(shaft.by, ground(20 + sx, tipZ) + .04, 1e-9); // tip rests just above the ground
+  }
+  // Palisade logs and bamboo posts are bedded into the ground at every foot.
+  const fence = prepareSets(SRC([], [
+    { type: 'palisade', xy_m: [[0, 0], [30, 5], [40, 25]], height: 2.2 },
+    { type: 'bamboo_fence', xy_m: [[0, 40], [30, 45]], height: 1.1 },
+    { type: 'stakes', xy_m: [[0, 60], [30, 62]], height: 1.3 },
+  ]), gentle);
+  assert(fence.logs.length > 100);
+  for (const l of fence.logs) near(l.y + S.logEmbed, ground(l.x, l.z), 1e-9);
+  const posts = fence.wallParts.filter(p => p.type === 'bamboo_fence' && p.role === 'bambooDry' && p.sides === 5);
+  assert(posts.length >= 5);
+  for (const p of posts) near(p.ay + .10, ground(p.ax, p.az), 1e-9);
+  // Stone treads bury their base and reach above the ground at their centre.
+  const flight = prepareSets(SRC([{ type: 'steps', xy_m: [[0, 0], [20, 0]], width: 2 }]), gentle);
+  const slabs = flight.solids.filter(p => p.op === 'box' && p.role === 'stone');
+  assert(slabs.length >= 50);
+  for (const sl of slabs) {
+    const g = ground(sl.x, sl.z);
+    assert(sl.y - sl.h / 2 <= g + 1e-9, `slab base ${sl.y - sl.h / 2} above ground ${g}`);
+    assert(sl.y + sl.h / 2 >= g + .04, `slab top ${sl.y + sl.h / 2} not above ground ${g}`);
+  }
+});
+
+test('a wall with three points builds its last segment, has one log at the corner and colliders to the end', () => {
+  const plan = prepareSets(SRC([], [{ type: 'palisade', xy_m: [[0, 0], [10, 0], [10, 10]], height: 2.2 }]), flatTerrain);
+  // Scene z = -north: the legs run (0,0)->(10,0) and (10,0)->(10,-10).
+  const atCorner = plan.logs.filter(l => Math.hypot(l.x - 10, l.z) < .05);
+  assert.equal(atCorner.length, 1);
+  const lastLeg = plan.logs.filter(l => Math.abs(l.x - 10) < 1e-9 && l.z < -.05);
+  assert(lastLeg.length >= 30, `last segment logs ${lastLeg.length}`);
+  near(Math.min(...plan.logs.map(l => l.z)), -10, 1e-9);
+  assert.equal(plan.logs.length, 37 + 36); // 10 m / 36 logs per leg; the corner is shared
+  const reach = (x, z) => plan.circles.filter(o => Math.hypot(o.x - x, o.z - z) < 1e-9).length;
+  assert.equal(reach(0, 0), 1);
+  assert.equal(reach(10, 0), 1); // corner circle is not doubled
+  assert.equal(reach(10, -10), 1); // reaches the last point
+  assert(plan.wallParts.some(p => p.op === 'pole' && Math.abs(p.bz + 10) < .5), 'lashing rails reach the last leg');
+  assert.equal(plan.wallCount, 1);
+  // The last leg blocks movement across it.
+  const c = makeContext(SRC([], [{ type: 'palisade', xy_m: [[0, 0], [10, 0], [10, 10]], height: 2.2 }])), layer = createKamakuraSets(c);
+  finish(layer, c);
+  assert(segmentBlocked(c.colliders, flatTerrain, { x: 8, y: 5.5, z: -9 }, { x: 12, y: 5.5, z: -9 }), 'last leg blocks');
+  assert(segmentBlocked(c.colliders, flatTerrain, { x: 10, y: 5.5, z: -9 }, { x: 10, y: 5.5, z: -11 }), 'the end of the last leg blocks');
+  layer.dispose();
+});
+
+test('colliders registered by other layers in the same cells survive this layer dispose', () => {
+  const colliders = buildColliders({ bounds: bigBounds, extraCircles: [{ x: 1.96, z: 0, r: .5 }], extraBoxes: [{ x: 0, z: -1, w: 2, d: 2, rotY: .3 }] });
+  const src = SRC([{ type: 'gate', x: 0, y: 0, width: 3.6 }, { type: 'tent', x: 0, y: 0, size: [7, 4.5] }], [{ type: 'palisade', xy_m: [[-3, 1], [3, 1]] }]);
+  const gridOf = col => new Map([...col.grid].map(([k, v]) => [k, new Set(v)]));
+  const before = gridOf(colliders), circles0 = colliders.circles.slice(), boxes0 = colliders.boxes.slice();
+  const c = makeContext(src, { colliders }), layer = createKamakuraSets(c);
+  finish(layer, c);
+  assert(colliders.circles.length > circles0.length && colliders.boxes.length > boxes0.length);
+  // A later layer registers into the same cells on top of ours.
+  const releaseLateCircles = addColliderCircles(colliders, [{ x: .5, z: .5, r: .3, height: 2 }]);
+  const releaseLateBoxes = addSetsBoxes(colliders, [{ x: -.5, z: .5, w: 1, d: 1, rotY: 0, height: 2 }]);
+  const late = { circle: colliders.circles.at(-1), box: colliders.boxes.at(-1) };
+  layer.dispose();
+  assert.equal(colliders.circles.length, circles0.length + 1);
+  assert.equal(colliders.boxes.length, boxes0.length + 1);
+  for (const o of [...circles0, late.circle]) assert(colliders.circles.includes(o));
+  for (const o of [...boxes0, late.box]) assert(colliders.boxes.includes(o));
+  const now = gridOf(colliders);
+  for (const [key, set] of before) for (const o of set) assert(now.get(key)?.has(o), `foreign collider lost from cell ${key}`);
+  releaseLateCircles(); releaseLateBoxes();
+  const after = gridOf(colliders);
+  assert.deepEqual([...after.keys()].sort(), [...before.keys()].sort());
+  for (const [key, set] of before) assert.deepEqual([...after.get(key)], [...set]);
+  assert.equal(colliders.circles.length, circles0.length);
+  assert.equal(colliders.boxes.length, boxes0.length);
+});
+
+test('the layer builds without context.wind and without context.colliders', () => {
+  const c = makeContext(allTypesSource(), { wind: null, colliders: null });
+  assert.equal(c.wind, undefined);
+  assert.equal(c.colliders, undefined);
+  const layer = createKamakuraSets(c), frame = finish(layer, c);
+  const info = globalThis.__kzSets();
+  assert.equal(info.ready, true);
+  assert.equal(info.colliders.total, 0);
+  assert(info.drawn.draws > 0 && info.drawn.near > 0);
+  // Own wind uniforms follow the frame when no shared wind is given.
+  layer.update({ ...frame, time: 3.5, wind: .4, windDir: [0, 1] });
+  layer.update({ ...frame, time: NaN, wind: NaN });
+  assert(globalThis.__kzSets().drawn.draws > 0);
+  layer.dispose();
+  assert.equal(c.scene.children.length, 0);
+  assert.equal(globalThis.__kzSets, undefined);
 });
