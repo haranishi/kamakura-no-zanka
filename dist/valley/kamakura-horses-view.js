@@ -4,7 +4,7 @@
 // which is generated from the same constants as horsePose(). Nothing is integrated between frames, so pause and reload agree.
 import * as THREE from '../vendor/three.module.min.js';
 import { HORSES as H, HORSE_GAITS, HORSE_LOADS, HORSE_POSE_GLSL, horsesEnabled, horseDustEnabled, horsesPolicy, prepareHorses,
-  sampleHorse, horseCircles, createHorseDustBuffer, sampleHorseDust } from './kamakura-horses.js';
+  sampleHorse, ropeHandShift, horseCircles, createHorseDustBuffer, sampleHorseDust } from './kamakura-horses.js';
 import { HORSES_ART as A, horseGeometry, horseLoadGeometry, horseRiderGeometry, horseFarExtraGeometry } from './kamakura-horses-kit.js';
 import { FIGURE_ART } from './kamakura-figure-kit.js';
 import { addColliderCircles } from './collision.js';
@@ -16,9 +16,9 @@ const PIV = FIGURE_ART.riderHipPivot;
 // aHorseFlags = 11 of the 12 allowed (a real browser refused a works program with 16).
 export const HORSES_ATTRIBUTE_SLOTS = 11;
 export const HORSES_VERTEX_PARS = `
-attribute vec4 aHorseState; // gait id, stride phase (or seconds while standing), seed, led (lead rope shown)
+attribute vec4 aHorseState; // gait id, stride phase (or seconds while standing), seed, lead rope amount 0..1 (0 = none, fades with the handler)
 attribute vec4 aHorseLook;  // coat (body) or lacing (rider) linear RGB, load code
-attribute vec4 aHorseFlags; // rider, horn crest, 0, 0
+attribute vec4 aHorseFlags; // rider, horn crest, lead-rope hand shift x and z (body batch only; local units)
 uniform float uHorseRiderDetail;
 #ifdef HORSE_BODY
 attribute vec2 aHorsePart;
@@ -89,10 +89,10 @@ objectNormal = kzHorseApplyNorm(objectNormal, 0.0, kzPose);
 `;
 export const HORSES_VERTEX_POSITION = `
 #ifdef HORSE_BODY
-transformed = kzHorseApplyPos(transformed, kzPart, kzPose, aHorseState.w);
+transformed = kzHorseApplyPos(transformed, kzPart, kzPose, aHorseState.w, aHorseFlags.zw);
 #else
 transformed = kzHorseRiderLean(transformed, kzRiderPart, kzPose.riderLean);
-transformed = kzHorseApplyPos(transformed, 0.0, kzPose, 0.0);
+transformed = kzHorseApplyPos(transformed, 0.0, kzPose, 0.0, vec2(0.0));
 #endif
 transformed *= kzShown;
 `;
@@ -159,7 +159,7 @@ export function installHorsesShader(material, uniforms, kind, debug = false, dep
     // The colour lines follow the pose state (color_vertex itself runs before batching_vertex, where the state is not declared yet).
     hook(shader, 'begin_vertex', depth ? HORSES_VERTEX_POSITION : HORSES_VERTEX_POSITION + HORSES_VERTEX_COLOR);
   };
-  material.customProgramCacheKey = () => `kamakura-horses-${kind}-${+debug}-${+depth}-1`;
+  material.customProgramCacheKey = () => `kamakura-horses-${kind}-${+debug}-${+depth}-2`;
 }
 export function installHorsesDustShader(material, debug = false) {
   if (debug) material.defines = { ...material.defines, HORSE_DEBUG: 1 };
@@ -183,7 +183,7 @@ export function createKamakuraHorses(context) {
   const q = new URLSearchParams(context.search), debug = q.get('horsesdebug') === '1';
   const prepared = prepareHorses(context); // throws the Japanese validation message for malformed data: the seam switches the layer off.
   const horses = prepared.horses, capacity = Math.max(1, horses.length);
-  const terrain = context.terrain;
+  const dustTerrain = context.terrain;
   const group = new THREE.Group(); group.name = 'kamakura-horses'; context.scene.add(group);
   let policy = horsesPolicy(context.quality, 0);
   const uniforms = { uHorseRiderDetail: { value: 1 } };
@@ -235,17 +235,18 @@ export function createKamakuraHorses(context) {
   const release = context.colliders ? addColliderCircles(context.colliders, horseCircles(horses)) : null;
   const coats = H.coats.map(c => new THREE.Color(c)), laces = H.lacing.map(c => new THREE.Color(c));
   const matrix = new THREE.Matrix4(), position = new THREE.Vector3(), quaternion = new THREE.Quaternion(), euler = new THREE.Euler(0, 0, 0, 'YXZ'), scale = new THREE.Vector3();
-  const viewer = { x: 0, y: 0, z: 0 }, heroAt = { x: 0, z: 0 }, windDir = [1, 0];
+  const viewer = { x: 0, y: 0, z: 0 }, heroAt = { x: 0, z: 0 }, windDir = [1, 0], hand = { x: 0, z: 0 };
   const drawn = { near: 0, far: 0, triangles: 0, draws: 0, puffs: 0 };
   let disposed = false, paused = false, time = 0, step = 0;
 
   function put(b, h) {
     const i = b.count++, j = i * 4;
     b.mesh.setMatrixAt(i, matrix);
-    b.state.array[j] = h.gaitId; b.state.array[j + 1] = h.phase; b.state.array[j + 2] = h.seed; b.state.array[j + 3] = h.led ? 1 : 0;
+    b.state.array[j] = h.gaitId; b.state.array[j + 1] = h.phase; b.state.array[j + 2] = h.seed; b.state.array[j + 3] = h.rope;
     const c = b.kind === 'body' ? coats[h.coatIndex] : laces[h.laceIndex];
     b.look.array[j] = c.r; b.look.array[j + 1] = c.g; b.look.array[j + 2] = c.b; b.look.array[j + 3] = h.loadCode;
     b.flags.array[j] = h.rider ? 1 : 0; b.flags.array[j + 1] = h.crest ? 1 : 0; b.flags.array[j + 2] = 0; b.flags.array[j + 3] = 0;
+    if (h.led && b.kind === 'body') { ropeHandShift(h, h.scale * h.alpha, hand); b.flags.array[j + 2] = hand.x; b.flags.array[j + 3] = hand.z; }
   }
   function update(frame) {
     if (disposed || paused) return;
@@ -253,13 +254,15 @@ export function createKamakuraHorses(context) {
     const eye = frame?.camera?.position || context.camera?.position || frame?.pos || viewer;
     viewer.x = eye.x; viewer.y = eye.y ?? 0; viewer.z = eye.z;
     const hp = frame?.hero?.pos || context.hero?.pos;
+    // The surface people walk on (bridge decks, stair ramps) when the game provides it; the bare ground otherwise.
+    const ground = context.game?.terrain || context.terrain;
     const hero = hp && !frame?.flying ? (heroAt.x = hp.x, heroAt.z = hp.z, heroAt) : null;
     if (frame?.windDir) { windDir[0] = frame.windDir[0]; windDir[1] = frame.windDir[1]; }
     for (const b of batches) b.count = 0;
     drawn.near = 0; drawn.far = 0;
     for (let i = 0; i < horses.length; i++) {
       const h = horses[i];
-      sampleHorse(h, time, terrain, hero, h);
+      sampleHorse(h, time, ground, hero, h);
       if (!(h.alpha > 0)) continue;
       const d = Math.hypot(h.x - viewer.x, h.y - viewer.y, h.z - viewer.z);
       if (d >= policy.cullDist) continue;
@@ -284,13 +287,13 @@ export function createKamakuraHorses(context) {
         drawn.triangles += b.triangles * b.count; drawn.draws++;
       }
     }
-    const puffs = dustOn ? sampleHorseDust(horses, time, terrain, viewer, policy, true, windDir, dust) : 0;
+    const puffs = dustOn ? sampleHorseDust(horses, time, dustTerrain, viewer, policy, true, windDir, dust) : 0;
     dustGeometry.instanceCount = puffs; dustMesh.visible = puffs > 0; drawn.puffs = puffs;
     if (puffs) { dustPos.needsUpdate = true; dustMeta.needsUpdate = true; drawn.triangles += puffs * 2; drawn.draws++; }
   }
   function inspect() {
     const c = prepared.counts;
-    return { trains: c.trains, riders: c.riders, standing: c.standing, total: c.total, handlers: c.handlers, switchedOff: c.switchedOff,
+    return { trains: c.trains, riders: c.riders, standing: c.standing, total: c.total, handlers: c.handlers, switchedOff: c.switchedOff, trimmed: c.trimmed, standingDropped: c.standingDropped,
       drawn: { ...drawn }, triangles: drawn.triangles, draws: drawn.draws, puffs: drawn.puffs, policy: { ...policy }, dust: dustOn,
       batches: batches.map(b => ({ name: b.name, count: b.count, triangles: b.triangles })), time };
   }

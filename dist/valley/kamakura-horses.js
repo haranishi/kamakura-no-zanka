@@ -1,5 +1,6 @@
 // Pure rules for horses (pack trains, mounted warriors, tethered/standing horses, handlers, dust).
 // No Three.js, DOM, Math.random or wall clock.
+import { dryWalkable } from './kamakura-soldiers.js';
 
 export const HORSES = Object.freeze({
   maxTrains: 4, maxRiders: 4, maxStanding: 60, maxTotal: 120, // counts: strict metadata caps.
@@ -14,11 +15,13 @@ export const HORSES = Object.freeze({
   trainGap: 3, // m: centre-to-centre spacing inside a pack train (nose-to-tail gap ~0.8 m).
   riderGapMin: 3.5, riderGapMax: 6, // m: along-road spacing inside a riding party.
   riderAbreastWidth: 3, riderEdge: .55, riderAbreastHalf: .85, riderStagger: .65, // m: two-abreast formation controls.
-  defaultRoadWidth: 2.5, // m: fallback width for patch paths without width_m.
-  handlerAhead: 3, handlerSide: .35, // m: handler offset ahead of first horse and to the right.
+  defaultRoadWidth: 2.5, minRoad: 2, // m: fallback width for patch paths without width_m / shortest road a horse is put on.
+  handlerAhead: 3, handlerSide: .35, handlerHandBack: .1, // m: handler offset ahead of first horse and to the right; the hand is this much nearer the horse.
+  groupGap: 3, // m: least free road between one group's tail and the next group's head (decides how many groups fit a road).
   jitter: .12, // ratio: deterministic group spacing jitter.
   slopeProbe: .7, maxPitchDeg: 20, maxPitchRad: 20 * Math.PI / 180, // m / deg / rad: slope pitch sampling and clamp.
   courtesyRange: 2.5, courtesyShift: 1.2, // m: stateless sideways yield near the hero.
+  courtesyBias: .5, courtesySoft: .8, // m: hero lateral offset at which a horse starts leaning away from its own side / width of the smooth hand-over.
   strideWalk: 1.5, strideTrot: 2.2, strideGallop: 3.4, // m: stride length at scale 1.
   dustMax: 320, dustLife: 2.5, dustRange: 600, dustPuffsPerStride: 2, // count / s / m / count: dust ring limits.
   dustTrotMin: .22, dustTrotMax: .95, dustGallopMin: .34, dustGallopMax: 1.65, // m: dust puff radius growth.
@@ -236,9 +239,13 @@ export function strideForGait(gait) {
   return 0;
 }
 
+// Null (never an exception) for a road that cannot carry horses: bad points, fewer than two, non-finite or under 2 m long.
+const isPoint = v => (Array.isArray(v) || ArrayBuffer.isView(v)) && v.length >= 3 && finite(v[0], -H.coordinate, H.coordinate) &&
+  finite(v[1], -H.coordinate, H.coordinate) && finite(v[2], -H.coordinate, H.coordinate);
 function buildRoute(path, reverse) {
-  if (!path?.xyz_m || path.xyz_m.length < 2) return null;
-  const pts = path.xyz_m;
+  const pts = path?.xyz_m;
+  if (!pts || typeof pts !== 'object' || !(pts.length >= 2)) return null;
+  for (let i = 0; i < pts.length; i++) if (!isPoint(pts[i])) return null;
   const route = [];
   let length = 0;
   const pushPt = (x, y) => {
@@ -256,7 +263,8 @@ function buildRoute(path, reverse) {
   } else {
     for (let i = pts.length - 1; i >= 0; i--) pushPt(pts[i][0], pts[i][1]);
   }
-  return route.length >= 2 && length > 0 ? { route, length, width: Number.isFinite(path.width_m) && path.width_m > 0 ? path.width_m : H.defaultRoadWidth } : null;
+  if (route.length < 2 || !Number.isFinite(length) || length < H.minRoad) return null;
+  return { route, length, width: Number.isFinite(path.width_m) && path.width_m > 0 ? path.width_m : H.defaultRoadWidth };
 }
 
 function lookupRoad(context, name) {
@@ -288,13 +296,13 @@ function slopePitch(terrain, x, z, dx, dz) {
 // Compute the deterministic list of horses and handlers from meta.horses.
 export function prepareHorses(context) {
   const config = validateHorses(context?.data?.meta?.horses);
-  const empty = { horses: [], handlers: [], switchedOff: 0, counts: { trains: 0, riders: 0, standing: 0, total: 0, handlers: 0, switchedOff: 0 } };
+  const empty = { horses: [], handlers: [], switchedOff: 0, counts: { trains: 0, riders: 0, standing: 0, total: 0, handlers: 0, switchedOff: 0, trimmed: 0, standingDropped: 0 } };
   if (!config || !horsesEnabled(context?.search)) return empty;
 
   const horses = [];
   const handlers = [];
   const terrain = context?.game?.terrain || context?.terrain;
-  let switchedOff = 0, trainHorses = 0, riderHorses = 0, standingHorses = 0;
+  let switchedOff = 0, trainHorses = 0, riderHorses = 0, standingHorses = 0, trimmed = 0, standingDropped = 0;
   let serial = 0;
   const probe = {};
 
@@ -313,13 +321,19 @@ export function prepareHorses(context) {
     const key = roadKey(t.road, t.reverse);
     const slotIdx = roadSeen.get(key) || 0; roadSeen.set(key, slotIdx + 1);
     const slotCount = roadSlots.get(key) || 1;
-    const spacing = length / t.count;
+    // A short road holds fewer groups: keep the lowest-numbered ones that fit with H.groupGap between them.
+    const maxTrainSpan = (t.size[1] - 1) * H.trainGap + (t.handler ? H.handlerAhead : 0);
+    const fit = Math.floor(length / (maxTrainSpan + H.groupGap));
+    if (fit < 1) { switchedOff++; continue; }
+    const count = Math.min(t.count, fit);
+    for (let g = count; g < t.count; g++) trimmed += t.sizes[g];
+    const spacing = length / count;
     const phaseShift = (slotIdx + .5) / slotCount;
     const gait = gaitForSpeed(t.speed);
     const gaitId = HORSE_GAITS[gait];
+    const handSide = Math.min(H.handlerSide, Math.max(0, built.width / 2 - .2));
 
-    const maxTrainSpan = (t.size[1] - 1) * H.trainGap + (t.handler ? H.handlerAhead : 0);
-    for (let g = 0; g < t.count; g++) {
+    for (let g = 0; g < count; g++) {
       const sz = t.sizes[g];
       const maxJitter = Math.max(0, Math.min(spacing * H.jitter, (spacing - maxTrainSpan - 3) * .4));
       const jitter = (horseHash(ei * 17 + g, 1, 31) * 2 - 1) * maxJitter;
@@ -340,7 +354,7 @@ export function prepareHorses(context) {
           s0, side: 0, scale, seed, coatIndex, coat: H.coats[coatIndex],
           gait, gaitId, pose: gait, load: t.load, loadCode: HORSE_LOADS[loadKind],
           rider: false, crest: false, laceIndex: 0, lacing: H.lacing[0],
-          led: t.handler && m === 0,
+          led: t.handler && m === 0, handled: t.handler, handSide: t.handler && m === 0 ? handSide : 0, rope: 0,
           x: 0, y: 0, z: 0, yaw: 0, pitch: 0, alpha: 1, phase: 0,
         };
         sampleHorse(h, 0, terrain, null, h);
@@ -351,7 +365,7 @@ export function prepareHorses(context) {
       if (t.handler) {
         const hIdx = handlers.length;
         const s0 = leadS0 + H.handlerAhead;
-        const side = Math.min(H.handlerSide, Math.max(0, built.width / 2 - .2));
+        const side = handSide;
         const wrapped = ((s0 % length) + length) % length;
         sampleRouteAt(route, length, wrapped, side, probe);
         const y = terrain?.heightAt ? terrain.heightAt(probe.x, probe.z) : 0;
@@ -379,14 +393,19 @@ export function prepareHorses(context) {
     const key = roadKey(r.road, r.reverse);
     const slotIdx = roadSeen.get(key) || 0; roadSeen.set(key, slotIdx + 1);
     const slotCount = roadSlots.get(key) || 1;
-    const spacing = length / r.count;
-    const phaseShift = (slotIdx + .5) / slotCount;
     const abreast = width >= H.riderAbreastWidth;
+    const longest = Math.max(0, (abreast ? Math.ceil(r.size[1] / 2) : r.size[1]) - 1) * H.riderGapMax + (abreast ? H.riderStagger : 0);
+    const fit = Math.floor(length / (longest + H.groupGap));
+    if (fit < 1) { switchedOff++; continue; }
+    const count = Math.min(r.count, fit);
+    for (let g = count; g < r.count; g++) trimmed += r.sizes[g];
+    const spacing = length / count;
+    const phaseShift = (slotIdx + .5) / slotCount;
     const halfW = Math.max(0, width / 2 - H.riderEdge);
     const gait = gaitForSpeed(r.speed);
     const gaitId = HORSE_GAITS[gait];
 
-    for (let g = 0; g < r.count; g++) {
+    for (let g = 0; g < count; g++) {
       const sz = r.sizes[g];
       const rows = abreast ? Math.ceil(sz / 2) : sz;
       const groupSpan = Math.max(0, rows - 1) * H.riderGapMax;
@@ -423,7 +442,7 @@ export function prepareHorses(context) {
           s0, side, scale, seed, coatIndex, coat: H.coats[coatIndex],
           gait, gaitId, pose: gait, load: 'saddle', loadCode: HORSE_LOADS.saddle,
           rider: true, crest, laceIndex, lacing: H.lacing[laceIndex],
-          led: false,
+          led: false, handled: false, handSide: 0, rope: 0,
           x: 0, y: 0, z: 0, yaw: 0, pitch: 0, alpha: 1, phase: 0,
         };
         sampleHorse(h, 0, terrain, null, h);
@@ -442,6 +461,7 @@ export function prepareHorses(context) {
     const laceIndex = Math.floor(horseHash(idx, 14, 131) * H.lacing.length);
     const crest = s.rider && horseHash(idx, 15, 137) < 1 / 3;
     const x = s.x, z = -s.y;
+    if (!dryWalkable(terrain, x, z)) { standingDropped++; continue; }
     const yaw = -s.yaw * DEG;
     const dx = -Math.sin(yaw), dz = -Math.cos(yaw);
     const y = terrain?.heightAt ? terrain.heightAt(x, z) : 0;
@@ -456,7 +476,7 @@ export function prepareHorses(context) {
       s0: 0, side: 0, scale, seed, coatIndex, coat: H.coats[coatIndex],
       gait: s.pose, gaitId, pose: s.pose, load: s.load, loadCode: HORSE_LOADS[visualLoad],
       rider: s.rider, crest, laceIndex, lacing: H.lacing[laceIndex],
-      led: false,
+      led: false, handled: false, handSide: 0, rope: 0,
       x, y: Number.isFinite(y) ? y : 0, z, yaw, pitch, alpha: 1, phase: 0,
     });
     standingHorses++;
@@ -464,7 +484,7 @@ export function prepareHorses(context) {
 
   return {
     horses, handlers, switchedOff,
-    counts: { trains: trainHorses, riders: riderHorses, standing: standingHorses, total: horses.length, handlers: handlers.length, switchedOff },
+    counts: { trains: trainHorses, riders: riderHorses, standing: standingHorses, total: horses.length, handlers: handlers.length, switchedOff, trimmed, standingDropped },
   };
 }
 
@@ -483,7 +503,7 @@ export function sampleHorse(p, time, terrain, hero, out) {
   if (!p.moving) {
     out.x = p.x; out.y = p.y; out.z = p.z;
     out.yaw = p.yaw; out.pitch = p.pitch; out.alpha = 1;
-    out.gait = p.gait; out.gaitId = p.gaitId; out.phase = time;
+    out.gait = p.gait; out.gaitId = p.gaitId; out.phase = time; out.rope = 0;
     return out;
   }
   const dist = p.s0 + p.speed * time;
@@ -492,7 +512,8 @@ export function sampleHorse(p, time, terrain, hero, out) {
   let x = _roadScratch.x, z = _roadScratch.z;
   const dx = _roadScratch.dx, dz = _roadScratch.dz;
   const rx = -dz, rz = dx; // horse local +x (right side)
-  if (hero) {
+  // A horse led by a handler never yields sideways: the handler walks the road, so the rope would leave the hand.
+  if (hero && !p.handled) {
     const hPos = hero.pos || hero;
     if (Number.isFinite(hPos.x) && Number.isFinite(hPos.z)) {
       const hx = hPos.x - x, hz = hPos.z - z;
@@ -501,7 +522,9 @@ export function sampleHorse(p, time, terrain, hero, out) {
         const u = 1 - d / H.courtesyRange;
         const falloff = u * u * (3 - 2 * u);
         const lat = hx * rx + hz * rz;
-        const away = lat > 1e-4 ? -1 : lat < -1e-4 ? 1 : (p.side >= 0 ? 1 : -1);
+        // Continuous in the hero's place: straight ahead of the horse it leans to its own side, and gives way smoothly as the hero passes.
+        const bias = (p.side >= 0 ? 1 : -1) * H.courtesyBias;
+        const away = clamp((bias - lat) / H.courtesySoft, -1, 1);
         const shift = away * H.courtesyShift * falloff;
         x += rx * shift; z += rz * shift;
       }
@@ -518,6 +541,21 @@ export function sampleHorse(p, time, terrain, hero, out) {
   out.gaitId = p.gaitId;
   const stride = strideForGait(p.gaitId) * p.scale;
   out.phase = stride > 0 ? dist / stride : time;
+  // The lead rope fades with the handler (who walks H.handlerAhead in front and may already be at the road's end).
+  if (p.led) {
+    const sh = (((dist + H.handlerAhead) % p.length) + p.length) % p.length;
+    out.rope = clamp(Math.min(sh / H.fade, (p.length - sh) / H.fade), 0, 1);
+  } else out.rope = 0;
+  return out;
+}
+
+// Where the lead rope's hand end sits in the horse's own (scaled) frame, so that in the world it stays on the handler's hand whatever
+// the horse's size: the shift from the rest position (kit/pivots), x and z only. `size` is the horse's drawn scale.
+export function ropeHandShift(h, size, out) {
+  const P = R.pivots.handlerHand;
+  const k = size > 1e-6 ? 1 / size : 0;
+  out.x = h.led && k ? h.handSide * k - P[0] : 0;
+  out.z = h.led && k ? -(H.handlerAhead - H.handlerHandBack) * k - P[2] : 0;
   return out;
 }
 
@@ -640,20 +678,23 @@ function rotZ(x, y, z, p, a, out) {
 }
 
 // Pure CPU mirror of the horse vertex shader kinematic chain. Caller owns out.
-export function applyHorsePosePoint(x, y, z, part, pose, out, led = 1) {
+export function applyHorsePosePoint(x, y, z, part, pose, out, led = 1, handX = 0, handZ = 0) {
   const P = R.pivots;
   out.x = x; out.y = y; out.z = z;
   if (part === 14) {
-    if (led < .5) { out.x = out.y = out.z = 0; return out; }
+    if (led < .002) { out.x = out.y = out.z = 0; return out; }
     const t = clamp((z - P.halterChin[2]) / (P.handlerHand[2] - P.halterChin[2]), 0, 1);
     const w = 1 - t;
     const chin = { x: P.halterChin[0], y: P.halterChin[1], z: P.halterChin[2] };
     rotX(chin.x, chin.y, chin.z, P.head, pose.headPitch, chin);
     rotX(chin.x, chin.y, chin.z, P.neck, pose.neckPitch, chin);
     rotX(chin.x, chin.y, chin.z, P.body, pose.bodyPitch, chin);
-    out.x += (chin.x - P.halterChin[0] + pose.swayX) * w;
+    out.x += (chin.x - P.halterChin[0] + pose.swayX) * w + handX * t;
     out.y += (chin.y - P.halterChin[1] + pose.bob) * w;
-    out.z += (chin.z - P.halterChin[2]) * w;
+    out.z += (chin.z - P.halterChin[2]) * w + handZ * t;
+    // led < 1: the rope draws back to the halter as its handler fades out.
+    const cx = chin.x + pose.swayX, cy = chin.y + pose.bob, cz = chin.z;
+    out.x = cx + (out.x - cx) * led; out.y = cy + (out.y - cy) * led; out.z = cz + (out.z - cz) * led;
     return out;
   }
   if (part === 3) rotX(out.x, out.y, out.z, P.earL, pose.earL, out);
@@ -834,15 +875,17 @@ KzHorsePose kzEvalHorsePose(float gait, float phase, float seed) {
   return o;
 }
 
-vec3 kzHorseApplyPos(vec3 v, float part, KzHorsePose o, float led) {
+vec3 kzHorseApplyPos(vec3 v, float part, KzHorsePose o, float led, vec2 hand) {
   if (part > 13.5) {
-    if (led < 0.5) return vec3(0.0);
+    if (led < 0.002) return vec3(0.0);
     float t = clamp((v.z - KZ_HP_CHIN.z) / (KZ_HP_HAND.z - KZ_HP_CHIN.z), 0.0, 1.0);
     float w = 1.0 - t;
     vec3 chin = kzHorseRotX(KZ_HP_CHIN, KZ_HP_HEAD, o.head);
     chin = kzHorseRotX(chin, KZ_HP_NECK, o.neck);
     chin = kzHorseRotX(chin, KZ_HP_BODY, o.pitch);
-    return v + (chin - KZ_HP_CHIN + vec3(o.swayX, o.bob, 0.0)) * w;
+    vec3 seat = chin + vec3(o.swayX, o.bob, 0.0);
+    vec3 rope = v + (chin - KZ_HP_CHIN + vec3(o.swayX, o.bob, 0.0)) * w + vec3(hand.x, 0.0, hand.y) * t;
+    return seat + (rope - seat) * led;
   }
   if (part > 2.5 && part < 3.5) v = kzHorseRotX(v, KZ_HP_EARL, o.earL);
   else if (part > 3.5 && part < 4.5) v = kzHorseRotX(v, KZ_HP_EARR, o.earR);

@@ -164,6 +164,9 @@ export function createKamakuraPeople(context, dependencies = {}) {
   const flightChosen = new Int32Array(FLIGHT.flyMax), movingSpots = [];
   // Road travellers and pack-train handlers both carry traveller equipment (staff, hat, pack). Read when a slot is made:
   // the data may be supplied after the layer is created.
+  // Moving people (travellers and handlers) stand on the surface the hero walks on (bridge decks, stair ramps) when the game
+  // provides it; every other use keeps the bare ground.
+  const walking = () => context.game?.terrain || context.terrain;
   const travelling = () => (context.data?.meta?.flight && flightEnabled(context.search)) || horseHandlersActive(context);
   const roster = { templates: new Map(), meta: null }, viewProjection = new THREE.Matrix4(), projected = new THREE.Vector3();
   const playOptions = { fade: .25, restart: true, from: 0, timeScale: 1 };
@@ -322,7 +325,7 @@ export function createKamakuraPeople(context, dependencies = {}) {
     }
     if (!loaded || !site) return;
     time += dt;
-    for(const p of movingSpots)sampleFlight(p,routeTime,context.terrain,p);
+    const ground=walking();for(const p of movingSpots)sampleFlight(p,routeTime,ground,p);
     if (!arrived && ready) { arrived = true; grace = PEOPLE.grace; } else grace = Math.max(0, grace - dt);
     if (camera) { camera.updateMatrixWorld(); viewProjection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); }
     const limit = peopleLimit(context.quality, step);
@@ -368,13 +371,13 @@ export function createKamakuraPeople(context, dependencies = {}) {
         ch.mixer.update(s.poseDt); s.poseDt = 0; s.bones++; boneUpdates++;
         if (slot.head && s.head) { slot.headQ.copy(slot.head.quaternion); slot.head.rotation.y += s.head; slot.headApplied = true; }
       }
-      ch.root.position.set(s.x, context.terrain.heightAt(s.x, s.z), s.z); ch.root.rotation.y = s.yaw + Math.PI;
+      ch.root.position.set(s.x, (p.flight ? walking() : context.terrain).heightAt(s.x, s.z), s.z); ch.root.rotation.y = s.yaw + Math.PI;
       // Complement the silhouette over the final 10m of the active skeleton range.
       const fade = Math.max(0, Math.min(1, ((p.flight && flying ? FLIGHT.flyRange : range) - d) / PEOPLE.fade));
       ch.root.scale.setScalar((p.flight ? (CROWD.heightMin+CROWD.heightMax)/2 * (p.child?FLIGHT.childScale:1)/ch.height : p.scale) * fade * (p.flight?p.alpha:1) * (slot.bornFar ? Math.min(1, slot.age * 2) : 1));
       if(p.flight && ch.legs) {
         ch.locoName=s.clip;ch.gait='walk';ch.root.updateMatrixWorld(true);
-        ch.legs.apply(dt,context.terrain,true);
+        ch.legs.apply(dt,walking(),true);
       }
       for (const mesh of slot.meshes) mesh.castShadow = d <= 25;
     }

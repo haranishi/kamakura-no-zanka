@@ -150,7 +150,8 @@ export function validateSoldiers(value) {
   return entries;
 }
 
-function dryWalkable(terrain, x, z) {
+// Shared with the horses layer: inside the map, walkable, not water, ground height known. No terrain at all counts as open ground.
+export function dryWalkable(terrain, x, z) {
   if (!terrain) return true;
   const b = terrain.bounds;
   if (b && (x < b.minX || x > b.maxX || z < b.minZ || z > b.maxZ)) return false;

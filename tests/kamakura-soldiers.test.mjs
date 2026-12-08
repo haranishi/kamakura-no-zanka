@@ -169,3 +169,20 @@ test('GLSL: hooks, brackets, reserved words, float literals, declared identifier
   assert(3 + custom.length + 4 <= SOLDIERS_ATTRIBUTE_SLOTS && SOLDIERS_ATTRIBUTE_SLOTS <= 12);
   for (const [k, v] of Object.entries(SOLDIER_RIG.sit)) if (v) assert(SOLDIER_POSE_GLSL.includes(Math.abs(v).toFixed(6)), k);
 });
+
+test('worst case: 200 soldiers all near, then all far, stay inside measured limits', t => {
+  const list = Array.from({ length: 20 }, (_, i) => ({ x: (i % 5) * 20, y: Math.floor(i / 5) * 20, kind: S.kinds[i % 4], pose: S.poses[i % 3], count: 10, spread: 4, form: S.forms[i % 3], cape: .5 }));
+  const ctx = context(list), layer = createKamakuraSoldiers(ctx);
+  ctx.camera.position.set(40, 2, -30); layer.update({ dt: .016, time: 3, camera: ctx.camera });
+  const near = globalThis.__kzSoldiers();
+  ctx.camera.position.set(40, 2, -600); layer.update({ dt: .016, time: 4, camera: ctx.camera });
+  const far = globalThis.__kzSoldiers();
+  t.diagnostic(JSON.stringify({ total: near.total, near: { drawn: near.drawn, triangles: near.triangles, draws: near.draws }, far: { drawn: far.drawn, triangles: far.triangles, draws: far.draws } }));
+  assert.equal(near.total, 200); assert.equal(near.drawn.near, 200); assert.equal(far.drawn.far, 200);
+  // Measured on 2026-12-08 (see .kiro/specs/world-map/w2c-26-horses-validation.md) times 1.10.
+  assert(near.triangles <= LIMITS.nearTriangles && near.draws <= LIMITS.nearDraws, `near ${near.triangles} tris ${near.draws} draws`);
+  assert(far.triangles <= LIMITS.farTriangles && far.draws <= LIMITS.farDraws, `far ${far.triangles} tris ${far.draws} draws`);
+  assert(near.draws <= S.maxDraws && far.draws <= S.maxDraws);
+  layer.dispose();
+});
+const LIMITS = { nearTriangles: 137500, nearDraws: 1, farTriangles: 38500, farDraws: 1 }; // measured 125,000 / 1 and 35,000 / 1

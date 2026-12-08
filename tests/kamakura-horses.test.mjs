@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import * as THREE from '../dist/vendor/three.module.min.js';
 import { HORSES as H, HORSE_RIG, HORSE_LOADS, validateHorses, horsesEnabled, horseDustEnabled, horsesPolicy, prepareHorses, sampleHorse,
-  horsePose, applyHorsePosePoint, gaitForSpeed, strideForGait, horseHandlerSpots, createHorseDustBuffer, sampleHorseDust, horseCircles,
+  horsePose, applyHorsePosePoint, ropeHandShift, gaitForSpeed, strideForGait, horseHandlerSpots, createHorseDustBuffer, sampleHorseDust, horseCircles,
   HORSE_POSE_GLSL } from '../dist/valley/kamakura-horses.js';
 import { horseGeometry, horseLoadGeometry, horseRiderGeometry, horseFarExtraGeometry } from '../dist/valley/kamakura-horses-kit.js';
 import { createKamakuraHorses, installHorsesShader, installHorsesDustShader, HORSES_ATTRIBUTE_SLOTS, HORSES_VERTEX_PARS, HORSES_VERTEX_STATE,
@@ -131,21 +131,62 @@ test('slope pitch along the heading, clamped to 20 degrees; ground height from t
   assert(Math.abs(stand.pitch - Math.atan(.2)) < 1e-6); assert(Math.abs(stand.y - 2) < 1e-9);
 });
 
-test('courtesy: within 2.5 m of the hero a moving horse shifts away, at most 1.2 m, smoothly', () => {
+test('courtesy: within 2.5 m of the hero a moving horse yields sideways, at most 1.2 m, and never jumps', () => {
   const ctx = context({ trains: [{ road: 'kaido', count: 1, size: [1, 1], speed: 1, handler: false }] });
   const h = prepareHorses(ctx).horses[0], base = sampleHorse(h, 40, ctx.terrain, null, {});
-  let last = null;
+  const lean = H.courtesyBias + H.courtesySoft; // lateral offset from which the horse gives way completely
   for (let off = -3; off <= 3.0001; off += .01) {
     const hero = { pos: { x: base.x + off, z: base.z } }, s = sampleHorse(h, 40, ctx.terrain, hero, {});
     const shift = s.x - base.x;
-    assert(Math.abs(shift) <= H.courtesyShift + 1e-9);
+    assert(Math.abs(shift) <= H.courtesyShift + 1e-9); assert.equal(s.z, base.z);
     if (Math.abs(off) >= H.courtesyRange) assert.equal(shift, 0);
-    else if (Math.abs(off) > .02) assert(Math.sign(shift) === -Math.sign(off), 'away from the hero');
-    if (last !== null && Math.abs(off) > .02) assert(Math.abs(shift - last) < .05, `smooth at ${off}`);
-    last = shift;
+    else if (Math.abs(off) >= lean) assert(Math.sign(shift) === -Math.sign(off), `away from the hero at ${off}`);
   }
+  const ahead = sampleHorse(h, 40, ctx.terrain, { pos: { x: base.x, z: base.z - 1 } }, {});
+  assert(ahead.x - base.x > 0, 'a hero straight ahead: the horse leans to its own (right) side');
   const standing = prepareHorses(context({ standing: [{ x: 0, y: 0 }] })).horses[0];
   assert.equal(sampleHorse(standing, 3, ctx.terrain, { pos: { x: .2, z: 0 } }, {}).x, 0, 'a standing horse keeps its place');
+});
+
+test('courtesy never teleports a horse: the position moves by at most 5 mm per millimetre of hero travel', () => {
+  const ctx = context({ trains: [{ road: 'kaido', count: 1, size: [1, 1], speed: 1, handler: false }], riders: [{ road: 'kaido', count: 1, size: [1, 1], speed: 6 }] });
+  const all = prepareHorses(ctx).horses, out = {}, prev = {};
+  for (const h of all) {
+    const base = sampleHorse(h, 40, ctx.terrain, null, {});
+    let worst = 0, last = false;
+    const probe = (hx, hz) => {
+      sampleHorse(h, 40, ctx.terrain, { pos: { x: hx, z: hz } }, out);
+      if (last) worst = Math.max(worst, Math.hypot(out.x - prev.x, out.z - prev.z));
+      prev.x = out.x; prev.z = out.z; last = true;
+    };
+    // across the horse's front at 0.3, 1 and 2 m, both ways (1 mm steps)
+    for (const ahead of [.3, 1, 2]) for (const sign of [1, -1]) {
+      last = false;
+      for (let off = -3; off <= 3; off += .001) probe(base.x + off * sign, base.z - ahead);
+    }
+    // from far outside the range to the horse itself, from four directions
+    for (const [ux, uz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      last = false;
+      for (let r = 4; r >= 0; r -= .001) probe(base.x + ux * r, base.z + uz * r);
+    }
+    assert(worst <= .005, `${h.id} jumped ${worst} m in one step`);
+    assert(worst > 1e-4, 'the probe really sees the horse move');
+  }
+});
+
+test('a train with a handler never yields sideways, wherever the hero stands; a train without one does', () => {
+  const led = prepareHorses(context({ trains: [{ road: 'kaido', count: 1, size: [3, 3], speed: 1 }] })).horses;
+  const free = prepareHorses(context({ trains: [{ road: 'kaido', count: 1, size: [3, 3], speed: 1, handler: false }] })).horses;
+  assert(led.every(h => h.handled) && free.every(h => !h.handled));
+  for (const h of led) {
+    const base = sampleHorse(h, 40, null, null, {});
+    for (let dx = -3; dx <= 3; dx += .25) for (let dz = -3; dz <= 3; dz += .25) {
+      const s = sampleHorse(h, 40, null, { pos: { x: base.x + dx, z: base.z + dz } }, {});
+      assert.equal(s.x, base.x); assert.equal(s.z, base.z);
+    }
+  }
+  const moved = free.some(h => { const b = sampleHorse(h, 40, null, null, {}); return sampleHorse(h, 40, null, { pos: { x: b.x + 1, z: b.z } }, {}).x !== b.x; });
+  assert(moved, 'a train without a handler gives way');
 });
 
 test('gait from speed and phase proportional to distance (no sliding hooves)', () => {
@@ -397,3 +438,151 @@ test('the shader pose matches horsePose: constants for every gait appear in the 
   for (const [k, v] of Object.entries(HORSE_RIG.pivots)) assert(HORSE_POSE_GLSL.includes(v[1].toFixed(6)), k);
   assert.equal(HORSE_LOADS.saddle, 4);
 });
+
+// The surface people walk on: a bridge deck 1 m up between z = -90 and z = -30.
+const deck = (x, z) => (z < -30 && z > -90 ? 1 : 0);
+function bodyMatrixY(ctx, name) {
+  const mesh = ctx.scene.children[0].children.find(m => m.name === name), m = new THREE.Matrix4(), p = new THREE.Vector3();
+  const rows = [];
+  for (let i = 0; i < mesh.count; i++) { mesh.getMatrixAt(i, m); p.setFromMatrixPosition(m); rows.push({ x: p.x, y: p.y, z: p.z }); }
+  return rows;
+}
+test('the view puts moving horses on the walking surface (bridge deck), and on the bare ground when there is none', () => {
+  const horses = { trains: [{ road: 'kaido', count: 1, size: [1, 1], speed: 1, handler: false }], riders: [{ road: 'kaido', count: 1, size: [1, 1], speed: 6 }] };
+  const plain = context(horses), bridged = context(horses);
+  bridged.game = { terrain: terrain(deck) };
+  const a = createKamakuraHorses(plain), b = createKamakuraHorses(bridged);
+  let onDeck = 0;
+  for (let time = 0; time < 120; time += 1.5) {
+    const frame = { dt: .016, time, camera: plain.camera };
+    a.update(frame); b.update(frame);
+    const bare = bodyMatrixY(plain, 'horses-body-near'), walking = bodyMatrixY(bridged, 'horses-body-near');
+    assert.equal(bare.length, walking.length);
+    for (let i = 0; i < walking.length; i++) {
+      assert(Math.abs(bare[i].y) < 1e-6, 'no game: the bare ground (flat 0 here)');
+      assert(Math.abs(walking[i].y - deck(walking[i].x, walking[i].z)) < 1e-6, `deck height at z=${walking[i].z}`);
+      if (walking[i].z < -30 && walking[i].z > -90) onDeck++;
+    }
+  }
+  assert(onDeck > 10, 'the horses really cross the deck during the run');
+  a.dispose(); b.dispose();
+});
+
+test('a short road holds fewer groups so that neighbours never overlap (40 m, 100 m, 2,400 m)', () => {
+  const entries = { trains: [{ road: 'kaido', count: 4, size: [4, 4], speed: 1.2 }], riders: [{ road: 'kaido', count: 4, size: [4, 4], speed: 7 }] };
+  const out = {};
+  for (const [length, trainsKept, ridersKept] of [[40, 2, 4], [100, 4, 4], [2400, 4, 4]]) {
+    const ctx = context(entries, { roads: { kaido: straight(length, 4) } }), p = prepareHorses(ctx);
+    assert.equal(p.horses.filter(h => h.kind === 'train').length, trainsKept * 4, `${length} m trains`);
+    assert.equal(p.horses.filter(h => h.kind === 'rider').length, ridersKept * 4, `${length} m riders`);
+    assert.equal(p.counts.trimmed, (4 - trainsKept) * 4 + (4 - ridersKept) * 4); assert.equal(p.handlers.length, trainsKept);
+    assert.equal(p.counts.switchedOff, 0);
+    const groups = new Set(p.horses.filter(h => h.kind === 'train').map(h => h.group));
+    assert.deepEqual([...groups].sort(), Array.from({ length: trainsKept }, (_, g) => `train-0-${g}`), 'the lowest-numbered groups stay');
+    for (const time of [0, 3.3, 17, 41, 120, 900, 5000]) {
+      const at = p.horses.map(h => { sampleHorse(h, time, ctx.terrain, null, out); return { x: out.x, z: out.z, kind: h.kind, group: h.group }; });
+      for (let i = 0; i < at.length; i++) for (let j = i + 1; j < at.length; j++) {
+        const a = at[i], c = at[j]; if (a.kind !== c.kind) continue;
+        const d = Math.hypot(a.x - c.x, a.z - c.z);
+        // two-abreast riders of one party stand side by side (about 1.7 m apart); every other pair keeps 2.2 m
+        const sideBySide = a.kind === 'rider' && a.group === c.group;
+        assert(d >= (sideBySide ? 1.5 : 2.2), `${length} m, t=${time}: ${a.kind} ${a.group}/${c.group} ${d.toFixed(2)} m`);
+      }
+    }
+  }
+  // a road too short for even one group switches that entry off; the other entries stay
+  const tiny = context({ trains: [{ road: 'kaido', count: 2, size: [4, 4], speed: 1 }, { road: 'kaido', count: 1, size: [1, 1], speed: 1, handler: false }] }, { roads: { kaido: straight(8, 4) } });
+  const p = prepareHorses(tiny); assert.equal(p.counts.switchedOff, 1); assert.equal(p.counts.trains, 1);
+  const layer = createKamakuraHorses(context(entries, { roads: { kaido: straight(40, 4) } })); layer.update({ dt: .016, time: 1 });
+  assert.equal(globalThis.__kzHorses().trimmed, 8); layer.dispose();
+});
+
+test('standing horses are not put on water, off the map or on unwalkable ground', () => {
+  const standing = [{ x: 0, y: 0 }, { x: 50, y: 0 }, { x: 0, y: 50 }, { x: 2500, y: 0 }, { x: 80, y: 80 }, { x: -3000, y: 10 }];
+  const ground = terrain(() => 0, { waterAt: (x, z) => (x > 40 && x < 60 ? .5 : 0), walkable: (x, z) => !(x === 0 && z === -50) });
+  const ctx = context({ standing }, { ground }), p = prepareHorses(ctx);
+  assert.deepEqual(p.horses.map(h => h.id), ['horse-stand-0', 'horse-stand-4']);
+  assert.equal(p.counts.standing, 2); assert.equal(p.counts.standingDropped, 4); assert.equal(p.counts.total, 2);
+  assert.equal(horseCircles(p.horses).length, 2, 'dropped horses get no collider');
+  const layer = createKamakuraHorses(ctx); assert.equal(ctx.colliders.circles.length, 2);
+  layer.update({ dt: .016, time: 0, camera: ctx.camera }); assert.equal(globalThis.__kzHorses().standingDropped, 4); layer.dispose();
+  // the walking surface from the game decides, like the soldiers do
+  const game = context({ standing }, { ground: terrain() }); game.game = { terrain: ground };
+  assert.equal(prepareHorses(game).counts.standing, 2);
+});
+
+test('broken roads switch only their own entry off: no exception, no NaN', () => {
+  const cases = {
+    nullPoint: [[0, 0, 0], null, [0, 50, 0]], infinity: [[0, 0, 0], [Infinity, 50, 0]], huge: [[0, 0, 0], [1e308, 1e308, 0]], hugePair: [[-1e308, 0, 0], [1e308, 0, 0]],
+    nan: [[0, 0, 0], [NaN, 5, 0]], onePoint: [[0, 0, 0]], empty: [], twoMetres: [[0, 0, 0], [0, 1.5, 0]], sameSpot: [[3, 3, 0], [3, 3, 0], [3, 3, 0]],
+    shortPoint: [[0, 0, 0], [0, 50]], text: [[0, 0, 0], ['0', '50', '0']], notAnArray: 'abc', object: { length: 2 },
+  };
+  for (const [name, xyz_m] of Object.entries(cases)) {
+    const roads = { kaido: straight(400, 4), bad: { name, width_m: 4, xyz_m } };
+    const ctx = context({ trains: [{ road: 'bad', count: 2, size: [2, 2], speed: 1 }, { road: 'kaido', count: 2, size: [1, 1], speed: 1 }],
+      riders: [{ road: 'bad', count: 1, size: [2, 2], speed: 6 }], standing: [{ x: 5, y: 5 }] }, { roads });
+    let p; assert.doesNotThrow(() => { p = prepareHorses(ctx); }, name);
+    assert.equal(p.counts.switchedOff, 2, name); assert.equal(p.handlers.length, 2, name);
+    assert.equal(p.counts.standing, 1, name); assert.equal(p.counts.trains, 2, name);
+    for (const h of p.horses) { const o = sampleHorse(h, 12.5, ctx.terrain, null, {}); for (const k of ['x', 'y', 'z', 'yaw', 'pitch', 'phase', 'alpha']) assert(Number.isFinite(o[k]), `${name} ${k}`); }
+    assert.doesNotThrow(() => horseHandlerSpots(ctx), name);
+  }
+  const lone = context({ trains: [{ road: 'bad', count: 1, size: [1, 1], speed: 1 }] }, { roads: { bad: { xyz_m: [[0, 0, 0]] } } });
+  assert.equal(prepareHorses(lone).counts.switchedOff, 1);
+});
+
+test('the lead rope ends on the handler\'s hand for every horse size, and fades with the handler', () => {
+  const P = HORSE_RIG.pivots.handlerHand, pose = horsePose('walk', .3), o = {}, shift = {}, rest = HORSE_RIG.pivots.halterChin;
+  for (const width of [4, 1]) for (const scale of [.94, 1, 1.06]) {
+    const ctx = context({ trains: [{ road: 'kaido', count: 2, size: [2, 2], speed: 1.2 }] }, { roads: { kaido: straight(400, width) } });
+    const p = prepareHorses(ctx), lead = p.horses.find(h => h.led);
+    lead.scale = scale;
+    for (const time of [0, 10, 77]) {
+      const h = p.horses.find(x => x.led && x.group === lead.group), handler = p.handlers.find(x => x.group === 'horse-' + h.group);
+      sampleHorse(h, time, ctx.terrain, null, h);
+      const hs = sampleFlight(handler, time, ctx.terrain, {});
+      ropeHandShift(h, h.scale * h.alpha, shift);
+      applyHorsePosePoint(P[0], P[1], P[2], 14, pose, o, h.rope, shift.x, shift.z);
+      // the end of the rope in the world: the horse's frame, scaled by the horse's size, turned by its heading
+      const lx = o.x * h.scale, lz = o.z * h.scale, sin = Math.sin(h.yaw), cos = Math.cos(h.yaw);
+      const wx = h.x + lx * cos + lz * sin, wz = h.z - lx * sin + lz * cos;
+      const handX = hs.x + H.handlerHandBack * sin, handZ = hs.z + H.handlerHandBack * cos; // the hand is a little nearer the horse than the handler's centre
+      if (h.rope > .99) assert(Math.hypot(wx - handX, wz - handZ) < .05, `width ${width} scale ${scale} t=${time}: ${Math.hypot(wx - handX, wz - handZ)}`);
+      assert(Math.abs(h.rope - hs.alpha) < 1e-9, 'the rope fades exactly with the handler');
+    }
+  }
+  // old behaviour for comparison: a fixed local end drifts with the horse size
+  const spread = Math.abs(P[2] * 1.06 - P[2] * .94); assert(spread > .15);
+  // at the road's end the handler is gone first: the rope is drawn back to the halter
+  const ctx = context({ trains: [{ road: 'kaido', count: 1, size: [1, 1], speed: 1 }] }, { roads: { kaido: straight(100, 4) } });
+  const p = prepareHorses(ctx), h = p.horses[0], tail = (100 - 2 - h.s0) / h.speed; // 2 m before the end: the handler (3 m ahead) has wrapped
+  sampleHorse(h, tail, ctx.terrain, null, h); assert(h.alpha > .1 && h.rope < .1, `horse ${h.alpha} rope ${h.rope}`);
+  applyHorsePosePoint(P[0], P[1], P[2], 14, pose, o, h.rope, 0, 0);
+  assert(Math.hypot(o.x - rest[0], o.z - rest[2]) < .3, 'collapsed onto the halter');
+  assert.deepEqual(applyHorsePosePoint(P[0], P[1], P[2], 14, pose, {}, 0), { x: 0, y: 0, z: 0 });
+});
+
+test('worst case: 120 horses all near, then all far, stay inside measured limits', t => {
+  const entries = {
+    trains: [12, 12, 4].map(count => ({ road: 'kaido', count, size: [1, 1], speed: 1, load: 'bales', handler: false })),
+    riders: [0, 1].map(() => ({ road: 'kaido', count: 8, size: [2, 2], speed: 6 })),
+    standing: Array.from({ length: 60 }, (_, i) => ({ x: -20 + (i % 10) * 4, y: 195 + Math.floor(i / 10) * 4, yaw: i * 17, rider: i % 3 === 0, load: i % 3 === 0 ? 'saddle' : i % 3 === 1 ? 'bales' : 'bundles', pose: 'stand' })),
+  };
+  entries.standing.forEach(s => { if (s.rider) s.load = 'saddle'; });
+  const ctx = context(entries, { roads: { kaido: straight(400, 4) } }), layer = createKamakuraHorses(ctx);
+  assert.equal(prepareHorses(ctx).counts.total, 120);
+  const frame = { dt: 1 / 60, time: 30, camera: ctx.camera, windDir: [1, 0] };
+  ctx.camera.position.set(0, 3, -200); layer.update(frame);
+  const near = globalThis.__kzHorses();
+  ctx.camera.position.set(0, 3, -1500); frame.time = 31; layer.update(frame);
+  const far = globalThis.__kzHorses();
+  t.diagnostic(JSON.stringify({ near: { drawn: near.drawn, triangles: near.triangles, draws: near.draws, puffs: near.puffs }, far: { drawn: far.drawn, triangles: far.triangles, draws: far.draws, puffs: far.puffs } }));
+  assert.equal(near.drawn.near + near.drawn.far, near.total, 'every horse is drawn'); assert(near.drawn.near >= 100, `${near.drawn.near} near`);
+  assert.equal(far.drawn.far, far.total); assert.equal(far.drawn.near, 0);
+  assert(near.triangles <= LIMITS.nearTriangles && near.draws <= LIMITS.nearDraws, `near ${near.triangles} tris ${near.draws} draws`);
+  assert(far.triangles <= LIMITS.farTriangles && far.draws <= LIMITS.farDraws, `far ${far.triangles} tris ${far.draws} draws`);
+  assert(near.draws <= H.maxDraws && far.draws <= H.maxDraws);
+  layer.dispose();
+});
+// Measured on 2026-12-08 (see .kiro/specs/world-map/w2c-26-horses-validation.md) times 1.10.
+const LIMITS = { nearTriangles: 291597, nearDraws: 4, farTriangles: 80784, farDraws: 2 }; // measured 265,088 / 4 and 73,440 / 2
