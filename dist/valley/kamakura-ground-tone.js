@@ -1,4 +1,5 @@
 import { groundFarEnabled, groundFarToneGLSL, installGroundFar } from './kamakura-ground-far.js';
+import { groundCalmOf } from './kamakura-atmosphere.js';
 import { kamakuraPaths } from './kamakura-roads.js';
 import { GROUND8_GLSL } from './kamakura-ground-mosaic.js';
 import { SLOPE7_GLSL } from './kamakura-ground-slope.js';
@@ -77,7 +78,9 @@ export function installGroundTone(THREE,material,data,owner,{quality='standard',
     }
   }
   prepare();
-  const prior=material.onBeforeCompile,priorKey=material.customProgramCacheKey,cacheKey=priorKey.call(material)+'|tone-r4-photo'+(ground6?'|ground6':'')+(ground7?'|ground7':'')+(slope7?'|slope7':'')+(ground8?'|ground8':'');
+  // The map's own eye heights for the walking patches are written into the text (meta.air.ground_calm): a map without them keeps its text and its key.
+  const calm=groundFarEnabled(search)?groundCalmOf(data.meta,search):1;
+  const prior=material.onBeforeCompile,priorKey=material.customProgramCacheKey,cacheKey=priorKey.call(material)+'|tone-r4-photo'+(ground6?'|ground6':'')+(ground7?'|ground7':'')+(slope7?'|slope7':'')+(ground8?'|ground8':'')+(calm>1?'|calm'+calm:'');
   let toneGLSL=atlas?TONE_GLSL.replace('vec3 groundTone(',GROUND6_GLSL+'\nvec3 groundTone(').replace('  return result;','  float turf6=0.0;\n  if(uToneBlend>0.0 && dist<600.0)turf6=ground6Class((p+warp)/uToneWeightSpan+.5,0.0).b*(1.0-use)*(1.0-steep)*uToneBlend;\n  return ground6Color(result,p,dist,px,turf6,dry);'):TONE_GLSL;
   const photoDecl=atlas?GROUND_PHOTO_DECL.replace('uGroundPhotoA,uGroundPhotoB','uGroundPhotoA'):GROUND_PHOTO_DECL;
   let photoGLSL=atlas?GROUND_PHOTO_GLSL.replace('texture2D(uGroundPhotoA,uv)','ground6Class(uv,0.0)').replace('texture2D(uGroundPhotoB,uv)','ground6Class(uv,1.0)'):GROUND_PHOTO_GLSL;
@@ -161,7 +164,7 @@ vec3 slope7LegacyTone(vec3 fallback,vec3 world,float normalY,float dist){
   return slope7Forest(result,world.xz,dist);
 }`;
   }
-  if(groundFarEnabled(search))toneGLSL=groundFarToneGLSL(toneGLSL);
+  if(groundFarEnabled(search))toneGLSL=groundFarToneGLSL(toneGLSL,calm);
   material.onBeforeCompile=shader=>{
     prior(shader);Object.assign(shader.uniforms,uniforms);
     shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vGroundPhotoView;')

@@ -14,6 +14,8 @@ export const GROUND_FAR = Object.freeze({
   airFrom: 12, airTo: 70, airKeep: .3, // m / m / fraction: the 43 m relief noise was tuned at eye height (grazing views flatten it).
   // Parent (real Chrome, 60–150 m up): seen from above it swung the plain between 15% and 185% of its colour and read as dark stains.
   // Height of the eye above the ground point scales it down to airKeep.
+  // A map whose main view is a low hill over open ground (30 m up, where airFrom and airTo leave 87%) may divide both heights
+  // by meta.air.ground_calm; above 1 the grain of the grass, which reads as stripes from there, fades by the same weight.
   canopyBand: 100, // m: transition after vegPolicy(quality).range.
   densityFrom: .25, // fraction: no canopy tint below this coverage.
   densityTo: .6, // fraction: full canopy tint above this coverage.
@@ -48,6 +50,11 @@ export const GROUND_FAR = Object.freeze({
 const C = GROUND_FAR;
 export const groundFarEnabled = search => new URLSearchParams(search).get('gfar') !== '0';
 export const groundFarToneWeight = d => 1 - smooth(C.fadeFrom, C.fadeTo, d);
+// How far the eye's height above a ground point calms its walking patches (0 = none, 1 = down to airKeep). calm = meta.air.ground_calm.
+export const groundFarAir = (height, calm = 1) => smooth(C.airFrom / calm, C.airTo / calm, height);
+// What is left of the 43 m relief, and of the grass grain (untouched unless the map asks: calm 1 keeps every map as it was).
+export const groundFarAirRelief = (height, calm = 1) => 1 - (1 - C.airKeep) * groundFarAir(height, calm);
+export const groundFarAirGrain = (height, calm = 1) => calm > 1 ? groundFarAirRelief(height, calm) : 1;
 export function groundFarChannel(base, channel, relief, steep, grass, use, dist, enabled = true) {
   const w = enabled ? groundFarToneWeight(dist) : 1;
   return toneChannel(base, channel, relief * w, steep, grass * w, use);
@@ -115,12 +122,15 @@ vec3 groundFarColor(vec3 color,vec3 world,float ny,float dist){
 `;
 
 // Alter only the enabled variant: the opt-out retains the original text, resources and calls.
-export function groundFarToneGLSL(source) {
+// calm = meta.air.ground_calm. 1 writes the text every map had; above 1 the two eye heights come down and the grain follows them.
+export function groundFarToneGLSL(source, calm = 1) {
+  const air = `smoothstep(${gl(C.airFrom / calm)},${gl(C.airTo / calm)},cameraPosition.y-world.y)`;
+  const grain = 'weights.r*smoothstep(.45,.85,normalY)' + (calm > 1 ? `*mix(1.0,${gl(C.airKeep)},${air})` : '');
   return source
-    .replace('relief*=1.0-smoothstep(1500.0,5000.0,dist);', `if(dist>${gl(C.fadeFrom)})relief*=groundFarToneWeight(dist);\n  relief*=mix(1.0,${gl(C.airKeep)},smoothstep(${gl(C.airFrom)},${gl(C.airTo)},cameraPosition.y-world.y));`)
+    .replace('relief*=1.0-smoothstep(1500.0,5000.0,dist);', `if(dist>${gl(C.fadeFrom)})relief*=groundFarToneWeight(dist);\n  relief*=mix(1.0,${gl(C.airKeep)},${air});`)
     .replace('float distantGrass=grass*grassTintAt(p.x,p.y,dist);', `float distantGrass=grass*grassTintAt(p.x,p.y,dist);\n  if(dist>${gl(C.fadeFrom)})distantGrass*=groundFarToneWeight(dist);`)
     .replace('float r3=uToneR3*(1.0-smoothstep(400.0,1500.0,noisyDist));', `float r3=uToneR3*(1.0-smoothstep(400.0,1500.0,noisyDist));\n  if(dist>${gl(C.fadeFrom)})r3*=groundFarToneWeight(dist);`)
-    .replace('result*=groundGrassDetail(p,dist,weights.r*smoothstep(.45,.85,normalY));', `if(dist>${gl(C.fadeFrom)})result*=mix(vec3(1.0),groundGrassDetail(p,dist,weights.r*smoothstep(.45,.85,normalY)),groundFarToneWeight(dist));\n  else result*=groundGrassDetail(p,dist,weights.r*smoothstep(.45,.85,normalY));`)
+    .replace('result*=groundGrassDetail(p,dist,weights.r*smoothstep(.45,.85,normalY));', `if(dist>${gl(C.fadeFrom)})result*=mix(vec3(1.0),groundGrassDetail(p,dist,${grain}),groundFarToneWeight(dist));\n  else result*=groundGrassDetail(p,dist,${grain});`)
     .replace('(macro-.5)*.05*weights.g', '(macro-.5)*.05*weights.g*groundFarToneWeight(dist)');
 }
 
