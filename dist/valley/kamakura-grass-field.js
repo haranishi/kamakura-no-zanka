@@ -32,7 +32,7 @@ export function grassExclusions(terrain, { colliders, extraColliders, paths = {}
       for (let i = Math.floor((x - reach) / 8); i <= Math.floor((x + reach) / 8); i++)
         for (const col of [colliders, extraColliders]) for (const o of col?.grid.get(`${i},${j}`) || []) found.add(o);
     for (const o of found) {
-      if (o.type === 'circle') { if (Math.hypot(x - o.x, z - o.z) <= o.r + margin) return 'trunk'; }
+      if (o.type === 'circle') { if (Math.hypot(x - o.x, z - o.z) <= Math.max(o.r + margin, o.excludeRadius || 0)) return 'trunk'; }
       else {
         const dx = x - o.x, dz = z - o.z;
         if (Math.abs(dx * o.c - dz * o.s) <= o.hx + .4 + margin && Math.abs(dx * o.s + dz * o.c) <= o.hz + .4 + margin) return 'box';

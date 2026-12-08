@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from '../dist/vendor/three.module.min.js';
-import { createKamakuraFields, FIELD_CAPACITY } from '../dist/valley/kamakura-fields-view.js';
+import { createKamakuraFields, FIELD_CAPACITY, REED_CAPACITY, SHRUB_CAPACITY } from '../dist/valley/kamakura-fields-view.js';
 import { FIELDS } from '../dist/valley/kamakura-fields.js';
 
 function setup(search='?debug=1&fields=3',quality='standard',options={}) {
@@ -171,4 +171,163 @@ test('full capacity admits new nearby cells by releasing farther cells still ins
   }),'a farther resident cell must be thinned before leaving the radius');
   assert(globalThis.__kzFields().instances<=FIELD_CAPACITY);
   layer.dispose();
+});
+
+test('reeds and shrubs pools activate only when meta.fields requests them, stay inside budgets, compile hooks and appear in debugText',t=>{
+  // Default world without flags: strictly 1 mesh / 1 draw ceiling (16,000 inst, 64,000 tris).
+  const plain=setup('?debug=1');assert.equal(plain.scene.children.length,1);plain.layer.dispose();
+
+  // World with meta.fields: { reeds: true, shrubs: true }: 3 pools, all within FIELDS budgets.
+  const scene=new THREE.Scene(),hero={pos:{x:0,y:0,z:0}};
+  const map={
+    mayIntersect:()=>true,
+    fieldAt(x,z,out={}) {
+      out.kind=x<-15?'yoshi':x>15?'utsugi':'kikyo';
+      out.strength=1;
+      return out;
+    },
+  };
+  const context={
+    search:'?debug=1',scene,quality:'standard',hero,
+    terrain:{heightAt:()=>0},
+    sunDir:new THREE.Vector3(.6,.7,.4),
+    data:{meta:{fields:{reeds:true,shrubs:true}}},
+  };
+  const layer=createKamakuraFields(context,{map,now:()=>0});
+  assert.equal(scene.children.length,3);
+
+  // Verify shader hooks compile cleanly on all three pools and calculate exact ceiling.
+  let maxInstances=0,maxTriangles=0;
+  for(const mesh of scene.children) {
+    assert(mesh.isInstancedMesh);assert(mesh.material.isMeshLambertMaterial);
+    assert.equal(mesh.receiveShadow,true);assert.equal(mesh.castShadow,false);
+    const shader={uniforms:{},vertexShader:THREE.ShaderLib.lambert.vertexShader,fragmentShader:THREE.ShaderLib.lambert.fragmentShader};
+    mesh.material.onBeforeCompile(shader);
+    assert(!shader.vertexShader.includes('#include <begin_vertex>'));
+    assert(shader.fragmentShader.includes('#include <fog_fragment>'));
+    const trisPer=mesh.geometry.getAttribute('position').count/3;
+    maxInstances+=mesh.instanceMatrix.count;
+    maxTriangles+=mesh.instanceMatrix.count*trisPer;
+  }
+  assert.equal(maxInstances,FIELD_CAPACITY+REED_CAPACITY+SHRUB_CAPACITY);
+  assert(maxInstances<=FIELDS.maxInstances,`maxInstances ${maxInstances} <= ${FIELDS.maxInstances}`);
+  assert(maxTriangles<=FIELDS.maxTriangles,`maxTriangles ${maxTriangles} <= ${FIELDS.maxTriangles}`);
+  assert(scene.children.length<=FIELDS.maxDraws,`draws ${scene.children.length} <= ${FIELDS.maxDraws}`);
+
+  const frame={dt:1/60,time:0,wind:1.2,windDir:[1,0],pos:hero.pos,yaw:0,hero};
+  for(let i=0;i<60;i++){frame.time+=1/60;layer.update(frame);}
+  const state=globalThis.__kzFields();
+  assert(state.draws===3,`all three pools active: ${state.draws}`);
+  assert(state.instances<=FIELDS.maxInstances&&state.triangles<=FIELDS.maxTriangles);
+
+  // debugText shows Japanese names ヨシ and ウツギ when standing on those kinds.
+  hero.pos.x=-30;layer.update(frame);assert.match(layer.debugText(),/^野 ヨシ 区画\d+ 株/);
+  hero.pos.x=30;layer.update(frame);assert.match(layer.debugText(),/^野 ウツギ 区画\d+ 株/);
+
+  t.diagnostic(JSON.stringify({maxInstances,maxTriangles,maxDraws:scene.children.length,live:state}));
+  layer.dispose();layer.dispose();
+  assert.equal(scene.children.length,0);
+  assert.equal(globalThis.__kzFields,undefined);
+});
+
+
+test('&fields=<n> tolerates malformed meta.fields (keeping reeds/shrubs off) and honours valid meta.fields flags with address density',()=>{
+  const makeCtx=(search,fields)=>({
+    search,scene:new THREE.Scene(),quality:'standard',hero:{pos:{x:0,y:0,z:0}},
+    terrain:{heightAt:()=>0},sunDir:new THREE.Vector3(.6,.7,.4),
+    data:{meta:{fields}},
+  });
+  const map={mayIntersect:()=>false,fieldAt(x,z,out={}){out.kind=null;out.strength=0;return out;}};
+  for(const bad of [null,[],{},{density:0},{reeds:'yes'},{extra:1}]) {
+    const ctx=makeCtx('?fields=2',bad);
+    const layer=createKamakuraFields(ctx,{map,now:()=>0});
+    assert(layer,'&fields=2 must not throw on malformed meta.fields');
+    assert.equal(ctx.scene.children.length,1,'malformed meta.fields leaves reeds and shrubs off');
+    layer.dispose();
+  }
+  const validCtx=makeCtx('?fields=2',{reeds:true,shrubs:true,density:0.25});
+  const validLayer=createKamakuraFields(validCtx,{map,now:()=>0});
+  assert.equal(validCtx.scene.children.length,3,'valid meta.fields keeps reeds and shrubs on when &fields= sets density');
+  validLayer.dispose();
+});
+
+test('reed and shrub pools: release returns slots to the right pool, setAdapt hides all pools, and eviction frees each pool independently',()=>{
+  const makeMulti=(search,map,metaFields)=>{
+    const scene=new THREE.Scene(),hero={pos:{x:0,y:0,z:0}};
+    const context={search,scene,quality:'standard',hero,terrain:{heightAt:()=>0},sunDir:new THREE.Vector3(.6,.7,.4),data:{meta:{fields:metaFields}}};
+    const layer=createKamakuraFields(context,{map,now:()=>0});
+    const frame={dt:1/60,time:0,wind:1,windDir:[1,0],pos:hero.pos,yaw:0,hero};
+    const update=(x=0,z=0,yaw=0)=>{hero.pos.x=x;hero.pos.z=z;frame.yaw=yaw;frame.time+=1/60;layer.update(frame);};
+    return {scene,layer,update};
+  };
+
+  // 1) setAdapt(3) immediately hides all three pools (not only the main pool).
+  const mixed=makeMulti('?debug=1',{
+    mayIntersect:()=>true,
+    fieldAt(x,z,out={}){out.kind=x<-10?'yoshi':x>10?'utsugi':'kikyo';out.strength=1;return out;},
+  },{reeds:true,shrubs:true});
+  for(let i=0;i<80;i++)mixed.update();
+  assert.equal(mixed.scene.children.length,3);
+  assert(mixed.scene.children.every(m=>m.visible),'all three pools active and visible before adapt 3');
+  mixed.layer.setAdapt(3);
+  assert(mixed.scene.children.every(m=>!m.visible),'setAdapt(3) immediately hides main, reed and shrub meshes');
+  mixed.layer.dispose();
+
+  // 2) release() returns reed & shrub slots to their own pools (eviction clears instances to 0 and zero ready flags;
+  //    walking far enough to exceed REED_CAPACITY cumulatively never exhausts reed slots).
+  const reedWalk=makeMulti('?debug=1&fields=3',{
+    mayIntersect:()=>true,
+    fieldAt(x,z,out={}){out.kind='yoshi';out.strength=1;return out;},
+  },{reeds:true});
+  const reedMesh=reedWalk.scene.children.find(m=>m.name==='kamakura-fields-reeds');
+  const mainMesh=reedWalk.scene.children.find(m=>m.name==='kamakura-fields-far');
+  assert(reedMesh&&mainMesh);
+  let cumulative=0;
+  for(let step=0;step<4;step++) {
+    const px=step*400;
+    for(let i=0;i<60;i++)reedWalk.update(px,0);
+    const live=globalThis.__kzFields();
+    assert(live.instances>2000,`step ${step} populated reeds (${live.instances})`);
+    cumulative+=live.instances;
+    // Evict everything by jumping 1000 m north and checking immediate zero-slot release.
+    reedWalk.update(px,1000);
+    assert.equal(globalThis.__kzFields().instances,0,`step ${step} evicted all reed slots back to reedPool`);
+    assert.equal(reedMesh.visible,false);
+    const rShape=reedMesh.geometry.getAttribute('aFieldShape').array;
+    for(let k=2;k<rShape.length;k+=3)assert.equal(rShape[k],0,'evicted reed ready flags cleared');
+  }
+  assert(cumulative>REED_CAPACITY,`cumulative reed placements (${cumulative}) exceeded REED_CAPACITY (${REED_CAPACITY})`);
+  reedWalk.layer.dispose();
+
+  // 3) Eviction loop runs over reedPool AND shrubPool when each reaches capacity, admitting new nearby cells.
+  for(const [kind,meshName,cap,strength,fields] of [
+    ['yoshi','kamakura-fields-reeds',REED_CAPACITY,1,{reeds:true}],
+    ['utsugi','kamakura-fields-shrubs',SHRUB_CAPACITY,5,{shrubs:true}],
+  ]) {
+    const run=makeMulti('?debug=1&fields=3',{
+      mayIntersect:()=>true,
+      fieldAt(x,z,out={}){out.kind=kind;out.strength=strength;return out;},
+    },fields);
+    const mesh=run.scene.children.find(m=>m.name===meshName);
+    const shape=mesh.geometry.getAttribute('aFieldShape');
+    const occupied=()=>{
+      const groups=new Set();
+      for(let i=0;i<mesh.count;i++)if(shape.array[i*shape.itemSize+2]) {
+        groups.add(`${Math.floor(mesh.instanceMatrix.array[i*16+12]/FIELDS.cell)},${Math.floor(mesh.instanceMatrix.array[i*16+14]/FIELDS.cell)}`);
+      }
+      return groups;
+    };
+    do {run.update(0,0);}while(globalThis.__kzFields().cells.pending>0);
+    assert.equal(globalThis.__kzFields().instances,cap,`${kind} pool filled to capacity ${cap}`);
+    const before=occupied();
+    do {run.update(50,0);}while(globalThis.__kzFields().cells.pending>0);
+    const after=occupied();
+    assert([...after].some(k=>!before.has(k)),`${kind} eviction must admit new nearby cells`);
+    assert([...before].some(k=>{
+      const [cx,cz]=k.split(',').map(Number);
+      return !after.has(k)&&Math.hypot(cx*FIELDS.cell+5-50,cz*FIELDS.cell+5)<FIELDS.radius+15;
+    }),`${kind} must evict a farther resident cell still inside streaming radius`);
+    assert(globalThis.__kzFields().instances<=cap);
+    run.layer.dispose();
+  }
 });

@@ -2,7 +2,7 @@
 // Keep the duplicate implementation here; the product evaluates the card only in GLSL.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { FIELD_CARD_WIDTHS, FIELD_HEIGHTS } from '../dist/valley/kamakura-fields-kit.js';
+import { FIELD_CARD_WIDTHS, FIELD_HEIGHTS, reedCardPattern, shrubCardPattern } from '../dist/valley/kamakura-fields-kit.js';
 import { FIELD_KINDS } from '../dist/valley/kamakura-fields.js';
 const fract=v=>v-Math.floor(v),mix=(a,b,t)=>a+(b-a)*t,step=(a,b)=>b<a?0:1;
 const rand=n=>fract(Math.sin(n*91.3458)*47453.5453);
@@ -62,7 +62,7 @@ function card(kind,ux,v,seed,coarse=0,fine=0) {
 
 test('card grid contains leaves, flowers/plumes and holes, with heads above leaves and a round beach mat',t=>{
   const diagnostics=[];
-  for(let kind=0;kind<FIELD_KINDS.length;kind++)for(const mode of ['normal','coarse','fine']) {
+  for(let kind=0;kind<5;kind++)for(const mode of ['normal','coarse','fine']) {
     let leaf=0,bloom=0,empty=0,upper=0,leafY=0,bloomY=0,outside=0;
     for(let seedIndex=0;seedIndex<12;seedIndex++)for(let y=0;y<100;y++)for(let x=0;x<100;x++) {
       const u=(x+.5)/100,v=(y+.5)/100,value=card(kind,u,v,(seedIndex+.37)/12,mode==='coarse'?1:0,mode==='fine'?1:0);
@@ -81,6 +81,46 @@ test('card grid contains leaves, flowers/plumes and holes, with heads above leav
       assert(outside>0);assert(upper/bloom>.4&&upper/bloom<.6);
     }
     diagnostics.push({kind:FIELD_KINDS[kind],mode,leaf,bloom,empty,upperFraction:upper/bloom});
+  }
+  t.diagnostic(JSON.stringify(diagnostics));
+});
+
+test('reed and shrub procedural cards produce plumes at reed tops and upper-crown white blossoms over green leaves',t=>{
+  const diagnostics=[];
+  // Reeds (yoshi): fresh green (1), brownish-purple plumes (2), dry straw (3), holes (0).
+  for(const mode of ['normal','coarse','fine']) {
+    let empty=0,green=0,plume=0,straw=0,plumeUpper=0,stemY=0,plumeY=0;
+    for(let seedIndex=0;seedIndex<12;seedIndex++)for(let y=0;y<80;y++)for(let x=0;x<80;x++) {
+      const u=(x+.5)/80,v=(y+.5)/80;
+      const val=reedCardPattern(u,v,(seedIndex+.37)/12,mode==='coarse'?1:0,mode==='fine'?1:0);
+      assert(Number.isInteger(val)&&val>=0&&val<=3);
+      if(val===0)empty++;
+      else if(val===1){green++;stemY+=v;}
+      else if(val===2){plume++;plumeY+=v;if(v>.5)plumeUpper++;}
+      else {straw++;stemY+=v;}
+    }
+    assert(empty>0&&green>0&&plume>0&&straw>0,`yoshi/${mode}: empty/green/plume/straw must all exist`);
+    assert(plumeUpper/plume>.95,`yoshi/${mode}: reed plumes must sit at the top (${plumeUpper/plume})`);
+    assert(plumeY/plume>stemY/(green+straw),`yoshi/${mode}: plumes stand above stems`);
+    diagnostics.push({kind:'yoshi',mode,empty,green,plume,straw,plumeUpper:plumeUpper/plume});
+  }
+  // White-flowering shrubs (utsugi): twig (1), mid-green leaf (2), white blossom (3), warm heart (4), holes (0).
+  for(const partId of [1,2])for(const mode of ['normal','coarse']) {
+    let empty=0,twig=0,leaf=0,blossom=0,upperBlossom=0,leafY=0,blossomY=0;
+    for(let seedIndex=0;seedIndex<12;seedIndex++)for(let y=0;y<80;y++)for(let x=0;x<80;x++) {
+      const u=(x+.5)/80,v=(y+.5)/80;
+      const val=shrubCardPattern(u,v,(seedIndex+.37)/12,partId,mode==='coarse'?1:0);
+      assert(Number.isInteger(val)&&val>=0&&val<=4);
+      if(val===0)empty++;
+      else if(val===1)twig++;
+      else if(val===2){leaf++;leafY+=v;}
+      else {blossom++;blossomY+=v;if(v>.5)upperBlossom++;}
+    }
+    assert(empty>0&&leaf>0&&blossom>0,`utsugi/p${partId}/${mode}: holes, leaves and blossoms must exist`);
+    assert(leaf>blossom*0.6,`utsugi/p${partId}/${mode}: shrub keeps green foliage rather than reading as a solid white ball`);
+    if(partId===1)assert(blossomY/blossom>leafY/leaf,`utsugi outer spray blossoms sit above lower leaves`);
+    if(partId===1&&mode==='normal')assert(twig>0,'outer spray cards show woody twigs near base');
+    diagnostics.push({kind:'utsugi',partId,mode,empty,twig,leaf,blossom,upperBlossom:upperBlossom/blossom});
   }
   t.diagnostic(JSON.stringify(diagnostics));
 });

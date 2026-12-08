@@ -31,8 +31,8 @@ export function buildColliders({ buildings = [], props = [], trees, bounds, extr
   for (const b of buildings) box(b);
   for (const b of extraBoxes) box(b);
   for (const o of [...circles, ...boxes]) {
-    const ex = o.type === 'circle' ? o.r : Math.abs(o.c) * o.hx + Math.abs(o.s) * o.hz;
-    const ez = o.type === 'circle' ? o.r : Math.abs(o.s) * o.hx + Math.abs(o.c) * o.hz;
+    const ex = o.type === 'circle' ? Math.max(o.r, o.excludeRadius || 0) : Math.abs(o.c) * o.hx + Math.abs(o.s) * o.hz;
+    const ez = o.type === 'circle' ? Math.max(o.r, o.excludeRadius || 0) : Math.abs(o.s) * o.hx + Math.abs(o.c) * o.hz;
     for (let ix = Math.floor((o.x - ex) / CELL); ix <= Math.floor((o.x + ex) / CELL); ix++) {
       for (let iz = Math.floor((o.z - ez) / CELL); iz <= Math.floor((o.z + ez) / CELL); iz++) {
         const key = `${ix},${iz}`;
@@ -52,8 +52,9 @@ export function addColliderCircles(col, input) {
   const cells = new Map();
   for (const o of circles) {
     col.circles.push(o);
-    for (let ix = Math.floor((o.x - o.r) / CELL); ix <= Math.floor((o.x + o.r) / CELL); ix++) {
-      for (let iz = Math.floor((o.z - o.r) / CELL); iz <= Math.floor((o.z + o.r) / CELL); iz++) {
+    const ex = Math.max(o.r, o.excludeRadius || 0);
+    for (let ix = Math.floor((o.x - ex) / CELL); ix <= Math.floor((o.x + ex) / CELL); ix++) {
+      for (let iz = Math.floor((o.z - ex) / CELL); iz <= Math.floor((o.z + ex) / CELL); iz++) {
         const key = `${ix},${iz}`;
         if (!col.grid.has(key)) col.grid.set(key, []);
         col.grid.get(key).push(o);

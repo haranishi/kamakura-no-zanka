@@ -1,15 +1,17 @@
-// One opaque crossed-card mesh for all five species, receiving the ground light and shadows.
+// One opaque crossed-card mesh for the five wild-flower species, plus optional reed and shrub pools when requested by meta.fields.
 import * as THREE from '../vendor/three.module.min.js';
 import { GUST_GLSL } from './kamakura-gust.js';
-import { FIELDS, FIELD_KINDS, FIELD_NAMES, fieldOptions, fieldMapDensity, createFieldMap, createFieldCell, stepFieldCell } from './kamakura-fields.js';
-import { fieldPlantKit, FIELD_HEIGHTS, FIELD_CARD_WIDTHS, FIELD_LEAF, FIELD_BLOOMS } from './kamakura-fields-kit.js';
+import { FIELDS, FIELD_KINDS, FIELD_NAMES, fieldOptions, fieldMapConfig, fieldMapDensity, createFieldMap, createFieldCell, stepFieldCell } from './kamakura-fields.js';
+import { fieldPlantKit, fieldReedKit, fieldShrubKit, FIELD_HEIGHTS, FIELD_CARD_WIDTHS, FIELD_LEAF, FIELD_BLOOMS, FIELD_REED_COLORS, FIELD_SHRUB_COLORS } from './kamakura-fields-kit.js';
 
 export const FIELD_CAPACITY = 16000;
+export const REED_CAPACITY = 6000;
+export const SHRUB_CAPACITY = 1200;
 // Parent (real Chrome): the modelled plants could only be given to a few hundred of the thousands near the viewer, and the
 // rest were cards in one mean colour: a field read as a wall of yellow slabs. The cards now draw the clump themselves
 // (stems, leaves and flower heads; for susuki a fan of blades with plumed stalks) and are used at every distance.
 const glsl3=c=>`vec3(${c.map(v=>v.toFixed(6)).join(', ')})`;
-const aspects=FIELD_CARD_WIDTHS.map((w,i)=>(w/FIELD_HEIGHTS[i]).toFixed(6));
+const aspects=FIELD_CARD_WIDTHS.slice(0,5).map((w,i)=>(w/FIELD_HEIGHTS[i]).toFixed(6));
 export const FIELD_CARD_GLSL = `
 const vec3 kzFieldLeafColor = ${glsl3(FIELD_LEAF)};
 const vec3 kzFieldStraw = vec3(0.470000, 0.390000, 0.120000);
@@ -159,6 +161,202 @@ vec3 fieldHeart = vFieldKind < 1.5 ? fieldBloom * 0.45 : vFieldKind < 3.5 ? kzFi
 diffuseColor.rgb = (fieldPartId > 2.5 ? fieldHeart : fieldPartId > 1.5 ? fieldBloom : fieldLeafTone) * vFieldTint;
 float fieldPetalMask = step(1.5, fieldPartId);
 `;
+
+// Dedicated shaders for optional reeds (yoshi) and white-flowering shrubs (utsugi); only compiled when enabled by meta.fields.
+export const FIELD_REED_VERTEX_BODY = `
+vec3 fieldRoot = instanceMatrix[3].xyz;
+float fieldDistance = distance(fieldRoot.xz, uFieldViewer.xz);
+float fieldOuter = 1.0 - smoothstep(uFieldRadius - 10.0, uFieldRadius, fieldDistance);
+float fieldScale = fieldOuter * aFieldShape.z;
+vec3 transformed = position * fieldScale;
+float fieldBand = kzGustBand(fieldRoot.xz, uFieldTime, uFieldDir);
+float fieldMax = ${(28*Math.PI/180).toFixed(8)};
+float fieldAngle = fieldMax * uFieldMotion * clamp(uFieldWind, 0.0, 1.5) / 1.5 * (0.14 + 0.10 * sin(dot(fieldRoot.xz, uFieldDir) * 0.045 - uFieldTime * 0.95) + 0.76 * fieldBand);
+vec2 fieldLocalWind = vec2(dot(uFieldDir, normalize(instanceMatrix[0].xz + vec2(0.0001, 0.0))), dot(uFieldDir, normalize(instanceMatrix[2].xz + vec2(0.0001, 0.0))));
+float fieldBend = clamp(position.y / aFieldHeight, 0.0, 1.0);
+float fieldFlex = fieldBend * sqrt(max(fieldBend, 0.0001));
+transformed.xz += fieldLocalWind * sin(fieldAngle * fieldFlex) * transformed.y;
+transformed.y *= cos(fieldAngle * fieldFlex);
+vec2 fieldAway = fieldRoot.xz - uFieldHero.xz;
+float fieldHeroDistance = length(fieldAway);
+vec2 fieldPush = fieldAway / max(fieldHeroDistance, 0.0001);
+vec2 fieldLocalPush = vec2(dot(fieldPush, normalize(instanceMatrix[0].xz + vec2(0.0001, 0.0))), dot(fieldPush, normalize(instanceMatrix[2].xz + vec2(0.0001, 0.0))));
+float fieldPart = (1.0 - smoothstep(0.0, 1.05, fieldHeroDistance)) * uFieldMotion;
+transformed.xz += fieldLocalPush * transformed.y * fieldBend * fieldPart * 0.72;
+transformed.y *= 1.0 - fieldPart * fieldBend * 0.28;
+vFieldTint = aFieldTint;
+vFieldBand = fieldBand * uFieldMotion;
+vFieldKind = aFieldShape.x;
+vec3 fieldViewRoot = (viewMatrix * vec4(fieldRoot, 1.0)).xyz;
+vFieldPixels = aFieldHeight * length(instanceMatrix[1].xyz) * 0.22 * uFieldViewport * 0.5 * projectionMatrix[1][1] / max(0.1, -fieldViewRoot.z);
+vFieldLight = pow(max(0.0, dot(normalize(fieldRoot - cameraPosition + vec3(0.0, 0.00001, 0.0)), uFieldSun)), 5.0);
+vFieldSeed = aFieldShape.y;
+vFieldCardPx = aFieldHeight * length(instanceMatrix[1].xyz) * uFieldViewport * 0.5 * projectionMatrix[1][1] / max(0.1, -fieldViewRoot.z);
+`;
+
+export const FIELD_REED_GLSL = `
+float kzReedRand(float n) { return fract(sin(n * 91.3458) * 47453.5453); }
+// 0 empty, 1 fresh green stem/leaf, 2 brownish-purple plume, 3 dry straw stem/leaf from last year.
+float kzReedCard(vec2 uv, float seed, float coarse, float fine) {
+  float ux = uv.x;
+  float v = uv.y;
+  if (coarse > 0.5) {
+    float cId = floor(ux * 6.0 + seed * 5.0);
+    float stripe = fract(ux * 6.0 + seed * 5.0) - 0.5;
+    if (v > 0.76) return abs(stripe) < 0.18 && kzReedRand(cId + seed * 11.0) > 0.46 ? 2.0 : 0.0;
+    return abs(stripe) < 0.20 ? (kzReedRand(cId + seed * 19.0) < 0.24 ? 3.0 : 1.0) : 0.0;
+  }
+  float count = 7.0;
+  float cells = ux * count;
+  float cell = floor(cells);
+  float c = fract(cells) - 0.5;
+  float h1 = kzReedRand(cell + seed * 23.0);
+  float h2 = kzReedRand(cell * 2.3 + 5.0 + seed * 37.0);
+  float h3 = kzReedRand(cell * 3.7 + 11.0 + seed * 41.0);
+  bool dry = h3 < 0.24;
+  bool hasPlume = !dry && h2 > 0.44;
+  float top = dry ? (0.58 + 0.26 * h1) : (0.74 + 0.25 * h1);
+  float bend = (h2 - 0.5) * 0.22 * v * v;
+  float x = c - bend;
+  if (v > top) return 0.0;
+  if (hasPlume && v > top - 0.21) {
+    float along = clamp((v - (top - 0.21)) / 0.21, 0.0001, 0.9999);
+    float droop = x - sign(h1 - 0.5) * 0.28 * along * along;
+    float width = 0.05 + 0.22 * sin(3.1415926 * pow(along, 0.72));
+    float barb = fine > 0.5 ? step(fract(along * 14.0 - abs(droop) * 11.0), 0.66) : step(fract(along * 8.0 + h1 * 5.0), 0.82);
+    if (abs(droop) < 0.035 || (abs(droop) < width && barb > 0.5)) return 2.0;
+    return 0.0;
+  }
+  if (abs(x) < 0.072 * (1.0 - 0.24 * v)) return dry ? 3.0 : 1.0;
+  float leafBand = v * (dry ? 5.0 : 6.2) + h1 * 3.0;
+  float rung = floor(leafBand);
+  float rf = fract(leafBand);
+  float side = mod(rung, 2.0) < 0.5 ? 1.0 : -1.0;
+  float lx = x * side;
+  if (v > 0.10 && v < top - (hasPlume ? 0.19 : 0.05) && lx > 0.0 && lx < 0.54) {
+    float arcY = 0.14 + lx * 1.05 - lx * lx * 1.30;
+    float halfThick = 0.115 * (1.0 - lx / 0.54);
+    if (abs(rf - arcY) < halfThick) return dry ? 3.0 : 1.0;
+  }
+  return 0.0;
+}
+`;
+
+export const FIELD_REED_FRAGMENT = `
+float reedId = kzReedCard(vFieldUv, vFieldSeed, step(vFieldCardPx, 26.0), step(210.0, vFieldCardPx));
+if (reedId < 0.5) discard;
+vec3 reedGreen = mix(${glsl3(FIELD_REED_COLORS.greenBase)}, ${glsl3(FIELD_REED_COLORS.greenTip)}, smoothstep(0.05, 0.85, vFieldUv.y));
+vec3 reedStraw = mix(${glsl3(FIELD_REED_COLORS.strawBase)}, ${glsl3(FIELD_REED_COLORS.strawTip)}, smoothstep(0.05, 0.85, vFieldUv.y));
+vec3 reedPlume = mix(${glsl3(FIELD_REED_COLORS.plume)}, ${glsl3(FIELD_REED_COLORS.plumeTip)}, smoothstep(0.75, 0.98, vFieldUv.y));
+diffuseColor.rgb = (reedId > 2.5 ? reedStraw : reedId > 1.5 ? reedPlume : reedGreen) * vFieldTint;
+`;
+
+export const FIELD_REED_LIGHT = `
+// A petal is lit from behind and may glow; a reed's plume is a dull brown tuft and takes the light like its stem.
+outgoingLight = min(outgoingLight * (1.0 + 0.08 * vFieldBand), vec3(0.90));
+if (uFieldDebug > 0.5) outgoingLight = vec3(0.16, 0.72, 0.56);
+`;
+
+export const FIELD_SHRUB_VERTEX_PARS = `
+${FIELD_VERTEX_PARS}
+attribute float aShrubPart;
+varying vec2 vFieldUv;
+varying float vShrubPart;
+`;
+
+export const FIELD_SHRUB_VERTEX_BODY = `
+vec3 fieldRoot = instanceMatrix[3].xyz;
+float fieldDistance = distance(fieldRoot.xz, uFieldViewer.xz);
+float fieldOuter = 1.0 - smoothstep(uFieldRadius - 10.0, uFieldRadius, fieldDistance);
+float fieldScale = fieldOuter * aFieldShape.z;
+vec3 transformed = position * fieldScale;
+float fieldBand = kzGustBand(fieldRoot.xz, uFieldTime, uFieldDir);
+float fieldMax = ${(7.5*Math.PI/180).toFixed(8)};
+float fieldAngle = fieldMax * uFieldMotion * clamp(uFieldWind, 0.0, 1.5) / 1.5 * (0.12 + 0.08 * sin(dot(fieldRoot.xz, uFieldDir) * 0.045 - uFieldTime * 0.9) + 0.80 * fieldBand);
+vec2 fieldLocalWind = vec2(dot(uFieldDir, normalize(instanceMatrix[0].xz + vec2(0.0001, 0.0))), dot(uFieldDir, normalize(instanceMatrix[2].xz + vec2(0.0001, 0.0))));
+float fieldBend = clamp(position.y / aFieldHeight, 0.0, 1.0);
+transformed.xz += fieldLocalWind * sin(fieldAngle * fieldBend * fieldBend) * transformed.y;
+vFieldTint = aFieldTint;
+vFieldBand = fieldBand * uFieldMotion;
+vFieldKind = aFieldShape.x;
+vec3 fieldViewRoot = (viewMatrix * vec4(fieldRoot, 1.0)).xyz;
+vFieldPixels = aFieldHeight * length(instanceMatrix[1].xyz) * 0.25 * uFieldViewport * 0.5 * projectionMatrix[1][1] / max(0.1, -fieldViewRoot.z);
+vFieldLight = pow(max(0.0, dot(normalize(fieldRoot - cameraPosition + vec3(0.0, 0.00001, 0.0)), uFieldSun)), 5.0);
+vFieldSeed = aFieldShape.y;
+vFieldCardPx = aFieldHeight * length(instanceMatrix[1].xyz) * uFieldViewport * 0.5 * projectionMatrix[1][1] / max(0.1, -fieldViewRoot.z);
+vFieldUv = uv;
+vShrubPart = aShrubPart;
+`;
+
+export const FIELD_SHRUB_GLSL = `
+float kzShrubRand(float n) { return fract(sin(n * 91.3458) * 47453.5453); }
+// 0 empty, 1 woody twig, 2 mid-green leaf, 3 white deutzia blossom, 4 warm stamen heart.
+float kzShrubCard(vec2 uv, float seed, float partId, float coarse) {
+  if (partId < 0.5) return 1.0;
+  float ux = uv.x;
+  float v = uv.y;
+  float u = ux * 2.0 - 1.0;
+  bool upperCard = partId > 1.5;
+  float rad = upperCard ? length(vec2(u * 0.92, (v - 0.48) * 1.06)) : length(vec2(u * 0.95, (v - 0.46) * 1.08));
+  float ey = v - 0.48;
+  float eOk = step(0.0001, abs(u) + abs(ey));
+  float eAng = eOk > 0.5 ? atan(ey, mix(1.0, u, eOk)) : 0.0;
+  float edgeWave = 0.08 * sin(eAng * 7.0 + seed * 19.0) + 0.05 * cos(ux * 15.0 + v * 11.0 + seed * 9.0);
+  if (rad > 0.54 + edgeWave) return 0.0;
+  if (coarse > 0.5) {
+    float bloomBand = upperCard ? 0.30 : 0.52;
+    if (v > bloomBand && kzShrubRand(floor(ux * 5.0) + floor(v * 5.0) * 7.0 + seed * 13.0) > 0.52) return 3.0;
+    return 2.0;
+  }
+  if (!upperCard && v < 0.50) {
+    float twigX = abs(u - sin(v * 6.0 + seed * 11.0) * 0.14);
+    if (twigX < 0.022 * (1.0 - v)) return 1.0;
+  }
+  vec2 g = vec2(ux * 6.5 + seed * 7.0, v * 6.5 + seed * 5.0);
+  vec2 id = floor(g);
+  vec2 q = fract(g) - 0.5;
+  float h1 = kzShrubRand(id.x * 7.3 + id.y * 13.7 + seed * 19.0);
+  float h2 = kzShrubRand(id.x * 3.1 + id.y * 11.3 + seed * 31.0 + 4.0);
+  vec2 o = q + (vec2(h1, h2) - 0.5) * 0.28;
+  float r = length(o);
+  float upperBias = upperCard ? (0.56 + 0.28 * v) : clamp((v - 0.42) / 0.36, 0.0, 1.0) * 0.72;
+  if (h2 < upperBias && rad < 0.50 + edgeWave * 0.65) {
+    float oOk = step(0.0001, abs(o.x) + abs(o.y));
+    float a = oOk > 0.5 ? atan(o.y, mix(1.0, o.x, oOk)) : 0.0;
+    float petal = 0.39 * (0.80 + 0.20 * cos(a * 5.0 + h1 * 6.2831853));
+    if (r < petal) return r < 0.085 ? 4.0 : 3.0;
+  }
+  float leafLim = rad > 0.40 ? 0.36 : 0.46;
+  if (r < leafLim && h1 > 0.14) return 2.0;
+  vec2 g2 = vec2(ux * 5.0 + seed * 13.0 + 2.3, v * 5.0 + seed * 11.0 + 1.7);
+  vec2 id2 = floor(g2);
+  float h3 = kzShrubRand(id2.x * 9.1 + id2.y * 5.7 + seed * 23.0);
+  if (length(fract(g2) - 0.5) < 0.42 && h3 > 0.24 && rad < 0.46 + edgeWave) return 2.0;
+  return 0.0;
+}
+`;
+
+export const FIELD_SHRUB_FRAGMENT = `
+float shrubId = kzShrubCard(vFieldUv, vFieldSeed, vShrubPart, step(vFieldCardPx, 24.0));
+if (shrubId < 0.5) discard;
+vec3 shrubLeaf = mix(${glsl3(FIELD_SHRUB_COLORS.leafDark)}, mix(${glsl3(FIELD_SHRUB_COLORS.leafMid)}, ${glsl3(FIELD_SHRUB_COLORS.leafSun)}, smoothstep(0.45, 0.95, vFieldUv.y)), smoothstep(0.08, 0.72, vFieldUv.y));
+float shrubBlossomVar = 0.90 + 0.16 * kzShrubRand(floor(vFieldUv.x * 6.0) + floor(vFieldUv.y * 6.0) * 11.0 + vFieldSeed * 43.0);
+vec3 shrubCol = shrubId < 1.5 ? ${glsl3(FIELD_SHRUB_COLORS.twig)}
+  : shrubId < 2.5 ? shrubLeaf
+  : shrubId < 3.5 ? ${glsl3(FIELD_SHRUB_COLORS.blossom)} * shrubBlossomVar
+  : ${glsl3(FIELD_SHRUB_COLORS.heart)};
+diffuseColor.rgb = shrubCol * vFieldTint;
+float shrubBloomMask = step(2.5, shrubId);
+`;
+
+export const FIELD_SHRUB_LIGHT = `
+float shrubSmall = 1.0 - smoothstep(1.20, 2.20, vFieldPixels);
+float shrubLuma = dot(outgoingLight, vec3(0.2126, 0.7152, 0.0722));
+outgoingLight *= mix(1.0, min(1.0, 0.34 / max(0.0001, shrubLuma)), shrubSmall);
+outgoingLight = min(outgoingLight * (1.0 + 0.06 * vFieldBand) + diffuseColor.rgb * shrubBloomMask * vFieldLight * 0.22 * (1.0 - shrubSmall), vec3(0.90));
+if (uFieldDebug > 0.5) outgoingLight = vec3(0.94, 0.90, 0.96);
+`;
+
 function makePool(uniforms) {
   const kit=fieldPlantKit(),g=new THREE.BufferGeometry(),capacity=FIELD_CAPACITY;
   g.setAttribute('uv',new THREE.BufferAttribute(kit.uvs,2));
@@ -183,49 +381,117 @@ function makePool(uniforms) {
   mesh.count=0;mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);mesh.frustumCulled=false;mesh.receiveShadow=true;mesh.castShadow=false;
   const free=[];for(let i=capacity-1;i>=0;i--)free.push(i);
   const uploads=[tint,heights,mesh.instanceMatrix].map(attribute=>({attribute,range:{start:0,count:0}}));
-  return {mesh,shape,tint,heights,free,uploads,triangles:kit.triangles,used:0,dirty:false,uploadLo:Infinity,uploadHi:-1};
+  return {mesh,shape,tint,heights,free,uploads,triangles:kit.triangles,capacity,used:0,dirty:false,uploadLo:Infinity,uploadHi:-1};
+}
+
+function makeReedPool(uniforms) {
+  const kit=fieldReedKit(),g=new THREE.BufferGeometry(),capacity=REED_CAPACITY;
+  g.setAttribute('uv',new THREE.BufferAttribute(kit.uvs,2));
+  g.setAttribute('position',new THREE.BufferAttribute(kit.positions,3));g.setAttribute('normal',new THREE.BufferAttribute(kit.normals,3));
+  const shape=new THREE.InstancedBufferAttribute(new Float32Array(capacity*3),3).setUsage(THREE.DynamicDrawUsage);
+  const tint=new THREE.InstancedBufferAttribute(new Float32Array(capacity*3),3).setUsage(THREE.DynamicDrawUsage);
+  const heights=new THREE.InstancedBufferAttribute(new Float32Array(capacity),1).setUsage(THREE.DynamicDrawUsage);
+  g.setAttribute('aFieldShape',shape);g.setAttribute('aFieldTint',tint);g.setAttribute('aFieldHeight',heights);
+  const m=new THREE.MeshLambertMaterial({color:0xffffff,side:THREE.DoubleSide,fog:true});
+  m.onBeforeCompile=shader=>{
+    Object.assign(shader.uniforms,uniforms);
+    shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\n'+FIELD_VERTEX_PARS+'\nvarying vec2 vFieldUv;').replace('#include <begin_vertex>',FIELD_REED_VERTEX_BODY+'\nvFieldUv = uv;');
+    shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\n'+FIELD_FRAGMENT_PARS+'\nvarying vec2 vFieldUv;\n'+FIELD_REED_GLSL)
+      .replace('#include <color_fragment>','#include <color_fragment>\n'+FIELD_REED_FRAGMENT)
+      .replace('#include <normal_fragment_begin>','#include <normal_fragment_begin>\nnormal = normalize(vNormal);')
+      .replace('#include <opaque_fragment>',FIELD_REED_LIGHT+'\n#include <opaque_fragment>');
+  };
+  m.defines={USE_UV:''};
+  m.customProgramCacheKey=()=>'kz-fields-v4-reeds';
+  const mesh=new THREE.InstancedMesh(g,m,capacity);mesh.name='kamakura-fields-reeds';
+  mesh.count=0;mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);mesh.frustumCulled=false;mesh.receiveShadow=true;mesh.castShadow=false;
+  const free=[];for(let i=capacity-1;i>=0;i--)free.push(i);
+  const uploads=[tint,heights,mesh.instanceMatrix].map(attribute=>({attribute,range:{start:0,count:0}}));
+  return {mesh,shape,tint,heights,free,uploads,triangles:kit.triangles,capacity,used:0,dirty:false,uploadLo:Infinity,uploadHi:-1};
+}
+
+function makeShrubPool(uniforms) {
+  const kit=fieldShrubKit(),g=new THREE.BufferGeometry(),capacity=SHRUB_CAPACITY;
+  g.setAttribute('uv',new THREE.BufferAttribute(kit.uvs,2));
+  g.setAttribute('position',new THREE.BufferAttribute(kit.positions,3));g.setAttribute('normal',new THREE.BufferAttribute(kit.normals,3));
+  g.setAttribute('aShrubPart',new THREE.BufferAttribute(kit.parts,1));
+  const shape=new THREE.InstancedBufferAttribute(new Float32Array(capacity*3),3).setUsage(THREE.DynamicDrawUsage);
+  const tint=new THREE.InstancedBufferAttribute(new Float32Array(capacity*3),3).setUsage(THREE.DynamicDrawUsage);
+  const heights=new THREE.InstancedBufferAttribute(new Float32Array(capacity),1).setUsage(THREE.DynamicDrawUsage);
+  g.setAttribute('aFieldShape',shape);g.setAttribute('aFieldTint',tint);g.setAttribute('aFieldHeight',heights);
+  const m=new THREE.MeshLambertMaterial({color:0xffffff,side:THREE.DoubleSide,fog:true});
+  m.onBeforeCompile=shader=>{
+    Object.assign(shader.uniforms,uniforms);
+    shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\n'+FIELD_SHRUB_VERTEX_PARS).replace('#include <begin_vertex>',FIELD_SHRUB_VERTEX_BODY);
+    shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\n'+FIELD_FRAGMENT_PARS+'\nvarying vec2 vFieldUv;\nvarying float vShrubPart;\n'+FIELD_SHRUB_GLSL)
+      .replace('#include <color_fragment>','#include <color_fragment>\n'+FIELD_SHRUB_FRAGMENT)
+      .replace('#include <normal_fragment_begin>','#include <normal_fragment_begin>\nnormal = normalize(vNormal);')
+      .replace('#include <opaque_fragment>',FIELD_SHRUB_LIGHT+'\n#include <opaque_fragment>');
+  };
+  m.defines={USE_UV:''};
+  m.customProgramCacheKey=()=>'kz-fields-v3-shrubs';
+  const mesh=new THREE.InstancedMesh(g,m,capacity);mesh.name='kamakura-fields-shrubs';
+  mesh.count=0;mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);mesh.frustumCulled=false;mesh.receiveShadow=true;mesh.castShadow=false;
+  const free=[];for(let i=capacity-1;i>=0;i--)free.push(i);
+  const uploads=[tint,heights,mesh.instanceMatrix].map(attribute=>({attribute,range:{start:0,count:0}}));
+  return {mesh,shape,tint,heights,free,uploads,triangles:kit.triangles,capacity,used:0,dirty:false,uploadLo:Infinity,uploadHi:-1};
 }
 
 export function createKamakuraFields(context,options={}) {
   const config=fieldOptions(context.search);if(!config.enabled)return null;
-  config.density*=fieldMapDensity(context.data?.meta,context.search);
+  const hasFieldsParam=!!new URLSearchParams(context.search).get('fields')?.trim();
+  let mapCfg;
+  if(hasFieldsParam) {
+    try { mapCfg=fieldMapConfig(context.data?.meta); }
+    catch { mapCfg={density:1,reeds:false,shrubs:false}; }
+  } else {
+    mapCfg=fieldMapConfig(context.data?.meta);
+    config.density*=mapCfg.density;
+  }
+  const reedsOn=options.reeds??mapCfg.reeds;
+  const shrubsOn=options.shrubs??mapCfg.shrubs;
   const reduced=options.reducedMotion??globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches??false;
   const now=options.now??(()=>performance.now());
-  const map=options.map??createFieldMap({...context,seed:config.seed});
+  const map=options.map??createFieldMap({...context,seed:config.seed,reeds:reedsOn,shrubs:shrubsOn});
   const viewport=new THREE.Vector2();
   const uniforms={uFieldViewport:{value:720},uFieldTime:{value:0},uFieldWind:{value:1},uFieldMotion:{value:reduced?.4:1},uFieldRadius:{value:context.quality==='light'?45:70},
     uFieldDir:{value:new THREE.Vector2(1,0)},uFieldViewer:{value:new THREE.Vector3()},uFieldHero:{value:new THREE.Vector3()},uFieldSun:{value:context.sunDir?.clone()??new THREE.Vector3(0,1,0)},uFieldDebug:{value:config.debug?1:0}};
   const pool=makePool(uniforms);
-  context.scene.add(pool.mesh);
+  const reedPool=reedsOn?makeReedPool(uniforms):null;
+  const shrubPool=shrubsOn?makeShrubPool(uniforms):null;
+  const pools=[pool,...(reedPool?[reedPool]:[]),...(shrubPool?[shrubPool]:[])];
+  for(const p of pools)context.scene.add(p.mesh);
+  const poolFor=kind=>kind===5?reedPool:kind===6?shrubPool:pool;
   const cells=new Map(),queue=[],matrix=new THREE.Matrix4(),rotation=new THREE.Quaternion(),axis=new THREE.Vector3(0,1,0),scale=new THREE.Vector3(),position=new THREE.Vector3();
   const here={},nearest={kind:null,distance:Infinity,bearing:0},byKind={};
   let disposed=false,paused=false,step=0,planX=Infinity,planZ=Infinity,job=null,probe=0,completed=0,operations=0;
   let radius=context.quality==='light'?45:70,density=config.density*(context.quality==='light'?.6:1);
-  function release(slot) {
-    if(slot<0)return;pool.free.push(slot);pool.used--;pool.shape.array[slot*3+2]=0;pool.dirty=true;
+  function release(p,slot) {
+    if(!p||slot<0)return;p.free.push(slot);p.used--;p.shape.array[slot*3+2]=0;p.dirty=true;
   }
   function evict(cell) {
-    for(const r of cell.records)if(r.slot!==undefined)release(r.slot);
+    for(const r of cell.records)if(r.slot!==undefined)release(poolFor(r.kind),r.slot);
     cells.delete(cell.key);
   }
   function place(r,ready) {
-    if(!pool.free.length)return -1;
-    const slot=pool.free.pop();pool.used++;
+    const p=poolFor(r.kind);
+    if(!p||!p.free.length)return -1;
+    const slot=p.free.pop();p.used++;
     position.set(r.x,context.terrain.heightAt(r.x,r.z)+.005,r.z);
     rotation.setFromAxisAngle(axis,r.yaw);scale.set(FIELD_CARD_WIDTHS[r.kind]*r.scale,FIELD_HEIGHTS[r.kind]*r.scale,FIELD_CARD_WIDTHS[r.kind]*r.scale);
-    matrix.compose(position,rotation,scale);pool.mesh.setMatrixAt(slot,matrix);pool.mesh.count=Math.max(pool.mesh.count,slot+1);
-    const a=pool.shape.array,o=slot*3;a[o]=r.kind;a[o+1]=r.variant;a[o+2]=ready;
+    matrix.compose(position,rotation,scale);p.mesh.setMatrixAt(slot,matrix);p.mesh.count=Math.max(p.mesh.count,slot+1);
+    const a=p.shape.array,o=slot*3;a[o]=r.kind;a[o+1]=r.variant;a[o+2]=ready;
     const t=slot*3;
-    pool.tint.array[t]=r.tint*(1+r.hue);pool.tint.array[t+1]=r.tint;pool.tint.array[t+2]=r.tint*(1-r.hue);
-    pool.heights.array[slot]=1;
-    pool.uploadLo=Math.min(pool.uploadLo,slot);pool.uploadHi=Math.max(pool.uploadHi,slot);
-    pool.dirty=true;return slot;
+    p.tint.array[t]=r.tint*(1+r.hue);p.tint.array[t+1]=r.tint;p.tint.array[t+2]=r.tint*(1-r.hue);
+    p.heights.array[slot]=1;
+    p.uploadLo=Math.min(p.uploadLo,slot);p.uploadHi=Math.max(p.uploadHi,slot);
+    p.dirty=true;return slot;
   }
   function plan(x,z,yaw) {
     planX=x;planZ=z;queue.length=0;
     for(const c of cells.values())if(Math.hypot(c.cx*10+5-x,c.cz*10+5-z)>radius+15)evict(c);
     if(job&&Math.hypot(job.cx*10+5-x,job.cz*10+5-z)>radius+15) {
-      for(const r of job.records)if(r.slot!==undefined)release(r.slot);job=null;
+      for(const r of job.records)if(r.slot!==undefined)release(poolFor(r.kind),r.slot);job=null;
     }
     const n=Math.ceil((radius+8)/10),cx=Math.floor(x/10),cz=Math.floor(z/10),fx=-Math.sin(yaw),fz=-Math.cos(yaw);
     for(let j=cz-n;j<=cz+n;j++)for(let i=cx-n;i<=cx+n;i++) {
@@ -236,7 +502,14 @@ export function createKamakuraFields(context,options={}) {
     queue.sort((a,b)=>a.priority-b.priority||a.cz-b.cz||a.cx-b.cx);
   }
   function inspect() {
-    return {kindHere:here.kind??null,strengthHere:here.strength??0,cells:{built:cells.size,pending:queue.length+(job?1:0)},instances:pool.used,triangles:pool.mesh.count*pool.triangles,draws:pool.mesh.visible&&pool.mesh.count?1:0,nearest:{...nearest},byKind:{...byKind},work:{operations,completed},capacity:FIELD_CAPACITY};
+    let instances=0,triangles=0,draws=0,capacity=0;
+    for(const p of pools) {
+      instances+=p.used;
+      triangles+=p.mesh.count*p.triangles;
+      if(p.mesh.visible&&p.mesh.count)draws++;
+      capacity+=p.capacity;
+    }
+    return {kindHere:here.kind??null,strengthHere:here.strength??0,cells:{built:cells.size,pending:queue.length+(job?1:0)},instances,triangles,draws,nearest:{...nearest},byKind:{...byKind},work:{operations,completed},capacity};
   }
   const debug=new URLSearchParams(context.search).get('debug')==='1';if(debug)globalThis.__kzFields=inspect;
   const sampleNearest=(x,z)=>{
@@ -270,13 +543,19 @@ export function createKamakuraFields(context,options={}) {
         if(job.publish===undefined) {
           job.publish=0;
           const distance=Math.hypot(job.cx*10+5-x,job.cz*10+5-z);
-          if(distance<40&&job.records.length>pool.free.length) {
-            let farthest=null,best=distance+15;
-            for(const c of cells.values()) {
-              const d=Math.hypot(c.cx*10+5-x,c.cz*10+5-z);
-              if(d>best&&c.records.some(r=>r.slot>=0)){farthest=c;best=d;}
+          if(distance<40) {
+            for(const targetPool of pools) {
+              let needed=0;
+              for(const r of job.records)if(poolFor(r.kind)===targetPool)needed++;
+              if(needed>targetPool.free.length) {
+                let farthest=null,best=distance+15;
+                for(const c of cells.values()) {
+                  const d=Math.hypot(c.cx*10+5-x,c.cz*10+5-z);
+                  if(d>best&&c.records.some(r=>r.slot>=0&&poolFor(r.kind)===targetPool)){farthest=c;best=d;}
+                }
+                if(farthest)evict(farthest);
+              }
             }
-            if(farthest)evict(farthest);
           }
         }
         if(job.publish<job.records.length) {
@@ -288,12 +567,12 @@ export function createKamakuraFields(context,options={}) {
           continue;
         }
         for(const r of job.records)if(r.slot>=0) {
-          pool.shape.array[r.slot*3+2]=1;pool.dirty=true;
+          const p=poolFor(r.kind);
+          if(p){p.shape.array[r.slot*3+2]=1;p.dirty=true;}
         }
         cells.set(job.key,job);job=null;completed++;
       }
-      {
-        const p=pool;
+      for(const p of pools) {
         p.mesh.visible=step<3&&p.used>0;
         if(p.dirty) {
           p.shape.needsUpdate=true;
@@ -317,16 +596,16 @@ export function createKamakuraFields(context,options={}) {
     setAdapt(next) {
       if(disposed)return;step=next;radius=step>=2||context.quality==='light'?45:70;uniforms.uFieldRadius.value=radius;
       density=config.density*(step>=2||context.quality==='light'?.6:1);
-      pool.mesh.visible=step<3;
+      for(const p of pools)p.mesh.visible=step<3;
       for(const c of cells.values())evict(c);
-      if(job){for(const r of job.records)if(r.slot!==undefined)release(r.slot);job=null;}
+      if(job){for(const r of job.records)if(r.slot!==undefined)release(poolFor(r.kind),r.slot);job=null;}
       queue.length=0;planX=Infinity;
     },
     setPaused(on){paused=!!on;},
-    debugText(){if(disposed)return '';const n=pool.used;return `野 ${FIELD_NAMES[FIELD_KINDS.indexOf(here.kind)]??'なし'} 区画${cells.size} 株${(n/1000).toFixed(1)}k${step>=3?' 停止':''}`;},
+    debugText(){if(disposed)return '';let n=0;for(const p of pools)n+=p.used;return `野 ${FIELD_NAMES[FIELD_KINDS.indexOf(here.kind)]??'なし'} 区画${cells.size} 株${(n/1000).toFixed(1)}k${step>=3?' 停止':''}`;},
     dispose() {
       if(disposed)return;disposed=true;
-      context.scene.remove(pool.mesh);pool.mesh.geometry.dispose();pool.mesh.material.dispose();pool.mesh.dispose();
+      for(const p of pools){context.scene.remove(p.mesh);p.mesh.geometry.dispose();p.mesh.material.dispose();p.mesh.dispose();}
       cells.clear();queue.length=0;job=null;
       if(globalThis.__kzFields===inspect)delete globalThis.__kzFields;
     },

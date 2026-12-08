@@ -113,10 +113,11 @@ export async function write2DPreviews(directory, blueprint, coords, built, check
       }
     }
   }
-  // Trees as subtle dark-green dots.
+  // Trees as subtle dark-green dots; bamboo clumps (species 5) as distinct pale yellow-green dots.
   for (const t of veg?.vegRows || []) {
     const [dx, dy] = coords.fromGame(t[0], -t[1]);
-    plan.disk(px(dx), py(dy), Math.max(1, scale * 0.7), [18, 66, 32], 0.55);
+    if (t[6] === 5) plan.disk(px(dx), py(dy), Math.max(1, scale * 0.75), [168, 212, 78], 0.85);
+    else plan.disk(px(dx), py(dy), Math.max(1, scale * 0.7), [18, 66, 32], 0.55);
   }
   // Rivers.
   for (const r of rivers || []) {
