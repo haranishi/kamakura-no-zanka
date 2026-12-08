@@ -74,7 +74,7 @@
 - ✅ 26a 6 枚の絵を測り、共通して要る部品を数える（`art-targets.md`・`art-targets-maps-5-9.md`・WW19）。
 - ✅ 26b 道具：どの場所にも使える道具と、設計図の型（`tools/make-map-world.mjs`・`tools/worlds/`）。上から見た図も書き出す（`w2c-26-generator-validation.md`）。
 - ✅ 26c 陣の物：天幕・幟・丸太の柵と門・物見櫓・俵と丸太の山・荷車・焚き火・屋根だけの小屋・小さな社・鳥居（白木と朱）（`sets.json`。`&sets=0`。`w2c-26-sets-validation.md`）。物は間引かない。陣の中の草は、地図の側で地面を土にして抑える。
-- ✅ 26d 水：静かな湖（`meta.sea.calm`）と、水を張った田（`meta.paddy`）。切り替えは `&seacalm=` と `&paddy=0`（`w2c-26-water-validation.md`）。湖に対岸や雲が映る処理は、27 の詰めで足す。
+- ✅ 26d 水：静かな湖（`meta.sea.calm`）と、水を張った田（`meta.paddy`）。切り替えは `&seacalm=` と `&paddy=0`（`w2c-26-water-validation.md`）。湖に対岸や雲が映る処理は、27h で足した。
 - ✅ 26e 馬と人の列：荷馬・騎馬・つないだ馬（`meta.horses`。`&horses=0`・`&horsedust=0`。`w2c-26-horses-validation.md`）。口取りのいる列は、主人公に道を譲らない（綱が手から離れるため）。
 - ✅ 26f 立っている兵：斥候・弓手・槍の兵・番兵（`meta.soldiers`。`&soldiers=0`。記録は 26e と同じ）。
 - ✅ 26g 画面の文字を、場所の名前で出す（`meta.title`。未指定は「鎌倉」のまま）。
@@ -91,6 +91,7 @@
 - ⬜ 27e 森・霧・朝の光を、絵と並べて詰める。
 - ⬜ 27f 講評（最大 3 周）。
 - ⬜ 27g 確認用の画像と番地を残して、次のマップ（⑤）へ。
+- ✅ 27h 湖に、対岸の山と空を映す（`&mirror=0`・`&postdebug=mirror`。`w2c-27-lake-mirror-validation.md`）。27e の詰めから先に取り出した。映るのは、画面に写っている物だけ。
 
 ⑤〜⑨（W2c-28〜32）は、`tasks-web-maps-5-9.md` に書いた。
 
