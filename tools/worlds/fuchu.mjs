@@ -576,6 +576,11 @@ export const MAP = freeze({
       [-84, 262, 15], [-116, 340, 15], [-160, 405, 14], [-128, 248, 16], [-148, 298, 15],
       // The hill's face is planted: open only along the steps' axis from the torii to the hall.
       [[9, 148], [1, 145.5], [-8.5, 158], [-2, 164]],
+      // W2c-36: and along the line from the overlook to the hall, across the hall's width and 2.5 m beyond. The grove's
+      // 14-24 m trees may stand nowhere on it (from y 141 a tree taller than 8-15 m hides the hall's roof, from y 151 one
+      // taller than 2-4 m its walls). The grove's seeded scatter decides what stands here and any change elsewhere moves
+      // it: on 2026-12-09, before and after the W2c-35 town, a 20 m tree stood on this line and hid the hall.
+      [[-19, 140], [1, 140], [1, 146], [-1, 160], [-21, 160]],
       // The camp, and the ground between it and the overlook (the trees there are placed by hand).
       { rect: [-34, -4, 24, 59] },
       [[-30, -10], [12, -10], [12, 24], [-30, 24]],
@@ -628,8 +633,9 @@ export const MAP = freeze({
     { species: 'deciduous', x: 22, y: 160, height: 11, crown: 6 },
     { species: 'evergreen', x: 28, y: 170, height: 12, crown: 7 },
     // The hill's face either side of the steps (only the steps' axis, the torii and the hall's roof stay open).
-    { species: 'evergreen', x: -8, y: 148, height: 8, crown: 5 },
-    { species: 'deciduous', x: -16, y: 153, height: 9, crown: 6 },
+    // (W2c-36: these two stood on the line from the overlook to the hall, at (-8, 148) and (-16, 153), and hid its walls.)
+    { species: 'evergreen', x: -22, y: 146, height: 8, crown: 5 },
+    { species: 'deciduous', x: -27, y: 152, height: 9, crown: 6 },
     { species: 'evergreen', x: -22, y: 161, height: 10, crown: 6 },
     { species: 'deciduous', x: 12, y: 155, height: 8, crown: 5 },
     { species: 'evergreen', x: 10, y: 163, height: 10, crown: 6 },
