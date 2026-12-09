@@ -25,7 +25,8 @@
 // soldiers?: [{ x, y, ... }] other keys go to the game untouched; standing horses and soldiers must stand on walkable land (checked after the build)
 // ground?: { sand|mud|grass|forest|soil|rock|gravel|paddy|road|lakeBed|riverbed: [r, g, b] 0..255 }
 // meta?: { time, sun, air, sky, mist, backdrop, horizon, fields, veg_policy, veg_look, house_policy, house_look, sea, town_fill, flight, lights, paddy (object),
-//   veg_look?: { forms?: boolean, spread?: 0..1 } per-tree silhouette forms and width/brightness spread
+//   veg_look?: { forms?: boolean, spread?: 0..1, light?: 0..1 } per-tree silhouette forms and width/brightness spread; light = foliage
+//     light and dark (sunlit tops, darker undersides and crown interiors, wider per-tree value/hue spread; absent = unchanged)
 //   water_look?: { sky?: 0..1, white?: 0..1, rows?: boolean } river sky colour and white water, coarse paddy rows,
 //   house_look?: { roofs?: boolean, vary?: 1..3, thatch?: 0.3..1.2 metres, straw?: 0..1 } house colours, thatch thickness, straw pattern,
 //   overlook (object), wisps / fires ([{ x, y, ... }]), title 1..20 } content judged by the game's validateMeta

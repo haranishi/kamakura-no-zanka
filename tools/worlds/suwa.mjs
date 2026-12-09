@@ -497,7 +497,7 @@ export const MAP = freeze({
     // paddies, the large house, the brook and the storehouses in the lower half.
     overlook: { east: 0, north: 0, height: 30.5, bearing: 0, pitch: 14, fov: 44 },
     veg_policy: { range: 1600, far: 46000 }, // every single tree of the far range is drawn; fewer would leave a bare band
-    veg_look: { forms: true, spread: 0.7 }, // varied tree silhouettes and per-tree width/brightness spread
+    veg_look: { forms: true, spread: 0.7, light: 1 }, // varied tree silhouettes, per-tree width/brightness spread, foliage light and dark (W2c-33h)
     house_policy: { full_m: 160, swap_m: 220, cap: 60 },
     house_look: { roofs: true, vary: 1.6, thatch: 0.85, straw: 0.8 }, // per-kind roof/wall colours, wider house variation, thick textured thatch (W2c-34)
     sea: { surf_scale: 0.08, calm: 1 },

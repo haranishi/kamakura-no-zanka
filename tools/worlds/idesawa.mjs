@@ -754,7 +754,7 @@ export const MAP = freeze({
     // terrain's skyline (1.8-2.9 degrees up); the painting's horizon line (y about 70) asks for 14.7, its bridge (y 300) for 13.
     overlook: { east: 5, north: 0, height: CAMERA, bearing: 358, pitch: 14.2, fov: 36 },
     veg_policy: { range: 1500, far: 46000 },
-    veg_look: { forms: true, spread: 0.7 }, // varied tree silhouettes and per-tree width/brightness spread
+    veg_look: { forms: true, spread: 0.7, light: 1 }, // varied tree silhouettes, per-tree width/brightness spread, foliage light and dark (W2c-33h)
     house_policy: { full_m: 160, swap_m: 220, cap: 60 },
     house_look: { roofs: true, vary: 1.6, thatch: 0.85, straw: 0.8 }, // per-kind roof/wall colours, wider house variation, thick textured thatch (W2c-34)
     // The morning sun from the right and behind the overlook (south-south-east, 47 degrees up). From the left-front, as

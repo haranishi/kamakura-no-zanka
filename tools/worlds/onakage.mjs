@@ -473,7 +473,7 @@ export const MAP = freeze({
     // edge. The top of the frame lies 2 degrees above the horizon.)
     overlook: { east: 5, north: -15, height: TOP_H + 25, bearing: 2, pitch: 18, fov: 40 },
     veg_policy: { range: 1500, far: 46000 },
-    veg_look: { forms: true, spread: 0.7 }, // varied tree silhouettes and per-tree width/brightness spread
+    veg_look: { forms: true, spread: 0.7, light: 1 }, // varied tree silhouettes, per-tree width/brightness spread, foliage light and dark (W2c-33h)
     house_policy: { full_m: 160, swap_m: 220, cap: 60 },
     house_look: { roofs: true, vary: 1.6, thatch: 0.85, straw: 0.8 }, // per-kind roof/wall colours, wider house variation, thick textured thatch (W2c-34)
     // The picture's sun stands high at the right and far; from there the knoll's near face was in its own shade and
