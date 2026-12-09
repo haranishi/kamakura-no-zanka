@@ -68,11 +68,12 @@ export function vegLookOf(meta, search = '') {
     const asked = Number(rawSpread);
     if (Number.isFinite(asked) && asked >= 0 && asked <= 1) spread = asked;
   }
-  // light (W2c-33h foliage light and dark, kamakura-veg-look.js): only a map that sets it gets the key; ?veglight=0..1 overrides
-  // it on such maps for comparison, and 0 drops the key so the foliage shader is main's again.
+  // light (W2c-33h foliage light and dark, kamakura-veg-look.js): only a map that sets it above 0 gets the key; ?veglight=0..1
+  // overrides it on such maps for comparison, and 0 drops the key so the foliage shader is main's again. Like ?vegforms, the
+  // option only compares: it never adds light to a map whose blueprint leaves it out or at 0.
   let light = raw.light ?? 0;
   const rawLight = q.get('veglight');
-  if (raw.light !== undefined && rawLight !== null && rawLight.trim() !== '') {
+  if (raw.light > 0 && rawLight !== null && rawLight.trim() !== '') {
     const asked = Number(rawLight);
     if (Number.isFinite(asked) && asked >= 0 && asked <= 1) light = asked;
   }

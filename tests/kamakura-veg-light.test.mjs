@@ -50,6 +50,7 @@ test('meta.veg_look.light accepts 0..1 and rejects anything else; vegLookOf carr
   assert.deepEqual(vegLookOf({ veg_look: { forms: true, spread: 0.7, light: 0.8 } }, '?veglight=0'), { forms: true, spread: 0.7 });
   for (const bad of ['?veglight=2', '?veglight=-1', '?veglight=x', '?veglight=']) assert.deepEqual(vegLookOf({ veg_look: { forms: true, spread: 0.7, light: 0.8 } }, bad), { forms: true, spread: 0.7, light: 0.8 });
   assert.deepEqual(vegLookOf({ veg_look: { forms: true, spread: 0.7 } }, '?veglight=0.5'), { forms: true, spread: 0.7 });
+  assert.deepEqual(vegLookOf({ veg_look: { forms: true, spread: 0.7, light: 0 } }, '?veglight=0.5'), { forms: true, spread: 0.7 });
   assert.equal(vegLookOf({}, '?veglight=0.5'), null);
 });
 
@@ -91,6 +92,7 @@ test('with light the new terms appear once per program in near trees, boards and
     '(mix(.72,.58,uKzLight)+mix(.28,.42,uKzLight)*kzOuter)'];
   // The crown's smooth normal: a dome on the far board, the crown offset (a varying set in the vertex stage) everywhere else.
   const BOARD = `vec3 kzCrownN = normalize(kzDome.x*vImpRight+kzDome.y*vImpUp+sqrt(max(0.0,1.0-dot(kzDome,kzDome)))*vImpFwd);`;
+  const DOME = `vec2 kzDome = vec2(vKzCrown.x,(vKzCrown.y-(${g(BOARD_CROWN[0])}))/${g(BOARD_CROWN[1])});`;
   const NEAR = 'vec3 kzCrownN = normalize(vKzCrownView+kzUpView*.001);', NEAR_VERTEX = 'vKzCrownView = mat3(viewMatrix)*(mat3(modelMatrix)*kzCrownDir);';
   const VERTEX = ['uniform float uKzLight;', 'float kzGain = 1.0+(fract(sin(kzSeed)*43758.5453)-.5)*mix(.3,.56,uKzLight);',
     'float kzHue = (fract(sin(kzSeed+19.7)*43758.5453)-.5)*mix(.05,.12,uKzLight);'];
@@ -114,6 +116,9 @@ test('with light the new terms appear once per program in near trees, boards and
         for (const term of TERMS) assert.equal(count(p.shader.fragmentShader, term), 1, `${which}: ${term}`);
         for (const term of VERTEX) assert.equal(count(p.shader.vertexShader, term), 1, `${which}: ${term}`);
         assert.equal(count(p.shader.fragmentShader, BOARD), p.impostor ? 1 : 0, which);
+        assert.equal(count(p.shader.fragmentShader, DOME), p.impostor ? 1 : 0, which);
+        // The vertex stage works the crown direction out again rather than read back the varying it has just written.
+        assert.equal(count(p.shader.vertexShader, 'kzCrownDir = vKzCrown'), 0, which);
         assert.equal(count(p.shader.fragmentShader, NEAR), p.impostor ? 0 : 1, which);
         assert.equal(count(p.shader.vertexShader, NEAR_VERTEX), p.impostor ? 0 : 1, which);
         assert.equal(count(p.shader.vertexShader, 'varying vec3 vKzCrownView;'), p.impostor ? 0 : 1, which);

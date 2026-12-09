@@ -44,7 +44,7 @@ export function leafLightGain({ leafUp = 0, crownUp = 0, leafFacing = 0, crownFa
 }
 // The far board's dome normal in its own frame (right, up, toward the viewer); x and y are board coordinates (-1..1).
 export function boardCrownNormal(x, y) {
-  const u = signed(x), v = (y - BOARD_CROWN[0]) / BOARD_CROWN[1], z = Math.sqrt(Math.max(0, 1 - u * u - v * v)), n = Math.hypot(u, v, z) || 1;
+  const u = x, v = (y - BOARD_CROWN[0]) / BOARD_CROWN[1], z = Math.sqrt(Math.max(0, 1 - u * u - v * v)), n = Math.hypot(u, v, z) || 1;
   return [u / n, v / n, z / n];
 }
 export const leafTransmission = (sunVisible, rim, facing, backlight, strength = 1) => Math.min(.035, .035 * clamp(rim) * clamp(facing) * (.35 + .65 * clamp(backlight))) * clamp(sunVisible) * strength;
@@ -100,7 +100,7 @@ export function applyVegLook(material, { species, leaf, geometry, sunDir, streng
       float kzCedar = ${stand ? '1.0-step(.5,aKzSpecies)' : species === 0 ? '1.0' : '0.0'};
       vKzTint = kzGain*vec3(1.0+kzHue+mix(.025,-.025,kzCedar),1.0,1.0-kzHue+mix(-.025,.04,kzCedar));
       vKzCrown = (position - vec3(${center.map(v => v.toFixed(6)).join(',')})) / vec3(${radius.map(v => v.toFixed(6)).join(',')});${lighted && !impostor ? `
-      vec3 kzCrownDir = vKzCrown;
+      vec3 kzCrownDir = (position - vec3(${center.map(v => v.toFixed(6)).join(',')})) / vec3(${radius.map(v => v.toFixed(6)).join(',')});
       #ifdef USE_INSTANCING
         kzCrownDir = mat3(instanceMatrix)*kzCrownDir;
       #endif
