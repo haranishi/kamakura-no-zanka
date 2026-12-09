@@ -76,7 +76,7 @@ export function prepareStands(items, terrain, options = {}, policy = standPolicy
       distant.get(k).push(item);
     }
   }
-  return { distant, grid, expandable, terrain, exclude: vegExclusions(terrain, options), policy, canopy };
+  return { distant, grid, expandable, terrain, exclude: vegExclusions(terrain, options), policy, canopy, ...(options.look ? { look: options.look } : {}) };
 }
 export function planStandChunks(prepared, resident, pos) {
   const wanted = new Map();
@@ -96,7 +96,7 @@ export function planStandChunks(prepared, resident, pos) {
 export function generateStandChunk(prepared, key) {
   const children = (prepared.grid.get(key) || []).flatMap(i => standChildren(i, prepared.policy.light));
   // Outside-A candidates are excluded even when their parent centre is inside A.
-  return prepareVeg(children.filter(i => prepared.terrain.insideA(i.x, i.z)), prepared.terrain, { exclude: prepared.exclude });
+  return prepareVeg(children.filter(i => prepared.terrain.insideA(i.x, i.z)), prepared.terrain, prepared.look ? { exclude: prepared.exclude, look: prepared.look } : { exclude: prepared.exclude });
 }
 export function combineStandChunks(resident) {
   const active = [], grid = new Map();

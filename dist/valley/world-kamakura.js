@@ -31,6 +31,7 @@ import { kamakuraSpawn } from './kamakura-spawn.js';
 import { buildKamakuraHouses } from './kamakura-house-view.js';
 import { houseLookOf } from './kamakura-house-look.js';
 import { prepareVeg, treesEnabled, configureVegPolicy, vegSlopeEnabled, vegSlopeShade } from './kamakura-veg.js';
+import { vegLookOf } from './kamakura-tree-forms.js';
 import { buildKamakuraVeg } from './kamakura-veg-view.js';
 import { prepareStands, standsEnabled, standPolicy } from './kamakura-stands.js';
 import { buildKamakuraStands } from './kamakura-stand-view.js';
@@ -138,13 +139,14 @@ export async function bootKamakura(data, search) {
     }
     if (data.veg && treesEnabled(search)) {
       try {
+        const vegLook = vegLookOf(meta, search), lookOpt = vegLook ? { look: vegLook } : {};
         // House exclusions also apply when the houses are hidden for comparison.
-        const prepared = prepareVeg(data.veg, t, { boxes: [...houseExclusions, ...facilityExclusions], paths: kamakuraPaths(data) || {}, spawn });
-        trees = buildKamakuraVeg(prepared, { wind, sunDir: atmosphere.sunDir, quality, renderer, search, foliage: atmosphere.atmosphere?.params.foliage, shadeAt: vegSlopeEnabled(search) ? (x, z) => vegSlopeShade(t.heightAt, x, z, atmosphere.sunDir) : null }); // W2c-9r1 veg: vtrunk A/B.
+        const prepared = prepareVeg(data.veg, t, { boxes: [...houseExclusions, ...facilityExclusions], paths: kamakuraPaths(data) || {}, spawn, ...lookOpt });
+        trees = buildKamakuraVeg(prepared, { wind, sunDir: atmosphere.sunDir, quality, renderer, search, foliage: atmosphere.atmosphere?.params.foliage, shadeAt: vegSlopeEnabled(search) ? (x, z) => vegSlopeShade(t.heightAt, x, z, atmosphere.sunDir) : null, ...lookOpt }); // W2c-9r1 veg: vtrunk A/B.
         scene.add(trees.group);
         if (standsEnabled(search)) {
-          standPrepared = prepareStands(data.veg, t, { boxes: [...houseExclusions, ...facilityExclusions], paths: kamakuraPaths(data) || {}, spawn, preparedVeg: prepared, search }, standPolicy(quality));
-          treeOptions = { wind, sunDir: atmosphere.sunDir, quality, renderer, search, foliage: atmosphere.atmosphere?.params.foliage, shadeAt: vegSlopeEnabled(search) ? (x, z) => vegSlopeShade(t.heightAt, x, z, atmosphere.sunDir) : null };
+          standPrepared = prepareStands(data.veg, t, { boxes: [...houseExclusions, ...facilityExclusions], paths: kamakuraPaths(data) || {}, spawn, preparedVeg: prepared, search, ...lookOpt }, standPolicy(quality));
+          treeOptions = { wind, sunDir: atmosphere.sunDir, quality, renderer, search, foliage: atmosphere.atmosphere?.params.foliage, shadeAt: vegSlopeEnabled(search) ? (x, z) => vegSlopeShade(t.heightAt, x, z, atmosphere.sunDir) : null, ...lookOpt };
         }
       } catch { vegNotice = '木を準備できませんでした。木なしで散策を続けます'; }
     }
