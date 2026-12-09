@@ -173,13 +173,19 @@ function measureFrame(kind, positions, frontSign=1, surfaces=[]) {
   if(!(eave>body.min[1]&&top>eave))throw new Error('家の軒と棟を読み取れません');
   if(floor>=eave*HOUSE2.foundationRatio||floor<0)floor=Math.max(0,body.min[1]);
   const roofMin=min[alongX?1:0],roofMax=max[alongX?1:0],ridgeLo=rmin[alongX?0:1],ridgeHi=rmax[alongX?0:1];
-  return {family:houseFamily(kind),wallKey:kind.wall?.key??null,roofKey:kind.roof?.key??null,body,width:body.max[0]-body.min[0],depth:body.max[2]-body.min[2],
+  const frame={family:houseFamily(kind),wallKey:kind.wall?.key??null,roofKey:kind.roof?.key??null,body,width:body.max[0]-body.min[0],depth:body.max[2]-body.min[2],
     floor,base:floor-body.min[1],wallHeight:eave-floor,eave,top,alongX,u,v,
     u0:body.min[u],u1:body.max[u],v0:body.min[v],v1:body.max[v],ridgeLo,ridgeHi,
     hipped:ridgeLo>min[alongX?0:1]+eps&&ridgeHi<max[alongX?0:1]-eps,
     ridgeV:(rmin[alongX?1:0]+rmax[alongX?1:0])/2,
     overhang:Math.min(body.min[v]-roofMin,roofMax-body.max[v]),frontSign:frontSign<0?-1:1};
+  // W2c-34: a code-made kit names its roof form (houses.json roof.form). Kinds without it keep exactly the old frame.
+  if(HOUSE_ROOF_FORMS.includes(kind?.roof?.form))frame.roofForm=kind.roof.form;
+  return frame;
 }
+export const HOUSE_ROOF_FORMS=Object.freeze(['hip','gable','irimoya']);
+// W2c-34: meta.house_look.thatch replaces HOUSE2.thatchRoof for thatch and reed roofs; the bevel keeps today's share of it.
+export const HOUSE_THATCH_BEVEL=.27;
 // Position welding is deliberately small and deterministic: catalogue kits have only a few hundred vertices.
 const lex=(a,b)=>{for(let k=0;k<a.length;k++)if(a[k]!==b[k])return a[k]-b[k];return 0;};
 function componentBounds(points) {
@@ -287,8 +293,10 @@ export function houseFrame(kind,positions,unusedFront=1,surfaces=[]) {
   main.towers=parts.towers;main.porches=parts.porches;
   return main;
 }
+// An irimoya roof (code-made forms only) adds two gable walls and four barge boards to the hipped roof of the same house:
+// a plank-roofed irimoya cottage measured 1870 at most (variant 1), so it gets 100 more than the plain 1800.
 export function houseTriangleLimit(f) {
-  return f.wings?.length?(f.family==='mansion'?5200:3000):f.towers?.length?2000:f.family==='mansion'?4000:f.family==='store'?1400:1800;
+  return f.wings?.length?(f.family==='mansion'?5200:3000):f.towers?.length?2000:f.family==='mansion'?4000:f.family==='store'?1400:f.roofForm==='irimoya'?1900:1800;
 }
 // Read actual roof top triangles, rather than echoing the input frame: catches the old single-roof regression.
 export function houseSilhouette(input) {
@@ -329,11 +337,70 @@ export function house2Selection(items,pos,indices,distances,limit=HOUSE2.cap,swa
   return count;
 }
 const surfaces={wood:0,roof:1,timber:2,recess:3,stone:4,plaster:5,earth:6};
+// W2c-34 irimoya, one height field in the wing frame (fraction 0 at the eave, 1 at the ridge). Between the gable lines
+// (ridgeLo..ridgeHi) it is a gable roof, dv/run; beyond them a hip at the same pitch, min(du, dv)/run, which stops at h0 / h1
+// below the ridge. The step between the two at each gable line is the vertical gable.
+function irimoyaField(f,eu0,eu1,ev0,ev1,vc) {
+  const run=(ev1-ev0)/2,lo=f.ridgeLo,hi=f.ridgeHi,h0=(lo-eu0)/run,h1=(eu1-hi)/run;
+  if(!(run>0&&lo<hi&&h0>0&&h1>0&&h0<1&&h1<1))return null;
+  const across=v=>1-Math.abs(v-vc)/(v<vc?vc-ev0:ev1-vc);
+  const uLo=t=>t<h0?eu0+t*run:lo,uHi=t=>t<h1?eu1-t*run:hi; // the main slope at fraction t runs from uLo to uHi
+  return {run,lo,hi,h0,h1,across,uLo,uHi,
+    frac:(u,v)=>{const a=across(v);return Math.max(0,Math.min(1,u<lo?Math.min(a,(u-eu0)/run):u>hi?Math.min(a,(eu1-u)/run):a));},
+    span:(v,a,b)=>{const t=Math.max(0,Math.min(1,across(v)));return [Math.max(a,uLo(t)+HOUSE2.post),Math.min(b,uHi(t)-HOUSE2.post)];}};
+}
+// Courses of the two main slopes and the two hip ends, split where a course meets a gable line, then the vertical gables,
+// thick eaves, hip boards and the barge boards of the gables. Every course keeps the row (and lift) of its height.
+function* irimoyaRoof(m,f,iri,{p,eu0,eu1,ev0,ev1,vc,rows,thick,bevel,roofThatch,grand,store,family,roofLift,touches}) {
+  const C=HOUSE2,tone=grand?C.mansionRoofTone:1,y=t=>f.eave+(store?C.storeRoofGap:0)+(f.top-f.eave)*t;
+  const lift=t=>roofThatch?0:Math.min(rows-1,Math.floor(t*rows+1e-9))*C.courseLift;
+  // Course boundaries from the eave (0) to top: the row heights plus the gable feet; near-equal cuts merge (no sliver courses).
+  const cuts=(top,...extra)=>{
+    const t=[...extra];for(let k=1;k<rows;k++)t.push(k/rows);
+    const out=[0];for(const x of t.filter(x=>x>0&&x<top).sort((a,b)=>a-b))if(x-out[out.length-1]>1e-4&&top-x>1e-4)out.push(x);
+    out.push(top);return out;
+  };
+  const vAt=(side,t)=>side<0?ev0+t*(vc-ev0):ev1-t*(ev1-vc);
+  const course=(q,a)=>{const k=lift(a);roofCourse(m,q.map(([u,v,t])=>p(u,y(t)+k,v)),thick,1,1,tone,'roof course',bevel);};
+  for(const side of [-1,1]){
+    const t=cuts(1,iri.h0,iri.h1);
+    for(let i=0;i+1<t.length;i++){const a=t[i],b=t[i+1];
+      const q=[[iri.uLo(a),vAt(side,a),a],[iri.uHi(a),vAt(side,a),a],[iri.uHi(b),vAt(side,b),b],[iri.uLo(b),vAt(side,b),b]];
+      course(side<0?q:[q[1],q[0],q[3],q[2]],a);
+    }
+    if(!touches(f.v,side))beam(m,p(eu0,y(0)-thick/2,vAt(side,0)),p(eu1,y(0)-thick/2,vAt(side,0)),C.rafter,thick,4,1,C.edgeTone,'thick eave');
+    yield;
+  }
+  for(const [end,h] of [[-1,iri.h0],[1,iri.h1]]){
+    const uAt=t=>end<0?eu0+t*iri.run:eu1-t*iri.run,t=cuts(h);
+    for(let i=0;i+1<t.length;i++){const a=t[i],b=t[i+1];
+      const q=[[uAt(a),vAt(1,a),a],[uAt(a),vAt(-1,a),a],[uAt(b),vAt(-1,b),b],[uAt(b),vAt(1,b),b]];
+      course(end<0?q:[q[1],q[0],q[3],q[2]],a);
+    }
+    if(!touches(f.u,end))beam(m,p(uAt(0),y(0)-thick/2,ev0),p(uAt(0),y(0)-thick/2,ev1),C.rafter,thick,4,1,C.edgeTone,'thick eave');
+    // Vertical gable: from the top of the hip end up into the gable roof, its outer face on the gable line.
+    const uG=end<0?iri.lo:iri.hi,inward=end<0?C.wall:-C.wall,base=y(h),apex=y(1)+lift(1)-thick;
+    const outline=[[vAt(-1,h),base],[vAt(1,h),base],[vc,apex]];
+    if(apex-base>C.epsilon){
+      const points=[];for(const u of [uG,uG+inward])for(const [v,yy] of outline)points.push(p(u,yy,v));
+      solid(m,points,[[0,1,2],[3,5,4],[0,3,4,1],[1,4,5,2],[2,5,3,0]],0,store?5:family==='small'?6:0,.85,'gable');
+    }
+    // Hip boards from the eave corners to the gable foot, barge boards up the gable verges.
+    for(const side of [-1,1]){
+      const vG=vAt(side,h),foot=p(uG,y(h)+roofLift(uG,vG)-thick/2,vG);
+      if(!touches(f.u,end))beam(m,p(uAt(0),y(0)-thick/2,vAt(side,0)),foot,C.rafter,thick,4,2,C.edgeTone,'bargeboard');
+      beam(m,foot,p(uG,y(1)+lift(1)-thick/2,vc),C.rafter,thick,4,2,C.edgeTone,'bargeboard');
+    }
+    yield;
+  }
+}
 // Each yield is a bounded facade/roof slope. View checks its clock between stages.
-function* buildWingSteps(frame,variant,m,secondary=false) {
+function* buildWingSteps(frame,variant,m,secondary=false,look=null) {
   const C=HOUSE2,f=frame,family=f.family;
   if(!family)throw new Error('対象外の家の系統です');
-  const roofThatch=/thatch|茅/.test(f.roofKey??'')||(family==='small'&&!f.roofKey&&variant===0),grand=family==='mansion',store=family==='store',shed=family==='shed';
+  // W2c-34: a world with meta.house_look.thatch builds reed roofs as thatch too, at that thickness.
+  const thatchThick=Number.isFinite(look?.thatch)?look.thatch:null;
+  const roofThatch=/thatch|茅/.test(f.roofKey??'')||(thatchThick!==null&&/reed|葦|葭/.test(f.roofKey??''))||(family==='small'&&!f.roofKey&&variant===0),grand=family==='mansion',store=family==='store',shed=family==='shed';
   const pw=grand?C.mansionPost:C.post,front=f.frontSign,uf=(f.u0+f.u1)/2;
   const p=(u,y,v)=>f.alongX?[u,y,v]:[v,y,u];
   function b(u0,y0,v0,u1,y1,v1,role,surface=role,tone=1,label='',exterior=null) {
@@ -418,8 +485,11 @@ function* buildWingSteps(frame,variant,m,secondary=false) {
   };
   const eu0=extent(f.u,-1,f.u0),eu1=extent(f.u,1,f.u1),ev0=extent(f.v,-1,f.v0),ev1=extent(f.v,1,f.v1),vc=f.ridgeV??(f.v0+f.v1)/2;
   const touches=(axis,sign)=>f.contacts?.some(c=>c.face===faceName(axis,sign));
-  const thick=roofThatch?C.thatchRoof:grand?C.boardRoof*2:C.boardRoof;
-  const roofY=(u,v)=>{
+  const thick=roofThatch?(thatchThick??C.thatchRoof):grand?C.boardRoof*2:C.boardRoof;
+  const bevel=roofThatch?(thatchThick===null?C.thatchBevel:thatchThick*HOUSE_THATCH_BEVEL):0;
+  // W2c-34: an irimoya kit (roof.form) keeps its ridge extent as the two gable lines; every other kit takes the old path.
+  const iri=f.roofForm==='irimoya'&&f.hipped?irimoyaField(f,eu0,eu1,ev0,ev1,vc):null;
+  const roofY=iri?(u,v)=>f.eave+(store?C.storeRoofGap:0)+(f.top-f.eave)*iri.frac(u,v):(u,v)=>{
     const across=1-Math.abs(v-vc)/(v<vc?vc-ev0:ev1-vc);
     const hip=f.hipped?Math.min(1,(u-eu0)/(f.ridgeLo-eu0),(eu1-u)/(eu1-f.ridgeHi)):1;
     return f.eave+(store?C.storeRoofGap:0)+(f.top-f.eave)*Math.max(0,Math.min(across,hip));
@@ -440,6 +510,7 @@ function* buildWingSteps(frame,variant,m,secondary=false) {
   const ridge0=f.hipped?f.ridgeLo:eu0,ridge1=f.hipped?f.ridgeHi:eu1;
   const roofPlanes=[[[eu0,ev0],[eu1,ev0],[ridge1,vc],[ridge0,vc]],[[eu1,ev1],[eu0,ev1],[ridge0,vc],[ridge1,vc]]];
   if(f.hipped)roofPlanes.push([[eu0,ev1],[eu0,ev0],[ridge0,vc]],[[eu1,ev0],[eu1,ev1],[ridge1,vc]]);
+  if(iri){yield* irimoyaRoof(m,f,iri,{p,eu0,eu1,ev0,ev1,vc,rows,thick,bevel,roofThatch,grand,store,family,roofLift,touches});roofPlanes.length=0;}
   for(const plane of roofPlanes){
     for(let row=0;row<rows;row++){
       const t0=row/rows,t1=(row+1)/rows,edge0=plane[0],edge1=plane[1],r1=plane[2],r0=plane[3]??plane[2];
@@ -450,7 +521,7 @@ function* buildWingSteps(frame,variant,m,secondary=false) {
       if(Math.hypot(q[2][0]-q[3][0],q[2][1]-q[3][1])<C.epsilon){
         const upper=pts.slice(0,3),lower=upper.map(a=>[a[0],a[1]-thick,a[2]]);
         solid(m,[...lower,...upper],[[0,1,2],[3,5,4],[0,3,4,1],[1,4,5,2],[2,5,3,0]],1,1,grand?C.mansionRoofTone:1,'hip roof');
-      }else roofCourse(m,pts,thick,1,1,grand?C.mansionRoofTone:1,'roof course',roofThatch?C.thatchBevel:0);
+      }else roofCourse(m,pts,thick,1,1,grand?C.mansionRoofTone:1,'roof course',bevel);
     }
     const a=plane[0],z=plane[1];
     const edgeContact=(a[0]===z[0]&&touches(f.u,a[0]===eu0?-1:1))||(a[1]===z[1]&&touches(f.v,a[1]===ev0?-1:1));
@@ -467,7 +538,7 @@ function* buildWingSteps(frame,variant,m,secondary=false) {
       beam(m,p(u,roofY(u,v)-thick-C.rafter/2,v),p(u,roofY(u,inner)-thick-C.rafter/2,inner),C.rafter,C.rafter,4,2,C.edgeTone,'rafter');
     }
   }
-  for(const u of [eu0,eu1])for(const v of [ev0,ev1])if(!touches(f.u,u===eu0?-1:1))beam(m,p(u,roofY(u,v)-thick/2,v),p(f.hipped?(u===eu0?ridge0:ridge1):u,roofY(f.hipped?(u===eu0?ridge0:ridge1):u,vc)+roofLift(f.hipped?(u===eu0?ridge0:ridge1):u,vc)-thick/2,vc),C.rafter,thick,4,2,C.edgeTone,'bargeboard');
+  if(!iri)for(const u of [eu0,eu1])for(const v of [ev0,ev1])if(!touches(f.u,u===eu0?-1:1))beam(m,p(u,roofY(u,v)-thick/2,v),p(f.hipped?(u===eu0?ridge0:ridge1):u,roofY(f.hipped?(u===eu0?ridge0:ridge1):u,vc)+roofLift(f.hipped?(u===eu0?ridge0:ridge1):u,vc)-thick/2,vc),C.rafter,thick,4,2,C.edgeTone,'bargeboard');
   const ridgeY=roofY((ridge0+ridge1)/2,vc)+roofLift((ridge0+ridge1)/2,vc)+C.post/2;
   beam(m,p(ridge0,ridgeY,vc),p(ridge1,ridgeY,vc),roofThatch?C.post*3:C.board,C.post,1,roofThatch?2:1,.85,'ridge cap');
   yield;
@@ -479,8 +550,8 @@ function* buildWingSteps(frame,variant,m,secondary=false) {
       if(roofThatch)beam(m,p(u,ridgeY+C.post/2,vc-C.post*2),p(u,ridgeY+C.post/2,vc+C.post*2),C.post/2,C.post/2,1,2,.85,'ridge bamboo');
       else stone(m,...p(u,roofY(u,v)+roofLift(u,v)+C.stoneRadius/2,v),C.stoneRadius,C.stoneRadius/2,C.stoneRadius,1,4,1,'roof stone');
     }
-    if(!roofThatch)for(const t of [.3,.65]){const v=vc+sign*(ev1-vc)*t;
-      beam(m,p(f.u0,roofY(f.u0,v)+roofLift(f.u0,v)+C.post/4,v),p(f.u1,roofY(f.u1,v)+roofLift(f.u1,v)+C.post/4,v),C.post,C.post/2,1,2,.8,'roof batten');}
+    if(!roofThatch)for(const t of [.3,.65]){const v=vc+sign*(ev1-vc)*t,[ua,ub]=iri?iri.span(v,f.u0+C.post,f.u1-C.post):[f.u0,f.u1];
+      if(ua<ub)beam(m,p(ua,roofY(ua,v)+roofLift(ua,v)+C.post/4,v),p(ub,roofY(ub,v)+roofLift(ub,v)+C.post/4,v),C.post,C.post/2,1,2,.8,'roof batten');}
   }
   yield;
   // Keep yard objects on the main body, away from its facade and wing contacts.
@@ -499,11 +570,12 @@ function* buildWingSteps(frame,variant,m,secondary=false) {
   yield;
   return roofThatch;
 }
-export function* houseBuildSteps(frame,variant=0) {
+// look: the world's house look (houseLookOf); only look.thatch is read here.
+export function* houseBuildSteps(frame,variant=0,look=null) {
   const m=houseParts(),frames=[frame,...(frame.wings??[])];let roofThatch=false;
   for(const [i,f] of frames.entries()){
     m.volume=f.volume??0;
-    const thatch=yield* buildWingSteps(f,variant,m,i>0);if(i===0)roofThatch=thatch;
+    const thatch=yield* buildWingSteps(f,variant,m,i>0,look);if(i===0)roofThatch=thatch;
   }
   for(const porch of frame.porches??[]){m.volume=porch.volume;buildPorch(m,porch);yield;}
   for(const tower of frame.towers??[]){m.volume=tower.volume;buildTower(m,tower);yield;}
@@ -532,7 +604,7 @@ function buildTower(m,t) {
   const r=t.roof,lo=r.min,hi=r.max;
   solid(m,[[lo[0],lo[1],lo[2]],[hi[0],lo[1],lo[2]],[hi[0],lo[1],hi[2]],[lo[0],lo[1],hi[2]],[(lo[0]+hi[0])/2,t.top,(lo[2]+hi[2])/2]],[[0,3,2,1],[0,1,4],[1,2,4],[2,3,4],[3,0,4]],1,1,1,'tower roof');
 }
-export function buildHouse(frame,variant=0) {const g=houseBuildSteps(frame,variant);let r;do{r=g.next();}while(!r.done);return r.value;}
+export function buildHouse(frame,variant=0,look=null) {const g=houseBuildSteps(frame,variant,look);let r;do{r=g.next();}while(!r.done);return r.value;}
 
 // Same mean palette as the shader, for CPU previews and reflectance checks (not a lighting model).
 export function house2SurfaceColor(surface,seed=.5,{source=P.wood,gain=1,tone=1,height=Infinity,wallHeight=1,up=1}={}) {

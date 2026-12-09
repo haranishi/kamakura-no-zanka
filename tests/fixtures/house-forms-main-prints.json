@@ -1,0 +1,885 @@
+{
+ "recorded": "main, before W2c-34 (node tests/helpers/house-fingerprint.mjs in a checkout of main); numbers rounded to 9 significant digits before hashing",
+ "maps": {
+  "suwa": {
+   "kit": "42e73ddbfef95771",
+   "json": "3f3dd62465c935ca"
+  },
+  "toge": {
+   "kit": "f1ed6058e1d3c270",
+   "json": "046caa5a923159ac"
+  },
+  "onakage": {
+   "kit": "a6ff8164e7675351",
+   "json": "beb5671c3129ed1e"
+  },
+  "kotesashi": {
+   "kit": "2541b67d81330dbf",
+   "json": "45aee01ce9a7ec97"
+  },
+  "fuchu": {
+   "kit": "db1d321dafef2f9d",
+   "json": "7355be5ccc5b89fb"
+  },
+  "idesawa": {
+   "kit": "0a7d23ccf6ff2094",
+   "json": "a94042d108902ad0"
+  }
+ },
+ "small": {
+  "ground_rgb.bin": "6cf5369a87cf5c2b",
+  "height_u16.bin": "3ef428a44dd3a0c9",
+  "houses.json": "b8041d7285e733bc",
+  "houses_f32.bin": "f0f5d01b28c6ef6a",
+  "houses_kit.glb": "c552591a9b07fa30",
+  "meta.json": "e8a1b3069cacdf27",
+  "roads.json": "9d68089a83661b7c",
+  "surface_class_u8.bin": "2b1098602537a8a5",
+  "walk_u8.bin": "57dc337f5e77f481"
+ },
+ "substitutes": {
+  "all": {
+   "kit": "97fb0fa079ce9abc",
+   "kinds": "613df23da79347a9"
+  },
+  "allRoofs": {
+   "kit": "97fb0fa079ce9abc",
+   "kinds": "d166bdbb2aadf8de"
+  },
+  "reordered": {
+   "kit": "d2928957a5eb5901",
+   "kinds": "46312bb8914f355e"
+  }
+ },
+ "private": {
+  "kit": "e7a4409a1093abb2",
+  "kinds": "62749dfd4fa68d6c"
+ },
+ "build": {
+  "machiya": {
+   "frame": "0fd6e9adbb29f551",
+   "far": "12399b136cdcfc14",
+   "build": [
+    "637f1bf2dc32e444",
+    "b071ad8f7d87c647"
+   ]
+  },
+  "machiya_b": {
+   "frame": "e541dc8f8806fe14",
+   "far": "462aeaf430d96517",
+   "build": [
+    "0de2c7183013f998",
+    "d1a9b9595eea4a90"
+   ]
+  },
+  "machiya_c": {
+   "frame": "569e72dfc1c7d0a5",
+   "far": "f7fed55e7529d502",
+   "build": [
+    "1eddb796d5245ca0",
+    "571c8fe74cd67310"
+   ]
+  },
+  "machiya_d": {
+   "frame": "e8a88f36bdaf5ac4",
+   "far": "6580921e9c6d1983",
+   "build": [
+    "27defd1e80ccca09",
+    "723c517f911eab18"
+   ]
+  },
+  "koya": {
+   "frame": "ff907d290c6b2819",
+   "far": "5e432d662e1b2c37",
+   "build": [
+    "d66a541ceb6be96e",
+    "176ef1de564f9d8f"
+   ]
+  },
+  "koya_b": {
+   "frame": "1efa329c8b6a6a97",
+   "far": "b93b5c3a3f4e53d7",
+   "build": [
+    "ffdee8b455917780",
+    "fe73fb3e5327ec22"
+   ]
+  },
+  "koya_c": {
+   "frame": "d0200696577aa25c",
+   "far": "16b2372dc75e4b86",
+   "build": [
+    "6a1c800e16484692",
+    "9e9778583313bfd7"
+   ]
+  },
+  "koya_d": {
+   "frame": "3ffe19a2a984a534",
+   "far": "61c775e72f866cab",
+   "build": [
+    "9bb5e1766e9532f3",
+    "3b07c4b60f9ab92f"
+   ]
+  },
+  "kura": {
+   "frame": "fd2619777bd0e235",
+   "far": "e3a5bf2096fc913b",
+   "build": [
+    "c0bf92a5a1b389bf",
+    "5e60681e60549473"
+   ]
+  },
+  "kura_b": {
+   "frame": "c4cf2aa5f04e7f5d",
+   "far": "d25cb20f5533c54e",
+   "build": [
+    "fe77eafefda20582",
+    "a350df326ab53e5b"
+   ]
+  },
+  "banya": {
+   "frame": "09888f489483b6bc",
+   "far": "2b3e94194167a6e3",
+   "build": [
+    "480e8664f62bd04a",
+    "43698568385f2b80"
+   ]
+  },
+  "banya_b": {
+   "frame": "d454d910bf3a0e3a",
+   "far": "283eb7607bdb511d",
+   "build": [
+    "fd997ef208a1fb09",
+    "2c95311a3dce2ee0"
+   ]
+  },
+  "yashiki": {
+   "frame": "33a2fcfb28762c77",
+   "far": "333b83a0e1d1b076",
+   "build": [
+    "0b1c500388a07be2",
+    "59e981572e3f8a86"
+   ]
+  },
+  "yashiki_b": {
+   "frame": "e5cc65abf4ce1f4b",
+   "far": "ec919ce5a3255906",
+   "build": [
+    "297dd46f336e379d",
+    "067e92d3dea85b06"
+   ]
+  },
+  "synthetic-townhouse": {
+   "frame": "24dd9cff5b8d6033",
+   "build": [
+    "5acbae2cb489487d",
+    "97e93092332798bb"
+   ]
+  },
+  "synthetic-cottage": {
+   "frame": "f447acd574968eb6",
+   "build": [
+    "1d02b9f0a70bb6d7",
+    "fc7adf2bcb8e7ec6"
+   ]
+  },
+  "synthetic-storehouse": {
+   "frame": "58efa50df971ba48",
+   "build": [
+    "e6356e22a604ffb2",
+    "a9b148516c35dd63"
+   ]
+  },
+  "synthetic-mansion": {
+   "frame": "ad5bd42fda4ae5ba",
+   "build": [
+    "75e74038e683b590",
+    "7156fd1df38204e7"
+   ]
+  },
+  "synthetic-boathouse": {
+   "frame": "b1d5031efb0624db",
+   "build": [
+    "6ee6df3a7de72704",
+    "00a32a9713634ed9"
+   ]
+  }
+ },
+ "materials": {
+  "near-none-true-standard-thatch": {
+   "code": "e1d292f7ac441f73",
+   "uniforms": "b1badc99fdb6d784",
+   "key": "house-r7-hall7-false-facility7-true-facility6-true-true-true-null-standard-false-onBeforeCompile(){}",
+   "defines": "2a2629e76649e0bd"
+  },
+  "near-none-true-light-thatch": {
+   "code": "e1d292f7ac441f73",
+   "uniforms": "11a7008bc5aa8bf8",
+   "key": "house-r7-hall7-false-facility7-true-facility6-true-true-true-null-light-false-onBeforeCompile(){}",
+   "defines": "49b8d599d0be298a"
+  },
+  "near-none-false-standard-thatch": {
+   "code": "65547223edeba0d0",
+   "uniforms": "8375b94c7a1e8cae",
+   "key": "house-r7-hall7-false-facility7-false-facility6-false-true-false-null-standard-false-onBeforeCompile(){}",
+   "defines": "066347ea2a4d7578"
+  },
+  "near-none-false-light-thatch": {
+   "code": "65547223edeba0d0",
+   "uniforms": "1e074fd868059343",
+   "key": "house-r7-hall7-false-facility7-false-facility6-false-true-false-null-light-false-onBeforeCompile(){}",
+   "defines": "75d9b6db6e14805b"
+  },
+  "house2-none-thatch": {
+   "code": "3f87f1fff73b4bbf",
+   "uniforms": "7891cbdfb963f9c3",
+   "key": "house2-photo-false-true-false-true",
+   "defines": "066347ea2a4d7578"
+  },
+  "house2-dither-none-thatch": {
+   "code": "55f4d3af3c03982b",
+   "uniforms": "7891cbdfb963f9c3",
+   "key": "house2-photo-false-true-false-true-h2-dither-true",
+   "defines": "066347ea2a4d7578"
+  },
+  "house2-fine-none-thatch": {
+   "code": "f7d10d9191ff0f96",
+   "uniforms": "3fc13e2c9430e369",
+   "key": "house2-photo-false-true-false-true-h2-dither-true-fine",
+   "defines": "066347ea2a4d7578"
+  },
+  "house2-none-planks": {
+   "code": "4d8b4ad1d4ca3b38",
+   "uniforms": "7b22004339dd4537",
+   "key": "house2-photo-false-true-false-false",
+   "defines": "066347ea2a4d7578"
+  },
+  "house2-dither-none-planks": {
+   "code": "888294b625c51a78",
+   "uniforms": "7b22004339dd4537",
+   "key": "house2-photo-false-true-false-false-h2-dither-true",
+   "defines": "066347ea2a4d7578"
+  },
+  "house2-fine-none-planks": {
+   "code": "72a69066dc78bbbf",
+   "uniforms": "65d48364419ea654",
+   "key": "house2-photo-false-true-false-false-h2-dither-true-fine",
+   "defines": "066347ea2a4d7578"
+  },
+  "house2-none-reed": {
+   "code": "4d8b4ad1d4ca3b38",
+   "uniforms": "0c4ea6f4843ee5ea",
+   "key": "house2-photo-false-true-false-false",
+   "defines": "066347ea2a4d7578"
+  },
+  "house2-dither-none-reed": {
+   "code": "888294b625c51a78",
+   "uniforms": "0c4ea6f4843ee5ea",
+   "key": "house2-photo-false-true-false-false-h2-dither-true",
+   "defines": "066347ea2a4d7578"
+  },
+  "house2-fine-none-reed": {
+   "code": "72a69066dc78bbbf",
+   "uniforms": "3cb1e5c78ec79add",
+   "key": "house2-photo-false-true-false-false-h2-dither-true-fine",
+   "defines": "066347ea2a4d7578"
+  },
+  "near-map-true-standard-thatch": {
+   "code": "ad420f66194a7598",
+   "uniforms": "cabc1dd7654cc3a9",
+   "key": "house-r7-hall7-false-facility7-true-facility6-true-true-true-null-standard-false-onBeforeCompile(){}-look-1",
+   "defines": "2a2629e76649e0bd"
+  },
+  "near-map-true-standard-planks": {
+   "code": "ad420f66194a7598",
+   "uniforms": "f33616160700c718",
+   "key": "house-r7-hall7-false-facility7-true-facility6-true-true-true-null-standard-false-onBeforeCompile(){}-look-1",
+   "defines": "2a2629e76649e0bd"
+  },
+  "near-map-true-standard-reed": {
+   "code": "ad420f66194a7598",
+   "uniforms": "81ad9759abb20938",
+   "key": "house-r7-hall7-false-facility7-true-facility6-true-true-true-null-standard-false-onBeforeCompile(){}-look-1",
+   "defines": "2a2629e76649e0bd"
+  },
+  "near-map-true-standard-bare": {
+   "code": "ad420f66194a7598",
+   "uniforms": "b45530d9a443fbeb",
+   "key": "house-r7-hall7-false-facility7-true-facility6-true-true-true-null-standard-false-onBeforeCompile(){}-look-1",
+   "defines": "2a2629e76649e0bd"
+  },
+  "near-map-true-light-thatch": {
+   "code": "ad420f66194a7598",
+   "uniforms": "3cf5b402367e5edb",
+   "key": "house-r7-hall7-false-facility7-true-facility6-true-true-true-null-light-false-onBeforeCompile(){}-look-1",
+   "defines": "49b8d599d0be298a"
+  },
+  "near-map-true-light-planks": {
+   "code": "ad420f66194a7598",
+   "uniforms": "954d3701dcfcdc50",
+   "key": "house-r7-hall7-false-facility7-true-facility6-true-true-true-null-light-false-onBeforeCompile(){}-look-1",
+   "defines": "49b8d599d0be298a"
+  },
+  "near-map-true-light-reed": {
+   "code": "ad420f66194a7598",
+   "uniforms": "962de64b71939435",
+   "key": "house-r7-hall7-false-facility7-true-facility6-true-true-true-null-light-false-onBeforeCompile(){}-look-1",
+   "defines": "49b8d599d0be298a"
+  },
+  "near-map-true-light-bare": {
+   "code": "ad420f66194a7598",
+   "uniforms": "40b55446e20719bd",
+   "key": "house-r7-hall7-false-facility7-true-facility6-true-true-true-null-light-false-onBeforeCompile(){}-look-1",
+   "defines": "49b8d599d0be298a"
+  },
+  "near-map-false-standard-thatch": {
+   "code": "146caf86817e5deb",
+   "uniforms": "ba279be39cb28f73",
+   "key": "house-r7-hall7-false-facility7-false-facility6-false-true-false-null-standard-false-onBeforeCompile(){}-look-1",
+   "defines": "066347ea2a4d7578"
+  },
+  "near-map-false-standard-planks": {
+   "code": "146caf86817e5deb",
+   "uniforms": "5795f01530dcb23c",
+   "key": "house-r7-hall7-false-facility7-false-facility6-false-true-false-null-standard-false-onBeforeCompile(){}-look-1",
+   "defines": "066347ea2a4d7578"
+  },
+  "near-map-false-standard-reed": {
+   "code": "146caf86817e5deb",
+   "uniforms": "3b3cb672890bb93d",
+   "key": "house-r7-hall7-false-facility7-false-facility6-false-true-false-null-standard-false-onBeforeCompile(){}-look-1",
+   "defines": "066347ea2a4d7578"
+  },
+  "near-map-false-standard-bare": {
+   "code": "146caf86817e5deb",
+   "uniforms": "8747925756540e2d",
+   "key": "house-r7-hall7-false-facility7-false-facility6-false-true-false-null-standard-false-onBeforeCompile(){}-look-1",
+   "defines": "066347ea2a4d7578"
+  },
+  "near-map-false-light-thatch": {
+   "code": "146caf86817e5deb",
+   "uniforms": "eb1e1f2ec510f8a2",
+   "key": "house-r7-hall7-false-facility7-false-facility6-false-true-false-null-light-false-onBeforeCompile(){}-look-1",
+   "defines": "75d9b6db6e14805b"
+  },
+  "near-map-false-light-planks": {
+   "code": "146caf86817e5deb",
+   "uniforms": "79082ddc626c0f20",
+   "key": "house-r7-hall7-false-facility7-false-facility6-false-true-false-null-light-false-onBeforeCompile(){}-look-1",
+   "defines": "75d9b6db6e14805b"
+  },
+  "near-map-false-light-reed": {
+   "code": "146caf86817e5deb",
+   "uniforms": "5ace5f02bd74e435",
+   "key": "house-r7-hall7-false-facility7-false-facility6-false-true-false-null-light-false-onBeforeCompile(){}-look-1",
+   "defines": "75d9b6db6e14805b"
+  },
+  "near-map-false-light-bare": {
+   "code": "146caf86817e5deb",
+   "uniforms": "9779c9b358be9fa1",
+   "key": "house-r7-hall7-false-facility7-false-facility6-false-true-false-null-light-false-onBeforeCompile(){}-look-1",
+   "defines": "75d9b6db6e14805b"
+  },
+  "far-map": {
+   "code": "fb754f5771b9f2e5",
+   "uniforms": "4c2450250a15e907",
+   "key": "house-r7-hall7-false-facility7-true-facility6-true-true-true-null-standard-false-onBeforeCompile(){}-look-far-3",
+   "defines": "2a2629e76649e0bd"
+  },
+  "house2-map-thatch": {
+   "code": "05eba8de02cc0fce",
+   "uniforms": "1d259dce9d35369f",
+   "key": "house2-photo-false-true-false-true-look",
+   "defines": "066347ea2a4d7578"
+  },
+  "house2-dither-map-thatch": {
+   "code": "4626b7dc6cd8cbe2",
+   "uniforms": "1d259dce9d35369f",
+   "key": "house2-photo-false-true-false-true-look-h2-dither-true",
+   "defines": "066347ea2a4d7578"
+  },
+  "house2-fine-map-thatch": {
+   "code": "2dfc2c1b4378e59b",
+   "uniforms": "b5f252ac408c5eb2",
+   "key": "house2-photo-false-true-false-true-look-h2-dither-true-fine",
+   "defines": "066347ea2a4d7578"
+  },
+  "house2-map-planks": {
+   "code": "b85d8cbd01782ad7",
+   "uniforms": "99f718d8ab18ded0",
+   "key": "house2-photo-false-true-false-false-look",
+   "defines": "066347ea2a4d7578"
+  },
+  "house2-dither-map-planks": {
+   "code": "70be792ede57b370",
+   "uniforms": "99f718d8ab18ded0",
+   "key": "house2-photo-false-true-false-false-look-h2-dither-true",
+   "defines": "066347ea2a4d7578"
+  },
+  "house2-fine-map-planks": {
+   "code": "f18e0529f62f1b3f",
+   "uniforms": "1698123d8b10f4be",
+   "key": "house2-photo-false-true-false-false-look-h2-dither-true-fine",
+   "defines": "066347ea2a4d7578"
+  },
+  "house2-map-reed": {
+   "code": "b85d8cbd01782ad7",
+   "uniforms": "2ce79e757829ef46",
+   "key": "house2-photo-false-true-false-false-look",
+   "defines": "066347ea2a4d7578"
+  },
+  "house2-dither-map-reed": {
+   "code": "70be792ede57b370",
+   "uniforms": "2ce79e757829ef46",
+   "key": "house2-photo-false-true-false-false-look-h2-dither-true",
+   "defines": "066347ea2a4d7578"
+  },
+  "house2-fine-map-reed": {
+   "code": "f18e0529f62f1b3f",
+   "uniforms": "51606be1f1f79d98",
+   "key": "house2-photo-false-true-false-false-look-h2-dither-true-fine",
+   "defines": "066347ea2a4d7578"
+  },
+  "near-plain-true-standard-thatch": {
+   "code": "ad420f66194a7598",
+   "uniforms": "4e65595ae3d0b373",
+   "key": "house-r7-hall7-false-facility7-true-facility6-true-true-true-null-standard-false-onBeforeCompile(){}-look-1",
+   "defines": "2a2629e76649e0bd"
+  },
+  "near-plain-true-standard-planks": {
+   "code": "ad420f66194a7598",
+   "uniforms": "2f12319a1dbdb0b2",
+   "key": "house-r7-hall7-false-facility7-true-facility6-true-true-true-null-standard-false-onBeforeCompile(){}-look-1",
+   "defines": "2a2629e76649e0bd"
+  },
+  "near-plain-true-standard-reed": {
+   "code": "ad420f66194a7598",
+   "uniforms": "4e65595ae3d0b373",
+   "key": "house-r7-hall7-false-facility7-true-facility6-true-true-true-null-standard-false-onBeforeCompile(){}-look-1",
+   "defines": "2a2629e76649e0bd"
+  },
+  "near-plain-true-standard-bare": {
+   "code": "ad420f66194a7598",
+   "uniforms": "4e65595ae3d0b373",
+   "key": "house-r7-hall7-false-facility7-true-facility6-true-true-true-null-standard-false-onBeforeCompile(){}-look-1",
+   "defines": "2a2629e76649e0bd"
+  },
+  "near-plain-true-light-thatch": {
+   "code": "ad420f66194a7598",
+   "uniforms": "32115642346a5387",
+   "key": "house-r7-hall7-false-facility7-true-facility6-true-true-true-null-light-false-onBeforeCompile(){}-look-1",
+   "defines": "49b8d599d0be298a"
+  },
+  "near-plain-true-light-planks": {
+   "code": "ad420f66194a7598",
+   "uniforms": "eab04160a0da443d",
+   "key": "house-r7-hall7-false-facility7-true-facility6-true-true-true-null-light-false-onBeforeCompile(){}-look-1",
+   "defines": "49b8d599d0be298a"
+  },
+  "near-plain-true-light-reed": {
+   "code": "ad420f66194a7598",
+   "uniforms": "32115642346a5387",
+   "key": "house-r7-hall7-false-facility7-true-facility6-true-true-true-null-light-false-onBeforeCompile(){}-look-1",
+   "defines": "49b8d599d0be298a"
+  },
+  "near-plain-true-light-bare": {
+   "code": "ad420f66194a7598",
+   "uniforms": "32115642346a5387",
+   "key": "house-r7-hall7-false-facility7-true-facility6-true-true-true-null-light-false-onBeforeCompile(){}-look-1",
+   "defines": "49b8d599d0be298a"
+  },
+  "near-plain-false-standard-thatch": {
+   "code": "146caf86817e5deb",
+   "uniforms": "0c25857859b579e6",
+   "key": "house-r7-hall7-false-facility7-false-facility6-false-true-false-null-standard-false-onBeforeCompile(){}-look-1",
+   "defines": "066347ea2a4d7578"
+  },
+  "near-plain-false-standard-planks": {
+   "code": "146caf86817e5deb",
+   "uniforms": "7f42864c3cfdcefb",
+   "key": "house-r7-hall7-false-facility7-false-facility6-false-true-false-null-standard-false-onBeforeCompile(){}-look-1",
+   "defines": "066347ea2a4d7578"
+  },
+  "near-plain-false-standard-reed": {
+   "code": "146caf86817e5deb",
+   "uniforms": "0c25857859b579e6",
+   "key": "house-r7-hall7-false-facility7-false-facility6-false-true-false-null-standard-false-onBeforeCompile(){}-look-1",
+   "defines": "066347ea2a4d7578"
+  },
+  "near-plain-false-standard-bare": {
+   "code": "146caf86817e5deb",
+   "uniforms": "0c25857859b579e6",
+   "key": "house-r7-hall7-false-facility7-false-facility6-false-true-false-null-standard-false-onBeforeCompile(){}-look-1",
+   "defines": "066347ea2a4d7578"
+  },
+  "near-plain-false-light-thatch": {
+   "code": "146caf86817e5deb",
+   "uniforms": "7ca31d8e601e54bd",
+   "key": "house-r7-hall7-false-facility7-false-facility6-false-true-false-null-light-false-onBeforeCompile(){}-look-1",
+   "defines": "75d9b6db6e14805b"
+  },
+  "near-plain-false-light-planks": {
+   "code": "146caf86817e5deb",
+   "uniforms": "4aecc7500f53028b",
+   "key": "house-r7-hall7-false-facility7-false-facility6-false-true-false-null-light-false-onBeforeCompile(){}-look-1",
+   "defines": "75d9b6db6e14805b"
+  },
+  "near-plain-false-light-reed": {
+   "code": "146caf86817e5deb",
+   "uniforms": "7ca31d8e601e54bd",
+   "key": "house-r7-hall7-false-facility7-false-facility6-false-true-false-null-light-false-onBeforeCompile(){}-look-1",
+   "defines": "75d9b6db6e14805b"
+  },
+  "near-plain-false-light-bare": {
+   "code": "146caf86817e5deb",
+   "uniforms": "7ca31d8e601e54bd",
+   "key": "house-r7-hall7-false-facility7-false-facility6-false-true-false-null-light-false-onBeforeCompile(){}-look-1",
+   "defines": "75d9b6db6e14805b"
+  },
+  "far-plain": {
+   "code": "fb754f5771b9f2e5",
+   "uniforms": "61b9575f49ec7417",
+   "key": "house-r7-hall7-false-facility7-true-facility6-true-true-true-null-standard-false-onBeforeCompile(){}-look-far-3",
+   "defines": "2a2629e76649e0bd"
+  },
+  "house2-plain-thatch": {
+   "code": "05eba8de02cc0fce",
+   "uniforms": "6a742995ffb22747",
+   "key": "house2-photo-false-true-false-true-look",
+   "defines": "066347ea2a4d7578"
+  },
+  "house2-dither-plain-thatch": {
+   "code": "4626b7dc6cd8cbe2",
+   "uniforms": "6a742995ffb22747",
+   "key": "house2-photo-false-true-false-true-look-h2-dither-true",
+   "defines": "066347ea2a4d7578"
+  },
+  "house2-fine-plain-thatch": {
+   "code": "2dfc2c1b4378e59b",
+   "uniforms": "279425878abab0e3",
+   "key": "house2-photo-false-true-false-true-look-h2-dither-true-fine",
+   "defines": "066347ea2a4d7578"
+  },
+  "house2-plain-planks": {
+   "code": "b85d8cbd01782ad7",
+   "uniforms": "f8273f81ab57254d",
+   "key": "house2-photo-false-true-false-false-look",
+   "defines": "066347ea2a4d7578"
+  },
+  "house2-dither-plain-planks": {
+   "code": "70be792ede57b370",
+   "uniforms": "f8273f81ab57254d",
+   "key": "house2-photo-false-true-false-false-look-h2-dither-true",
+   "defines": "066347ea2a4d7578"
+  },
+  "house2-fine-plain-planks": {
+   "code": "f18e0529f62f1b3f",
+   "uniforms": "1170a8aa6c529797",
+   "key": "house2-photo-false-true-false-false-look-h2-dither-true-fine",
+   "defines": "066347ea2a4d7578"
+  },
+  "house2-plain-reed": {
+   "code": "b85d8cbd01782ad7",
+   "uniforms": "fd8c50b05392c9b9",
+   "key": "house2-photo-false-true-false-false-look",
+   "defines": "066347ea2a4d7578"
+  },
+  "house2-dither-plain-reed": {
+   "code": "70be792ede57b370",
+   "uniforms": "fd8c50b05392c9b9",
+   "key": "house2-photo-false-true-false-false-look-h2-dither-true",
+   "defines": "066347ea2a4d7578"
+  },
+  "house2-fine-plain-reed": {
+   "code": "f18e0529f62f1b3f",
+   "uniforms": "7b0993042557527c",
+   "key": "house2-photo-false-true-false-false-look-h2-dither-true-fine",
+   "defines": "066347ea2a4d7578"
+  },
+  "dither-depth": {
+   "code": "6fe37911601e683c",
+   "uniforms": "44136fa355b3678a",
+   "key": "onBeforeCompile(){}-h2-dither-false",
+   "defines": "44136fa355b3678a"
+  },
+  "dither-distance": {
+   "code": "55b3f6ab01365de2",
+   "uniforms": "44136fa355b3678a",
+   "key": "onBeforeCompile(){}-h2-dither-false",
+   "defines": "44136fa355b3678a"
+  }
+ },
+ "view": {
+  "map": {
+   "materials": [
+    "house-far|house-r7-hall7-false-facility7-true-facility6-true-true-true-null-standard-false-onBeforeCompile(){}-look-far-3-housefar-true|5ea237f1fdbb9249|0396eabb3762d535|2a2629e76649e0bd",
+    "house-far|onBeforeCompile(){}-housefar-false|2279b1786ca7caa3|0a6084c99b59fb11|44136fa355b3678a",
+    "house-far|onBeforeCompile(){}-housefar-false|f64cb9c87fe821bc|0a6084c99b59fb11|44136fa355b3678a",
+    "house-instances|house-r7-hall7-false-facility7-true-facility6-true-true-true-null-standard-false-onBeforeCompile(){}-look-1-far-brightness-0.1280-h2-dither-false|469a6442f337c18b|5c43c423193c308a|2a2629e76649e0bd",
+    "house-instances|house-r7-hall7-false-facility7-true-facility6-true-true-true-null-standard-false-onBeforeCompile(){}-look-1-far-brightness-0.1280-h2-dither-false|469a6442f337c18b|6a0dbc816c9395d1|2a2629e76649e0bd",
+    "house-instances|house-r7-hall7-false-facility7-true-facility6-true-true-true-null-standard-false-onBeforeCompile(){}-look-1-far-brightness-0.1280-h2-dither-false|469a6442f337c18b|def1e3fd6fa2a875|2a2629e76649e0bd",
+    "house-instances|onBeforeCompile(){}-h2-dither-false|55b3f6ab01365de2|44136fa355b3678a|44136fa355b3678a",
+    "house-instances|onBeforeCompile(){}-h2-dither-false|55b3f6ab01365de2|44136fa355b3678a|44136fa355b3678a",
+    "house-instances|onBeforeCompile(){}-h2-dither-false|55b3f6ab01365de2|44136fa355b3678a|44136fa355b3678a",
+    "house-instances|onBeforeCompile(){}-h2-dither-false|55b3f6ab01365de2|44136fa355b3678a|44136fa355b3678a",
+    "house-instances|onBeforeCompile(){}-h2-dither-false|55b3f6ab01365de2|44136fa355b3678a|44136fa355b3678a",
+    "house-instances|onBeforeCompile(){}-h2-dither-false|55b3f6ab01365de2|44136fa355b3678a|44136fa355b3678a",
+    "house-instances|onBeforeCompile(){}-h2-dither-false|55b3f6ab01365de2|44136fa355b3678a|44136fa355b3678a",
+    "house-instances|onBeforeCompile(){}-h2-dither-false|55b3f6ab01365de2|44136fa355b3678a|44136fa355b3678a",
+    "house-instances|onBeforeCompile(){}-h2-dither-false|55b3f6ab01365de2|44136fa355b3678a|44136fa355b3678a",
+    "house-instances|onBeforeCompile(){}-h2-dither-false|55b3f6ab01365de2|44136fa355b3678a|44136fa355b3678a",
+    "house-instances|onBeforeCompile(){}-h2-dither-false|55b3f6ab01365de2|44136fa355b3678a|44136fa355b3678a",
+    "house-instances|onBeforeCompile(){}-h2-dither-false|55b3f6ab01365de2|44136fa355b3678a|44136fa355b3678a",
+    "house-instances|onBeforeCompile(){}-h2-dither-false|6fe37911601e683c|44136fa355b3678a|44136fa355b3678a",
+    "house-instances|onBeforeCompile(){}-h2-dither-false|6fe37911601e683c|44136fa355b3678a|44136fa355b3678a",
+    "house-instances|onBeforeCompile(){}-h2-dither-false|6fe37911601e683c|44136fa355b3678a|44136fa355b3678a",
+    "house-instances|onBeforeCompile(){}-h2-dither-false|6fe37911601e683c|44136fa355b3678a|44136fa355b3678a",
+    "house-instances|onBeforeCompile(){}-h2-dither-false|6fe37911601e683c|44136fa355b3678a|44136fa355b3678a",
+    "house-instances|onBeforeCompile(){}-h2-dither-false|6fe37911601e683c|44136fa355b3678a|44136fa355b3678a",
+    "house-instances|onBeforeCompile(){}-h2-dither-false|6fe37911601e683c|44136fa355b3678a|44136fa355b3678a",
+    "house-instances|onBeforeCompile(){}-h2-dither-false|6fe37911601e683c|44136fa355b3678a|44136fa355b3678a",
+    "house-instances|onBeforeCompile(){}-h2-dither-false|6fe37911601e683c|44136fa355b3678a|44136fa355b3678a",
+    "house-instances|onBeforeCompile(){}-h2-dither-false|6fe37911601e683c|44136fa355b3678a|44136fa355b3678a",
+    "house-instances|onBeforeCompile(){}-h2-dither-false|6fe37911601e683c|44136fa355b3678a|44136fa355b3678a",
+    "house-instances|onBeforeCompile(){}-h2-dither-false|6fe37911601e683c|44136fa355b3678a|44136fa355b3678a",
+    "house2-instances|house2-photo-false-true-false-false-look-h2-dither-true|70be792ede57b370|7e947d641a2f3453|066347ea2a4d7578",
+    "house2-instances|house2-photo-false-true-false-false-look-h2-dither-true|70be792ede57b370|83817417c2f199f6|066347ea2a4d7578",
+    "house2-instances|house2-photo-false-true-false-false-look-h2-dither-true|70be792ede57b370|d4f70fcbba9d1399|066347ea2a4d7578",
+    "house2-instances|house2-photo-false-true-false-false-look-h2-dither-true|70be792ede57b370|fa267f0208dfcf35|066347ea2a4d7578",
+    "house2-instances|house2-photo-false-true-false-true-look-h2-dither-true|4626b7dc6cd8cbe2|2ae9b87f0488f90b|066347ea2a4d7578",
+    "house2-instances|house2-photo-false-true-false-true-look-h2-dither-true|4626b7dc6cd8cbe2|6d70abd15558484c|066347ea2a4d7578",
+    "house2-instances|onBeforeCompile(){}-h2-dither-true|43972b66d958cac8|44136fa355b3678a|44136fa355b3678a",
+    "house2-instances|onBeforeCompile(){}-h2-dither-true|43972b66d958cac8|44136fa355b3678a|44136fa355b3678a",
+    "house2-instances|onBeforeCompile(){}-h2-dither-true|43972b66d958cac8|44136fa355b3678a|44136fa355b3678a",
+    "house2-instances|onBeforeCompile(){}-h2-dither-true|43972b66d958cac8|44136fa355b3678a|44136fa355b3678a",
+    "house2-instances|onBeforeCompile(){}-h2-dither-true|43972b66d958cac8|44136fa355b3678a|44136fa355b3678a",
+    "house2-instances|onBeforeCompile(){}-h2-dither-true|43972b66d958cac8|44136fa355b3678a|44136fa355b3678a",
+    "house2-instances|onBeforeCompile(){}-h2-dither-true|ae2305cdbe863c83|44136fa355b3678a|44136fa355b3678a",
+    "house2-instances|onBeforeCompile(){}-h2-dither-true|ae2305cdbe863c83|44136fa355b3678a|44136fa355b3678a",
+    "house2-instances|onBeforeCompile(){}-h2-dither-true|ae2305cdbe863c83|44136fa355b3678a|44136fa355b3678a",
+    "house2-instances|onBeforeCompile(){}-h2-dither-true|ae2305cdbe863c83|44136fa355b3678a|44136fa355b3678a",
+    "house2-instances|onBeforeCompile(){}-h2-dither-true|ae2305cdbe863c83|44136fa355b3678a|44136fa355b3678a",
+    "house2-instances|onBeforeCompile(){}-h2-dither-true|ae2305cdbe863c83|44136fa355b3678a|44136fa355b3678a"
+   ],
+   "geometry": [
+    "house-far:a31ac2a81f708be7",
+    "house2-instances:0a743e87d215f4db",
+    "house2-instances:1314b41b9cf23b58",
+    "house2-instances:3bcd40aaefc320d8",
+    "house2-instances:6a7d9381eaf32e93",
+    "house2-instances:c08df461f54dd034",
+    "house2-instances:d502726d43dbf269"
+   ],
+   "boxes": "87e097cdb742467d"
+  },
+  "none": {
+   "materials": [
+    "house-far|house-r7-hall7-false-facility7-true-facility6-true-true-true-null-standard-false-onBeforeCompile(){}-housefar-true|d96e5ee086a1fa75|1ab12f12872a672e|2a2629e76649e0bd",
+    "house-far|onBeforeCompile(){}-housefar-false|2279b1786ca7caa3|0a6084c99b59fb11|44136fa355b3678a",
+    "house-far|onBeforeCompile(){}-housefar-false|f64cb9c87fe821bc|0a6084c99b59fb11|44136fa355b3678a",
+    "house-instances|house-r7-hall7-false-facility7-true-facility6-true-true-true-null-standard-false-onBeforeCompile(){}-far-brightness-h2-dither-false|6c3a508e97f260d1|08da2f78442e094d|2a2629e76649e0bd",
+    "house-instances|house-r7-hall7-false-facility7-true-facility6-true-true-true-null-standard-false-onBeforeCompile(){}-far-brightness-h2-dither-false|6c3a508e97f260d1|59d117f102466c49|2a2629e76649e0bd",
+    "house-instances|house-r7-hall7-false-facility7-true-facility6-true-true-true-null-standard-false-onBeforeCompile(){}-far-brightness-h2-dither-false|6c3a508e97f260d1|d9909e452d602197|2a2629e76649e0bd",
+    "house-instances|onBeforeCompile(){}-h2-dither-false|55b3f6ab01365de2|44136fa355b3678a|44136fa355b3678a",
+    "house-instances|onBeforeCompile(){}-h2-dither-false|55b3f6ab01365de2|44136fa355b3678a|44136fa355b3678a",
+    "house-instances|onBeforeCompile(){}-h2-dither-false|55b3f6ab01365de2|44136fa355b3678a|44136fa355b3678a",
+    "house-instances|onBeforeCompile(){}-h2-dither-false|55b3f6ab01365de2|44136fa355b3678a|44136fa355b3678a",
+    "house-instances|onBeforeCompile(){}-h2-dither-false|55b3f6ab01365de2|44136fa355b3678a|44136fa355b3678a",
+    "house-instances|onBeforeCompile(){}-h2-dither-false|55b3f6ab01365de2|44136fa355b3678a|44136fa355b3678a",
+    "house-instances|onBeforeCompile(){}-h2-dither-false|55b3f6ab01365de2|44136fa355b3678a|44136fa355b3678a",
+    "house-instances|onBeforeCompile(){}-h2-dither-false|55b3f6ab01365de2|44136fa355b3678a|44136fa355b3678a",
+    "house-instances|onBeforeCompile(){}-h2-dither-false|55b3f6ab01365de2|44136fa355b3678a|44136fa355b3678a",
+    "house-instances|onBeforeCompile(){}-h2-dither-false|55b3f6ab01365de2|44136fa355b3678a|44136fa355b3678a",
+    "house-instances|onBeforeCompile(){}-h2-dither-false|55b3f6ab01365de2|44136fa355b3678a|44136fa355b3678a",
+    "house-instances|onBeforeCompile(){}-h2-dither-false|55b3f6ab01365de2|44136fa355b3678a|44136fa355b3678a",
+    "house-instances|onBeforeCompile(){}-h2-dither-false|6fe37911601e683c|44136fa355b3678a|44136fa355b3678a",
+    "house-instances|onBeforeCompile(){}-h2-dither-false|6fe37911601e683c|44136fa355b3678a|44136fa355b3678a",
+    "house-instances|onBeforeCompile(){}-h2-dither-false|6fe37911601e683c|44136fa355b3678a|44136fa355b3678a",
+    "house-instances|onBeforeCompile(){}-h2-dither-false|6fe37911601e683c|44136fa355b3678a|44136fa355b3678a",
+    "house-instances|onBeforeCompile(){}-h2-dither-false|6fe37911601e683c|44136fa355b3678a|44136fa355b3678a",
+    "house-instances|onBeforeCompile(){}-h2-dither-false|6fe37911601e683c|44136fa355b3678a|44136fa355b3678a",
+    "house-instances|onBeforeCompile(){}-h2-dither-false|6fe37911601e683c|44136fa355b3678a|44136fa355b3678a",
+    "house-instances|onBeforeCompile(){}-h2-dither-false|6fe37911601e683c|44136fa355b3678a|44136fa355b3678a",
+    "house-instances|onBeforeCompile(){}-h2-dither-false|6fe37911601e683c|44136fa355b3678a|44136fa355b3678a",
+    "house-instances|onBeforeCompile(){}-h2-dither-false|6fe37911601e683c|44136fa355b3678a|44136fa355b3678a",
+    "house-instances|onBeforeCompile(){}-h2-dither-false|6fe37911601e683c|44136fa355b3678a|44136fa355b3678a",
+    "house-instances|onBeforeCompile(){}-h2-dither-false|6fe37911601e683c|44136fa355b3678a|44136fa355b3678a",
+    "house2-instances|house2-photo-false-true-false-false-h2-dither-true|888294b625c51a78|0e1de46fd1f62422|066347ea2a4d7578",
+    "house2-instances|house2-photo-false-true-false-false-h2-dither-true|888294b625c51a78|15eccf648cb421f5|066347ea2a4d7578",
+    "house2-instances|house2-photo-false-true-false-false-h2-dither-true|888294b625c51a78|22985f853662f20d|066347ea2a4d7578",
+    "house2-instances|house2-photo-false-true-false-false-h2-dither-true|888294b625c51a78|2c253564ec8e99eb|066347ea2a4d7578",
+    "house2-instances|house2-photo-false-true-false-true-h2-dither-true|55f4d3af3c03982b|9317860bbb2af6ef|066347ea2a4d7578",
+    "house2-instances|house2-photo-false-true-false-true-h2-dither-true|55f4d3af3c03982b|fb31ea19b14c835c|066347ea2a4d7578",
+    "house2-instances|onBeforeCompile(){}-h2-dither-true|43972b66d958cac8|44136fa355b3678a|44136fa355b3678a",
+    "house2-instances|onBeforeCompile(){}-h2-dither-true|43972b66d958cac8|44136fa355b3678a|44136fa355b3678a",
+    "house2-instances|onBeforeCompile(){}-h2-dither-true|43972b66d958cac8|44136fa355b3678a|44136fa355b3678a",
+    "house2-instances|onBeforeCompile(){}-h2-dither-true|43972b66d958cac8|44136fa355b3678a|44136fa355b3678a",
+    "house2-instances|onBeforeCompile(){}-h2-dither-true|43972b66d958cac8|44136fa355b3678a|44136fa355b3678a",
+    "house2-instances|onBeforeCompile(){}-h2-dither-true|43972b66d958cac8|44136fa355b3678a|44136fa355b3678a",
+    "house2-instances|onBeforeCompile(){}-h2-dither-true|ae2305cdbe863c83|44136fa355b3678a|44136fa355b3678a",
+    "house2-instances|onBeforeCompile(){}-h2-dither-true|ae2305cdbe863c83|44136fa355b3678a|44136fa355b3678a",
+    "house2-instances|onBeforeCompile(){}-h2-dither-true|ae2305cdbe863c83|44136fa355b3678a|44136fa355b3678a",
+    "house2-instances|onBeforeCompile(){}-h2-dither-true|ae2305cdbe863c83|44136fa355b3678a|44136fa355b3678a",
+    "house2-instances|onBeforeCompile(){}-h2-dither-true|ae2305cdbe863c83|44136fa355b3678a|44136fa355b3678a",
+    "house2-instances|onBeforeCompile(){}-h2-dither-true|ae2305cdbe863c83|44136fa355b3678a|44136fa355b3678a"
+   ],
+   "geometry": [
+    "house-far:7fbd4f9a7b0bb97d",
+    "house2-instances:0a743e87d215f4db",
+    "house2-instances:1314b41b9cf23b58",
+    "house2-instances:3bcd40aaefc320d8",
+    "house2-instances:6a7d9381eaf32e93",
+    "house2-instances:c08df461f54dd034",
+    "house2-instances:d502726d43dbf269"
+   ],
+   "boxes": "87e097cdb742467d"
+  },
+  "off": {
+   "materials": [
+    "house-far|house-r7-hall7-false-facility7-true-facility6-true-true-true-null-standard-false-onBeforeCompile(){}-housefar-true|d96e5ee086a1fa75|1ab12f12872a672e|2a2629e76649e0bd",
+    "house-far|onBeforeCompile(){}-housefar-false|2279b1786ca7caa3|0a6084c99b59fb11|44136fa355b3678a",
+    "house-far|onBeforeCompile(){}-housefar-false|f64cb9c87fe821bc|0a6084c99b59fb11|44136fa355b3678a",
+    "house-instances|house-r7-hall7-false-facility7-true-facility6-true-true-true-null-standard-false-onBeforeCompile(){}-far-brightness-h2-dither-false|6c3a508e97f260d1|08da2f78442e094d|2a2629e76649e0bd",
+    "house-instances|house-r7-hall7-false-facility7-true-facility6-true-true-true-null-standard-false-onBeforeCompile(){}-far-brightness-h2-dither-false|6c3a508e97f260d1|59d117f102466c49|2a2629e76649e0bd",
+    "house-instances|house-r7-hall7-false-facility7-true-facility6-true-true-true-null-standard-false-onBeforeCompile(){}-far-brightness-h2-dither-false|6c3a508e97f260d1|d9909e452d602197|2a2629e76649e0bd",
+    "house-instances|onBeforeCompile(){}-h2-dither-false|55b3f6ab01365de2|44136fa355b3678a|44136fa355b3678a",
+    "house-instances|onBeforeCompile(){}-h2-dither-false|55b3f6ab01365de2|44136fa355b3678a|44136fa355b3678a",
+    "house-instances|onBeforeCompile(){}-h2-dither-false|55b3f6ab01365de2|44136fa355b3678a|44136fa355b3678a",
+    "house-instances|onBeforeCompile(){}-h2-dither-false|55b3f6ab01365de2|44136fa355b3678a|44136fa355b3678a",
+    "house-instances|onBeforeCompile(){}-h2-dither-false|55b3f6ab01365de2|44136fa355b3678a|44136fa355b3678a",
+    "house-instances|onBeforeCompile(){}-h2-dither-false|55b3f6ab01365de2|44136fa355b3678a|44136fa355b3678a",
+    "house-instances|onBeforeCompile(){}-h2-dither-false|55b3f6ab01365de2|44136fa355b3678a|44136fa355b3678a",
+    "house-instances|onBeforeCompile(){}-h2-dither-false|55b3f6ab01365de2|44136fa355b3678a|44136fa355b3678a",
+    "house-instances|onBeforeCompile(){}-h2-dither-false|55b3f6ab01365de2|44136fa355b3678a|44136fa355b3678a",
+    "house-instances|onBeforeCompile(){}-h2-dither-false|55b3f6ab01365de2|44136fa355b3678a|44136fa355b3678a",
+    "house-instances|onBeforeCompile(){}-h2-dither-false|55b3f6ab01365de2|44136fa355b3678a|44136fa355b3678a",
+    "house-instances|onBeforeCompile(){}-h2-dither-false|55b3f6ab01365de2|44136fa355b3678a|44136fa355b3678a",
+    "house-instances|onBeforeCompile(){}-h2-dither-false|6fe37911601e683c|44136fa355b3678a|44136fa355b3678a",
+    "house-instances|onBeforeCompile(){}-h2-dither-false|6fe37911601e683c|44136fa355b3678a|44136fa355b3678a",
+    "house-instances|onBeforeCompile(){}-h2-dither-false|6fe37911601e683c|44136fa355b3678a|44136fa355b3678a",
+    "house-instances|onBeforeCompile(){}-h2-dither-false|6fe37911601e683c|44136fa355b3678a|44136fa355b3678a",
+    "house-instances|onBeforeCompile(){}-h2-dither-false|6fe37911601e683c|44136fa355b3678a|44136fa355b3678a",
+    "house-instances|onBeforeCompile(){}-h2-dither-false|6fe37911601e683c|44136fa355b3678a|44136fa355b3678a",
+    "house-instances|onBeforeCompile(){}-h2-dither-false|6fe37911601e683c|44136fa355b3678a|44136fa355b3678a",
+    "house-instances|onBeforeCompile(){}-h2-dither-false|6fe37911601e683c|44136fa355b3678a|44136fa355b3678a",
+    "house-instances|onBeforeCompile(){}-h2-dither-false|6fe37911601e683c|44136fa355b3678a|44136fa355b3678a",
+    "house-instances|onBeforeCompile(){}-h2-dither-false|6fe37911601e683c|44136fa355b3678a|44136fa355b3678a",
+    "house-instances|onBeforeCompile(){}-h2-dither-false|6fe37911601e683c|44136fa355b3678a|44136fa355b3678a",
+    "house-instances|onBeforeCompile(){}-h2-dither-false|6fe37911601e683c|44136fa355b3678a|44136fa355b3678a",
+    "house2-instances|house2-photo-false-true-false-false-h2-dither-true|888294b625c51a78|0e1de46fd1f62422|066347ea2a4d7578",
+    "house2-instances|house2-photo-false-true-false-false-h2-dither-true|888294b625c51a78|15eccf648cb421f5|066347ea2a4d7578",
+    "house2-instances|house2-photo-false-true-false-false-h2-dither-true|888294b625c51a78|22985f853662f20d|066347ea2a4d7578",
+    "house2-instances|house2-photo-false-true-false-false-h2-dither-true|888294b625c51a78|2c253564ec8e99eb|066347ea2a4d7578",
+    "house2-instances|house2-photo-false-true-false-true-h2-dither-true|55f4d3af3c03982b|9317860bbb2af6ef|066347ea2a4d7578",
+    "house2-instances|house2-photo-false-true-false-true-h2-dither-true|55f4d3af3c03982b|fb31ea19b14c835c|066347ea2a4d7578",
+    "house2-instances|onBeforeCompile(){}-h2-dither-true|43972b66d958cac8|44136fa355b3678a|44136fa355b3678a",
+    "house2-instances|onBeforeCompile(){}-h2-dither-true|43972b66d958cac8|44136fa355b3678a|44136fa355b3678a",
+    "house2-instances|onBeforeCompile(){}-h2-dither-true|43972b66d958cac8|44136fa355b3678a|44136fa355b3678a",
+    "house2-instances|onBeforeCompile(){}-h2-dither-true|43972b66d958cac8|44136fa355b3678a|44136fa355b3678a",
+    "house2-instances|onBeforeCompile(){}-h2-dither-true|43972b66d958cac8|44136fa355b3678a|44136fa355b3678a",
+    "house2-instances|onBeforeCompile(){}-h2-dither-true|43972b66d958cac8|44136fa355b3678a|44136fa355b3678a",
+    "house2-instances|onBeforeCompile(){}-h2-dither-true|ae2305cdbe863c83|44136fa355b3678a|44136fa355b3678a",
+    "house2-instances|onBeforeCompile(){}-h2-dither-true|ae2305cdbe863c83|44136fa355b3678a|44136fa355b3678a",
+    "house2-instances|onBeforeCompile(){}-h2-dither-true|ae2305cdbe863c83|44136fa355b3678a|44136fa355b3678a",
+    "house2-instances|onBeforeCompile(){}-h2-dither-true|ae2305cdbe863c83|44136fa355b3678a|44136fa355b3678a",
+    "house2-instances|onBeforeCompile(){}-h2-dither-true|ae2305cdbe863c83|44136fa355b3678a|44136fa355b3678a",
+    "house2-instances|onBeforeCompile(){}-h2-dither-true|ae2305cdbe863c83|44136fa355b3678a|44136fa355b3678a"
+   ],
+   "geometry": [
+    "house-far:7fbd4f9a7b0bb97d",
+    "house2-instances:0a743e87d215f4db",
+    "house2-instances:1314b41b9cf23b58",
+    "house2-instances:3bcd40aaefc320d8",
+    "house2-instances:6a7d9381eaf32e93",
+    "house2-instances:c08df461f54dd034",
+    "house2-instances:d502726d43dbf269"
+   ],
+   "boxes": "87e097cdb742467d"
+  },
+  "policy": {
+   "materials": [
+    "house-far|house-r7-hall7-false-facility7-true-facility6-true-true-true-null-standard-false-onBeforeCompile(){}-look-far-3-housefar-true|5ea237f1fdbb9249|0396eabb3762d535|2a2629e76649e0bd",
+    "house-far|onBeforeCompile(){}-housefar-false|2279b1786ca7caa3|0a6084c99b59fb11|44136fa355b3678a",
+    "house-far|onBeforeCompile(){}-housefar-false|f64cb9c87fe821bc|0a6084c99b59fb11|44136fa355b3678a",
+    "house-instances|house-r7-hall7-false-facility7-true-facility6-true-true-true-null-standard-false-onBeforeCompile(){}-look-1-far-brightness-0.1280-h2-dither-false|469a6442f337c18b|5c43c423193c308a|2a2629e76649e0bd",
+    "house-instances|house-r7-hall7-false-facility7-true-facility6-true-true-true-null-standard-false-onBeforeCompile(){}-look-1-far-brightness-0.1280-h2-dither-false|469a6442f337c18b|6a0dbc816c9395d1|2a2629e76649e0bd",
+    "house-instances|house-r7-hall7-false-facility7-true-facility6-true-true-true-null-standard-false-onBeforeCompile(){}-look-1-far-brightness-0.1280-h2-dither-false|469a6442f337c18b|def1e3fd6fa2a875|2a2629e76649e0bd",
+    "house-instances|onBeforeCompile(){}-h2-dither-false|55b3f6ab01365de2|44136fa355b3678a|44136fa355b3678a",
+    "house-instances|onBeforeCompile(){}-h2-dither-false|55b3f6ab01365de2|44136fa355b3678a|44136fa355b3678a",
+    "house-instances|onBeforeCompile(){}-h2-dither-false|55b3f6ab01365de2|44136fa355b3678a|44136fa355b3678a",
+    "house-instances|onBeforeCompile(){}-h2-dither-false|55b3f6ab01365de2|44136fa355b3678a|44136fa355b3678a",
+    "house-instances|onBeforeCompile(){}-h2-dither-false|55b3f6ab01365de2|44136fa355b3678a|44136fa355b3678a",
+    "house-instances|onBeforeCompile(){}-h2-dither-false|55b3f6ab01365de2|44136fa355b3678a|44136fa355b3678a",
+    "house-instances|onBeforeCompile(){}-h2-dither-false|55b3f6ab01365de2|44136fa355b3678a|44136fa355b3678a",
+    "house-instances|onBeforeCompile(){}-h2-dither-false|55b3f6ab01365de2|44136fa355b3678a|44136fa355b3678a",
+    "house-instances|onBeforeCompile(){}-h2-dither-false|55b3f6ab01365de2|44136fa355b3678a|44136fa355b3678a",
+    "house-instances|onBeforeCompile(){}-h2-dither-false|55b3f6ab01365de2|44136fa355b3678a|44136fa355b3678a",
+    "house-instances|onBeforeCompile(){}-h2-dither-false|55b3f6ab01365de2|44136fa355b3678a|44136fa355b3678a",
+    "house-instances|onBeforeCompile(){}-h2-dither-false|55b3f6ab01365de2|44136fa355b3678a|44136fa355b3678a",
+    "house-instances|onBeforeCompile(){}-h2-dither-false|6fe37911601e683c|44136fa355b3678a|44136fa355b3678a",
+    "house-instances|onBeforeCompile(){}-h2-dither-false|6fe37911601e683c|44136fa355b3678a|44136fa355b3678a",
+    "house-instances|onBeforeCompile(){}-h2-dither-false|6fe37911601e683c|44136fa355b3678a|44136fa355b3678a",
+    "house-instances|onBeforeCompile(){}-h2-dither-false|6fe37911601e683c|44136fa355b3678a|44136fa355b3678a",
+    "house-instances|onBeforeCompile(){}-h2-dither-false|6fe37911601e683c|44136fa355b3678a|44136fa355b3678a",
+    "house-instances|onBeforeCompile(){}-h2-dither-false|6fe37911601e683c|44136fa355b3678a|44136fa355b3678a",
+    "house-instances|onBeforeCompile(){}-h2-dither-false|6fe37911601e683c|44136fa355b3678a|44136fa355b3678a",
+    "house-instances|onBeforeCompile(){}-h2-dither-false|6fe37911601e683c|44136fa355b3678a|44136fa355b3678a",
+    "house-instances|onBeforeCompile(){}-h2-dither-false|6fe37911601e683c|44136fa355b3678a|44136fa355b3678a",
+    "house-instances|onBeforeCompile(){}-h2-dither-false|6fe37911601e683c|44136fa355b3678a|44136fa355b3678a",
+    "house-instances|onBeforeCompile(){}-h2-dither-false|6fe37911601e683c|44136fa355b3678a|44136fa355b3678a",
+    "house-instances|onBeforeCompile(){}-h2-dither-false|6fe37911601e683c|44136fa355b3678a|44136fa355b3678a",
+    "house2-instances|house2-photo-false-true-false-false-look-h2-dither-true-fine|f18e0529f62f1b3f|355629b9a18a95f0|066347ea2a4d7578",
+    "house2-instances|house2-photo-false-true-false-false-look-h2-dither-true-fine|f18e0529f62f1b3f|86fa2f4cebdf89d6|066347ea2a4d7578",
+    "house2-instances|house2-photo-false-true-false-false-look-h2-dither-true-fine|f18e0529f62f1b3f|adc0d83b0c9d2928|066347ea2a4d7578",
+    "house2-instances|house2-photo-false-true-false-false-look-h2-dither-true-fine|f18e0529f62f1b3f|ec6ac564e559b6e8|066347ea2a4d7578",
+    "house2-instances|house2-photo-false-true-false-false-look-h2-dither-true|70be792ede57b370|7e947d641a2f3453|066347ea2a4d7578",
+    "house2-instances|house2-photo-false-true-false-false-look-h2-dither-true|70be792ede57b370|83817417c2f199f6|066347ea2a4d7578",
+    "house2-instances|house2-photo-false-true-false-false-look-h2-dither-true|70be792ede57b370|d4f70fcbba9d1399|066347ea2a4d7578",
+    "house2-instances|house2-photo-false-true-false-false-look-h2-dither-true|70be792ede57b370|fa267f0208dfcf35|066347ea2a4d7578",
+    "house2-instances|house2-photo-false-true-false-true-look-h2-dither-true-fine|2dfc2c1b4378e59b|bb166d1e5c1573e0|066347ea2a4d7578",
+    "house2-instances|house2-photo-false-true-false-true-look-h2-dither-true-fine|2dfc2c1b4378e59b|ea22737a9ac342e2|066347ea2a4d7578",
+    "house2-instances|house2-photo-false-true-false-true-look-h2-dither-true|4626b7dc6cd8cbe2|2ae9b87f0488f90b|066347ea2a4d7578",
+    "house2-instances|house2-photo-false-true-false-true-look-h2-dither-true|4626b7dc6cd8cbe2|6d70abd15558484c|066347ea2a4d7578",
+    "house2-instances|onBeforeCompile(){}-h2-dither-true-fine|16c48094598822d5|a3bbef847e0a2fe7|44136fa355b3678a",
+    "house2-instances|onBeforeCompile(){}-h2-dither-true-fine|16c48094598822d5|a3bbef847e0a2fe7|44136fa355b3678a",
+    "house2-instances|onBeforeCompile(){}-h2-dither-true-fine|16c48094598822d5|a3bbef847e0a2fe7|44136fa355b3678a",
+    "house2-instances|onBeforeCompile(){}-h2-dither-true-fine|16c48094598822d5|a3bbef847e0a2fe7|44136fa355b3678a",
+    "house2-instances|onBeforeCompile(){}-h2-dither-true-fine|16c48094598822d5|a3bbef847e0a2fe7|44136fa355b3678a",
+    "house2-instances|onBeforeCompile(){}-h2-dither-true-fine|16c48094598822d5|a3bbef847e0a2fe7|44136fa355b3678a",
+    "house2-instances|onBeforeCompile(){}-h2-dither-true-fine|4e4748392482892e|a3bbef847e0a2fe7|44136fa355b3678a",
+    "house2-instances|onBeforeCompile(){}-h2-dither-true-fine|4e4748392482892e|a3bbef847e0a2fe7|44136fa355b3678a",
+    "house2-instances|onBeforeCompile(){}-h2-dither-true-fine|4e4748392482892e|a3bbef847e0a2fe7|44136fa355b3678a",
+    "house2-instances|onBeforeCompile(){}-h2-dither-true-fine|4e4748392482892e|a3bbef847e0a2fe7|44136fa355b3678a",
+    "house2-instances|onBeforeCompile(){}-h2-dither-true-fine|4e4748392482892e|a3bbef847e0a2fe7|44136fa355b3678a",
+    "house2-instances|onBeforeCompile(){}-h2-dither-true-fine|4e4748392482892e|a3bbef847e0a2fe7|44136fa355b3678a",
+    "house2-instances|onBeforeCompile(){}-h2-dither-true|43972b66d958cac8|44136fa355b3678a|44136fa355b3678a",
+    "house2-instances|onBeforeCompile(){}-h2-dither-true|43972b66d958cac8|44136fa355b3678a|44136fa355b3678a",
+    "house2-instances|onBeforeCompile(){}-h2-dither-true|43972b66d958cac8|44136fa355b3678a|44136fa355b3678a",
+    "house2-instances|onBeforeCompile(){}-h2-dither-true|43972b66d958cac8|44136fa355b3678a|44136fa355b3678a",
+    "house2-instances|onBeforeCompile(){}-h2-dither-true|43972b66d958cac8|44136fa355b3678a|44136fa355b3678a",
+    "house2-instances|onBeforeCompile(){}-h2-dither-true|43972b66d958cac8|44136fa355b3678a|44136fa355b3678a",
+    "house2-instances|onBeforeCompile(){}-h2-dither-true|ae2305cdbe863c83|44136fa355b3678a|44136fa355b3678a",
+    "house2-instances|onBeforeCompile(){}-h2-dither-true|ae2305cdbe863c83|44136fa355b3678a|44136fa355b3678a",
+    "house2-instances|onBeforeCompile(){}-h2-dither-true|ae2305cdbe863c83|44136fa355b3678a|44136fa355b3678a",
+    "house2-instances|onBeforeCompile(){}-h2-dither-true|ae2305cdbe863c83|44136fa355b3678a|44136fa355b3678a",
+    "house2-instances|onBeforeCompile(){}-h2-dither-true|ae2305cdbe863c83|44136fa355b3678a|44136fa355b3678a",
+    "house2-instances|onBeforeCompile(){}-h2-dither-true|ae2305cdbe863c83|44136fa355b3678a|44136fa355b3678a"
+   ],
+   "geometry": [
+    "house-far:a31ac2a81f708be7",
+    "house2-instances:2b3c6fc3e634339f",
+    "house2-instances:2e438a314a6dc759",
+    "house2-instances:638ca41556946911",
+    "house2-instances:7b8572e7fad85e06",
+    "house2-instances:8357487ad910288a",
+    "house2-instances:897768aa58011ece",
+    "house2-instances:8f66d030cf246395",
+    "house2-instances:ba08b33e5b4205f6",
+    "house2-instances:c99a0a57871eb78e",
+    "house2-instances:de616d8e415dfa8d",
+    "house2-instances:e0d5837e83291737",
+    "house2-instances:fe6dd1e1c573f903"
+   ],
+   "boxes": "87e097cdb742467d"
+  }
+ }
+}

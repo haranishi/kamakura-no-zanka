@@ -573,6 +573,7 @@ export const MAP = freeze({
     { species: 'pine', x: 40, y: 224, height: 11, crown: 3 }, { species: 'deciduous', x: 43.5, y: 221, height: 7, crown: 3 },
   ],
   houses: {
+    forms: true, // W2c-34: deep-eaved house shapes made in code (tools/lib/map-house-forms.mjs)
     roofs: { koya: 'thatch', koya_b: 'thatch', koya_c: 'thatch', koya_d: 'thatch' },
     list: [
       // The three farmhouses of the left bank.
@@ -755,7 +756,7 @@ export const MAP = freeze({
     veg_policy: { range: 1500, far: 46000 },
     veg_look: { forms: true, spread: 0.7, light: 1 }, // varied tree silhouettes, per-tree width/brightness spread, foliage light and dark (W2c-33h)
     house_policy: { full_m: 160, swap_m: 220, cap: 60 },
-    house_look: { roofs: true, vary: 1.6 }, // per-kind roof/wall colours and wider house variation
+    house_look: { roofs: true, vary: 1.6, thatch: 0.85, straw: 0.8 }, // per-kind roof/wall colours, wider house variation, thick textured thatch (W2c-34)
     // The morning sun from the right and behind the overlook (south-south-east, 47 degrees up). From the left-front, as
     // in the painting, the near slopes facing the overlook fell into shade (the knoll measured 49 against the painting's
     // 60; 73 with the sun behind).

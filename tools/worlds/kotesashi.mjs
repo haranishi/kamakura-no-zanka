@@ -479,6 +479,7 @@ export const MAP = freeze({
   ],
   // The small thatched hut at the supply base's south-west corner, its front to the yard.
   houses: {
+    forms: true, // W2c-34: deep-eaved house shapes made in code (tools/lib/map-house-forms.mjs)
     roofs: { koya: 'thatch' },
     list: [['koya', 14, 60, 90]],
   },
@@ -606,7 +607,7 @@ export const MAP = freeze({
   meta: {
     title: '小手指原',
     time: 'noon',
-    house_look: { roofs: true, vary: 1.6 }, // per-kind roof/wall colours and wider house variation
+    house_look: { roofs: true, vary: 1.6, thatch: 0.85, straw: 0.8 }, // per-kind roof/wall colours, wider house variation, thick textured thatch (W2c-34)
     // The picture's light comes from the left, well down from the noon height: the faces of the east wood, the sheds and
     // the swells are lit and every tree and banner lays a shadow to the right. (With the noon sun behind and above the
     // overlook nothing cast a shadow that showed, and the swells lay unshaded.)

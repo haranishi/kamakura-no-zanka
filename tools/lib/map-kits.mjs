@@ -5,6 +5,7 @@ import { box, makeGlb } from './synthetic-glb.mjs';
 import { parseGlb, readAccessor, buildGlb, align4 } from './glb.mjs';
 import { houseBounds, houseBox, houseNodeName } from '../../dist/valley/kamakura-houses.js';
 import { DEG2RAD } from './map-geometry.mjs';
+import { buildHouseForms } from './map-house-forms.mjs';
 
 // Node names carry family keywords read by kamakura-house-build.js:houseFamily.
 // Dimensions are invented box substitutes for CI/no-kit runs, roughly matching typical footprints.
@@ -127,11 +128,15 @@ function gameKind(src, index, node) {
   return kind;
 }
 
-export async function loadMapHouseKit(kitDir, usedTypes, roofs = {}) {
+// forms: blueprint houses.forms. The kit is then built in code (map-house-forms.mjs) from the placed houses, with or
+// without a private kit folder, and result.placementKinds names the kind of every house in list order.
+export async function loadMapHouseKit(kitDir, usedTypes, roofs = {}, { forms = false, houses = null } = {}) {
   const types = [...new Set(usedTypes)];
   if (!types.length) return null;
   let result;
-  if (kitDir) {
+  if (forms) {
+    result = buildHouseForms(houses ?? usedTypes.map(type => [type, 0, 0, 0]), roofs);
+  } else if (kitDir) {
     // Allowlist: read only houses.json and houses_kit.glb.
     const [catalogBytes, glbBytes] = await Promise.all([
       fs.readFile(path.join(kitDir, 'houses.json')),

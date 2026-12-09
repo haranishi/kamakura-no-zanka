@@ -178,6 +178,23 @@ const WEST_ROW = row(92, 282, 10, -1, 0.5, TOWN_KINDS, { skip: nearSando, gap: 5
 const EAST_ROW = row(122, 282, 10, 1, 0.5, TOWN_KINDS, { start: 5, gap: 5 });
 const WEST_BACK = row(97, 277, 10, -1, 23, SMALL_KINDS, { skip: backRowSkip, start: 2 });
 const EAST_BACK = row(127, 257, 10, 1, 23, SMALL_KINDS, { skip: backRowSkip, start: 4 });
+// W2c-34: houses moved so that the larger code-made forms (houses.forms) fit, keyed by the place the hand or the rows above
+// gave them: road clearance, ground flat enough for the pad, room between neighbours and set pieces.
+const FORM_MOVES = new Map([
+  // The house being re-thatched: within 3 m and at any turn it met either the highway or the bales beside it (sets
+  // items 20 and 38); 7.25 m north along the road it keeps its turn towards the road.
+  ['16,78', [16, 85.25, 119]],
+  ['6,73', [6.25, 73, 115]], // overlapped the shop at (4, 63)
+  ['-38,104', [-37.75, 104, 150]], // reached the riders' road
+  ['45.6,96.3', [46.35, 96.3, 302]], // reached the awning at (37.9, 93.8)
+  ['70.5,206.6', [71.17, 208.22, 108]], // overlapped its neighbour to the south
+  ['83.4,177', [84.07, 178.62, 290]], // overlapped its neighbour to the south-west
+  ['101.5,228.9', [101.75, 228.9, 288]], // reached the highway
+  ['70.4,259.6', [71.11, 260.31, 124]], // overlapped its neighbour to the south
+  ['81.8,287.2', [82.37, 288.59, 113]], // overlapped its neighbour to the south
+  ['134.5,244.4', [134.88, 245.32, 304]], // overlapped its neighbour to the south-west
+]);
+const formMoves = list => list.map(h => (FORM_MOVES.has(`${h[1]},${h[2]}`) ? [h[0], ...FORM_MOVES.get(`${h[1]},${h[2]}`)] : h));
 // Low bushes along the brook beyond the plank bridge, on both banks.
 const BROOK_BUSHES = [...beside(BROOK.slice(8, 11), 3), ...beside(BROOK.slice(7, 11), -3)].map(([x, y], i) => ({
   species: 'deciduous', x, y, height: 2.2 + (i % 3) * 0.4, crown: 2.6,
@@ -475,16 +492,18 @@ export const MAP = freeze({
     ...WOOD_EDGE,
   ],
   houses: {
+    forms: true, // W2c-34: deep-eaved house shapes made in code (tools/lib/map-house-forms.mjs)
     // Round 4: smaller bare-earth aprons round the houses (radius 3 by default): the road was lost in the bare earth
     // through the town and before the camp.
     apron: { radius: 1.5, feather: 1.5 },
     // Shops (machiya) are shingled; cottages and the large house are thatched.
     // Round 4: half the kinds along the road thatched (machiya and banya too), alternating with plank roofs.
+    // With houses.forms each kind is built with the roof given here: thatch 45° or steeper, planks 30° or flatter (W2c-34).
     roofs: {
       koya_c: 'planks', koya: 'thatch', koya_b: 'thatch', koya_d: 'thatch', yashiki: 'thatch', yashiki_b: 'planks',
       machiya_c: 'thatch', machiya: 'thatch', banya: 'thatch',
     },
-    list: [
+    list: formMoves([
       ['koya_c', 4, 63, 119], // the shingled shop: a small house (a 15.6 m town house filled a fifth of the frame's width)
       ['koya_b', 16, 78, 119], // the house being re-thatched (an ordinary thatched house: no ladder or bare rafters)
       ['yashiki', -17, 117, 150], // the large thatched house
@@ -508,7 +527,7 @@ export const MAP = freeze({
       // The hamlet in the north-east valley.
       ['koya', 380, 462, 40], ['koya_b', 404, 478, 200], ['koya_c', 432, 470, 110], ['koya_d', 452, 494, 300],
       ['koya', 396, 506, 60], ['koya_b', 372, 530, 150],
-    ],
+    ]),
   },
   works: {
     schema: 'kz-works/0.1',
@@ -678,7 +697,7 @@ export const MAP = freeze({
     veg_policy: { range: 1500, far: 46000 },
     veg_look: { forms: true, spread: 0.7, light: 1 }, // varied tree silhouettes, per-tree width/brightness spread, foliage light and dark (W2c-33h)
     house_policy: { full_m: 160, swap_m: 220, cap: 80 },
-    house_look: { roofs: true, vary: 1.6 }, // per-kind roof/wall colours and wider house variation
+    house_look: { roofs: true, vary: 1.6, thatch: 0.85, straw: 0.8 }, // per-kind roof/wall colours, wider house variation, thick textured thatch (W2c-34)
     // A warm afternoon. The picture's light comes from the left back, but the game draws faces turned from the sun
     // dark (no glow on back-lit grass): with the golden preset's sun (bearing 240, 22 degrees up) turned to 310 the
     // town measured 62 of 255 against the picture's 99. Turned the other way to 210 (south-south-west, behind the

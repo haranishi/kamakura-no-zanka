@@ -574,6 +574,14 @@ test('map-world: feather and apron ranges are validated (E)', async () => {
   await rejects(bp => { bp.houses.apron.class = 'paddy'; }, /houses\.apron\.class/);
 });
 
+test('map-world: houses.forms is an optional boolean (W2c-34)', async () => {
+  for (const forms of [true, false]) { const bp = fixture(); bp.houses.forms = forms; validateBlueprint(bp); }
+  await rejects(bp => { bp.houses.forms = 'yes'; }, /houses\.forms: expected boolean/);
+  await rejects(bp => { bp.houses.forms = 1; }, /houses\.forms: expected boolean/);
+  await rejects(bp => { bp.houses.forms = null; }, /houses\.forms: expected boolean/);
+  await rejects(bp => { bp.houses.form = true; }, /houses\.form: unknown key/);
+});
+
 test('map-world: walk check counts set colliders and links through gates without roads', async () => {
   const closedRing = [[188, 168], [202, 168], [202, 182], [188, 182], [188, 168]];
   await rejects(bp => {
