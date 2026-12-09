@@ -148,14 +148,17 @@ test('ranges without a depth are drawn as main drew them: the build, the shader,
     assert.equal(print(built(buildHorizon(items(+n),quality))),want,key);assert.equal(print(built(buildHorizon(items(+n),quality,false))),want,key);
   }
   // shader text : uniform values : attributes (name, size, numbers) : vertices drawn
-  const VIEW={'morning/standard':'2799960a5a1b1b62:384118c6f9037025:20fd4ec46025ca2f:1728','morning/light':'2799960a5a1b1b62:384118c6f9037025:490a4401fe2d81cf:864',
-    'noon/standard':'2799960a5a1b1b62:ee6b0fdacebc3785:20fd4ec46025ca2f:1728','noon/light':'2799960a5a1b1b62:ee6b0fdacebc3785:490a4401fe2d81cf:864',
-    'golden/standard':'2799960a5a1b1b62:7f44d83f0df4f933:20fd4ec46025ca2f:1728','golden/light':'2799960a5a1b1b62:7f44d83f0df4f933:490a4401fe2d81cf:864',
-    'dusk/standard':'2799960a5a1b1b62:81beb6d439e994e4:20fd4ec46025ca2f:1728','dusk/light':'2799960a5a1b1b62:81beb6d439e994e4:490a4401fe2d81cf:864'};
+  // The uniform values are rounded to nine significant digits before hashing: the GPU keeps about seven, and the colour
+  // conversions use Math.pow, whose last bit differs between Node 22 and Node 24.
+  const VIEW={'morning/standard':'2799960a5a1b1b62:c91d268a7f36737a:20fd4ec46025ca2f:1728','morning/light':'2799960a5a1b1b62:c91d268a7f36737a:490a4401fe2d81cf:864',
+    'noon/standard':'2799960a5a1b1b62:457d46574e7282c4:20fd4ec46025ca2f:1728','noon/light':'2799960a5a1b1b62:457d46574e7282c4:490a4401fe2d81cf:864',
+    'golden/standard':'2799960a5a1b1b62:5a3bd844dc0bed99:20fd4ec46025ca2f:1728','golden/light':'2799960a5a1b1b62:5a3bd844dc0bed99:490a4401fe2d81cf:864',
+    'dusk/standard':'2799960a5a1b1b62:54688c332c031e45:20fd4ec46025ca2f:1728','dusk/light':'2799960a5a1b1b62:54688c332c031e45:490a4401fe2d81cf:864'};
+  const round=(k,v)=>typeof v==='number'?Number(v.toPrecision(9)):v;
   const {LEGACY_ATMOS: ATMOS}=awaitableAtmos;
   const seen=v=>{
     const m=v.mesh.material,g=v.mesh.geometry;
-    const uniforms=Object.entries(m.uniforms).map(([k,u])=>k+'='+JSON.stringify(u.value?.toArray?u.value.toArray():Array.isArray(u.value)?u.value.map(c=>c.toArray?c.toArray():c):u.value)).join(';');
+    const uniforms=Object.entries(m.uniforms).map(([k,u])=>k+'='+JSON.stringify(u.value?.toArray?u.value.toArray():Array.isArray(u.value)?u.value.map(c=>c.toArray?c.toArray():c):u.value,round)).join(';');
     const attributes=Object.entries(g.attributes).map(([k,at])=>`${k}:${at.itemSize}:${print(JSON.stringify([...at.array]))}`).join(';');
     return print(m.vertexShader+'\n@@\n'+m.fragmentShader)+':'+print(uniforms)+':'+print(attributes)+':'+g.drawRange.count;
   };
