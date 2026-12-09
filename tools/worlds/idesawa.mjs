@@ -666,14 +666,14 @@ export const MAP = freeze({
     sun: { turn_deg: 40, lift_deg: 22 },
     // Round 4: fewer, larger and softer cloud shadows (y1 soft2: no shadow left on the left bank or the lookout's slope).
     air: { haze: 2.5, mist: 8, cloud: 1.2, cloud_fine: 2, cloud_cover: 1.2, cloud_edge: 2 },
-    mist: { gain: 1.3, floor_m: 12 },
+    mist: { gain: 1.3, floor_m: 12, band: 1 },
     // Blue ranges behind the far hills.
     horizon: [
       // Three ranges of different height and bearing overlapping behind the far hills and the wooded hill (the terrain's
       // skyline stands 1.8-2.9 degrees up; lower ranges were hidden behind it).
-      { bearing_deg: 334, width_deg: 42, height_deg: 3.6, kind: 'range' },
-      { bearing_deg: 4, width_deg: 48, height_deg: 4.4, kind: 'range' },
-      { bearing_deg: 30, width_deg: 40, height_deg: 5.6, kind: 'range' },
+      { bearing_deg: 334, width_deg: 42, height_deg: 3.6, kind: 'range', depth: 0.15 },
+      { bearing_deg: 4, width_deg: 48, height_deg: 4.4, kind: 'range', depth: 0.5 },
+      { bearing_deg: 30, width_deg: 40, height_deg: 5.6, kind: 'range', depth: 0.9 },
     ],
     // Mist on the water upstream of the ford and a band over the far valley and its hills.
     wisps: [

@@ -109,7 +109,7 @@ export function createKamakuraPost({ renderer, quality = 'standard', search = ''
     geometry = new THREE.BufferGeometry(); geometry.setAttribute('position',new THREE.Float32BufferAttribute([-1,-1,0,3,-1,0,-1,3,0],3));
     down = material(POST_SHADERS.down,{ tex:{value:null},delta:{value:new THREE.Vector2()},threshold:{value:0},liftCap:{value:0} });
     combine = material(POST_SHADERS.combine,{ tex0:{value:null},tex1:{value:null},tex2:{value:null},dy:{value:new THREE.Vector3()} });
-    final = material(lightFinalShader(POST_SHADERS.final, options).replace(MIST_GLSL,mistSkyShader(duskMistShader(mistShader(terrain?.meta?.mist),search),search)),{
+    final = material(lightFinalShader(POST_SHADERS.final, options).replace(MIST_GLSL,mistSkyShader(duskMistShader(mistShader(terrain?.meta?.mist,search),search),search)),{
       shadeStrength:{value:shade.strength},shadeFloor:{value:shade.floor},shadeDusk:{value:shade.evening?1:0},
       sceneTex:{value:null},bloomTex:{value:null},toneMappingExposure:{value:exposure},toneMode:{value:['none','aces','neutral','agx'].indexOf(options.tone)},
       bloomStrength:{value:options.bloom ? (params.postBloom ?? .12) : 0},glareStrength:{value:0},sunUV:{value:new THREE.Vector2()},
@@ -162,7 +162,7 @@ export function createKamakuraPost({ renderer, quality = 'standard', search = ''
     if(!options.mist)return;
     // One complete scene is rendered before any terrain field work starts.
     if(firstMistFrame){firstMistFrame=false;return;}
-    if(!valleyField){valleyField=createMistField(terrain);air.mist.cells=valleyField.cells;}
+    if(!valleyField){valleyField=createMistField(terrain,search);air.mist.cells=valleyField.cells;}
     const start=now();
     for(let work=0;work<MIST.cellsPerFrame && !valleyField.ready;work+=MIST.batchCells){
       valleyField.step(MIST.batchCells);
