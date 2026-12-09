@@ -356,6 +356,7 @@ export const MAP = freeze({
     // patches a ninth of the size (about 60 m, two thirds of the knoll's width), their cores over three tenths of the
     // land and their edges a quarter as wide, so that six tenths of the land lie in the sun.
     air: { haze: 8, mist: 6, cloud: 1.7, cloud_fine: 9, cloud_cover: 1.5, cloud_edge: 4 },
+    sky: { heap: 0.55, blue: 2, turn: 90 }, // low cumulus rows and deeper blue sky; turn: which part of the cloud pattern lies north
     mist: { gain: 1.3, floor_m: 20 },
     // Far blue hills behind the third ridge, lowest in the middle where the picture shows the far valley.
     horizon: [

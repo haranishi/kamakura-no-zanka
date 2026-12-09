@@ -13,6 +13,7 @@ import { validateBackdrop } from './kamakura-backdrop.js';
 import { prepareAvenue } from './kamakura-avenue.js';
 import { overlookConfig } from './kamakura-fly.js';
 import { sunPlace, airOf, sceneSearch } from './kamakura-atmosphere.js';
+import { validateSky } from './kamakura-sky-heap.js';
 import { townFillConfig, prepareTownFill } from './kamakura-town-fill.js';
 import { sandoLines, sandoEnabled } from './kamakura-sando.js';
 import { decodeFacilities, buddhaSearch } from './kamakura-facilities.js';
@@ -58,6 +59,7 @@ export function validateMeta(m) {
   sceneSearch(m);
   buddhaSearch(m);
   airOf(m);
+  validateSky(m.sky);
   return m;
 }
 export function decodeData(meta, heightBuffer, walkBuffer, patchBuffers, groundBuffer) {

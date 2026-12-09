@@ -502,6 +502,7 @@ export const MAP = freeze({
     sun: { turn_deg: 170, lift_deg: 10 },
     // Haze strong enough that the far shore steps back in layers: the headland dark, the ranges behind it pale and blue.
     air: { haze: 5, mist: 4 },
+    sky: { heap: 0.55, blue: 2, turn: 240 }, // low cumulus rows and deeper blue sky; turn: which part of the cloud pattern lies north
     mist: { gain: 1.2, floor_m: 0 },
     // Far blue ranges behind the lake rim (angular silhouettes drawn behind the terrain).
     horizon: [

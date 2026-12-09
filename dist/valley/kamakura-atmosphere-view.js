@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { LEGACY_ATMOS as ATMOS, installFog, createAtmosphere, skyMaterial } from './atmosphere.js';
 import { atmosphereOptions, atmospherePolicy, kamakuraAtmosphere, eveningEnabled, isEveningLike, visualSun, SUN_DISC, CLOUDS2, CLOUDS2_GLSL, clouds2Enabled, duskAirEnabled } from './kamakura-atmosphere.js';
+import { SKY_HEAP, SKY_HEAP_GLSL, heapRows } from './kamakura-sky-heap.js';
 import { SCALES } from './kamakura-adapt.js';
 import { FLIGHT_SHADOW, createFlightShadowState, flightShadowBox, flightShadowEnabled } from './kamakura-flight-shadow.js';
 import { contactShadowChunk, softShadowEnabled } from './kamakura-shadow.js';
@@ -56,6 +57,37 @@ void main(){`)
       ${end}`);
   return m;
 }
+export function skyHeapMaterial(m, sky, rows = SKY_HEAP.rows) {
+  if (!sky) return m;
+  const hasBlue = sky.blue > 1, hasHeap = sky.heap > 0;
+  if (!hasBlue && !hasHeap) return m;
+  const mainMark = 'void main(){';
+  if (hasBlue) {
+    const marks = [
+      ['smoothstep(0.0, 0.22, h)', 'smoothstep(0.0, 0.22, h*uSkyBlue)'],
+      ['smoothstep(0.12, 0.85, h)', 'smoothstep(0.12, 0.85, h*uSkyBlue)'],
+      ['smoothstep(0.0, 0.09, abs(h))', 'smoothstep(0.0, 0.09, abs(h)*uSkyBlue)'],
+    ];
+    if (!m.fragmentShader.includes(mainMark) || marks.some(([old]) => !m.fragmentShader.includes(old))) {
+      throw new Error('Sky blue anchor missing');
+    }
+    m.uniforms.uSkyBlue = { value: sky.blue };
+    let shader = m.fragmentShader.replace(mainMark, `uniform float uSkyBlue;\n${mainMark}`);
+    for (const [old, next] of marks) shader = shader.replace(old, next);
+    m.fragmentShader = shader;
+  }
+  if (hasHeap) {
+    const end = 'col += (hash(gl_FragCoord.xy) - 0.5) / 255.0;';
+    if (!m.fragmentShader.includes(mainMark) || !m.fragmentShader.includes(end)) {
+      throw new Error('Sky heap anchor missing');
+    }
+    Object.assign(m.uniforms, { uSkyHeap: { value: sky.heap }, uSkyRows: { value: rows }, uSkyTurn: { value: sky.turn ?? 0 } });
+    m.fragmentShader = m.fragmentShader
+      .replace(mainMark, `uniform float uSkyHeap; uniform float uSkyRows; uniform float uSkyTurn;\n${SKY_HEAP_GLSL}\n${mainMark}`)
+      .replace(end, `col = kzHeapApply(col, d, sunDir, sunColor, mid, zenith, hz, uTime, uSkyHeap, uSkyRows, uSkyTurn);\n      ${end}`);
+  }
+  return m;
+}
 const FOG_CHUNKS = ['fog_pars_vertex', 'fog_vertex', 'fog_pars_fragment', 'fog_fragment'];
 
 // The bundled PMREM generator exposes no owner through createAtmosphere. Capture
@@ -95,8 +127,9 @@ export function installKamakuraFog(a, enhanced = true, evening = false) {
   if (evening) THREE.ShaderChunk.fog_pars_fragment = THREE.ShaderChunk.fog_pars_fragment
     .replace('smoothstep(0.93, 0.998, s) * 0.55', 'smoothstep(0.65, 0.995, s) * 0.55');
 }
-// sunPlace: where the map moves the sun to ({ turn, lift } in degrees); mapAir: how much it thickens the air ({ haze, mist }). Both from kamakura-atmosphere.js.
-export function createKamakuraAtmosphere({ scene, renderer, search = '', quality = 'standard', sunPlace = undefined, mapAir = undefined }) {
+// sunPlace: where the map moves the sun to ({ turn, lift } in degrees); mapAir: how much it thickens the air ({ haze, mist });
+// mapSky: the low cumulus rows and the blueness of a daylight sky ({ heap, blue, turn } from skyOf; null = the sky as it was).
+export function createKamakuraAtmosphere({ scene, renderer, search = '', quality = 'standard', sunPlace = undefined, mapAir = undefined, mapSky = undefined }) {
   const cloudOn=clouds2Enabled(search), cloudDebug=new URLSearchParams(search).get('clouds2debug')==='1';
   const options = atmosphereOptions(search), resources = new Set(), before = new Set(scene.children);
   const previous = { background: scene.background, fog: scene.fog, environment: scene.environment, environmentIntensity: scene.environmentIntensity,
@@ -151,9 +184,11 @@ export function createKamakuraAtmosphere({ scene, renderer, search = '', quality
       scene.background = null;
       renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
       const disc = visualSun(options.time, a.sunDir.toArray(), sunPlace);
+      const skyHeap = mapSky && !isEveningLike(options.time) ? mapSky : null;
       atmosphere = createAtmosphere({ scene, renderer: captureRenderer(renderer, resources), quality, a,
-        ...(disc || cloudOn ? { makeSky: (params, time) => {
+        ...(disc || cloudOn || skyHeap ? { makeSky: (params, time) => {
           const material = kamakuraSkyMaterial(params, time, disc, options.time === 'dusk', new URLSearchParams(search).get('sundebug') === '1', cloudOn ? { gain: (options.time==='dusk'?1:CLOUDS2.eveningGain)*(quality==='light'?CLOUDS2.reducedGain:1), debug:cloudDebug, layers:quality==='light'?CLOUDS2.reducedLayers:CLOUDS2.heightsDeg.length } : null);
+          if (skyHeap) skyHeapMaterial(material, skyHeap, heapRows(quality));
           sunPreparationWork++; return material;
         } } : {}) });
       if (softShadowEnabled(search, quality)) {
@@ -196,6 +231,7 @@ export function createKamakuraAtmosphere({ scene, renderer, search = '', quality
       const u = atmosphere.sky.material.uniforms;
       if(u.uCloudLayers)u.uCloudLayers.value=next.scale<=SCALES[3]?CLOUDS2.minimumLayers:quality==='light'||next.scale<=SCALES[2]?CLOUDS2.reducedLayers:CLOUDS2.heightsDeg.length;
       if(u.uClouds2)u.uClouds2.value=(options.time==='dusk'?1:CLOUDS2.eveningGain)*(quality==='light'||next.scale<=.7?CLOUDS2.reducedGain:1);
+      if(u.uSkyRows)u.uSkyRows.value=heapRows(quality,next.scale);
       if (u.uDiscHaloGain) u.uDiscHaloGain.value = u.uDiscGain.value ? SUN_DISC.haloGain * (quality === 'light' || next.scale <= .7 ? SUN_DISC.seaReduced : 1) : 0;
       atmosphere.sun.castShadow = next.shadows;
       atmosphere.sun.shadow.radius = shadowPatched && (!usingFlightBox || flightBox.soft) && softShadowEnabled(search, quality, next) ? 2 : 1;
