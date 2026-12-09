@@ -654,7 +654,9 @@ export const MAP = freeze({
     // terrain's skyline (1.8-2.9 degrees up); the painting's horizon line (y about 70) asks for 14.7, its bridge (y 300) for 13.
     overlook: { east: 5, north: 0, height: CAMERA, bearing: 358, pitch: 14.2, fov: 36 },
     veg_policy: { range: 1500, far: 46000 },
+    veg_look: { forms: true, spread: 0.7 }, // varied tree silhouettes and per-tree width/brightness spread
     house_policy: { full_m: 160, swap_m: 220, cap: 60 },
+    house_look: { roofs: true, vary: 1.6 }, // per-kind roof/wall colours and wider house variation
     // The morning sun from the right and behind the overlook (south-south-east, 47 degrees up). From the left-front, as
     // in the painting, the near slopes facing the overlook fell into shade (the knoll measured 49 against the painting's
     // 60; 73 with the sun behind).
@@ -665,6 +667,7 @@ export const MAP = freeze({
     sun: { turn_deg: 40, lift_deg: 22 },
     // Round 4: fewer, larger and softer cloud shadows (y1 soft2: no shadow left on the left bank or the lookout's slope).
     air: { haze: 2.5, mist: 8, cloud: 1.2, cloud_fine: 2, cloud_cover: 1.2, cloud_edge: 2 },
+    sky: { heap: 0.55, blue: 2, turn: 310 }, // low cumulus rows and deeper blue sky; turn: which part of the cloud pattern lies north
     mist: { gain: 1.3, floor_m: 12, band: 1 },
     // Blue ranges behind the far hills.
     horizon: [

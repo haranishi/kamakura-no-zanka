@@ -496,7 +496,9 @@ export const MAP = freeze({
     // paddies, the large house, the brook and the storehouses in the lower half.
     overlook: { east: 0, north: 0, height: 30.5, bearing: 0, pitch: 14, fov: 44 },
     veg_policy: { range: 1600, far: 46000 }, // every single tree of the far range is drawn; fewer would leave a bare band
+    veg_look: { forms: true, spread: 0.7 }, // varied tree silhouettes and per-tree width/brightness spread
     house_policy: { full_m: 160, swap_m: 220, cap: 60 },
+    house_look: { roofs: true, vary: 1.6 }, // per-kind roof/wall colours and wider house variation
     sea: { surf_scale: 0.08, calm: 1 },
     // The morning sun stands left of the view and a little behind the scene, as in the painting the map is laid out after.
     // Thirty degrees nearer the viewer it lights the walls that face the overlook, but the long shadows and the bright
@@ -504,6 +506,7 @@ export const MAP = freeze({
     sun: { turn_deg: 170, lift_deg: 10 },
     // Haze strong enough that the far shore steps back in layers: the headland dark, the ranges behind it pale and blue.
     air: { haze: 5, mist: 4 },
+    sky: { heap: 0.55, blue: 2, turn: 240 }, // low cumulus rows and deeper blue sky; turn: which part of the cloud pattern lies north
     mist: { gain: 1.2, floor_m: 0, band: 0.8 },
     // Far blue ranges behind the lake rim (angular silhouettes drawn behind the terrain).
     horizon: [

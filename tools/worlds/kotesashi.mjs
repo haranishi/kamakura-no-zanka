@@ -451,6 +451,7 @@ export const MAP = freeze({
   meta: {
     title: '小手指原',
     time: 'noon',
+    house_look: { roofs: true, vary: 1.6 }, // per-kind roof/wall colours and wider house variation
     // The picture's light comes from the left, well down from the noon height: the faces of the east wood, the sheds and
     // the swells are lit and every tree and banner lays a shadow to the right. (With the noon sun behind and above the
     // overlook nothing cast a shadow that showed, and the swells lay unshaded.)
@@ -458,6 +459,7 @@ export const MAP = freeze({
     // Pitch 11: the horizon a fifth of the way down the frame, as in the picture (at 13 the sky was a thin strip).
     overlook: { east: 0, north: 0, height: EYE, bearing: 0, pitch: 11, fov: 36 },
     veg_policy: { range: 1500, far: 46000 },
+    veg_look: { forms: true, spread: 0.7 }, // varied tree silhouettes and per-tree width/brightness spread
     // Few wild flowers (at 2 they lay in purple bands along the roads; at 0.25 the slope below the overlook was bare
     // of them); the white-flowered shrubs stay.
     fields: { density: 0.5, shrubs: true },
@@ -470,6 +472,7 @@ export const MAP = freeze({
     // ground_calm: the overlook is only 28 m above the plain, where the ground's walking patches of light and dark
     // would still stand at nearly full strength and read as stains and stripes.
     air: { haze: 6, cloud: 2, cloud_fine: 4, cloud_cover: 2, cloud_take: 3, ground_calm: 4 },
+    sky: { heap: 0.55, blue: 2, turn: 340 }, // low cumulus rows and deeper blue sky; turn: which part of the cloud pattern lies north
     // A thin band of haze lying on the far end of the plain, at the foot of the woods (noon: the band is faint).
     mist: { band: 0.5 },
     // Far ranges on the horizon, behind the band of hills (whose trees stand up to 2 degrees above the horizon). Wide,

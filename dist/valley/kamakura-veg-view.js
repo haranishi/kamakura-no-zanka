@@ -10,11 +10,14 @@ import { createTreeSet, createImpostorSet } from './tree-view.js';
 import { treeImpostors } from './tree-bake.js';
 import { uLodFor } from './tree-lod.js';
 import { selectVeg, vegPolicy, vegCircles, vegTrunkHandover, vegTrunkLod } from './kamakura-veg.js';
-export const vegHeight = (species, shape = 0) => treeGeometry(species, 0, shape).height;
+import { formOf, formVariants } from './kamakura-tree-forms.js';
+import { kamakuraTreeGeometry } from './kamakura-tree-forms-view.js';
+export const vegHeight = (species, shape = 0) => treeGeometry(species, 0, formOf(species, shape, TREES.variants).base).height;
 // foliage: a gain on leaf colours for the time of day (kamakura-atmosphere.js); trunks keep their own brightness.
 // shadeAt(x, z): a gain for the leaves of a tree standing there (the slope under it, kamakura-veg.js); asked once for each tree.
-export function buildKamakuraVeg(prepared, { wind, sunDir, quality = 'standard', renderer = null, families = [], search = '', foliage = null, shadeAt = null }) {
+export function buildKamakuraVeg(prepared, { wind, sunDir, quality = 'standard', renderer = null, families = [], search = '', foliage = null, shadeAt = null, look: vegLook = null }) {
   const policy = vegPolicy(quality), group = new THREE.Group(), sets = new Map(), trunkHandover = vegTrunkHandover(search);
+  const useForms = !!vegLook?.forms;
   const materials = treeMaterials({ wind, sunDir, quality });
   // W2c-10b veg5: shared valley shaders stay untouched; this uniform controls only Kamakura.
   const look = { value: quality === 'light' ? .65 : 1 }, lookEnabled = vegLookEnabled(search);
@@ -29,7 +32,9 @@ export function buildKamakuraVeg(prepared, { wind, sunDir, quality = 'standard',
   }
   try {
     if (renderer) {
-      const candidate = treeImpostors({ wind, sunDir, quality, materials });
+      const candidate = useForms
+        ? treeImpostors({ wind, sunDir, quality, materials, variants: formVariants(TREES.variants), geometry: kamakuraTreeGeometry })
+        : treeImpostors({ wind, sunDir, quality, materials });
       try { candidate.bake(renderer); impostors = candidate; }
       catch { candidate.dispose(); console.warn('木の遠景板を生成できないため、遠景も木のメッシュで続けます'); }
     }
@@ -41,6 +46,9 @@ export function buildKamakuraVeg(prepared, { wind, sunDir, quality = 'standard',
       for (let level = 0; level < (species === 5 ? 2 : 3); level++) {
         const capacity = Math.min(count, policy.capacities[level]);
         const set = level === 2 && impostors ? createImpostorSet({ impostors, species, shape, capacity })
+          // Each form takes its own materials (asked for by its own shape number): the look below is fitted to the mesh it is given,
+          // and wraps the material's compile step once per mesh, so two forms must never share one material.
+          : useForms ? createTreeSet({ species, shape, level, capacity, materials, geometry: kamakuraTreeGeometry })
           : createTreeSet({ species, shape, level, capacity, materials });
         sets.set(`${key}/${level}`, set);
         for (const mesh of [set.leaf, set.wood]) if (mesh) {
@@ -96,11 +104,13 @@ export function buildKamakuraVeg(prepared, { wind, sunDir, quality = 'standard',
       for (const item of items) {
         if (level === 2 && Math.hypot(item.x - pos.x, item.z - pos.z) > policy.range * farScale) continue;
         const set = sets.get(`${item.species}/${item.shape}/${level}`), k = set.leaf.count, size = item.height / vegHeight(item.species, item.shape);
-        q.setFromEuler(e.set(item.lean, item.yaw, 0, 'YXZ')); p.set(item.x, item.y, item.z); scale.setScalar(size); matrix.compose(p, q, scale);
+        q.setFromEuler(e.set(item.lean, item.yaw, 0, 'YXZ')); p.set(item.x, item.y, item.z);
+        if (item.kzWidth) scale.set(size * item.kzWidth, size, size * item.kzWidth); else scale.setScalar(size);
+        matrix.compose(p, q, scale);
         for (const mesh of [set.leaf, set.wood]) if (mesh) {
           if (k >= mesh.instanceMatrix.count) throw new RangeError('木の容量を超えました');
           mesh.setMatrixAt(k, matrix);
-          if (mesh === set.leaf) { const s = shadeAt ? (item.slopeShade ??= shadeAt(item.x, item.z)) : 1; color.setRGB(item.color[0] * leafGain[0] * s, item.color[1] * leafGain[1] * s, item.color[2] * leafGain[2] * s); } else color.setScalar(1 + .12 * item.tint);
+          if (mesh === set.leaf) { const s = (shadeAt ? (item.slopeShade ??= shadeAt(item.x, item.z)) : 1) * (item.kzGain ?? 1); color.setRGB(item.color[0] * leafGain[0] * s, item.color[1] * leafGain[1] * s, item.color[2] * leafGain[2] * s); } else color.setScalar(1 + .12 * item.tint);
           mesh.setColorAt(k, color); mesh.geometry.attributes.aKzPhase.array[k] = item.phase; mesh.count++;
           triangles += (mesh.geometry.index?.count ?? mesh.geometry.attributes.position.count) / 3;
         }

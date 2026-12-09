@@ -2,6 +2,7 @@
 import { TREES } from './config.js';
 import { lodMembership } from './tree-lod.js';
 import { pathRadius } from './kamakura-ground-path.js';
+import { pickShape, vegSpread } from './kamakura-tree-forms.js';
 export const VEG_FIELDS = ['x_east_m', 'z_south_m', 'y_up_m', 'yaw_rad', 'height_m', 'crown_radius_m', 'species', 'tier', 'variant', 'tint', 'wind_phase', 'lean_rad', 'thin_rank', 'reserved_13', 'reserved_14', 'reserved_15'];
 export const TREE_NAMES = ['cedar', 'zelkova', 'pine', 'maple', 'sapling', 'shrub'];
 export function decodeVeg(info, buffer, count = info?.count) {
@@ -42,14 +43,21 @@ export function vegSlopeShade(heightAt, x, z, sun, C = VEG_SLOPE) {
   const lit = Math.max(0, (-dx * sun.x + sun.y - dz * sun.z) / Math.hypot(dx, 1, dz));
   return Math.max(C.min, Math.min(C.max, 1 + C.strength * (lit - sun.y) / Math.max(.05, sun.y)));
 }
-export function mapVeg(item) {
+export function mapVeg(item, look = null) {
   const species = [1, 2, 0, 1, 5, null, 3][item.sourceSpecies];
   if (item.tier !== 0 || species === null) return null;
-  const name = TREE_NAMES[species], shape = Math.min(item.variant, (TREES.variants[name] ?? 1) - 1);
+  const name = TREE_NAMES[species], activeLook = look && typeof look === 'object' ? look : null, adult = species < 4;
+  const shape = adult && activeLook?.forms ? pickShape(species, item.x, item.z, TREES.variants) : Math.min(item.variant, (TREES.variants[name] ?? 1) - 1);
   const linear = v => v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4;
   const hex = TREES.palette[name][0].slice(1), gain = 1 + .12 * item.tint;
   const color = [0, 2, 4].map((k, j) => linear(parseInt(hex.slice(k, k + 2), 16) / 255) * gain * (item.sourceSpecies === 0 ? [.50, .55, .61][j] : 1));
-  return { ...item, species, shape, color };
+  const out = { ...item, species, shape, color };
+  if (adult && activeLook?.spread > 0) {
+    const spread = vegSpread(item.x, item.z, activeLook.spread);
+    out.kzWidth = spread.width;
+    out.kzGain = spread.gain;
+  }
+  return out;
 }
 const key = (x, z) => `${x},${z}`;
 // Bounds are indexed too, so exclusions do not scan every house for every tree.
@@ -90,7 +98,7 @@ export function prepareVeg(items, terrain, options = {}) {
   const exclude = options.exclude || vegExclusions(terrain, options);
   const records = [], active = [], excluded = { house: 0, path: 0, spawn: 0, water: 0 }, grid = new Map(); let insideA = 0;
   for (const raw of items) {
-    const item = mapVeg(raw); if (!item) continue;
+    const item = options.look ? mapVeg(raw, options.look) : mapVeg(raw); if (!item) continue;
     const reason = exclude(item);
     item.excluded = reason; records.push(item);
     if (reason) { excluded[reason]++; continue; }

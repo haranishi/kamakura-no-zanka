@@ -29,7 +29,9 @@ import { HeroActor, configureLoco, yawOf } from './actors.js';
 import { loadRoster } from './characters.js';
 import { kamakuraSpawn } from './kamakura-spawn.js';
 import { buildKamakuraHouses } from './kamakura-house-view.js';
+import { houseLookOf } from './kamakura-house-look.js';
 import { prepareVeg, treesEnabled, configureVegPolicy, vegSlopeEnabled, vegSlopeShade } from './kamakura-veg.js';
+import { vegLookOf } from './kamakura-tree-forms.js';
 import { buildKamakuraVeg } from './kamakura-veg-view.js';
 import { prepareStands, standsEnabled, standPolicy } from './kamakura-stands.js';
 import { buildKamakuraStands } from './kamakura-stand-view.js';
@@ -38,6 +40,7 @@ import { createWind, stepWind, toUniforms } from './wind.js';
 import { createKamakuraPost } from './kamakura-post-view.js';
 import { createKamakuraAtmosphere } from './kamakura-atmosphere-view.js';
 import { sunPlace, airOf, cloudOf, cloudTakeOf, sceneSearch, visualSun, atmosphereOptions } from './kamakura-atmosphere.js';
+import { skyOf } from './kamakura-sky-heap.js';
 import { waterEnabled, prepareRivers } from './kamakura-rivers.js';
 import { buildKamakuraWater } from './kamakura-water-view.js';
 import { adaptOptions, createAdapt, stepAdapt, adaptPolicy, adaptPixelRatio } from './kamakura-adapt.js';
@@ -93,7 +96,7 @@ export async function bootKamakura(data, search) {
     const quality = options.quality; let adapt = createAdapt(options.step);
     // W2c-10 r4 photo: CC0 detail textures start loading now and swap in together; failure keeps the procedural look.
     photo = startPhoto(THREE, { search, quality, maxAnisotropy: renderer.capabilities.getMaxAnisotropy() });
-    atmosphere = createKamakuraAtmosphere({ scene, renderer, search, quality, sunPlace: sunPlace(data.meta, search), mapAir: airOf(data.meta, search) });
+    atmosphere = createKamakuraAtmosphere({ scene, renderer, search, quality, sunPlace: sunPlace(data.meta, search), mapSky: skyOf(data.meta, search), mapAir: airOf(data.meta, search) });
     const disc = visualSun(atmosphereOptions(search).time, atmosphere.sunDir.toArray(), sunPlace(data.meta, search));
     // W2c-9f: isolate HDR/grade from the shared valley renderer.
     post = createKamakuraPost({ renderer, quality, search, terrain: t, params: atmosphere.atmosphere?.params, sunDir: atmosphere.sunDir, disc, mapCloud: cloudOf(data.meta, search), cloudTake: cloudTakeOf(data.meta, search), farSources: { data, houses: () => houses, facilities: () => facilities, flying: () => !!flight?.active } });
@@ -117,7 +120,7 @@ export async function bootKamakura(data, search) {
     hud = createKamakuraHUD(meta, params.get('debug') === '1', params.get('debug') === '1' || params.has('fly'));
     hud.status(`${placeName}の地形と家を準備しています`);
     if (data.houses && new URLSearchParams(search).get('houses') !== '0') {
-      try { houses = await buildKamakuraHouses(data.houses, t, scene, { search, quality }); }
+      try { houses = await buildKamakuraHouses(data.houses, t, scene, { search, quality, look: houseLookOf(data.meta, search) }); }
       catch { houseNotice = '家を読み込めませんでした。家なしで散策を続けます'; }
     }
     if (data.facilities) {
@@ -136,13 +139,14 @@ export async function bootKamakura(data, search) {
     }
     if (data.veg && treesEnabled(search)) {
       try {
+        const vegLook = vegLookOf(meta, search), lookOpt = vegLook ? { look: vegLook } : {};
         // House exclusions also apply when the houses are hidden for comparison.
-        const prepared = prepareVeg(data.veg, t, { boxes: [...houseExclusions, ...facilityExclusions], paths: kamakuraPaths(data) || {}, spawn });
-        trees = buildKamakuraVeg(prepared, { wind, sunDir: atmosphere.sunDir, quality, renderer, search, foliage: atmosphere.atmosphere?.params.foliage, shadeAt: vegSlopeEnabled(search) ? (x, z) => vegSlopeShade(t.heightAt, x, z, atmosphere.sunDir) : null }); // W2c-9r1 veg: vtrunk A/B.
+        const prepared = prepareVeg(data.veg, t, { boxes: [...houseExclusions, ...facilityExclusions], paths: kamakuraPaths(data) || {}, spawn, ...lookOpt });
+        trees = buildKamakuraVeg(prepared, { wind, sunDir: atmosphere.sunDir, quality, renderer, search, foliage: atmosphere.atmosphere?.params.foliage, shadeAt: vegSlopeEnabled(search) ? (x, z) => vegSlopeShade(t.heightAt, x, z, atmosphere.sunDir) : null, ...lookOpt }); // W2c-9r1 veg: vtrunk A/B.
         scene.add(trees.group);
         if (standsEnabled(search)) {
-          standPrepared = prepareStands(data.veg, t, { boxes: [...houseExclusions, ...facilityExclusions], paths: kamakuraPaths(data) || {}, spawn, preparedVeg: prepared, search }, standPolicy(quality));
-          treeOptions = { wind, sunDir: atmosphere.sunDir, quality, renderer, search, foliage: atmosphere.atmosphere?.params.foliage, shadeAt: vegSlopeEnabled(search) ? (x, z) => vegSlopeShade(t.heightAt, x, z, atmosphere.sunDir) : null };
+          standPrepared = prepareStands(data.veg, t, { boxes: [...houseExclusions, ...facilityExclusions], paths: kamakuraPaths(data) || {}, spawn, preparedVeg: prepared, search, ...lookOpt }, standPolicy(quality));
+          treeOptions = { wind, sunDir: atmosphere.sunDir, quality, renderer, search, foliage: atmosphere.atmosphere?.params.foliage, shadeAt: vegSlopeEnabled(search) ? (x, z) => vegSlopeShade(t.heightAt, x, z, atmosphere.sunDir) : null, ...lookOpt };
         }
       } catch { vegNotice = '木を準備できませんでした。木なしで散策を続けます'; }
     }

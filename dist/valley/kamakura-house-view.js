@@ -4,9 +4,11 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { createHouseTextures, createHouseMaterial, createHouse2Material, house2DitherMaterial, loadHouse2Module } from './kamakura-house-materials.js';
 import { houseVariation, houseIndexSeed, houseWallSpans, houseFoundationTop, houseRoofSpans } from './kamakura-house-texture.js';
 import { housePolicy, houseNodeName, houseBounds, houseBodyBounds, houseMatrix, houseBox, houseChunks, houseChunkDistance, houseLOD, HOUSE_FAR, houseFarEnabled, houseFarShape, houseFarBrightness, houseFarVisible, houseFarMask, houseFarDistance } from './kamakura-houses.js';
+import { houseLookOf, houseLookColors } from './kamakura-house-look.js';
 
 // The mid view stands on a coarser terrain mesh (LOD2+), so its box sinks deeper than the detailed skirt to stay hidden.
 const MID_EXTRA_SINK = HOUSE_FAR.midSink;
+const HOUSE_FAR_LOOK_KINDS = 64; // most kind numbers the far batch gives look colours to (4 uniforms each, well inside WebGL2's least limit of 224)
 function simplified(kind, material) {
   const { min: a, max: b } = houseBounds(kind), h = b[1] - a[1], eave = b[1] - h * .28, bottom = a[1] - MID_EXTRA_SINK;
   const geometry = new THREE.BoxGeometry(b[0] - a[0], eave - bottom, b[2] - a[2]);
@@ -20,8 +22,9 @@ function simplified(kind, material) {
   roof.setIndex([0,1,2,0,2,3,4,5,6,4,6,7]); roof.computeVertexNormals();
   return [{ geometry, material }, { geometry: roof, material }];
 }
-export async function buildKamakuraHouses(houses, terrain, scene, { search = '', quality = 'standard' } = {}) {
+export async function buildKamakuraHouses(houses, terrain, scene, { search = '', quality = 'standard', look } = {}) {
   const policy=housePolicy(terrain.meta?.house_policy,search);
+  const houseLook=look===undefined?houseLookOf(terrain.meta,search):look;
   // Reject external resource links before handing the private, self-contained GLB to the loader.
   const dv = new DataView(houses.kit);
   const json = JSON.parse(new TextDecoder().decode(new Uint8Array(houses.kit, 20, dv.getUint32(12, true))));
@@ -128,15 +131,16 @@ export async function buildKamakuraHouses(houses, terrain, scene, { search = '',
         const shared = new Map(), { min, max } = houseBounds(kind);
         for (const part of near) {
           if (!shared.has(part.material)) {
-            const m = createHouseMaterial(part.material, { search, texture, quality, parts, relief, environment: scene.environment, foundation:houseFoundationTop(positions,max[1]-(max[1]-min[1])*.28,surfaceNormals), kind:kind.index, eave: max[1]-(max[1]-min[1])*.28, top: max[1] });
+            const m = createHouseMaterial(part.material, { search, texture, quality, parts, relief, environment: scene.environment, foundation:houseFoundationTop(positions,max[1]-(max[1]-min[1])*.28,surfaceNormals), kind:kind.index, eave: max[1]-(max[1]-min[1])*.28, top: max[1], look: houseLook, lookKind: kind });
             if(farEnabled){
               const compile=m.onBeforeCompile;
+              const farBright=(HOUSE_FAR.brightness*(houseLook?houseLook.vary:1)).toFixed(4);
               m.onBeforeCompile=(shader,renderer)=>{
                 compile(shader,renderer);
                 shader.fragmentShader=shader.fragmentShader.replace(/float brightness = ([^;]+);/,
-                  `float brightness = mix($1,1.0+(vHouseRandom.x*2.0-1.0)*${HOUSE_FAR.brightness.toFixed(4)},smoothstep(${HOUSE_FAR.colorNear.toFixed(1)},${HOUSE_FAR.colorFar.toFixed(1)},length(vViewPosition)));`);
+                  `float brightness = mix($1,1.0+(vHouseRandom.x*2.0-1.0)*${farBright},smoothstep(${HOUSE_FAR.colorNear.toFixed(1)},${HOUSE_FAR.colorFar.toFixed(1)},length(vViewPosition)));`);
               };
-              const key=m.customProgramCacheKey();m.customProgramCacheKey=()=>key+'-far-brightness';
+              const key=m.customProgramCacheKey();m.customProgramCacheKey=()=>key+'-far-brightness'+(houseLook?'-'+farBright:'');
             }
             shared.set(part.material,m); materials.add(m);
           }
@@ -232,8 +236,36 @@ export async function buildKamakuraHouses(houses, terrain, scene, { search = '',
     const template=templates.values().next().value;
     const base=template?.base.clone()??new THREE.MeshStandardMaterial();base.color.setRGB(1,1,1);materials.add(base);
     const diagnostic=options.get('housefardebug')==='1';
+    let farLook=null;
+    if(houseLook&&texture&&!diagnostic){
+      let maxKind=0;
+      for(const k of houses.kinds.keys())if(k>maxKind)maxKind=k;
+      const count=maxKind+1;
+      // One row of four uniforms for each kind number: a map with more kinds than this keeps the old far colours.
+      if(count<=HOUSE_FAR_LOOK_KINDS){
+      const roofNew=Array.from({length:count},()=>new THREE.Vector4(0,0,0,0));
+      const roofOld=Array.from({length:count},()=>new THREE.Vector3(0,0,0));
+      const wallNew=Array.from({length:count},()=>new THREE.Vector4(0,0,0,0));
+      const wallOld=Array.from({length:count},()=>new THREE.Vector3(0,0,0));
+      for(const kind of houses.kinds.values()){
+        const colors=houseLook.roofs?houseLookColors(kind):{roof:null,wall:null};
+        const isPlank=kind.roof?.key==='planks';
+        if(colors.roof){
+          roofNew[kind.index].set(colors.roof[0][0],colors.roof[0][1],colors.roof[0][2],isPlank?2:1);
+          roofOld[kind.index].set(colors.roof[1][0],colors.roof[1][1],colors.roof[1][2]);
+        }else if(isPlank){
+          roofNew[kind.index].set(0,0,0,-1);
+        }
+        if(colors.wall){
+          wallNew[kind.index].set(colors.wall[0][0],colors.wall[0][1],colors.wall[0][2],1);
+          wallOld[kind.index].set(colors.wall[1][0],colors.wall[1][1],colors.wall[1][2]);
+        }
+      }
+      farLook={count,roofNew,roofOld,wallNew,wallOld};
+      }else console.warn('House look: too many house kinds for the far batch, far houses keep their old colours');
+    }
     const material=diagnostic?new THREE.MeshBasicMaterial({vertexColors:true,fog:false,toneMapped:false}):texture?
-      createHouseMaterial(base,{search,texture,quality,parts,relief,environment:scene.environment}):base;
+      createHouseMaterial(base,{search,texture,quality,parts,relief,environment:scene.environment,look:houseLook,farLook}):base;
     materials.add(material);material.vertexColors=true;material.userData.setHouseAdapt?.(step);
     const depth=new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking}),distance=new THREE.MeshDistanceMaterial();
     materials.add(depth);materials.add(distance);
@@ -252,7 +284,8 @@ export async function buildKamakuraHouses(houses, terrain, scene, { search = '',
       const ch=chunks[far.chunk],item=ch.items[far.item],t=templates.get(item.kind),shape=t.far,m=item.grounded;
       const variation=parts&&texture?null:houseVariation(m[12],m[14]);
       const seed=variation?[variation.age,variation.offset[0]/17,variation.offset[1]/17]:houseIndexSeed(item.id);
-      const scale=[Math.hypot(m[0],m[2]),m[5],Math.hypot(m[8],m[10])],brightness=parts&&texture?houseFarBrightness(item.id):1+(seed[0]*2-1)*HOUSE_FAR.brightness;
+      const scale=[Math.hypot(m[0],m[2]),m[5],Math.hypot(m[8],m[10])];
+      const brightness=houseLook?1+(seed[0]*2-1)*HOUSE_FAR.brightness*houseLook.vary:(parts&&texture?houseFarBrightness(item.id):1+(seed[0]*2-1)*HOUSE_FAR.brightness);
       const frame=[item.kind,t.main.userData.houseUniforms?.houseFoundation.value??0, t.main.userData.houseUniforms?.houseRoofBand.value.x??shape.eave,t.main.userData.houseUniforms?.houseRoofBand.value.y??shape.top];
       const local=shape.positions,normals=shape.normals;
       const spans=houseWallSpans(local),heights=houseWallSpans(local,null,true),roofs=houseRoofSpans(local);
@@ -369,7 +402,7 @@ export async function buildKamakuraHouses(houses, terrain, scene, { search = '',
     // One instance record: complementary fade, yard visibility, 3D distance, minimum scale.
     geometry.setAttribute('house2State',new THREE.InstancedBufferAttribute(new Float32Array(policy.cap*4),4));
     const fine=shape.fine?{pixels:finePixels,constants:h2.HOUSE_DETAIL}:null;
-    const material=house2DitherMaterial(createHouse2Material(t.base,{texture,search,environment:scene.environment,constants:C,frame:shape.frame,sourceMeans:t.sourceMeans,toneMeans:h2.house2ToneMeans(job.shape),debug:options.get('house2debug')==='1'}),true,fine);materials.add(material);
+    const material=house2DitherMaterial(createHouse2Material(t.base,{texture,search,environment:scene.environment,constants:C,frame:shape.frame,sourceMeans:t.sourceMeans,toneMeans:h2.house2ToneMeans(job.shape),debug:options.get('house2debug')==='1',look:houseLook}),true,fine);materials.add(material);
     const mesh=new THREE.InstancedMesh(geometry,material,policy.cap);mesh.name='house2-instances';mesh.count=0;mesh.visible=false;mesh.frustumCulled=false;
     mesh.castShadow=true;mesh.receiveShadow=true;mesh.matrixAutoUpdate=false;mesh.updateMatrix();
     if(shape.fine)mesh.onBeforeRender=(renderer,renderScene,camera)=>projection(renderer,camera);

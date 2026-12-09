@@ -443,10 +443,13 @@ export const MAP = freeze({
     overlook: { east: 0, north: 0, height: CAMP + 20, bearing: 1, pitch: 12.5, fov: 33 },
     // Single trees as far as the village and the paddies.
     veg_policy: { range: 1500, far: 46000 },
+    veg_look: { forms: true, spread: 0.7 }, // varied tree silhouettes and per-tree width/brightness spread
     house_policy: { full_m: 160, swap_m: 220, cap: 60 },
+    house_look: { roofs: true, vary: 1.6 }, // per-kind roof/wall colours and wider house variation
     // The sun stands low behind the scene, right of the view, as in the painting the map is laid out after.
     sun: { turn_deg: -89, lift_deg: -10, disc_deg: 1.4 },
     air: { haze: 6, mist: 6 },
+    sky: { heap: 0.55, blue: 2, turn: 160 }, // low cumulus rows and deeper blue sky; turn: which part of the cloud pattern lies north
     mist: { gain: 1.4, floor_m: 15, band: 0.6 },
     // Far ranges behind the valley, one behind the other.
     horizon: [

@@ -14,8 +14,8 @@ const f3 = v => v.toFixed(3);
 export const IMPOSTOR_SOURCE = 0;
 
 // The source tree's extent from the trunk axis: the board pivots on the trunk, so its half-width is the widest radius.
-export function familyExtent(species, shape, level = IMPOSTOR_SOURCE) {
-  const g = treeGeometry(species, level, shape); let half = 0, bottom = Infinity, top = -Infinity;
+export function familyExtent(species, shape, level = IMPOSTOR_SOURCE, geometry = treeGeometry) {
+  const g = geometry(species, level, shape); let half = 0, bottom = Infinity, top = -Infinity;
   for (const mesh of [g.leaf, g.wood]) {
     const p = mesh.getAttribute('position');
     for (let i = 0; i < p.count; i++) { half = Math.max(half, Math.hypot(p.getX(i), p.getZ(i))); bottom = Math.min(bottom, p.getY(i)); top = Math.max(top, p.getY(i)); }
@@ -103,7 +103,7 @@ function pineCores(leaf) {
   merged.setAttribute('color', new THREE.BufferAttribute(colors, 3)); return merged;
 }
 // Bake every adult family from eight directions into two atlases (albedo sRGB, normal+leaf mask linear) in one render each.
-function bakeAtlas(renderer, families, layout, materials, targets, level = IMPOSTOR_SOURCE) {
+function bakeAtlas(renderer, families, layout, materials, targets, level = IMPOSTOR_SOURCE, geometryOf = treeGeometry) {
   const scene = new THREE.Scene(), owned = [], cfg = IMPOSTOR;
   const shared = { wood: [bakeMaterial({ wood: true }), bakeMaterial({ wood: true, crownShade: true })] };
   owned.push(...shared.wood);
@@ -117,7 +117,7 @@ function bakeAtlas(renderer, families, layout, materials, targets, level = IMPOS
   const matrix = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), p = new THREE.Vector3(), s = new THREE.Vector3();
   const coreMaterial = bakeMaterial({}); owned.push(coreMaterial);
   for (const fam of families) {
-    const g = treeGeometry(fam.species, level, fam.shape), parts = [[g.leaf, leafFor(fam.species)], [g.wood, shared.wood[fam.species === 0 ? 1 : 0]]];
+    const g = geometryOf(fam.species, level, fam.shape), parts = [[g.leaf, leafFor(fam.species)], [g.wood, shared.wood[fam.species === 0 ? 1 : 0]]];
     if (fam.species === 0) parts.push([cedarCore(fam.shape), coreMaterial]);
     if (fam.species === 2) parts.push([pineCores(g.leaf), coreMaterial]);
     for (const [geometry, material] of parts) {
@@ -256,8 +256,8 @@ export function impostorMaterial({ wind, sunDir, quality, frame, atlas, height =
 }
 
 // Owns the two atlases, the per-family boards and materials. bake(renderer) fills the atlases; until then they are blank.
-export function treeImpostors({ wind, sunDir, quality = 'standard', materials }) {
-  const families = impostorFamilies(TREES.variants), layout = impostorLayout(families.length);
+export function treeImpostors({ wind, sunDir, quality = 'standard', materials, variants = TREES.variants, geometry = treeGeometry }) {
+  const families = impostorFamilies(variants), layout = impostorLayout(families.length);
   const target = colorSpace => {
     // No multisampling: side by side at board sizes it looked the same, and the 4x buffers would stay allocated (~50 MB).
     const t = new THREE.WebGLRenderTarget(layout.width, layout.height, { samples: 0, depthBuffer: true, stencilBuffer: false, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter });
@@ -266,7 +266,7 @@ export function treeImpostors({ wind, sunDir, quality = 'standard', materials })
   const targets = { albedo: target(THREE.SRGBColorSpace), normal: target(THREE.NoColorSpace) };
   const atlas = { albedo: targets.albedo.texture, normal: targets.normal.texture };
   const source = IMPOSTOR_SOURCE;
-  for (const fam of families) { fam.fit = frameFit(familyExtent(fam.species, fam.shape, source)); fam.frame = frameUV(fam.row, fam.fit, layout); }
+  for (const fam of families) { fam.fit = frameFit(familyExtent(fam.species, fam.shape, source, geometry)); fam.frame = frameUV(fam.row, fam.fit, layout); }
   const byKey = new Map(families.map(f => [`${f.species}/${f.shape}`, f])), owned = new Map();
   let disposed = false, baked = false;
   return {
@@ -285,7 +285,7 @@ export function treeImpostors({ wind, sunDir, quality = 'standard', materials })
     },
     bake(renderer) {
       if (disposed) throw new Error('tree impostors disposed');
-      const start = performance.now(); bakeAtlas(renderer, families, layout, materials, targets, source); baked = true;
+      const start = performance.now(); bakeAtlas(renderer, families, layout, materials, targets, source, geometry); baked = true;
       return performance.now() - start;
     },
     dispose() { if (disposed) return; disposed = true; for (const m of owned.values()) m.dispose(); owned.clear(); targets.albedo.dispose(); targets.normal.dispose(); },

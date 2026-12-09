@@ -13,13 +13,16 @@ import { validateBackdrop } from './kamakura-backdrop.js';
 import { prepareAvenue } from './kamakura-avenue.js';
 import { overlookConfig } from './kamakura-fly.js';
 import { sunPlace, airOf, sceneSearch } from './kamakura-atmosphere.js';
+import { validateSky } from './kamakura-sky-heap.js';
 import { townFillConfig, prepareTownFill } from './kamakura-town-fill.js';
 import { sandoLines, sandoEnabled } from './kamakura-sando.js';
 import { decodeFacilities, buddhaSearch } from './kamakura-facilities.js';
 import { decodeRoads, decodeCrossings, kamakuraPaths, roadStats } from './kamakura-roads.js';
 import { decodeRivers } from './kamakura-rivers.js';
 import { decodeVeg } from './kamakura-veg.js';
+import { validateVegLook } from './kamakura-tree-forms.js';
 import { decodeHouses, housePolicy } from './kamakura-houses.js';
+import { validateHouseLook } from './kamakura-house-look.js';
 import { validateWaterLook } from './kamakura-water-look.js';
 // Runtime world files only: no bundled geography or remote service.
 export function validateMeta(m) {
@@ -45,6 +48,7 @@ export function validateMeta(m) {
   validateFlight(m.flight);
   validateLights(m.lights);
   housePolicy(m.house_policy);
+  validateHouseLook(m.house_look);
   validateSea(m.sea);
   validatePaddy(m.paddy);
   validateTitle(m.title);
@@ -53,6 +57,7 @@ export function validateMeta(m) {
   validateFires(m.fires, m);
   validateBackdrop(m.backdrop);
   validateHorizon(m.horizon);
+  validateVegLook(m.veg_look);
   validateWaterLook(m.water_look);
   townFillConfig(m.town_fill);
   overlookConfig(m.overlook);
@@ -60,6 +65,7 @@ export function validateMeta(m) {
   sceneSearch(m);
   buddhaSearch(m);
   airOf(m);
+  validateSky(m.sky);
   return m;
 }
 export function decodeData(meta, heightBuffer, walkBuffer, patchBuffers, groundBuffer) {

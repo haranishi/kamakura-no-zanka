@@ -676,7 +676,9 @@ export const MAP = freeze({
     // 1600 (it entered at the lower-left corner).
     overlook: { east: 6.5, north: 0, height: CAMERA, bearing: 357, pitch: 18, fov: 46 },
     veg_policy: { range: 1500, far: 46000 },
+    veg_look: { forms: true, spread: 0.7 }, // varied tree silhouettes and per-tree width/brightness spread
     house_policy: { full_m: 160, swap_m: 220, cap: 80 },
+    house_look: { roofs: true, vary: 1.6 }, // per-kind roof/wall colours and wider house variation
     // A warm afternoon. The picture's light comes from the left back, but the game draws faces turned from the sun
     // dark (no glow on back-lit grass): with the golden preset's sun (bearing 240, 22 degrees up) turned to 310 the
     // town measured 62 of 255 against the picture's 99. Turned the other way to 210 (south-south-west, behind the
@@ -688,6 +690,7 @@ export const MAP = freeze({
     sun: { turn_deg: 0, lift_deg: 30 },
     // Haze 8 as in map 6: with 5 the far right of the overlook measured 98 against the picture's 115 (now 124).
     air: { haze: 8, mist: 6, cloud: 1.7, cloud_fine: 9, cloud_cover: 1.5, cloud_edge: 4 },
+    sky: { heap: 0.55, blue: 2, turn: 225 }, // low cumulus rows and deeper blue sky; turn: which part of the cloud pattern lies north
     // Far blue ranges beyond the north-east ridges, where the valley opens (drawn behind the terrain).
     horizon: [
       // Ranges of different height and bearing, so that their ridges overlap behind the wooded mountain.

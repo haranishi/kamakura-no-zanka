@@ -59,9 +59,9 @@ export function treeShape(species, tint) {
 }
 // Each set owns cloned buffers; the cached geometry templates never reach the GPU.
 // Caller owns disposal of the two cloned geometries and mesh instance buffers.
-export function createTreeSet({ species, level, capacity, materials, variant = 0, shape = 0 }) {
+export function createTreeSet({ species, level, capacity, materials, variant = 0, shape = 0, geometry = treeGeometry }) {
   if (!Number.isInteger(capacity) || capacity < 0) throw new RangeError('tree capacity');
-  const g = treeGeometry(species, level, shape), pair = materials.get(species, level, variant, shape);
+  const g = geometry(species, level, shape), pair = materials.get(species, level, variant, shape);
   function mesh(geometry, material, name) {
     const m = new THREE.InstancedMesh(geometry.clone(), material, capacity);
     m.name = name; m.count = 0; m.frustumCulled = false;
