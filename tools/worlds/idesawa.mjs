@@ -655,6 +655,7 @@ export const MAP = freeze({
     overlook: { east: 5, north: 0, height: CAMERA, bearing: 358, pitch: 14.2, fov: 36 },
     veg_policy: { range: 1500, far: 46000 },
     house_policy: { full_m: 160, swap_m: 220, cap: 60 },
+    house_look: { roofs: true, vary: 1.6 }, // per-kind roof/wall colours and wider house variation
     // The morning sun from the right and behind the overlook (south-south-east, 47 degrees up). From the left-front, as
     // in the painting, the near slopes facing the overlook fell into shade (the knoll measured 49 against the painting's
     // 60; 73 with the sun behind).
