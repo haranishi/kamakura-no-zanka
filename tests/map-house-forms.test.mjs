@@ -175,19 +175,20 @@ test('forms: houses.roofs sets the roof a form is built with, and the pitch foll
       const { kind, frame: f } = roofed(type, variant, roof), e = expected(type, variant), name = `${type}_${variant} ${roof}`;
       assert.equal(kind.node, `map_form_${NODE[type]}_${variant}`, name);
       assert.deepEqual([kind.wall.key, kind.roof.key, kind.roof.form], [e.wall, roof, e.form], name);
-      // Walls and eave stay the table's; only the rise changes.
+      // Walls and eave height stay the table's; the rise changes, and a thatch eave reaches 0.9 m.
       assert(Math.abs(f.eave - e.eave) < 1e-4 && Math.abs(f.width - e.w) < 1e-4 && Math.abs(f.depth - e.d) < 1e-4, `${name}: walls`);
       const pitch = Math.atan((f.top - f.eave) / ((f.v1 - f.v0) / 2 + f.overhang)) / deg;
       if (roof === 'thatch') assert(pitch >= 45 - 0.01 && f.top - f.eave >= 1.2 * f.eave - 1e-4, `${name}: thatch ${pitch}° rise ${f.top - f.eave}`);
+      if (roof === 'thatch') assert(f.overhang >= 0.9 - 1e-4, `${name}: thatch eave ${f.overhang} m`);
       if (roof === 'planks') assert(pitch <= 30 + 0.01, `${name}: planks ${pitch}°`);
       // Its own roof keeps the table (thatch variants held at 45°); reed keeps the table's pitch, 3° flatter for variant b.
       const keep = roof === e.roof ? e.pitch : roof === 'reed' ? TABLE[type][4] - (variant === 'b' ? 3 : 0) : null;
       if (keep !== null) assert(Math.abs(pitch - keep) < 0.01, `${name}: keeps ${keep}° (${pitch}°)`);
     }
   }
-  // The steepening is the least that meets the rule: the open shed's 24° gable turned to thatch rises 1.2 eaves at 46°.
-  const shed = roofed('banya', 'a', 'thatch').frame;
-  assert(Math.abs(Math.atan((shed.top - shed.eave) / ((shed.v1 - shed.v0) / 2 + shed.overhang)) / deg - 46) < 0.01);
+  // The steepening is the least that meets the rule: a storehouse (eave 3.6 m) turned to thatch needs 55° to rise 1.2 eaves.
+  const store = roofed('kura', 'a', 'thatch').frame;
+  assert(Math.abs(Math.atan((store.top - store.eave) / ((store.v1 - store.v0) / 2 + store.overhang)) / deg - 55) < 0.01);
   assert.throws(() => buildHouseForms([['koya', 0, 0, 0]], { koya: 'bark' }), /thatch, reed or planks/);
 });
 
@@ -257,6 +258,9 @@ test('shipped maps: forms on, the map look, and every moved house listed with it
       const limit = id === 'fuchu' && k === 1 ? 7.25 : 3;
       assert((d > 0 || h[3] !== was[3]) && d <= limit + 1e-9, `${id} house ${k} moved ${d.toFixed(2)} m`);
     });
+    // 27.2: two roof forms or more in one map (kotesashi has a single house, so a single form).
+    const forms = new Set(buildHouseForms(shipped.houses.list, shipped.houses.roofs ?? {}).kinds.map(k => k.roof.form));
+    assert(forms.size >= Math.min(2, shipped.houses.list.length), `${id}: roof forms ${[...forms]}`);
   }
 });
 
@@ -285,14 +289,18 @@ function rayAcross(shape, y, z, sign) {
 }
 export const RUNTIME_TRIANGLES = {};
 test('irimoya at runtime: one continuous roof with two vertical gables, no NaN, bounded triangles', () => {
-  // Each irimoya kind as the table has it and built with the other roof (houses.roofs may turn a plank mansion to thatch).
+  // Each irimoya kind as the table has it and built with every other roof (houses.roofs may turn a plank mansion to thatch).
   const cases = FORMS.kinds.filter(k => k.roof.form === 'irimoya').flatMap(k => [{ kind: k, ...readBack(k) },
-    roofed(k.house_type, k.variant, k.roof.key === 'thatch' ? 'planks' : 'thatch')]);
+    ...['thatch', 'planks', 'reed'].filter(r => r !== k.roof.key).map(r => roofed(k.house_type, k.variant, r))]);
+  // The runtime places the gable lines from the eave it builds (at least HOUSE2.eave out); a kit eave below it would move them.
+  for (const k of cases) assert(expected(k.kind.house_type, k.kind.variant).overhang >= HOUSE2.eave, k.kind.node);
   for (const { kind, surfaces, positions } of cases) {
     const f = houseFrame(kind, positions, 1, surfaces), e = expected(kind.house_type, kind.variant);
-    const thatched = kind.roof.key === 'thatch', grand = kind.house_type.startsWith('yashiki');
+    const grand = kind.house_type.startsWith('yashiki');
     const Ao = e.w / 2 + e.overhang, Bo = e.d / 2 + e.overhang, R = f.ridgeHi, E = f.eave, H = f.top, run = Bo, h = (Ao - R) / run, Eh = E + (H - E) * h;
     for (const look of [null, { roofs: true, vary: 1.6, thatch: 0.85, straw: 0.8 }]) for (const variant of [0, 1]) {
+      // A world with house_look.thatch builds reed as thatch; without it reed is built like planks.
+      const thatched = kind.roof.key === 'thatch' || (kind.roof.key === 'reed' && look?.thatch !== undefined);
       const shape = buildHouse(f, variant, look), name = `${kind.node} ${kind.roof.key} v${variant}${look ? ' look' : ''}`;
       assert(shape.positions.every(Number.isFinite) && shape.normals.every(Number.isFinite), `${name}: NaN`);
       assert(shape.triangles <= houseTriangleLimit(f), `${name}: ${shape.triangles} triangles`);
@@ -364,6 +372,7 @@ test('thatch thickness: thatch and reed roofs take meta.house_look.thatch, plank
   assert.deepEqual(prints.digest(buildHouse(kura, 1, look)), prints.digest(buildHouse(kura, 1)), 'plank roof changed');
 });
 
+export const STRAW_SPREAD = {};
 test('straw: the CPU twin keeps the mean, the cap and the fade distances; GLSL compiles where glslc exists', async () => {
   const base = [0.31, 0.27, 0.17], L = HOUSE_LOOK;
   // Own hash: about uniform.
@@ -381,6 +390,18 @@ test('straw: the CPU twin keeps the mean, the cap and the fade distances; GLSL c
     return acc.map((a, k) => a / n / base[k]);
   };
   for (const d of [10, 80, 200, 350]) for (const r of mean(d)) assert(Math.abs(r - 1) < 0.02, `mean at ${d} m: ${r}`);
+  // 27.3: at 100 m a thatch roof is not one flat colour (spread of the brightness over a roof, relative to its mean).
+  const lum = c => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+  const spread = dist => {
+    let s = 0, s2 = 0, n = 0;
+    for (let i = 0; i < 20000; i++) {
+      const u = (i % 200) * 0.061, v = Math.floor(i / 200) * 0.083, y = lum(houseStrawShade(base, u, v, [0.002 * dist, 0.0003 * dist], dist, 0, 0.8, 1)) / lum(base);
+      s += y; s2 += y * y; n++;
+    }
+    return Math.sqrt(s2 / n - (s / n) ** 2);
+  };
+  STRAW_SPREAD.near = spread(100); STRAW_SPREAD.far = spread(280);
+  assert(STRAW_SPREAD.near >= 0.1, `brightness spread at 100 m: ${STRAW_SPREAD.near}`);
   // Moss darkens and greens north faces only.
   const north = mean(10, 1), south = mean(10, 0);
   assert(north[1] / north[0] > south[1] / south[0] && north[0] < south[0]);

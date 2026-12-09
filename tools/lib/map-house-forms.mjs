@@ -35,6 +35,7 @@ export const FORM_RULES = Object.freeze({
   thatchMinPitch: 45, // degrees: a thatch roof never drains flatter than this, variant b included (machiya_d_b stays at 45)
   thatchRise: 1.2, // eave heights: a thatch roof rises at least this much from eave to ridge (requirement 27.2)
   plankMaxPitch: 30, // degrees: a plank roof is never steeper than this (requirement 27.2)
+  thatchMinOverhang: 0.9, // metres: a thatch eave stands at least this far out from the wall (requirement 27.2)
   verge: 0.5, // metres: gable ends overhang the gable wall
   thatchVerge: 0.7,
   roofThick: Object.freeze({ thatch: 0.6, reed: 0.4, planks: 0.15 }), // metres, vertical, at the kit's eave edge
@@ -64,10 +65,11 @@ export function formSpec(type, variant = 'a', roof = undefined) {
   }
   if ((roof === undefined || roof === table.roof) && variant === 'a') return table;
   const s = { ...table, roof: roof ?? table.roof };
+  if (s.roof === 'thatch') s.overhang = Math.max(R.thatchMinOverhang, s.overhang);
   if (variant !== 'a') Object.assign(s, { w: table.w * R.variantGrow, d: table.d * R.variantGrow });
   return Object.freeze({ ...s, pitch: roofPitch(s, table.pitch - (variant === 'a' ? 0 : R.variantFlatter)) });
 }
-// Thatch: 45° or steeper, and steep enough to rise thatchRise eave heights over the run (half the span across the ridge plus
+// Thatch: eaves 0.9 m or deeper (formSpec), 45° or steeper, and steep enough to rise thatchRise eave heights over the run (half the span across the ridge plus
 // the overhang, as buildNode lays the roof out). Planks: 30° or flatter. Reed keeps the pitch it is given.
 function roofPitch(s, pitch) {
   const R = FORM_RULES;

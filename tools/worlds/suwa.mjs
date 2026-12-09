@@ -342,7 +342,7 @@ export const MAP = freeze({
     // [kind, x, y, yaw_deg_clockwise_from_north] (front facing nearest road).
     list: [
       // The large house of the foreground, with its fenced plots between it and the brook.
-      ['machiya', -9, 53, 180],
+      ['machiya', -9.5, 53, 180], // W2c-34: from (-9, 53), the thatch gable's wider verge reached the garden fence
       // West of the highway.
       ['machiya_b', -37, 82, 65],
       ['koya_b', -45, 98, 50],

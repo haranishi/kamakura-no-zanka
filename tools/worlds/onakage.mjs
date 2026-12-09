@@ -367,7 +367,9 @@ export const MAP = freeze({
     // The farmhouse is the long house, thatched, turned so that the overlook sees a gable end and one slope (side on,
     // it showed one long slope: a flat slab. The taller long house of the kit carries a lookout turret).
     roofs: { machiya: 'thatch', koya_b: 'thatch' },
-    list: [['machiya', -50, 99, 125], ['koya_b', -58, 114, 120]],
+    // W2c-34: the cottage from (-58, 114) and bearing 120: the larger code-made form reached the terraced paddy (W2c-35) east
+    // of it and the farm trail west of it; 0.5 m north and turned 15 degrees it fits between them.
+    list: [['machiya', -50, 99, 125], ['koya_b', -58, 114.5, 105]],
   },
   works: {
     schema: 'kz-works/0.1',

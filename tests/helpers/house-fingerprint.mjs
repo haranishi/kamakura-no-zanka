@@ -47,7 +47,8 @@ const WORLDS = fileURLToPath(new URL('../../tools/worlds/', import.meta.url));
 // Houses W2c-34 moved so that the larger code-made forms fit, with the place each had on main. Putting them back (a no-op on main)
 // gives main's blueprint again; the shipped maps keep the moved places only together with houses.forms.
 export const MAIN_HOUSES = Object.freeze({
-  suwa: { 3: ['koya', -31.5, 108.5, 228], 18: ['koya_c', -36, 119, 255], 19: ['kura', -5.5, 98.5, 195], 27: ['koya', -2, 150, 255], 29: ['banya', 36, 52, 290] },
+  suwa: { 0: ['machiya', -9, 53, 180], 3: ['koya', -31.5, 108.5, 228], 18: ['koya_c', -36, 119, 255], 19: ['kura', -5.5, 98.5, 195], 27: ['koya', -2, 150, 255], 29: ['banya', 36, 52, 290] },
+  onakage: { 1: ['koya_b', -58, 114, 120] },
   fuchu: {
     1: ['koya_b', 16, 78, 119], 8: ['koya', 6, 73, 115], 11: ['koya', -38, 104, 150], 23: ['banya_b', 70.5, 206.6, 118],
     30: ['koya', 45.6, 96.3, 302], 37: ['banya_b', 83.4, 177, 300], 41: ['koya', 101.5, 228.9, 288], 53: ['koya_c', 70.4, 259.6, 124],

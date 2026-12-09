@@ -110,7 +110,6 @@ function repackHouseGlb(doc, selections) {
   });
 }
 
-const ROOF_FORMS = Object.freeze(['hip', 'gable', 'irimoya']);
 // The keys the game reads from a houses.json kind (kamakura-houses.js, kamakura-house-build.js). Copying the private
 // catalogue entry whole would carry authoring fields (and possibly local paths) into the public world folder.
 function gameKind(src, index, node) {
@@ -126,8 +125,6 @@ function gameKind(src, index, node) {
   const wall = keyOnly(src.wall), roof = keyOnly(src.roof);
   if (wall) kind.wall = wall;
   if (roof) kind.roof = roof;
-  // W2c-34: a named roof form (only the three the game knows) travels with the key; other authoring values stay behind.
-  if (ROOF_FORMS.includes(src.roof?.form)) kind.roof = { ...(kind.roof || {}), form: src.roof.form };
   return kind;
 }
 
