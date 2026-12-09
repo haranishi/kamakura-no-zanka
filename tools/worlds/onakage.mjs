@@ -1,8 +1,9 @@
 // Blueprint: Onakage moor (女影原), a round grassy hill above the highway, on an early summer morning.
-// Design coordinates: x east, y north (metres), origin under the overlook camera.
+// Design coordinates: x east, y north (metres), origin under the first overlook camera (moved 5 m east and 15 m south
+// of it in W2c-35 round 2; see meta.overlook).
 //
 // The lie of the land: a broad upland tilts down to the north-east. On it stands a round knoll, the subject of the
-// picture, with its top 93 m north of the overlook. The highway comes up from the south on the knoll's east side and
+// picture, with its top 93 m north of the origin. The highway comes up from the south on the knoll's east side and
 // goes down to a checkpoint gate north-east of it. West of the knoll the upland breaks into a wooded hollow with a farm
 // and its paddies; a footpath along the wood's edge leads north-west to a small camp on a shoulder. Three wooded ridges
 // cross the north, each higher than the one before it, with mist lying in the valley before the last.
@@ -15,7 +16,7 @@ const freeze = v => {
 };
 
 const TOP = [13, 93]; // the summit of the round knoll
-const TOP_H = 60; // its height; the overlook camera stands 11 m above it
+const TOP_H = 60; // its height; the overlook camera stood 11 m above it, and 25 m since W2c-35 round 2
 const GATE = [65, 132]; // the checkpoint gate on the highway
 const GATE_H = 43.3;
 const CAMP = [-42, 144]; // the small camp on the shoulder at the wood's edge
@@ -30,13 +31,19 @@ const along = ([x, y], bearing, d) => [
 ];
 
 // The highway: from the south edge past the foot of the overlook's ridge, up the knoll's east side and down to the gate,
-// then on north into the open moor.
+// then on north into the open moor. Below the gate it climbs in an S with visible bends: east at the knoll's foot, north
+// up its flank, east again, back west round a hollow of the flank and north-east to the gate (W2c-35: three straight
+// legs read as a thick brown band; round 2 swung the upper legs from side to side so that the camera sees them bend;
+// round 3 moved the first bend from (15, 38) to (14.5, 40), so that a roadside shrub of the wild-flower layer falls on
+// the road, where none grows, and not on its verge).
 const KAIDO = [
-  [-10, -150], [-4, -80], [2, -20], [8, 35], [23, 55], [47, 97], GATE, [80, 180], [90, 260], [95, 360],
+  [-10, -150], [-4, -80], [2, -20], [5, 12], [8, 30], [14.5, 40], [23, 44], [26, 55], [30, 66], [40, 73], [47, 84],
+  [44, 97], [50, 110], [60, 121], GATE, [80, 180], [90, 260], [95, 360],
 ];
 const KAIDO_BEARING = 27; // the highway's direction through the gate
-// The footpath along the wood's edge to the camp, branching off the highway below the knoll.
-const EDGE_PATH = [[10, 45], [-5, 50], [-15, 70], [-22, 95], [-30, 120], [-38, 138]];
+// The footpath along the wood's edge to the camp, branching off the highway below the knoll (at its first bend since
+// W2c-35, when the highway left (10, 45)).
+const EDGE_PATH = [[17, 39.5], [9, 47], [-5, 51], [-15, 70], [-22, 95], [-30, 120], [-38, 138]];
 // Down from the footpath into the hollow, to the front of the farm.
 const FARM_PATH = [[-22, 95], [-33, 99], [-37, 101]];
 // From the camp round the west end of the bank to the farmyard, along the wood's edge. (Straight down, the drop of 16 m
@@ -54,6 +61,13 @@ const beside = (xy, d) =>
 // Bare trodden earth along a road: the painted road alone is one or two cells wide and fades into the grass (from the
 // overlook the highway did not read as a road at all).
 const trodden = (xy, half) => ({ class: 'mud', poly: [...beside(xy, half), ...beside(xy, -half).reverse()], feather: 1 });
+// The same as one strip of even width (W2c-35 round 3): a band for each leg and a disc at each bend. Offset outlines
+// pinch at the bends, and a feather of 1 m on a band of 2 m to each side let the grass bite through it in places, so
+// that from the moved overlook the highway showed as a faint broken trace.
+const band = (xy, half, feather) => [
+  ...xy.slice(1).map((b, i) => ({ class: 'mud', poly: [...beside([xy[i], b], half), ...beside([xy[i], b], -half).reverse()], feather })),
+  ...xy.slice(1, -1).map(([x, y]) => ({ class: 'mud', circle: [x, y, half], feather })),
+];
 
 export const MAP = freeze({
   id: 'onakage',
@@ -84,6 +98,26 @@ export const MAP = freeze({
     // A head on the top and a shallow dip below it on the near face.
     { op: 'mound', at: [15, 96], radius: [14, 12], rot: 0, height: 2, shape: 'cos' },
     { op: 'mound', at: [9, 71], radius: [11, 9], rot: 0, height: -1.4, shape: 'cos' },
+    // Ridges, hollows and small steps on the knoll's faces (W2c-35: it read as one smooth mound): two spurs running down
+    // from the top to the south-west and south-east with a hollow between them, a hollow on the east flank, a spur to
+    // the west, and three low ledges across the near face. All stay 10 m and more from the summit.
+    { op: 'mound', at: [1, 76], radius: [4, 14], rot: 35, height: 1.6, shape: 'cos' },
+    { op: 'mound', at: [27, 77], radius: [4, 13], rot: -35, height: 1.5, shape: 'cos' },
+    { op: 'mound', at: [16, 75], radius: [3.5, 8], rot: 0, height: -1.2, shape: 'cos' },
+    { op: 'mound', at: [38, 89], radius: [4, 10], rot: -50, height: -1.3, shape: 'cos' },
+    { op: 'mound', at: [-3, 99], radius: [4, 10], rot: 60, height: 1.2, shape: 'cos' },
+    { op: 'mound', at: [20, 58], radius: [10, 2.5], rot: 80, height: 0.7, shape: 'dome' },
+    { op: 'mound', at: [-3, 83], radius: [8, 2.2], rot: 70, height: 0.6, shape: 'dome' },
+    { op: 'mound', at: [32, 70], radius: [7, 2], rot: 110, height: 0.6, shape: 'dome' },
+    // Round 2: small knobs, hollows and a ledge on the faces the moved overlook looks straight at (the near face of the
+    // knoll and the ground on both sides of the highway's first bends), where the grass still read as smooth.
+    { op: 'mound', at: [-10, 46], radius: [4, 3], rot: 20, height: 0.8, shape: 'cos' },
+    { op: 'mound', at: [-6, 40], radius: [3, 3], rot: 0, height: -0.6, shape: 'cos' },
+    { op: 'mound', at: [0, 70], radius: [3, 5], rot: 30, height: -0.7, shape: 'cos' },
+    { op: 'mound', at: [3, 66], radius: [5, 2], rot: 75, height: 0.6, shape: 'dome' },
+    { op: 'mound', at: [11, 79], radius: [4, 3], rot: -30, height: 0.9, shape: 'cos' },
+    { op: 'mound', at: [27, 82], radius: [3.5, 5], rot: -20, height: -0.8, shape: 'cos' },
+    { op: 'mound', at: [33, 40], radius: [4, 3], rot: 50, height: 1, shape: 'cos' },
     // The north-west shoulder the camp stands on, and the hollow of the farm.
     { op: 'mound', at: [-45, 158], radius: [60, 70], rot: 0, height: 18, shape: 'cos' },
     { op: 'mound', at: [-52, 95], radius: [40, 45], rot: 0, height: -8, shape: 'cos' },
@@ -94,7 +128,7 @@ export const MAP = freeze({
     { op: 'flat', rect: [-64, -33, 66, 91], height: FIELDS_H, blend: 22 },
     // The archer's rock: a low dome, steep enough to show as rock, with a flat enough top to stand on.
     { op: 'mound', at: ROCK, radius: [6, 5], rot: 0, height: 2.4, shape: 'dome' },
-    // West woods and three ridges in the north. Each ridge is higher than the one before it, so that the overlook (71 m)
+    // West woods and three ridges in the north. Each ridge is higher than the one before it, so that the overlook (71 m; 85 m since W2c-35 round 2)
     // sees the face of each above the crest of the nearer one: the crowns of the third stand 1.5 to 2 degrees above the
     // horizon (the frame ends at 3.7) and hide the land beyond the map, which the game draws as a smooth pale band.
     // (All three lower than the overlook, they lay as one flat carpet of crowns under that band.)
@@ -131,7 +165,9 @@ export const MAP = freeze({
     { op: 'mound', at: [240, 1170], radius: [280, 160], rot: 0, height: 6, shape: 'cos' },
     { op: 'mound', at: [640, 1150], radius: [240, 160], rot: 0, height: 9, shape: 'cos' },
     { op: 'mound', at: [-60, 1200], radius: [200, 140], rot: 0, height: 3, shape: 'cos' },
-    { op: 'flat', rect: [-50, -34, 137, 151], height: CAMP_H, blend: 8 },
+    // The camp's floor, enlarged in W2c-35 (it was 16 by 14 m and too small to read) to the east and north only:
+    // further west or south the paths down to the farm and up from the knoll grew steeper by 4 degrees.
+    { op: 'flat', rect: [-50, -28, 137, 155], height: CAMP_H, blend: 8 },
     { op: 'flat', circle: [...GATE, 6], height: GATE_H, blend: 5 },
   ],
   roads: [
@@ -142,36 +178,50 @@ export const MAP = freeze({
   ],
   landuse: [
     // A bare earth bund round the paddies: without it the flooded plots ran into the light grass about them.
-    { class: 'soil', rect: [-56, -34, 66, 92] },
+    { class: 'soil', rect: [-68, -34, 66, 92] },
     {
       // Four plots, each longer toward the overlook than across (rows that run toward the viewer show as rows).
       class: 'paddy', level: 'auto', poly: [[-54, 68], [-36, 68], [-36, 90], [-54, 90]],
       dikes: [[[-45, 68], [-45, 90]], [[-54, 80], [-45, 80]], [[-45, 77], [-36, 77]]],
     },
+    // A second paddy west of them (W2c-35), two plots. (Outside the overlook's frame: it is for the walk to the farm.)
+    { class: 'paddy', level: 'auto', poly: [[-66.5, 68], [-57, 68], [-57, 90], [-66.5, 90]], dikes: [[[-66.5, 79], [-57, 79]]] },
+    // A dry field west of the farmhouses (W2c-35).
+    { class: 'soil', rect: [-74, -64, 93, 104], feather: 1 },
+    // A small terraced paddy on the slope above the farmyard, between the houses and the shed (W2c-35): the one the
+    // overlook sees beside the farm. Its level is the slope's mean, so it is cut into the slope on its north side.
+    { class: 'paddy', level: 'auto', rect: [-52.5, -43.5, 108.5, 118.5] },
     // The dry field beside them, and the trodden yard in front of the farmhouses.
     { class: 'soil', rect: [-34, -28.5, 70, 88] },
     { class: 'mud', poly: [[-44, 100], [-35, 97], [-32, 105], [-40, 110], [-50, 106]], feather: 2 },
-    { class: 'mud', rect: [-50, -34, 137, 151], feather: 2 },
+    { class: 'mud', rect: [-50, -28, 137, 155], feather: 2 },
     { class: 'mud', circle: [...GATE, 7], feather: 2 },
-    trodden(KAIDO.slice(1), 2.6), // from just inside the grid's south edge
+    // (2 m to each side: at 2.6 m the band was half again as wide as the 3.5 m road, W2c-35.)
+    trodden(KAIDO.slice(1), 2), // from just inside the grid's south edge
     trodden(EDGE_PATH, 1.2),
     // Rock outcrops on the knoll, and the bare top of the archer's rock.
     { class: 'rock', circle: [...ROCK, 4.5], feather: 1.5 },
-    ...[[16.5, 95.5, 4], [30, 98, 4], [2, 60, 4], [22, 64, 4], [3, 44, 3.5], [13.5, 49, 3]].map(([x, y, r]) => ({
+    // (The east slope's outcrop moved from (19, 66) to (18, 67) in W2c-35 round 3, to keep 2 m clear of the highway's band.)
+    ...[[16.75, 95.5, 3.8], [30, 98, 3], [2.2, 60.3, 4.5], [18, 67, 4.5], [2, 42, 3.8], [13.5, 49, 2.5]].map(([x, y, r]) => ({
       class: 'rock',
       circle: [x, y, r],
       feather: 1.5,
     })),
+    // Round 3: the highway from below the overlook's frame up to the gate as one strip of bare earth, 3 m to each side,
+    // its edges ragged by half a metre (last, so that nothing paints over it).
+    ...band(KAIDO.slice(2, KAIDO.indexOf(GATE) + 1), 3, 0.5),
   ],
   forest: {
     regions: [
       { where: 'massifs', density: 280, mix: { deciduous: 4, evergreen: 3, cedar: 2, pine: 1 }, height: [14, 24] },
+      // The wood on the left. Denser since W2c-35 (285 trees/ha, 240 before), and its edge broken into bays: west of the
+      // second paddy and north of the camp the edge steps back 10 to 15 m.
       {
         where: [
-          [-500, -150], [-30, -150], [-26, 20], [-24, 50], [-30, 62], [-62, 62], [-70, 100], [-62, 124], [-36, 128],
-          [-32, 150], [-28, 175], [-10, 215], [10, 300], [-500, 300],
+          [-500, -150], [-30, -150], [-26, 20], [-24, 50], [-30, 62], [-62, 62], [-73, 64], [-79, 84], [-70, 100],
+          [-62, 124], [-36, 128], [-32, 150], [-28, 175], [-42, 186], [-31, 198], [-10, 215], [10, 300], [-500, 300],
         ],
-        density: 240, mix: { deciduous: 5, evergreen: 2, pine: 1, cedar: 1 }, height: [12, 22],
+        density: 285, mix: { deciduous: 5, evergreen: 2, pine: 1, cedar: 1 }, height: [10, 23],
       },
       // The wooded bank between the footpath and the farm. Low trees: the overlook sees the camp over their crowns, and
       // the morning sun reaches the farmyard over them. (At 10 to 18 m they hid the camp and laid the farm in shade.)
@@ -191,6 +241,18 @@ export const MAP = freeze({
         where: [[-27, 68], [-18, 66], [-17, 80], [-17, 98], [-24, 100], [-30, 96], [-28, 80]],
         density: 260, mix: { deciduous: 4, maple: 1, evergreen: 1 }, height: [4, 7],
       },
+      // The moor beyond and to the right of the gate, as far as the ridges, wooded since W2c-35 round 3: under the
+      // 10 trees a hectare of the rest it showed from the moved overlook as an open savanna of lone trees on bright grass,
+      // where the picture has wooded hills. Its edge is broken into bays and spurs; the highway keeps an open lane
+      // through it (see the clearings).
+      {
+        where: [
+          [-22, 205], [-12, 182], [6, 163], [22, 171], [38, 158], [54, 166], [70, 156], [84, 146], [86, 128], [80, 113],
+          [92, 99], [108, 94], [122, 84], [150, 92], [190, 100], [240, 118], [340, 140], [340, 430], [190, 425],
+          [150, 445], [100, 450], [60, 430], [0, 400], [-45, 392], [-62, 345], [-46, 304], [-34, 262], [-30, 228],
+        ],
+        density: 210, mix: { deciduous: 4, evergreen: 3, pine: 2, cedar: 1, maple: 1 }, height: [6, 20],
+      },
       { where: 'rest', density: 10, mix: { deciduous: 2, pine: 1 }, height: [8, 14] },
     ],
     clearings: [
@@ -206,25 +268,36 @@ export const MAP = freeze({
       [[-24, 22], [-12, 30], [-12, 64], [-64, 68], [-52, 22]],
       // The camp and the ground before it, open toward the overlook: its line of sight passes less than 5 m over the
       // ground here.
-      [[-54, 132], [-34, 118], [-25, 128], [-27, 150], [-33, 156], [-54, 154]],
+      [[-60, 130], [-34, 118], [-25, 128], [-27, 150], [-33, 157], [-60, 156]],
       { circle: [...GATE, 12] },
+      // Round 3: the open ground before and round the gate (20 m), a lane 20 m wide along the highway through the new
+      // wood beyond it, and glades in that wood: round the north field and two smaller ones.
+      { circle: [...GATE, 20] },
+      [...beside(KAIDO.slice(KAIDO.indexOf(GATE) - 1), 10), ...beside(KAIDO.slice(KAIDO.indexOf(GATE) - 1), -10).reverse()],
+      { circle: [92, 300, 28] },
+      [[150, 215], [172, 206], [188, 222], [176, 246], [154, 240]],
+      [[14, 236], [30, 230], [36, 248], [22, 258], [10, 250]],
     ],
     margin: { road: 2.5, river: 2, house: 3, set: 3, water: 1.5 },
   },
   // The bamboo grove behind the camp: a pale band between the tent and the dark wood.
-  bamboo: [{ where: [[-66, 154], [-38, 154], [-34, 174], [-44, 192], [-66, 190]], density: 600, height: [8, 14] }],
+  // (Its front moved up to the enlarged camp in W2c-35.)
+  bamboo: [{ where: [[-70, 156.5], [-36, 157.5], [-32, 174], [-44, 194], [-70, 192]], density: 600, height: [8, 14] }],
   trees: [
+    // (W2c-35 round 3 moved the trees and bushes that stood within 2 m of the highway's band out from it: the tree at
+    // (31, 80), the pine at (43, 69), and bushes at (52, 83.5), (30.5, 47.5), (32, 49), (26, 70), (19.5, 61.5) and
+    // (24.5, 66.5).)
     // On the knoll: low, broad trees of several kinds, and two short pines (the kit's tall pine is a bare pole with a
     // tuft). The summit tree stands just below the top on the near side, so that the scouts under it show against the
     // sunlit grass (on the very top they stood against the dark wood beyond).
     { species: 'deciduous', x: 5.5, y: 88, height: 9, crown: 12 },
     { species: 'maple', x: 27, y: 103, height: 6, crown: 7 },
-    { species: 'deciduous', x: 31, y: 80, height: 4.5, crown: 7 },
+    { species: 'deciduous', x: 28, y: 86, height: 4.5, crown: 7 },
     { species: 'deciduous', x: 12, y: 66, height: 6.5, crown: 8 },
     { species: 'evergreen', x: -5, y: 74, height: 7, crown: 6 },
     { species: 'pine', x: -8, y: 90, height: 7, crown: 4.5 },
     { species: 'maple', x: -1, y: 105, height: 7.5, crown: 7 },
-    { species: 'pine', x: 39, y: 70, height: 6, crown: 4 },
+    { species: 'pine', x: 47.5, y: 65, height: 6, crown: 4 },
     // The knoll's west flank above the footpath: a loose wood of low trees of several kinds and sizes.
     { species: 'deciduous', x: -12, y: 82, height: 5.5, crown: 7 },
     { species: 'evergreen', x: -13, y: 97, height: 7, crown: 6 },
@@ -242,25 +315,52 @@ export const MAP = freeze({
     { species: 'deciduous', x: 40, y: 58, height: 3, crown: 3 },
     { species: 'deciduous', x: 8, y: 72, height: 2.5, crown: 3 },
     { species: 'deciduous', x: 9.5, y: 70.5, height: 2, crown: 2.5 },
-    { species: 'deciduous', x: 26, y: 70, height: 2, crown: 2.5 },
-    { species: 'deciduous', x: 26, y: 47, height: 3.5, crown: 3.5 },
-    { species: 'deciduous', x: 27.5, y: 48.5, height: 2.5, crown: 3 },
+    { species: 'deciduous', x: 23, y: 72, height: 2, crown: 2.5 },
+    { species: 'deciduous', x: 34, y: 46, height: 3.5, crown: 3.5 },
+    { species: 'deciduous', x: 35.5, y: 48, height: 2.5, crown: 3 },
     { species: 'deciduous', x: 5, y: 55, height: 3, crown: 3 },
     { species: 'deciduous', x: 6.5, y: 56.5, height: 2, crown: 2.5 },
     { species: 'deciduous', x: 18, y: 77, height: 3, crown: 3.5 },
     { species: 'deciduous', x: -17, y: 60, height: 4, crown: 4 },
     { species: 'deciduous', x: -15.5, y: 61.5, height: 2.5, crown: 3 },
-    { species: 'deciduous', x: 49, y: 85, height: 3.5, crown: 4 },
+    { species: 'deciduous', x: 57, y: 81, height: 3.5, crown: 4 },
     // Low bushes against the outcrops.
     ...[
-      [14, 93], [19.5, 98], [27.5, 96], [33, 100], [-0.5, 58], [4.5, 62], [1, 63.5], [19.5, 61.5], [24.5, 66.5],
+      [14, 93], [19.5, 98], [27.5, 96], [33, 100], [-0.5, 58], [4.5, 62], [1, 63.5], [18.5, 61.5], [22.5, 67.5],
       [0.5, 41], [6, 42.5], [10.5, 50.5], [15, 52.5],
     ].map(([x, y], i) => ({ species: 'deciduous', x, y, height: 1.6 + (i % 3) * 0.3, crown: 2.2 + (i % 4) * 0.3 })),
+    // Wind-bent pines and oaks of several sizes round the summit (W2c-35), with the summit tree and the maple: seven.
+    { species: 'pine', x: 19, y: 101, height: 5, crown: 3.5 },
+    { species: 'pine', x: 4, y: 99, height: 6.5, crown: 4 },
+    { species: 'deciduous', x: 21.5, y: 86.5, height: 3.8, crown: 4.5 },
+    { species: 'pine', x: 9, y: 106, height: 4.2, crown: 3 },
+    { species: 'deciduous', x: -2, y: 92.5, height: 5.5, crown: 5 },
+    // Thickets on the verges of the highway (W2c-35): three bushes at a time at every bend from the knoll's foot to the
+    // gate, on alternate sides. 8.5 and 10 m off its centre since round 3 (5.6 m before), and the third bush of each set
+    // stepped outward instead of toward the road, so that they stand 2 m and more clear of the band of bare earth.
+    ...KAIDO.slice(3, 13).flatMap((_, i) => {
+      const side = i % 2 ? -10 : 8.5; // the left-hand ones lie on the inner sides of the bends
+      const [x, y] = beside(KAIDO, side)[i + 3];
+      return [[0, 0], [1.3, 0.9], [0.6, -1.4]].map(([dx, dy], k) => ({
+        species: (i + k) % 4 === 1 ? 'evergreen' : 'deciduous',
+        x: Math.round((x + Math.sign(side) * dx) * 10) / 10,
+        y: Math.round((y + dy) * 10) / 10,
+        height: 1.4 + ((i + k) % 4) * 0.45,
+        crown: 1.6 + ((i * 2 + k) % 3) * 0.5,
+      }));
+    }),
+    // Round 2: ten clumps of three bushes scattered over the faces the moved overlook looks at.
+    ...[[-12, 43], [-7, 40], [-13, 50], [-4, 67], [2, 71], [4, 77], [-3, 82], [13, 77], [25, 81], [32, 40]].flatMap(([x, y], i) =>
+      [[0, 0], [1.2, -0.8], [-0.7, 1.1]].map(([dx, dy], k) => ({
+        species: (i + k) % 3 === 2 ? 'evergreen' : 'deciduous',
+        x: x + dx, y: y + dy, height: 1.2 + ((i + 2 * k) % 4) * 0.4, crown: 1.4 + ((i + k) % 3) * 0.4,
+      }))),
     // Frame trees: a low broadleaf under the lower left corner (the paddies show above its crown), and two at the right
-    // edge beside the highway.
+    // edge east of the highway. (Round 2 moved these two from (25, 35.5) and (15, 30): seen from the moved overlook they
+    // stood in front of the highway's first bends.)
     { species: 'deciduous', x: -12, y: 20, height: 6, crown: 6 },
-    { species: 'deciduous', x: 22, y: 38, height: 7, crown: 7 },
-    { species: 'deciduous', x: 15, y: 30, height: 6.5, crown: 7 },
+    { species: 'deciduous', x: 38, y: 30, height: 7, crown: 7 },
+    { species: 'deciduous', x: 36, y: 24, height: 6.5, crown: 7 },
   ],
   houses: {
     // The farmhouse is the long house, thatched, turned so that the overlook sees a gable end and one slope (side on,
@@ -274,12 +374,18 @@ export const MAP = freeze({
       // The outcrops of the art target, one per disc. The summit's stands north-east of the scouts (the game does not
       // keep men off these stones). The two in front stand west of the highway: at the target's (12, 40) the stones lay
       // on the road, and (32, 30) is outside the overlook's frame.
-      { id: 'summit_rocks', shape: 'disc', x: 16.5, y: 95.5, radius: 3.5, count: 9, size_m: [0.8, 2.4] },
-      { id: 'shoulder_rocks', shape: 'disc', x: 30, y: 98, radius: 4, count: 9, size_m: [0.8, 2.4] },
-      { id: 'slope_rocks_w', shape: 'disc', x: 2, y: 60, radius: 4, count: 9, size_m: [0.7, 2.2] },
-      { id: 'slope_rocks_e', shape: 'disc', x: 22, y: 64, radius: 4, count: 9, size_m: [0.7, 2.2] },
-      { id: 'front_rocks_w', shape: 'disc', x: 3, y: 44, radius: 3.5, count: 8, size_m: [0.7, 2.2] },
-      { id: 'front_rocks_e', shape: 'disc', x: 13.5, y: 49, radius: 3, count: 7, size_m: [0.7, 2] },
+      // (W2c-35: each of a different size and lie, where all six had been the same round heap: a reef running north-east
+      // over the summit, a few big blocks on the shoulder, a low reef across the west slope, a broad scatter on the east
+      // slope moved 3 m west, away from the new road, a short north-south reef and a single great block in front.)
+      { id: 'summit_rocks', shape: 'line', xy_m: [[14.5, 93.5], [19, 97.5]], width: 2.5, count: 11, size_m: [0.9, 3.2] },
+      { id: 'shoulder_rocks', shape: 'disc', x: 30, y: 98, radius: 2.2, count: 4, size_m: [1.4, 2.8] },
+      { id: 'slope_rocks_w', shape: 'line', xy_m: [[-1.5, 59], [6, 61.5]], width: 2, count: 9, size_m: [0.5, 1.6] },
+      { id: 'slope_rocks_e', shape: 'disc', x: 18, y: 67, radius: 4, count: 12, size_m: [0.6, 3] }, // (19, 66) r 4.5 before round 3
+      { id: 'front_rocks_w', shape: 'line', xy_m: [[1.5, 39], [2.5, 45]], width: 2, count: 7, size_m: [0.7, 2.4] },
+      { id: 'front_rocks_e', shape: 'disc', x: 12.8, y: 49.6, radius: 1.8, count: 3, size_m: [1.6, 3.4] }, // (13.5, 49) before round 3
+      // Round 2: two low groups of small stones on the faces the moved overlook looks at.
+      { id: 'face_stones_w', shape: 'disc', x: -8, y: 45.5, radius: 2.5, count: 5, size_m: [0.5, 1.2] },
+      { id: 'face_stones_e', shape: 'disc', x: 29, y: 75.5, radius: 2.2, count: 4, size_m: [0.6, 1.2] },
       // Boulders round the south and west foot of the archer's rock (its top stays free for the two men).
       {
         id: 'archer_rock', shape: 'line', xy_m: [[-16, 36], [-15.5, 31.5], [-12.5, 29.5], [-8, 29.5]],
@@ -303,6 +409,9 @@ export const MAP = freeze({
       { type: 'banner', x: -50, y: 143, height: 8 },
       { type: 'tent', style: 'ridge', x: -37.5, y: 148.5, yaw: 160, size: [6, 4] },
       { type: 'campfire', x: -42.5, y: 138.2 },
+      // (W2c-35) Two more stacks of bales on the enlarged floor.
+      { type: 'bales', x: -47.5, y: 152.5, count: 20, yaw: 30 },
+      { type: 'bales', x: -31.5, y: 151.5, count: 14, yaw: 70 },
       // The farm's board shed (the two thatched houses are in houses.list). There is no drying-rack piece.
       { type: 'shed', x: -40, y: 107, yaw: 200, size: [6, 3.5], roof: 'board', wall: 'back' },
     ],
@@ -310,12 +419,18 @@ export const MAP = freeze({
       { type: 'palisade', xy_m: [along(GATE, KAIDO_BEARING + 90, 2.6), along(GATE, KAIDO_BEARING + 90, 14)] },
       { type: 'palisade', xy_m: [along(GATE, KAIDO_BEARING - 90, 2.6), along(GATE, KAIDO_BEARING - 90, 14)] },
       { type: 'bamboo_fence', xy_m: [[-60, 102], [-60, 90.5], [-52, 90.5]] },
+      // (W2c-35) Fences on the west side of the second paddy and round the dry field.
+      { type: 'bamboo_fence', xy_m: [[-67.5, 67], [-67.5, 91.5]] },
+      { type: 'bamboo_fence', xy_m: [[-74.5, 92.5], [-74.5, 104.5], [-63.5, 104.5]] },
+      // (W2c-35) Along the foot of the terraced paddy, above the farmyard.
+      { type: 'bamboo_fence', xy_m: [[-53, 107.5], [-44, 107.5]] },
     ],
   },
   // Three scouts under the summit tree; the archer in a straw cape and a seated man on the rock in the left foreground;
   // two guards at the gate and five men in the camp.
   soldiers: [
-    { x: 12.5, y: 82, yaw: 20, kind: 'scout', count: 3, spread: 2, form: 'cluster' },
+    // (Under the summit tree's crown since W2c-35, 10 m in front of the top; at (12.5, 82) they stood 7 m from it.)
+    { x: 7, y: 85.5, yaw: 20, kind: 'scout', count: 3, spread: 1.5, form: 'cluster' },
     { x: -11, y: 34, yaw: 20, kind: 'archer', count: 1, cape: 1 },
     { x: -9.5, y: 33, yaw: 40, kind: 'scout', count: 1, pose: 'sit' },
     { x: 62, y: 128, yaw: 207, kind: 'guard', count: 1 },
@@ -324,9 +439,12 @@ export const MAP = freeze({
     { x: -44, y: 141.5, yaw: 200, kind: 'scout', count: 2, spread: 1.6 },
     { x: -36.5, y: 143.5, yaw: 250, kind: 'guard', count: 1 },
     // Life on the road and at the farm: two travellers going up to the gate, a man in the yard and one on the dike.
-    { x: 16.5, y: 46.5, yaw: 37, kind: 'scout', count: 2, spread: 1.4 },
+    { x: 19.5, y: 41.5, yaw: 53, kind: 'scout', count: 2, spread: 1.4 },
     { x: -38.5, y: 103.5, yaw: 150, kind: 'scout', count: 1 },
     { x: -45, y: 79, yaw: 180, kind: 'scout', count: 1 },
+    // (W2c-35) One bent over the dry field and one on the bund between the two paddies.
+    { x: -69, y: 98.5, yaw: 90, kind: 'scout', count: 1, pose: 'kneel' },
+    { x: -55.5, y: 84, yaw: 200, kind: 'scout', count: 1 },
   ],
   places: [
     { id: 'summit', name: '丘の頂', x: TOP[0], y: TOP[1], reach: true },
@@ -345,7 +463,12 @@ export const MAP = freeze({
   meta: {
     title: '女影原',
     time: 'morning',
-    overlook: { east: 0, north: 0, height: TOP_H + 11, bearing: 0, pitch: 12.8, fov: 36 },
+    // (W2c-35 round 2: moved 5 m east and 15 m south of the origin, raised from 71 to 85 m and tilted down from 12.8 to
+    // 18 degrees with a 40 degree field, from 36. From the origin at 71 m the highway's legs above the knoll's foot ran
+    // straight away from the camera and its bends lay in a 30-pixel strip at the right edge; from here the road climbs
+    // from the lower centre to the gate at the upper right, and the knoll stands to its left with the farm at the left
+    // edge. The top of the frame lies 2 degrees above the horizon.)
+    overlook: { east: 5, north: -15, height: TOP_H + 25, bearing: 2, pitch: 18, fov: 40 },
     veg_policy: { range: 1500, far: 46000 },
     veg_look: { forms: true, spread: 0.7, light: 1 }, // varied tree silhouettes, per-tree width/brightness spread, foliage light and dark (W2c-33h)
     house_policy: { full_m: 160, swap_m: 220, cap: 60 },
@@ -382,7 +505,8 @@ export const MAP = freeze({
     paddy: { water: true, rows_m: 0.22 },
     // Few wild flowers: the picture's grass is plain, with plumes of pampas grass (at 0.4 they showed from the overlook
     // as a regular scatter of yellow dots).
-    fields: { density: 0.2 },
+    // Shrubs on the forest edges and the road verges (W2c-35).
+    fields: { density: 0.2, shrubs: true },
   },
 });
 
