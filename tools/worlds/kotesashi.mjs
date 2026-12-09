@@ -477,11 +477,13 @@ export const MAP = freeze({
     { species: 'deciduous', x: 30, y: 100, height: 3.6, crown: 3.2 }, { species: 'evergreen', x: 26, y: 105, height: 3.2, crown: 2.8 },
     ...PLAIN_BUSHES,
   ],
-  // The small thatched hut at the supply base's south-west corner, its front to the yard.
+  // The small thatched hut at the supply base's south-west corner, its front to the yard. A gable hut as in the picture
+  // (W2c-36): the hip cottage (koya) has a ridge of under 3 m on an 8.4 m roof at 52 degrees, and two critics read its
+  // grey roof from the overlook as a see-through triangle; with the gable the end wall shows and the hut reads as a hut.
   houses: {
     forms: true, // W2c-34: deep-eaved house shapes made in code (tools/lib/map-house-forms.mjs)
-    roofs: { koya: 'thatch' },
-    list: [['koya', 14, 60, 90]],
+    roofs: { koya_c: 'thatch' },
+    list: [['koya_c', 14, 60, 90]],
   },
   sets: {
     schema: 'kz-sets/0.1',
@@ -616,6 +618,10 @@ export const MAP = freeze({
     overlook: { east: 0, north: 0, height: EYE, bearing: 0, pitch: 11, fov: 36 },
     veg_policy: { range: 1500, far: 46000 },
     veg_look: { forms: true, spread: 0.7, light: 1 }, // varied tree silhouettes, per-tree width/brightness spread, foliage light and dark (W2c-33h)
+    // W2c-36: the same as the other five maps. Without it the game's old defaults applied (full detail to 60 m, swapped by
+    // 75 m), and the hut, 68 m from the overlook, stood in the hand-over band: it was drawn as a stipple of the plain and
+    // the detailed house (house2debug=1 shows the two colours mixed pixel by pixel).
+    house_policy: { full_m: 160, swap_m: 220, cap: 60 },
     // Few wild flowers (at 2 they lay in purple bands along the roads; at 0.25 the slope below the overlook was bare
     // of them); the white-flowered shrubs stay.
     fields: { density: 0.5, shrubs: true },

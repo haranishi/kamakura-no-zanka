@@ -47,16 +47,27 @@ const WORLDS = fileURLToPath(new URL('../../tools/worlds/', import.meta.url));
 // Maps whose house rows W2c-35 laid out again for the new forms (count, places and types changed on purpose). Their rows no longer
 // map one-to-one onto main's, so the main-fingerprint and moved-house checks skip them; the other shipped maps keep both checks.
 export const REPLACED_MAPS = Object.freeze(['suwa', 'fuchu']);
-// Houses W2c-34 moved so that the larger code-made forms fit, with the place each had on main. Putting them back (a no-op on main)
-// gives main's blueprint again; the shipped maps keep the moved places only together with houses.forms. (W2c-34 also moved six
-// houses of suwa and ten of fuchu; those rows were laid out again in W2c-35, see REPLACED_MAPS.)
+// Houses W2c-34 moved so that the larger code-made forms fit, and houses W2c-36 built as another type (RETYPED_HOUSES), with
+// the row each had on main. Putting them back (a no-op on main) gives main's blueprint again; the shipped maps keep the moved
+// places and the new types only together with houses.forms. (W2c-34 also moved six houses of suwa and ten of fuchu; those rows
+// were laid out again in W2c-35, see REPLACED_MAPS.)
 export const MAIN_HOUSES = Object.freeze({
   onakage: { 1: ['koya_b', -58, 114, 120] },
+  kotesashi: { 0: ['koya', 14, 60, 90] },
+});
+// Houses W2c-36 built as another type at main's place and turn: the type each has in the shipped map.
+export const RETYPED_HOUSES = Object.freeze({
+  kotesashi: { 0: 'koya_c' }, // the supply base's hut, a gable cottage: the hip cottage read as a pyramid from the overlook
+});
+// houses.roofs on main, for the maps whose roofs changed with a retyped house (without forms it gives houses.json roof keys).
+export const MAIN_ROOFS = Object.freeze({
+  kotesashi: { koya: 'thatch' },
 });
 export async function shippedBlueprint(id) {
   const bp = structuredClone((await import(pathToFileURL(path.join(WORLDS, id + '.mjs')).href)).MAP);
   delete bp.houses?.forms;
   for (const [k, house] of Object.entries(MAIN_HOUSES[id] ?? {})) bp.houses.list[k] = house.slice();
+  if (MAIN_ROOFS[id]) bp.houses.roofs = structuredClone(MAIN_ROOFS[id]);
   return bp;
 }
 export async function worldHousePrints(bp) {

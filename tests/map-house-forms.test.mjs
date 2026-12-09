@@ -252,10 +252,12 @@ test('shipped maps: forms on, the map look, and every moved house listed with it
     // W2c-35 laid the rows of REPLACED_MAPS out again: no house-by-house comparison with main there.
     if (!prints.REPLACED_MAPS.includes(id)) {
       assert.equal(shipped.houses.list.length, main.houses.list.length, id);
-      const moved = prints.MAIN_HOUSES[id] ?? {};
+      const moved = prints.MAIN_HOUSES[id] ?? {}, retyped = prints.RETYPED_HOUSES[id] ?? {};
       shipped.houses.list.forEach((h, k) => {
         const was = main.houses.list[k];
         if (!(k in moved)) return assert.deepEqual(h, was, `${id} house ${k}`);
+        // A retyped house keeps main's place and turn; only its type is the one listed.
+        if (k in retyped) return assert.deepEqual(h, [retyped[k], ...was.slice(1)], `${id} house ${k} retyped`);
         assert.equal(h[0], was[0], `${id} house ${k} type`);
         const d = Math.hypot(h[1] - was[1], h[2] - was[2]);
         // A move of at most 3 m or a turn.
