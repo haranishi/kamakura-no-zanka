@@ -494,6 +494,7 @@ export const MAP = freeze({
     // paddies, the large house, the brook and the storehouses in the lower half.
     overlook: { east: 0, north: 0, height: 30.5, bearing: 0, pitch: 14, fov: 44 },
     veg_policy: { range: 1600, far: 46000 }, // every single tree of the far range is drawn; fewer would leave a bare band
+    veg_look: { forms: true, spread: 0.7 }, // varied tree silhouettes and per-tree width/brightness spread
     house_policy: { full_m: 160, swap_m: 220, cap: 60 },
     sea: { surf_scale: 0.08, calm: 1 },
     // The morning sun stands left of the view and a little behind the scene, as in the painting the map is laid out after.

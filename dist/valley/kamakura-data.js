@@ -19,6 +19,7 @@ import { decodeFacilities, buddhaSearch } from './kamakura-facilities.js';
 import { decodeRoads, decodeCrossings, kamakuraPaths, roadStats } from './kamakura-roads.js';
 import { decodeRivers } from './kamakura-rivers.js';
 import { decodeVeg } from './kamakura-veg.js';
+import { validateVegLook } from './kamakura-tree-forms.js';
 import { decodeHouses, housePolicy } from './kamakura-houses.js';
 // Runtime world files only: no bundled geography or remote service.
 export function validateMeta(m) {
@@ -52,6 +53,7 @@ export function validateMeta(m) {
   validateFires(m.fires, m);
   validateBackdrop(m.backdrop);
   validateHorizon(m.horizon);
+  validateVegLook(m.veg_look);
   townFillConfig(m.town_fill);
   overlookConfig(m.overlook);
   sunPlace(m);

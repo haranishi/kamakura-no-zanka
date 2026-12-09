@@ -458,6 +458,7 @@ export const MAP = freeze({
     // Pitch 11: the horizon a fifth of the way down the frame, as in the picture (at 13 the sky was a thin strip).
     overlook: { east: 0, north: 0, height: EYE, bearing: 0, pitch: 11, fov: 36 },
     veg_policy: { range: 1500, far: 46000 },
+    veg_look: { forms: true, spread: 0.7 }, // varied tree silhouettes and per-tree width/brightness spread
     // Few wild flowers (at 2 they lay in purple bands along the roads; at 0.25 the slope below the overlook was bare
     // of them); the white-flowered shrubs stay.
     fields: { density: 0.5, shrubs: true },
