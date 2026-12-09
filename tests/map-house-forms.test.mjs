@@ -24,8 +24,8 @@ const MAIN = JSON.parse(await fs.readFile(new URL('./fixtures/house-forms-main-p
 
 // The table of the requirement, written out again here so that a change in the module cannot also change what it is held to.
 const TABLE = {
-  koya: [8.4, 5.6, 2.1, 1.0, 52, 'thatch', 'plaster', 'hip'], koya_b: [10.8, 6.6, 2.3, 1.1, 50, 'thatch', 'plaster', 'irimoya'],
-  koya_c: [7.2, 5.0, 2.2, 0.9, 48, 'thatch', 'plaster', 'gable'], koya_d: [5.6, 4.6, 1.9, 0.9, 50, 'thatch', 'plaster', 'hip'],
+  koya: [8.4, 5.6, 2.1, 1.0, 52, 'thatch', 'plaster', 'irimoya'], koya_b: [10.8, 6.6, 2.3, 1.1, 50, 'thatch', 'plaster', 'irimoya'],
+  koya_c: [7.2, 5.0, 2.2, 0.9, 48, 'thatch', 'plaster', 'gable'], koya_d: [5.6, 4.6, 1.9, 0.9, 50, 'thatch', 'plaster', 'irimoya'],
   machiya: [6.4, 8.0, 3.0, 0.8, 24, 'planks', 'siding', 'gable'], machiya_b: [7.2, 9.0, 3.2, 0.8, 26, 'planks', 'siding', 'gable'],
   machiya_c: [5.6, 8.4, 2.9, 0.7, 22, 'planks', 'siding', 'gable'], machiya_d: [6.8, 7.6, 2.6, 0.9, 46, 'thatch', 'siding', 'hip'],
   kura: [5.4, 4.4, 3.6, 0.6, 26, 'planks', 'plaster', 'gable'], kura_b: [6.6, 5.4, 4.2, 0.6, 28, 'planks', 'plaster', 'gable'],
@@ -163,7 +163,7 @@ test('forms: loadMapHouseKit uses the forms with or without --kits, and builds e
   const kits = await loadMapHouseKit('/nonexistent-kit-folder', houses.map(h => h[0]), { banya: 'thatch' }, { forms: true, houses });
   assert.deepEqual(Buffer.from(plain.houseGlb), Buffer.from(kits.houseGlb));
   assert.deepEqual(plain.kinds.map(k => [k.node, k.roof]), [
-    ['map_form_machiya_a', { key: 'planks', form: 'gable' }], ['map_form_cottage_koya_a', { key: 'thatch', form: 'hip' }],
+    ['map_form_machiya_a', { key: 'planks', form: 'gable' }], ['map_form_cottage_koya_a', { key: 'thatch', form: 'irimoya' }],
     ['map_form_boathouse_banya_a', { key: 'thatch', form: 'gable' }]]);
   const doc = parseGlb(plain.houseGlb);
   assert.deepEqual(doc.json.nodes.map(n => n.name), plain.kinds.map(k => k.node));
@@ -265,8 +265,16 @@ test('shipped maps: forms on, the map look, and every moved house listed with it
       });
     }
     // 27.2: two roof forms or more in one map (kotesashi has a single house, so a single form).
-    const forms = new Set(buildHouseForms(shipped.houses.list, shipped.houses.roofs ?? {}).kinds.map(k => k.roof.form));
+    const kit = buildHouseForms(shipped.houses.list, shipped.houses.roofs ?? {}), forms = new Set(kit.kinds.map(k => k.roof.form));
     assert(forms.size >= Math.min(2, shipped.houses.list.length), `${id}: roof forms ${[...forms]}`);
+    // W2c-37: a thatch roof with hip ends has a ridge of at least 40% of its length, as the game reads the kit. From the overlook
+    // the critics read the steep thatch hips with short ridges as pyramids (koya: 27% of the roof, koya_d: 14%).
+    for (const kind of kit.kinds) {
+      const { frame: f } = readBack(kind, kit.houseGlb);
+      if (kind.roof.key !== 'thatch' || !f.hipped) continue;
+      const k = f.alongX ? 0 : 2, share = (f.ridgeHi - f.ridgeLo) / (f.sourceRoof.max[k] - f.sourceRoof.min[k]);
+      assert(share >= 0.4, `${id} ${kind.node}: ridge ${(share * 100).toFixed(0)}% of the roof`);
+    }
   }
 });
 
