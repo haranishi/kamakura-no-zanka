@@ -32,7 +32,11 @@ const onKnoll = ([x, y], bearing, r) => [
   Math.round((y + r * Math.cos((bearing * Math.PI) / 180)) * 10) / 10,
 ];
 // The rock on each near knoll, beside the group that stands on its top.
-const KNOLL_ROCKS = [onKnoll(K1, 150, 6), onKnoll(K2, 90, 5), onKnoll(K3, 200, 5)];
+const KNOLL_ROCKS = [
+  onKnoll(K1, 150, 6), onKnoll(K2, 90, 5), onKnoll(K3, 200, 5),
+  // (round 1 of W2c-35: the farther three)
+  onKnoll(KNOLLS[3], 120, 5), onKnoll(KNOLLS[4], 220, 5), onKnoll(KNOLLS[5], 140, 6),
+];
 
 // A line `d` metres to the right of a polyline in its direction of travel (to the left when negative).
 // (`d` may be a function of the point's index.)
@@ -50,14 +54,58 @@ const trodden = (xy, half) => {
   const wide = i => half * (0.78 + 0.5 * Math.abs(Math.sin(i * 1.7 + xy[i][0] * 0.11 + xy[i][1] * 0.07)));
   return { class: 'mud', poly: [...beside(xy, wide), ...beside(xy, i => -wide(i)).reverse()], feather: 2 };
 };
+// A road's line as the game lays it: the same curve through its points (Hermite, tangents 0.85 of each segment), a
+// point about every `step` metres. (Round 1 of W2c-35: the worn earth below follows this curve; laid along the straight
+// segments it left the painted road sticking out of a narrow band at the bends.)
+const curve = (xy, step = 3) => {
+  const tan = xy.map((_, i) => {
+    const [ax, ay] = xy[Math.max(0, i - 1)], [bx, by] = xy[Math.min(xy.length - 1, i + 1)], l = Math.hypot(bx - ax, by - ay);
+    return [(bx - ax) / l, (by - ay) / l];
+  });
+  const out = [xy[0]];
+  for (let i = 0; i < xy.length - 1; i++) {
+    const [x0, y0] = xy[i], [x1, y1] = xy[i + 1], len = Math.hypot(x1 - x0, y1 - y0), m = len * 0.85;
+    const n = Math.max(1, Math.round(len / step));
+    for (let k = 1; k <= n; k++) {
+      const t = k / n, t2 = t * t, t3 = t2 * t;
+      const a = 2 * t3 - 3 * t2 + 1, b = t3 - 2 * t2 + t, c = -2 * t3 + 3 * t2, d = t3 - t2;
+      out.push([
+        Math.round((a * x0 + b * tan[i][0] * m + c * x1 + d * tan[i + 1][0] * m) * 10) / 10,
+        Math.round((a * y0 + b * tan[i][1] * m + c * y1 + d * tan[i + 1][1] * m) * 10) / 10,
+      ]);
+    }
+  }
+  return out;
+};
+// Worn earth along a road, narrow and ragged: each side swells and narrows on its own, and here and there the grass
+// bites in almost to the wheel ruts (`bite` is the share of points where it does). (Round 1 of W2c-35: the reviewer read
+// the old west band, 4 to 8 m of pale earth with a smooth edge, as a wide pale road.) `xy` is a curve (see above).
+// `base` is a side's mean share of `half`, `floor` the least share it narrows to and `bitten` the share left where
+// the grass bites in.
+const worn = (xy, half, { bite = 0.2, sway = 0.35, salt = 0, base = 0.8, floor = 0.25, bitten = 0.3 } = {}) => {
+  const hash = i => { const v = Math.sin(i * 12.9898 + salt * 78.233) * 43758.5453; return v - Math.floor(v); };
+  const side = phase => i => {
+    let w = base + sway * Math.sin(i * 0.47 + phase) + 0.15 * Math.sin(i * 1.63 + phase * 2.1);
+    if (hash(i * 2 + phase) < bite) w *= bitten;
+    return half * Math.max(floor, Math.min(1.3, w));
+  };
+  const right = side(salt + 1), left = side(salt + 4);
+  return { class: 'mud', poly: [...beside(xy, right), ...beside(xy, i => -left(i)).reverse()], feather: 1.2 };
+};
+// The part of a curve between the points nearest `from` and `to`.
+const cut = (xy, from, to) => {
+  const near = ([px, py]) => xy.reduce((best, [x, y], i) => (Math.hypot(x - px, y - py) < Math.hypot(xy[best][0] - px, xy[best][1] - py) ? i : best), 0);
+  return xy.slice(near(from), near(to) + 1);
+};
 
 // The west road: up from the south behind the overlook, across the foot of its rise, then north along the west wood
-// edge as far as the third knoll. It ends there because the engine places the riding parties of a road by its length:
-// one party starts at the middle of the road and, ridden the other way, a second one too; on this length that middle
-// is at the lower left of the overlook, where the picture has both columns.
+// edge as far as the third knoll. It ends there because the engine places the riding parties of a road by its length
+// (it spreads the parties of each direction evenly along it), so that the columns stay on the stretch the overlook sees.
+// Round 1 of W2c-35: it winds a little between the picture's points ((-10, 54), (-33, 82), (-61, 141), (-59, 210),
+// (-41, 254)): 3 m east of the old straight line at (-40.5, 104), 2 m west of it at (-55, 124), 3.5 m west at (-53.5, 232).
 const WEST_ROAD = [
-  [52.3, -127], [44, -30], [28, 8], [8, 30], [-6, 46], [-10, 54], [-23, 66], [-33, 82], [-61, 141], [-66, 179],
-  [-59, 210], [-41, 254],
+  [52.3, -127], [44, -30], [28, 8], [8, 30], [-6, 46], [-10, 54], [-23, 66], [-33, 82], [-40.5, 104], [-55, 124],
+  [-61, 141], [-66, 179], [-59, 210], [-53.5, 232], [-41, 254],
 ];
 // Its continuation north across the far plain.
 const NORTH_ROAD = [[-41, 254], [-30, 320], [-22, 420], [-30, 560], [-20, 760], [-10, 1000], [0, 1300]];
@@ -65,6 +113,7 @@ const NORTH_ROAD = [[-41, 254], [-30, 320], [-22, 420], [-30, 560], [-20, 760], 
 // its edge.
 const EAST_ROAD = [[44, -30], [52, 20], [54, 66], [64, 100], [78, 130], [82, 170], [75, 216], [86, 320], [96, 420], [110, 600]];
 const BASE_LANE = [[64, 100], [46, 98], [30, 95], [24, 86]];
+const WEST_CURVE = curve(WEST_ROAD), NORTH_CURVE = curve(NORTH_ROAD), EAST_CURVE = curve(EAST_ROAD);
 
 // The band of low wooded hills across the far north, and the part of it farther than 1.3 km from the overlook.
 const FAR_BAND = [[-2000, 1150], [2000, 1130], [2000, 1440], [-2000, 1460]];
@@ -84,9 +133,19 @@ const EAST_EDGE = [
 ];
 // A strip along a wood edge, `out` metres onto the plain and `into` metres under the trees (the plain lies to the right of
 // the west edge and to the left of the east edge, going north).
+// (`out` and `into` may be functions of the point's index, for a strip that widens and narrows.)
 const fringe = (edge, side, out, into) => {
   const xy = edge.slice(1); // from the overlook's rise northwards
-  return [...beside(xy, side * out), ...beside(xy, -side * into).reverse()];
+  const by = (v, sign) => (typeof v === 'function' ? i => sign * v(i) : sign * v);
+  return [...beside(xy, by(out, side)), ...beside(xy, by(into, -side)).reverse()];
+};
+// A bay cut into a wood edge: a round clearing on the segment from edge[i] to edge[i + 1], at the fraction `t` of it,
+// its centre `depth` metres in under the trees (side as for fringe), so that its rim reaches `radius - depth` metres
+// out onto the plain.
+const bay = (edge, side, i, t, depth, radius) => {
+  const [ax, ay] = edge[i], [bx, by] = edge[i + 1], l = Math.hypot(bx - ax, by - ay);
+  const x = ax + (bx - ax) * t - side * ((by - ay) / l) * depth, y = ay + (by - ay) * t + side * ((bx - ax) / l) * depth;
+  return [Math.round(x * 10) / 10, Math.round(y * 10) / 10, radius];
 };
 // An outline of n points round [x, y], for a copse (round from above, not a block).
 const ring = (x, y, rx, ry, n = 10, turn = 0) =>
@@ -116,39 +175,52 @@ const COPSES = [
   [-396, 1004, 38, 28, 0], [394, 1064, 36, 26, 0], [-6, 874, 30, 22, 4], [-468, 764, 38, 26, 0], [472, 724, 36, 26, 0],
 ];
 
-// Thickets over the open plain: low bushes standing close enough for their crowns to join, some with a pine or a small
-// tree beside them, set in loose groups with open grass between. (Scattered in ones and fours, of one kind and height,
-// they stood on the plain as a pattern of round umbrellas.) The places come from a seeded sequence, so that every build
-// sets the same ones; they keep seven metres and more from the roads (a tree on a road stops the build) and off the
-// knoll tops where the groups stand.
+// Bamboo in front of the east wood (round 1 of W2c-35): tall narrow groves [x, y, half width, half depth]. Three stand
+// at the back of the bay (see forest.clearings) and two further north between the road and the wood, each at its own
+// bearing from the overlook (lined up along the edge, as first set, they read as one pale band). All stand beyond the
+// east road as the overlook sees it, so that they hide neither the road nor its riders. (The single broad grove there
+// read as one pale mass; the nearer grove south of it stood across the overlook's line to the road at (75, 216).)
+const GROVES = [[89, 171, 3.5, 8], [89, 206, 3.5, 8], [91, 241, 3.5, 8], [97, 284, 4, 10], [124, 400, 3.5, 9]];
+
+// Thickets over the open plain: low bushes standing close enough for their crowns to join, now and then with a small
+// tree or pine beside them, set in loose groups with open grass between. (Scattered in ones and fours, of one kind and
+// height, they stood on the plain as a pattern of round umbrellas.) The places come from a seeded sequence, so that
+// every build sets the same ones; they keep seven metres and more from the roads (a tree on a road stops the build),
+// off the knoll tops where the groups stand and out of the bamboo groves.
+// Round 1 of W2c-35: the bushes are lower (0.9 to 2.4 m) and the groups keep to the two sides of the plain, with only
+// a few single thickets in its middle, so that the plain stays open; lone small trees stand among them.
 const PLAIN_BUSHES = (() => {
   let seed = 2607;
   const rnd = () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296;
   const r1 = v => Math.round(v * 10) / 10;
-  const keepOff = [[-35, 143, 10], [-6, 192, 9], [17, 252, 9], [18, 107, 9], [-12, 119, 8], [30, 100, 10]];
+  const keepOff = [
+    [-35, 143, 10], [-6, 192, 9], [17, 252, 9], [18, 107, 9], [-12, 119, 8], [30, 100, 10],
+    [62, 345, 9], [-38, 392, 9], [30, 520, 9],
+  ];
   const offRoad = (x, y) => [WEST_ROAD, NORTH_ROAD, EAST_ROAD, BASE_LANE].every(xy => xy.every(([bx, by], i) => {
     if (i === 0) return true;
     const [ax, ay] = xy[i - 1], ux = bx - ax, uy = by - ay;
     const t = Math.max(0, Math.min(1, ((x - ax) * ux + (y - ay) * uy) / (ux * ux + uy * uy)));
     return Math.hypot(x - ax - ux * t, y - ay - uy * t) >= 7;
   }));
-  const clear = (x, y) => offRoad(x, y) && !keepOff.some(([kx, ky, r]) => Math.hypot(x - kx, y - ky) < r)
+  const inGrove = (x, y) => GROVES.some(([gx, gy, a, b]) => ((x - gx) / (a + 2)) ** 2 + ((y - gy) / (b + 2)) ** 2 < 1);
+  const clear = (x, y) => offRoad(x, y) && !inGrove(x, y) && !keepOff.some(([kx, ky, r]) => Math.hypot(x - kx, y - ky) < r)
     && !(x > BASE[0] - 6 && x < BASE[1] + 6 && y > BASE[2] - 6 && y < BASE[3] + 6);
   const out = [];
   const thicket = (x, y) => {
-    const count = 7 + Math.floor(rnd() * 6), rx = 1.8 + rnd() * 1.6, ry = 1.4 + rnd() * 1.2, turn = rnd() * Math.PI;
+    const count = 4 + Math.floor(rnd() * 5), rx = 1.4 + rnd() * 1.4, ry = 1.1 + rnd() * 1, turn = rnd() * Math.PI;
     for (let k = 0; k < count; k++) {
       const a = rnd() * Math.PI * 2, far = Math.sqrt(rnd());
       const ex = Math.cos(a) * rx * far, ey = Math.sin(a) * ry * far;
       const bx = x + ex * Math.cos(turn) - ey * Math.sin(turn), by = y + ex * Math.sin(turn) + ey * Math.cos(turn);
-      const height = 1.3 + rnd() * 1.8, kind = rnd() < 0.6 ? 'deciduous' : 'evergreen';
-      const bush = { species: kind, x: r1(bx), y: r1(by), height: r1(height), crown: r1(Math.max(0.8, height * 0.5)) };
+      const height = 0.9 + rnd() * 1.5, kind = rnd() < 0.6 ? 'deciduous' : 'evergreen';
+      const bush = { species: kind, x: r1(bx), y: r1(by), height: r1(height), crown: r1(Math.max(0.7, height * 0.55)) };
       if (clear(bx, by)) out.push(bush);
     }
     const pick = rnd(), a = rnd() * Math.PI * 2, tall = rnd();
-    if (pick < 0.25) { // a pine or a small tree standing over it
-      const tx = x + Math.cos(a) * (rx + 1.2), ty = y + Math.sin(a) * (ry + 1.2), pine = pick < 0.15;
-      const height = pine ? 5 + tall * 3.5 : 4 + tall * 3;
+    if (pick < 0.15) { // a pine or a small tree standing over it
+      const tx = x + Math.cos(a) * (rx + 1.2), ty = y + Math.sin(a) * (ry + 1.2), pine = pick < 0.08;
+      const height = pine ? 4.5 + tall * 3 : 3.5 + tall * 2.5;
       const crown = r1(height * (pine ? 0.3 : 0.38));
       if (clear(tx, ty)) out.push({ species: pine ? 'pine' : 'deciduous', x: r1(tx), y: r1(ty), height: r1(height), crown });
     }
@@ -159,10 +231,21 @@ const PLAIN_BUSHES = (() => {
     const turn = rnd() * Math.PI * 2, far = 0.7 + rnd() * 0.7;
     thicket(kx + Math.sin(turn) * a * far, ky + Math.cos(turn) * b * far);
   }
-  // In loose groups on the open ground.
-  for (let g = 0; g < 10; g++) {
-    const gx = -20 + rnd() * 88, gy = 104 + rnd() * 440, n = 2 + Math.floor(rnd() * 3);
-    for (let k = 0; k < n; k++) thicket(gx + (rnd() - 0.5) * 44, gy + (rnd() - 0.5) * 36);
+  // In loose groups along the two sides of the plain (the east side widens with the wood's edge further north).
+  for (let g = 0; g < 12; g++) {
+    const gy = 104 + rnd() * 440, west = rnd() < 0.5, n = 2 + Math.floor(rnd() * 3);
+    const gx = west ? -50 + rnd() * 30 : 38 + rnd() * 30 + Math.max(0, gy - 200) * 0.08;
+    for (let k = 0; k < n; k++) thicket(gx + (rnd() - 0.5) * 26, gy + (rnd() - 0.5) * 34);
+  }
+  // A few single thickets in the middle.
+  for (let k = 0; k < 4; k++) thicket(-14 + rnd() * 40, 130 + rnd() * 380);
+  // Lone small trees, most of them towards the sides.
+  for (let k = 0; k < 16; k++) {
+    const y = 110 + rnd() * 430, side = rnd();
+    const x = side < 0.4 ? -55 + rnd() * 30 : side < 0.8 ? 40 + rnd() * 28 + Math.max(0, y - 200) * 0.08 : -10 + rnd() * 30;
+    const kind = rnd(), height = 3.5 + rnd() * 3;
+    const species = kind < 0.4 ? 'pine' : kind < 0.8 ? 'deciduous' : 'evergreen';
+    if (clear(x, y)) out.push({ species, x: r1(x), y: r1(y), height: r1(height), crown: r1(height * (species === 'pine' ? 0.3 : 0.36)) });
   }
   return out;
 })();
@@ -225,12 +308,17 @@ export const MAP = freeze({
     // Bare trodden earth round the sheds and the awning; the corners of the yard keep their grass (the whole yard as
     // bare earth was one pale brown slab in the overlook's corner). Grass grows on the class `soil`, not on `mud`.
     { class: 'mud', poly: [[13, 60], [26, 57], [40, 60], [44, 70], [43, 81], [33, 85], [20, 84], [13, 76]], feather: 4 },
-    // From just inside the grid's south edge. Narrower below the overlook, where it is seen from close by (at the far
-    // width it lay there as a band of sand twice as wide as the riders' column).
-    trodden([[52, -124], ...WEST_ROAD.slice(1, 8)], 2.4),
-    trodden(WEST_ROAD.slice(7), 3.2),
-    trodden(NORTH_ROAD.slice(0, 3), 2.5),
-    trodden(EAST_ROAD, 2.5),
+    // Round 1 of W2c-35 made the west road narrow and ragged (see worn): the reviewer had read it as a wide pale band.
+    // Round 2: at 1.5 to 1.9 m a side it faded into the grass in the overlook, so each side now averages about 2.35 m
+    // and narrows to no less than 1.4 m where the grass bites in (a bite takes at most 0.95 m, under half the road's
+    // width). The ragged edge and the windings stay.
+    worn(cut(WEST_CURVE, [52.3, -127], [-33, 82]), 2.35, { salt: 1, base: 1, sway: 0.18, floor: 0.6, bitten: 0.6 }),
+    worn(cut(WEST_CURVE, [-33, 82], [-41, 254]), 2.35, { salt: 2, base: 1, sway: 0.18, floor: 0.6, bitten: 0.6 }),
+    worn(cut(NORTH_CURVE, [-41, 254], [-22, 420]), 2.3, { salt: 3, base: 1, sway: 0.18, floor: 0.6, bitten: 0.6 }),
+    // The east road: ragged in the wood by the supply base; from the bay in the east wood (see forest.clearings) to the
+    // north an even, wider strip of earth, so that it reads at 230 m and more (the reviewer could hardly see it).
+    worn(cut(EAST_CURVE, [44, -30], [78, 130]), 2, { bite: 0.1, salt: 4 }),
+    worn(cut(EAST_CURVE, [78, 130], [110, 600]), 2.8, { bite: 0, sway: 0.12, salt: 5 }),
     // The lane into the yard, and the path its men have worn from the yard to the group in the field.
     trodden(BASE_LANE, 1.6),
     trodden([[24, 88], [21, 96], [18, 104]], 1.1),
@@ -239,6 +327,9 @@ export const MAP = freeze({
     { class: 'rock', circle: [...KNOLL_ROCKS[0], 3], feather: 1 },
     { class: 'rock', circle: [...KNOLL_ROCKS[1], 2.2], feather: 1 },
     { class: 'rock', circle: [...KNOLL_ROCKS[2], 2.2], feather: 1 },
+    { class: 'rock', circle: [...KNOLL_ROCKS[3], 2], feather: 1 },
+    { class: 'rock', circle: [...KNOLL_ROCKS[4], 2], feather: 1 },
+    { class: 'rock', circle: [...KNOLL_ROCKS[5], 2.2], feather: 1 },
     // Far fields between the plain and the hill band (colour only at this distance).
     ...[
       [-60, 700], [10, 720], [70, 690], [-40, 820], [40, 860], [-80, 940], [0, 980], [80, 1000], [-320, 640], [-220, 760],
@@ -252,22 +343,29 @@ export const MAP = freeze({
   ],
   forest: {
     regions: [
+      // Round 1 of W2c-35: pines and cedars standing in the edge of both woods, set before the woods themselves so that
+      // they find room (see below: set after them, hardly any did). Their spires break the line of round crowns the
+      // reviewer read as a wall. The west strip begins at (-38, 72): nearer, tall cones filled the lower left of the
+      // frame. The east strip begins north of the bay (see clearings): tall trees south of it stood across the
+      // overlook's line to the east road.
+      { where: fringe(WEST_EDGE.slice(3), 1, 3, 16), density: 45, mix: { pine: 3, cedar: 2 }, height: [12, 21] },
+      { where: fringe(EAST_EDGE.slice(6), -1, 3, 16), density: 45, mix: { pine: 3, cedar: 2 }, height: [12, 21] },
       // (At 12 to 22 m the trunks of the edge trees showed above the low trees before them, a row of bare posts.)
       { where: 'massifs', density: 230, mix: { pine: 3, deciduous: 4, evergreen: 2 }, height: [10, 18] },
       // Taller pines and cedars meant to stand singly above the round crowns, where each wood lay as one even mass.
-      // Hardly any find room: the wood's own trees already stand as close as trees may. Of this region and the two
-      // kinds of cedar stand below, 13 cedars are set in all. (They stay as they were when the pictures were taken:
-      // taking them out would shift every tree that is scattered after them.)
+      // Hardly any find room: the wood's own trees already stand as close as trees may.
       { where: 'massifs', density: 22, mix: { pine: 3, cedar: 2 }, height: [19, 26] },
       // Outliers of the two woods on the plain, a little way off each road: the edge does not run as one line.
       // (Kept low and off the near ground: a clump of 12 m trees at (-38, 116) stood before the first knoll's group.)
+      // Round 1 of W2c-35: pines and cedars among them, and three more outliers further north.
       ...[
         [-48, 176, 6], [-40, 222, 7], [-22, 282, 7], [-48, 346, 8], [62, 250, 6], [58, 300, 6], [84, 440, 7], [40, 150, 6],
+        [-50, 300, 5], [-76, 402, 6], [124, 446, 7],
       ].map(([x, y, r], k) => ({
         where: ring(x, y, r, r * 0.8, 8, k),
         density: 420,
-        mix: { deciduous: 3, evergreen: 2, pine: 1 },
-        height: [4, 9],
+        mix: { deciduous: 2, evergreen: 1, pine: 2, cedar: 1 },
+        height: [4, 10],
       })),
       // Stands of tall cedar inside the two woods (see above: few are set).
       ...[
@@ -275,13 +373,7 @@ export const MAP = freeze({
       ].map(([x, y, rx, ry], k) => ({ where: ring(x, y, rx, ry, 10, k), density: 50, mix: { cedar: 1 }, height: [17, 24] })),
       // Tall conifers behind the supply base, as in the picture (see above: few are set).
       { where: ring(72, 86, 13, 27, 10, 0.4), density: 230, mix: { cedar: 3, pine: 2 }, height: [13, 20] },
-      // A few trees on the flank of each farther knoll.
-      ...[[70, 350, 11, 9], [-46, 396, 12, 9], [38, 526, 13, 10]].map(([x, y, rx, ry], k) => ({
-        where: ring(x, y, rx, ry, 8, k),
-        density: 260,
-        mix: { pine: 2, deciduous: 2, evergreen: 1 },
-        height: [5, 11],
-      })),
+      // (The small woods on the flanks of the farther knolls are authored trees since round 1 of W2c-35, see trees.)
       // Copses on the far plain.
       ...COPSES.map(([x, y, rx, ry], k) => ({
         where: ring(x, y, rx, ry, 10, k),
@@ -290,12 +382,24 @@ export const MAP = freeze({
         height: [8, 19],
       })),
       // Low trees along the wood edges and round the copses. Without them the tall trees of a wood stand on the plain as
-      // a wall of bare trunks, and a copse as a slab on posts.
-      { where: fringe(WEST_EDGE, 1, 4, 8), density: 320, mix: { deciduous: 3, evergreen: 2 }, height: [5, 11] },
-      { where: fringe(EAST_EDGE, -1, 4, 8), density: 320, mix: { deciduous: 3, evergreen: 2 }, height: [5, 11] },
-      // Bushes outside those, three to eight metres onto the plain: the wood's edge steps down to the grass.
-      { where: fringe(WEST_EDGE, 1, 8, -3), density: 600, mix: { deciduous: 3, evergreen: 2 }, height: [2.5, 5] },
-      { where: fringe(EAST_EDGE, -1, 8, -3), density: 600, mix: { deciduous: 3, evergreen: 2 }, height: [2.5, 5] },
+      // a wall of bare trunks, and a copse as a slab on posts. Round 1 of W2c-35: pines among them, and the strip
+      // reaches two to six metres onto the plain instead of an even four.
+      {
+        where: fringe(WEST_EDGE, 1, i => 2 + 4 * Math.abs(Math.sin(i * 1.3 + 1)), 8),
+        density: 320,
+        mix: { deciduous: 3, evergreen: 2, pine: 2 },
+        height: [4, 12],
+      },
+      {
+        where: fringe(EAST_EDGE, -1, i => 2 + 4 * Math.abs(Math.sin(i * 1.3 + 2)), 8),
+        density: 320,
+        mix: { deciduous: 3, evergreen: 2, pine: 2 },
+        height: [4, 12],
+      },
+      // Bushes outside those, onto the plain: the wood's edge steps down to the grass. (Round 1 of W2c-35: five to ten
+      // metres out, changing along the edge, instead of an even eight.)
+      { where: fringe(WEST_EDGE, 1, i => 5 + 5 * Math.abs(Math.sin(i * 0.9 + 1)), -3), density: 600, mix: { deciduous: 3, evergreen: 2 }, height: [2, 5] },
+      { where: fringe(EAST_EDGE, -1, i => 5 + 5 * Math.abs(Math.sin(i * 0.9 + 2)), -3), density: 600, mix: { deciduous: 3, evergreen: 2 }, height: [2, 5] },
       ...COPSES.map(([x, y, rx, ry], k) => ({
         where: ring(x, y, rx + 7, ry + 6, 12, k + 0.3),
         density: 110,
@@ -310,20 +414,24 @@ export const MAP = freeze({
       [-14, -6, 50],
       // Beyond 1.3 km the wood would be drawn as dark dots; the forest ground colour carries it.
       FAR_FACE,
+      // Round 1 of W2c-35: bays in both wood edges, so that the edge does not run as one wall of crowns.
+      // Each reaches seven to ten metres onto the plain, through the low trees and bushes before the edge (a bay that
+      // stopped at the edge lay behind them, unseen); those in the east edge keep clear of the bamboo groves.
+      bay(WEST_EDGE, 1, 5, 0.5, 2, 10), bay(WEST_EDGE, 1, 7, 0.55, 3, 13), bay(WEST_EDGE, 1, 9, 0.45, 2, 11),
+      bay(WEST_EDGE, 1, 11, 0.35, 3, 14), bay(WEST_EDGE, 1, 12, 0.55, 4, 15),
+      bay(EAST_EDGE, -1, 8, 0.66, 3, 8), bay(EAST_EDGE, -1, 9, 0.72, 3, 9), bay(EAST_EDGE, -1, 10, 0.4, 4, 11),
+      // The bay that shows the east road where it leaves the wood: from the overlook the line to the road at (75, 216)
+      // runs along the wood's edge, so its trees, the low trees and bushes before them and the bamboo that stood there
+      // hid the road and its riders. Cleared from the bushes before the edge to the bamboo beyond the road (four to ten
+      // metres past it), between y 132 and 245.
+      [[44, 134], [62, 132], [87, 136], [89, 152], [85, 162], [86, 182], [85, 197], [85, 216], [86, 233], [66, 245], [59, 224], [52, 192], [46, 162]],
     ],
     margin: { road: 2.5, river: 2, house: 3, set: 3, water: 1.5 },
   },
-  // Bamboo at the right of the plain, at the front of the east wood beside the east road (set back in the wood, as in the
-  // draft, it stood behind the edge trees and did not show). The forest's trees keep out of a grove.
-  // A second, nearer grove stands between the wood's edge and the road where the wood faces the overlook.
-  bamboo: [
-    {
-      where: [[82, 228], [86, 262], [91, 300], [96, 318], [126, 310], [120, 272], [112, 236], [104, 222]],
-      density: 600,
-      height: [9, 15],
-    },
-    { where: [[51, 130], [62, 160], [70, 196], [73, 196], [76, 160], [72, 130]], density: 600, height: [8, 13] },
-  ],
+  // Bamboo at the right of the plain, in front of the east wood beside the east road (set back in the wood, as in the
+  // draft, it stood behind the edge trees and did not show). The forest's trees keep out of a grove. Round 1 of W2c-35:
+  // tall narrow groves (see GROVES) instead of one broad grove and a nearer one.
+  bamboo: GROVES.map(([x, y, a, b], k) => ({ where: ring(x, y, a, b, 10, k * 0.3), density: 900, height: [13, 18], radius: [1, 2] })),
   trees: [
     // A small tree and bushes on each near knoll, by its rocks (trees of 6 to 7 m stood over the groups like parasols).
     { species: 'deciduous', x: -40, y: 148, height: 4.2, crown: 2.2 }, { species: 'pine', x: -28, y: 145.5, height: 4.6, crown: 1.6 },
@@ -334,6 +442,22 @@ export const MAP = freeze({
     { species: 'deciduous', x: 14, y: 254.5, height: 4.4, crown: 2.2 }, { species: 'pine', x: 23, y: 253.5, height: 4.2, crown: 1.5 },
     { species: 'evergreen', x: 12.6, y: 255.6, height: 2.1, crown: 1.1 },
     { species: 'deciduous', x: 21.6, y: 255, height: 1.8, crown: 1 },
+    // Round 1 of W2c-35: more bushes by the rocks of the near knolls, and on each farther knoll (whose small woods were
+    // a forest region of eight or so trees of 5 to 11 m) one or two small trees with bushes by its rocks.
+    { species: 'evergreen', x: -28.5, y: 136.5, height: 1.6, crown: 1 }, { species: 'deciduous', x: -33.5, y: 136, height: 1.4, crown: 0.9 },
+    { species: 'deciduous', x: -0.5, y: 189.6, height: 1.5, crown: 1 }, { species: 'pine', x: -13.5, y: 193.5, height: 3.6, crown: 1.3 },
+    { species: 'evergreen', x: 19.5, y: 245.2, height: 1.4, crown: 0.9 },
+    { species: 'deciduous', x: 56, y: 349, height: 4.5, crown: 2.2 }, { species: 'pine', x: 67.5, y: 349.5, height: 4, crown: 1.4 },
+    { species: 'evergreen', x: 68.5, y: 341, height: 1.8, crown: 1.1 }, { species: 'deciduous', x: 64.5, y: 340, height: 1.5, crown: 1 },
+    { species: 'pine', x: -44, y: 396, height: 4.5, crown: 1.6 },
+    { species: 'evergreen', x: -43.5, y: 387.5, height: 1.7, crown: 1 }, { species: 'deciduous', x: -40, y: 385.5, height: 1.4, crown: 0.9 },
+    { species: 'deciduous', x: 24, y: 525, height: 5, crown: 2.4 }, { species: 'pine', x: 37, y: 524.5, height: 4.5, crown: 1.6 },
+    { species: 'evergreen', x: 36.5, y: 512.5, height: 1.8, crown: 1.1 }, { species: 'deciduous', x: 31.5, y: 513, height: 1.5, crown: 1 },
+    // Round 1 of W2c-35: single pines and cedars just out from the wood edges, outliers of the woods.
+    { species: 'pine', x: -50, y: 200, height: 11, crown: 3 }, { species: 'pine', x: -54, y: 300, height: 12, crown: 3.2 },
+    { species: 'cedar', x: -64, y: 352, height: 14, crown: 2.6 }, { species: 'cedar', x: -96, y: 436, height: 15, crown: 2.8 },
+    { species: 'pine', x: 40, y: 236, height: 11, crown: 3 }, { species: 'cedar', x: 50, y: 300, height: 13, crown: 2.5 },
+    { species: 'pine', x: 74, y: 372, height: 12, crown: 3.2 }, { species: 'cedar', x: 84, y: 450, height: 14, crown: 2.6 },
     // Round the supply base: a copse between the plain and the yard, and the tops of trees below the overlook's
     // lower right edge. (Kept low: at 12 to 14 m their crowns hid the yard and the group with the banner above it.)
     { species: 'deciduous', x: 5, y: 74, height: 10, crown: 6.2 }, { species: 'evergreen', x: 2, y: 66, height: 9, crown: 5 },
@@ -370,6 +494,9 @@ export const MAP = freeze({
       { type: 'tent', style: 'awning', x: 28, y: 62, yaw: 0, size: [5, 4] },
       { type: 'bales', x: 29.5, y: 59.5, count: 18 },
       { type: 'bales', x: 34, y: 67, count: 12, yaw: 20 },
+      // Round 1 of W2c-35: two more stacks, by the west fence and in the yard's east corner.
+      { type: 'bales', x: 13, y: 79, count: 14, yaw: 0 },
+      { type: 'bales', x: 41.5, y: 61, count: 10, yaw: 70 },
       { type: 'banner', x: 17, y: 73.5, height: 5 },
       { type: 'banner', x: 35, y: 90, height: 5 },
       { type: 'banner', x: 41, y: 69, height: 5 },
@@ -379,6 +506,9 @@ export const MAP = freeze({
       { type: 'banner', x: 18, y: 253, height: 6 },
       { type: 'banner', x: -11, y: 120, height: 6 },
       { type: 'banner', x: 19.5, y: 108, height: 6 },
+      // Round 1 of W2c-35: with the groups on two of the farther knolls.
+      { type: 'banner', x: 63.5, y: 347, height: 6 },
+      { type: 'banner', x: -35.5, y: 393.5, height: 6 },
     ],
     walls: [
       { type: 'bamboo_fence', xy_m: [[9, 56], [9, 84], [20, 88]] },
@@ -393,17 +523,25 @@ export const MAP = freeze({
       { id: 'knoll1_rocks', shape: 'disc', x: KNOLL_ROCKS[0][0], y: KNOLL_ROCKS[0][1], radius: 2.4, count: 4, size_m: [1, 2.4] },
       { id: 'knoll2_rocks', shape: 'disc', x: KNOLL_ROCKS[1][0], y: KNOLL_ROCKS[1][1], radius: 1.8, count: 3, size_m: [0.8, 1.8] },
       { id: 'knoll3_rocks', shape: 'disc', x: KNOLL_ROCKS[2][0], y: KNOLL_ROCKS[2][1], radius: 1.8, count: 3, size_m: [0.8, 1.8] },
+      // Round 1 of W2c-35: rocks on the farther knolls too.
+      { id: 'knoll4_rocks', shape: 'disc', x: KNOLL_ROCKS[3][0], y: KNOLL_ROCKS[3][1], radius: 2, count: 3, size_m: [0.7, 1.9] },
+      { id: 'knoll5_rocks', shape: 'disc', x: KNOLL_ROCKS[4][0], y: KNOLL_ROCKS[4][1], radius: 2, count: 3, size_m: [0.7, 1.7] },
+      { id: 'knoll6_rocks', shape: 'disc', x: KNOLL_ROCKS[5][0], y: KNOLL_ROCKS[5][1], radius: 2.2, count: 4, size_m: [0.7, 2] },
     ],
   },
   horses: {
-    // Five columns of eight on the west road, three riding north and two south: the engine spreads the parties that go
-    // one way evenly along a road, so of the road's 420 m (230 of them in the overlook's view) two or three columns are
-    // in view at any time, and now and then two pass each other at the lower left, where the picture has its two.
-    // Three columns of six ride south on the east road. All gallop (dust rises from 3 m/s).
+    // Round 1 of W2c-35: columns of seven or eight on the west road and four of five or six on the east road, riding
+    // south (the reviewer asked for more and denser riders; five and three before). Round 2: five columns ride north
+    // on the west road (four before), so that a whole column is on the lower stretch in view (about 195 to 285 m from
+    // the south end, between (-8, 52) and (-55, 126)) for all but half a second of the first minute; at 12 s the third
+    // is there, at (-51, 117) to (-42, 105). The engine spreads the parties that go one way evenly along a road: on the
+    // west road's 420 m a column every 84 m north and every 140 m south; on the east road's 640 m one every 160 m, so
+    // that one is nearly always on the 200 m the overlook sees past the bay. All gallop (dust rises from 3 m/s).
+    // (No banners: the engine has no banner for a column.)
     riders: [
-      { road: 'west_road', count: 3, size: [8, 8], speed: 6.2 },
-      { road: 'west_road', count: 2, size: [8, 8], speed: 6.2, reverse: true },
-      { road: 'east_road', count: 3, size: [6, 6], speed: 6, reverse: true },
+      { road: 'west_road', count: 5, size: [7, 8], speed: 6.2 },
+      { road: 'west_road', count: 3, size: [7, 8], speed: 6.2, reverse: true },
+      { road: 'east_road', count: 4, size: [5, 6], speed: 6, reverse: true },
     ],
     standing: [
       // Mounted warriors on the knolls and in the field.
@@ -416,11 +554,21 @@ export const MAP = freeze({
       { x: 12.5, y: 251.5, yaw: 175, pose: 'stand', load: 'saddle', rider: true },
       { x: -13.5, y: 118.5, yaw: 150, pose: 'stand', load: 'saddle', rider: true },
       { x: -10.5, y: 118, yaw: 160, pose: 'stand', load: 'saddle', rider: true },
-      // Four horses tethered in the supply base.
+      // Round 1 of W2c-35: two riders with the group on each farther knoll.
+      { x: 58, y: 346.5, yaw: 190, pose: 'stand', load: 'saddle', rider: true },
+      { x: 65.5, y: 346, yaw: 170, pose: 'stand', load: 'saddle', rider: true },
+      { x: -41, y: 393.5, yaw: 160, pose: 'stand', load: 'saddle', rider: true },
+      { x: -34.5, y: 394, yaw: 185, pose: 'stand', load: 'saddle', rider: true },
+      { x: 26, y: 521.5, yaw: 180, pose: 'stand', load: 'saddle', rider: true },
+      { x: 33.5, y: 521.5, yaw: 200, pose: 'stand', load: 'saddle', rider: true },
+      // Six horses in the supply base: four tethered by the hut, and (round 1 of W2c-35) two pack horses being loaded,
+      // by the east shed and by the west fence.
       { x: 17.5, y: 64.5, yaw: 80, pose: 'stand', load: 'none' },
       { x: 19.5, y: 62.5, yaw: 100, pose: 'stand', load: 'none' },
       { x: 16, y: 67.5, yaw: 60, pose: 'stand', load: 'none' },
       { x: 21.5, y: 60.5, yaw: 120, pose: 'stand', load: 'none' },
+      { x: 41, y: 72.5, yaw: 250, pose: 'stand', load: 'bales' },
+      { x: 12.5, y: 71.5, yaw: 10, pose: 'stand', load: 'bundles' },
     ],
   },
   soldiers: [
@@ -428,12 +576,19 @@ export const MAP = freeze({
     { x: -4.5, y: 190.5, yaw: 180, kind: 'spear', count: 4, spread: 1.8 },
     { x: 19, y: 249.5, yaw: 180, kind: 'archer', count: 5, spread: 1.8 },
     { x: 18, y: 107, yaw: 250, kind: 'spear', count: 8, spread: 2.6, form: 'line' },
-    // The men of the supply base.
+    // Round 1 of W2c-35: the men on the farther knolls (with the riders above, five to six to a knoll).
+    { x: 61.5, y: 343.5, yaw: 180, kind: 'spear', count: 3, spread: 1.6 },
+    { x: -37.5, y: 391, yaw: 180, kind: 'archer', count: 3, spread: 1.6 },
+    { x: 30, y: 518.5, yaw: 180, kind: 'spear', count: 4, spread: 1.8, form: 'line' },
+    // The men of the supply base (round 1 of W2c-35: sixteen, ten before).
     { x: 26.5, y: 67.5, yaw: 200, kind: 'scout', count: 2, spread: 1.4 },
     { x: 21, y: 65, yaw: 260, kind: 'guard', count: 1 },
     { x: 31, y: 71, yaw: 150, kind: 'spear', count: 3, spread: 1.6 },
     { x: 37, y: 63.5, yaw: 300, kind: 'scout', count: 2, spread: 1.2 },
     { x: 22, y: 80, yaw: 180, kind: 'guard', count: 2, spread: 1.4 },
+    { x: 33, y: 82.5, yaw: 200, kind: 'scout', count: 2, spread: 1.2 },
+    { x: 17.5, y: 78.5, yaw: 270, kind: 'scout', count: 2, spread: 1.2 },
+    { x: 39.5, y: 65.5, yaw: 230, kind: 'spear', count: 2, spread: 1.2, pose: 'kneel' },
   ],
   places: [
     { id: 'plain', name: '原野', x: -10, y: 160, reach: true },

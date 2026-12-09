@@ -46,12 +46,19 @@ const onRock = (bearing, r) => [
   Math.round((ROCK[1] + r * Math.cos((bearing * Math.PI) / 180)) * 10) / 10,
 ];
 
-// The pass road in two parts: up to the bridge, and from the bridge along the cliff. In front of the overlook it runs
-// on a slant from the lower left to the bridge, below the camp.
-const ROAD_TO_BRIDGE = [
-  [-60, -200], [-48, -140], [-38, -80], [-31, -30], [-27, 5], [-24, 24], [-18.5, 36], [-11.5, 46.5], [-5.5, 55],
-  [-1.5, 60], [1.5, 62], [4, 62],
+// The pass road in two parts: up to the bridge, and from the bridge along the cliff. In front of the overlook it winds
+// up from the lower left in an S (a bend to the left at y 38 to 45, then a sweep to the right along the camp's south
+// fence) to the bridge, below the camp (W2c-35: drawn straight, it read as a band laid across the grass).
+// South of the overlook's frame it climbs in short zigzags (W2c-35 round 2): their 31 m of extra length set the pack
+// trains' spacing, which the engine derives from the road's length, so that a train walks up the middle bend in view
+// when the overlook is taken (about 6 s after load) and another nears the bridge.
+const ROAD_SOUTH = [
+  [-60, -200], [-42, -184], [-56, -164], [-38, -146], [-54, -126], [-38, -106], [-44, -84], [-31, -30], [-27, 5],
 ];
+const ROAD_BENDS = [
+  [-23, 20], [-17, 31], [-15, 38], [-19.5, 44.5], [-15, 49.5], [-9, 51.5], [-5.5, 55], [-1.5, 60], [1.5, 62], [4, 62],
+];
+const ROAD_TO_BRIDGE = [...ROAD_SOUTH, ...ROAD_BENDS];
 const CLIFF_ROAD = [[13, 57], [17, 59], [22, 65], [25, 72], [32, 87], [38, 96], [42, 110], [45, 123], [49, 136]];
 // The descent to the valley: four traverses of the east face at nine degrees (laid along the slope so that the road
 // needs little cutting), then the valley floor as far as the village.
@@ -119,7 +126,18 @@ const FRAME_TREES = [
   ['deciduous', 23.5, 40.5, 9, 4.2], ['pine', 29.5, 52, 13, 4.5],
   // Young trees by the foreground boulders and south of the camp's fence.
   ['deciduous', -2.5, 35, 4.5, 2.6],
-  ['deciduous', -21.5, 50, 4.5, 2.8], ['evergreen', -27.5, 55, 5, 3], ['deciduous', -20, 44.5, 3.6, 2.2],
+  ['deciduous', -21.5, 50, 4.5, 2.8], ['evergreen', -27.5, 55, 5, 3], ['deciduous', -25, 44, 3.6, 2.2],
+  // Tall cedars mixed into the slopes (W2c-35): two on the valley side below the cliff road, at the overlook's right
+  // edge (the only part of the brow where they hide no more than the frame's last strip of the valley floor), and
+  // three at the foot of the west mountain beside the camp, at its left edge.
+  ['cedar', 47, 78, 23, 4], ['cedar', 50, 90, 21, 3.8],
+  ['cedar', -49, 88, 26, 4.4], ['cedar', -46, 97, 24, 4.2], ['cedar', -51, 104, 21, 3.8],
+  // Bushes of several sizes on the verges of the winding road, at the camp's fence and round the boulders.
+  // (Round 2: none on the inner side of a bend in view, so that each bend shows its full curve.)
+  ['deciduous', -8.5, 37.5, 2.2, 1.9], ['evergreen', -21.5, 47, 2, 1.7],
+  ['maple', -16.5, 55, 2.4, 1.8], ['deciduous', -3, 51, 1.6, 1.5], ['evergreen', -8, 57.5, 1.3, 1.2],
+  ['deciduous', -30.5, 57, 1.6, 1.5], ['deciduous', -40, 57, 2.2, 1.8], ['evergreen', -44.5, 66, 1.8, 1.6],
+  ['deciduous', 1, 38.5, 1.5, 1.4], ['deciduous', -9.5, 36, 1.9, 1.6],
   // Over the cascade.
   ['evergreen', 17, 98.5, 10, 4.6], ['deciduous', 19, 72.5, 8, 4],
 ];
@@ -206,9 +224,28 @@ export const MAP = freeze({
     // climb (46 degrees), so the path can wind round it.
     { op: 'mound', at: ROCK, radius: [32, 32], rot: 0, height: 19, shape: 'cos' },
     { op: 'flat', circle: [...ROCK, 4.5], height: CAMP + 18, blend: 2.5 },
-    // The camp yard, in two terraces: the store shed and the large tent stand 2.4 m above the yard with the fire.
-    { op: 'flat', rect: [-39, 2, 98, 113], height: CAMP + 2.4, blend: 5 },
-    { op: 'flat', poly: [[-39, 57], [-16, 57], [-7, 65], [2, 67], [2, 93], [-39, 93]], height: CAMP, blend: 5 },
+    // The camp yard, in three terraces with short steps between them (W2c-35: one flat plaza read as a parade ground):
+    // the store shed and the large tent stand 1.2 m above the yard with the fire, and the yard's south-west corner with
+    // the long log pile lies 0.9 m below it. (The upper terrace stood 2.4 m higher before, over a 5 m ramp.)
+    { op: 'flat', poly: [[-39, 57], [-16, 57], [-7, 65], [2, 67], [2, 96], [-39, 96]], height: CAMP, blend: 5 },
+    { op: 'flat', rect: [-39, 2, 98, 113], height: CAMP + 1.2, blend: 2.5 },
+    { op: 'flat', poly: [[-39, 57], [-16, 57], [-12, 61], [-12, 67], [-39, 67]], height: CAMP - 0.9, blend: 2 },
+    // Low swells on the terraces, clear of the tents, stacks and the fire.
+    { op: 'mound', at: [-24, 82], radius: [3, 4], rot: 30, height: 0.5, shape: 'cos' },
+    { op: 'mound', at: [-3.5, 79], radius: [3, 5], rot: -10, height: 0.5, shape: 'cos' },
+    { op: 'mound', at: [-36.5, 70.5], radius: [2.5, 3.5], rot: 20, height: 0.45, shape: 'cos' },
+    { op: 'mound', at: [-35, 60.5], radius: [3, 2.2], rot: 70, height: 0.4, shape: 'cos' },
+    // The foreground before the camp is broken ground (W2c-35: it read as a smooth lawn): low knobs and hollows on both
+    // sides of the road, and the foot of the west mountain in lumps.
+    { op: 'mound', at: [-29, 46], radius: [5, 3], rot: 35, height: 0.9, shape: 'cos' },
+    { op: 'mound', at: [-27.5, 37.5], radius: [4, 6], rot: -20, height: -0.7, shape: 'cos' },
+    { op: 'mound', at: [-35, 51.5], radius: [4, 3], rot: 0, height: 0.7, shape: 'cos' },
+    { op: 'mound', at: [-8.5, 44], radius: [3, 4], rot: 20, height: 0.8, shape: 'cos' },
+    { op: 'mound', at: [-22, 27], radius: [6, 3.5], rot: 50, height: 1, shape: 'cos' },
+    { op: 'mound', at: [-10, 30], radius: [5, 3], rot: -35, height: -0.6, shape: 'cos' },
+    { op: 'mound', at: [-47, 74], radius: [5, 8], rot: 10, height: 1.5, shape: 'cos' },
+    { op: 'mound', at: [-48.5, 92], radius: [4, 6], rot: -15, height: 1.2, shape: 'cos' },
+    { op: 'mound', at: [-44, 45], radius: [6, 4], rot: 40, height: 1.3, shape: 'cos' },
     // The rib east of the gorge that carries the road from the bridge: level with the camp as far as the top of the
     // east face, where it ends in a cliff. North of it the road starts down along the face.
     {
@@ -224,14 +261,19 @@ export const MAP = freeze({
     { op: 'flat', poly: [[31.5, 91], [39.5, 88.5], [44.5, 102], [36, 104.5]], height: CAMP - 1.7, blend: 3 },
     { op: 'flat', poly: [[36, 104.5], [44.5, 102], [48, 116], [39.5, 118.5]], height: CAMP - 4, blend: 3 },
     { op: 'flat', poly: [[39.5, 118.5], [48, 116], [53, 132], [44, 135]], height: CAMP - 6.2, blend: 3 },
+    // The east bank of the gorge below the bridge, raised to near the shelf (W2c-35 round 2): the ground there fell away
+    // to the level of the water, and the brook spread over it as a broad pale sheet in the corner of the overlook.
+    { op: 'flat', poly: [[12.2, 44], [12.5, 51], [19, 49], [22.5, 42], [19, 35], [13.5, 36]], height: CAMP - 2.5, blend: 3 },
     // The gorge of the brook: two pools, then four low steps under and below the bridge (on a level bed the water
-    // lies grey and still; it turns white where the bed drops).
+    // lies grey and still; it turns white where the bed drops). Under and below the bridge the bed is a 3.4 to 3.6 m
+    // slot sunk 9 to 10 m below the rims, its walls falling within 1.5 m of them (W2c-35: with 4 m blends the gorge
+    // opened into a broad white trough; round 2 narrowed the slot from 5 m and sank it 0.6 to 1 m further).
     { op: 'flat', poly: [[23.5, 108], [28.5, 108], [29, 93], [26, 87], [21, 91], [23.5, 96]], height: CAMP - 5, blend: 4 },
-    { op: 'flat', poly: [[21, 91], [26, 87], [21.5, 80], [16.5, 75], [12, 78.5], [17, 84]], height: CAMP - 6.2, blend: 4 },
-    { op: 'flat', poly: [[12, 78.5], [16.5, 75], [14, 73], [10.8, 66], [5, 66], [9.5, 76]], height: CAMP - 7.4, blend: 4 },
-    { op: 'flat', poly: [[5, 66], [10.8, 66], [10.6, 59], [5.3, 59]], height: CAMP - 8, blend: 4 },
-    { op: 'flat', poly: [[5.3, 59], [10.6, 59], [11.4, 52], [6.3, 52]], height: CAMP - 8.6, blend: 4 },
-    { op: 'flat', poly: [[6.3, 52], [11.4, 52], [12.8, 44], [8.5, 44]], height: CAMP - 9.2, blend: 4 },
+    { op: 'flat', poly: [[21, 91], [26, 87], [21.5, 80], [16.5, 75], [12, 78.5], [17, 84]], height: CAMP - 6.2, blend: 3 },
+    { op: 'flat', poly: [[12, 78.5], [16.5, 75], [14, 73], [9.8, 66], [6.2, 66], [9.5, 76]], height: CAMP - 7.4, blend: 2.5 },
+    { op: 'flat', poly: [[6.2, 66], [9.8, 66], [9.7, 59], [6.3, 59]], height: CAMP - 8.6, blend: 1.5 },
+    { op: 'flat', poly: [[6.3, 59], [9.7, 59], [10.6, 52], [7.2, 52]], height: CAMP - 9.4, blend: 1.5 },
+    { op: 'flat', poly: [[7.2, 52], [10.6, 52], [12.6, 44], [9.2, 44]], height: CAMP - 10.2, blend: 1.5 },
   ],
   rivers: [
     {
@@ -244,9 +286,11 @@ export const MAP = freeze({
         [7.5, 64], [8, 56], [10.5, 46], [13, 37], [18, 28], [27, 19], [40, 10], [60, -2], [90, -22], [130, -52],
         [170, -95], [200, -145], [222, -200],
       ],
-      width: [1.2, 1.3, 1.4, 1.4, 1.5, 1.6, 2.4, 4, 4.5, 5, 5, 5, 5, 4.5, 4, 4, 4, 4, 4, 4.5, 4.5, 5, 5],
+      // 4 m through the gorge, 3.2 to 3.5 m under and below the bridge where the overlook sees it (W2c-35: 5 m; round
+      // 1: 4 m), on 2 m banks (3 m before) so that the walls stay steep.
+      width: [1.2, 1.3, 1.4, 1.4, 1.5, 1.6, 2.4, 4, 4, 4, 3.5, 3.2, 3.2, 3.5, 4, 4, 4, 4, 4, 4.5, 4.5, 5, 5],
       depth: 0.4,
-      bank: 3,
+      bank: 2,
       into: 'edge',
     },
   ],
@@ -261,17 +305,30 @@ export const MAP = freeze({
     { class: 'soil', rect: [-37, 0, 60, 111], feather: 4 },
     { class: 'mud', poly: [[-35, 70], [-27, 63], [-13, 62.5], [-2, 69], [-1, 90], [-36, 90]], feather: 2 },
     { class: 'mud', poly: [[-36, 100], [-3, 100], [-4, 107], [-18, 110], [-35, 109]], feather: 2 },
-    // (Three metres to each side: a narrower band covers one or two cells and reads as a faint track in the grass.)
-    trodden([[-59.5, -197], ...ROAD_TO_BRIDGE.slice(1)], 3), // from just inside the grid's south edge
+    // Grass left standing inside the yard: in the corners, along the east edge and on the step to the upper terrace.
+    { class: 'grass', poly: [[-38, 58], [-29, 57.5], [-27, 61], [-31, 65.5], [-38, 65.5]], feather: 2 },
+    { class: 'grass', poly: [[-2, 74], [1.5, 72], [1.5, 88], [-2.5, 86]], feather: 1.5 },
+    { class: 'grass', poly: [[-38, 93], [-30, 92.5], [-28, 96.5], [-38, 97.5]], feather: 2 },
+    { class: 'grass', poly: [[-14, 93.5], [-4, 93], [-3, 97], [-13, 97.5]], feather: 1.5 },
+    // (Three metres to each side: a narrower band covers one or two cells and reads as a faint track in the grass.
+    // In front of the overlook 2.8 m: at 2.2 m (W2c-35 round 1) the bends did not read from the overlook. That band is
+    // laid at the end of the patches below since round 3.)
+    trodden([[-59.5, -197], ...ROAD_SOUTH.slice(1)], 3), // from just inside the grid's south edge
     trodden(CLIFF_ROAD, 3),
     ...DESCENT.map((leg, i) => trodden(leg, i < 2 ? 3 : 2.4)),
     trodden(LOOKOUT_PATH, 1.1),
     // Patches on the open ground the overlook looks down on: bare earth round the boulders, rock along both rims of
     // the gorge, and leaf litter under the young trees south of the camp.
-    { class: 'soil', poly: [[-12, 33], [-1, 33], [1, 42], [-4, 46], [-11, 43]], feather: 3 },
+    { class: 'soil', poly: [[-10, 33], [1, 33], [3, 42], [-2, 46], [-9, 43]], feather: 3 },
+    { class: 'forest', poly: [[-33, 41], [-24, 40], [-22, 47], [-24, 55.5], [-34, 56.5]], feather: 4 },
+    // Grass to both sides of the road's bends below the camp, 3.5 m beyond the edges of its band (W2c-35 round 3): the
+    // band ran over the bare earth of the yard and round the boulders, of the same colour, and the S did not read.
+    // It cuts the yard's south-east corner back, and stops a metre short of the bridge's foot. The rims of the gorge are laid after it,
+    // so that the rock by the bridge stays rock.
+    { ...trodden([ROAD_SOUTH.at(-1), ...ROAD_BENDS.slice(0, -1), [3, 62]], 6.3), class: 'grass' },
     { class: 'rock', poly: [[0.5, 44], [5.5, 44], [3.5, 56], [-0.5, 56]], feather: 2 },
     { class: 'rock', poly: [[13, 45], [18, 45], [18, 56], [14, 56]], feather: 2 },
-    { class: 'forest', poly: [[-33, 41], [-23, 41], [-19, 55.5], [-34, 56.5]], feather: 4 },
+    trodden([ROAD_SOUTH.at(-1), ...ROAD_BENDS], 2.8),
     // The far range is wooded in colour only (see forest.clearings).
     { class: 'forest', poly: NORTH_FACE, feather: 10 },
     // The valley's paddies, a kilometre and more from the overlook.
@@ -290,10 +347,25 @@ export const MAP = freeze({
         mix: { cedar: 1 },
         height: [18, 34],
       },
+      // Undergrowth at the wood's edges round the camp (W2c-35: the wood met the yard as a clean wall of trunks): low
+      // bushes and saplings under the cedars on the north side and along the foot of the west mountain.
+      {
+        where: [[-30, 117], [22, 114.5], [24, 125], [-30, 127]],
+        density: 520,
+        mix: { deciduous: 3, evergreen: 2, maple: 1 },
+        height: [2.5, 6],
+      },
+      {
+        where: [[-56, 50], [-44, 52], [-44, 118], [-56, 116]],
+        density: 480,
+        mix: { deciduous: 3, evergreen: 2, maple: 1 },
+        height: [2.5, 7],
+      },
       // The back and the sides of the lookout knoll (its face to the camp is bare rock).
-      { where: rockSector(250, 420, 7, 31), density: 220, mix: { deciduous: 3, evergreen: 2, pine: 1 }, height: [9, 16] },
-      { where: 'massifs', density: 235, mix: { cedar: 5, deciduous: 3, evergreen: 2, maple: 1, pine: 0.5 }, height: [12, 26] },
-      { where: 'rest', density: 18, mix: { deciduous: 3, cedar: 1.5, evergreen: 1 }, height: [10, 18] },
+      { where: rockSector(250, 420, 7, 31), density: 220, mix: { deciduous: 3, evergreen: 2, pine: 1 }, height: [6, 17] },
+      // (Wider height ranges than before W2c-35, so that young trees stand among the old ones.)
+      { where: 'massifs', density: 235, mix: { cedar: 5, deciduous: 3, evergreen: 2, maple: 1, pine: 0.5 }, height: [9, 28] },
+      { where: 'rest', density: 18, mix: { deciduous: 3, cedar: 1.5, evergreen: 1 }, height: [6, 20] },
     ],
     clearings: [
       // The camp.
@@ -329,21 +401,32 @@ export const MAP = freeze({
     items: [
       { type: 'shed', x: -31, y: 105, yaw: 150, size: [10, 5], roof: 'thatch', wall: 'back' },
       { type: 'tent', style: 'ridge', x: -8, y: 101, yaw: 200, size: [9, 5] },
-      // Three awnings over the stores (cloth on poles, open on every side) and the large tent: four in all.
-      { type: 'tent', style: 'awning', x: -22, y: 108, yaw: 180, size: [5, 4] },
-      { type: 'tent', style: 'awning', x: -33, y: 81.5, yaw: 115, size: [6, 4.5] },
-      { type: 'tent', style: 'awning', x: -27.5, y: 75, yaw: 115, size: [6, 4.5] },
+      // Three more white tents of the same kind beside it: four in all. (Awnings over the stores stood here before
+      // W2c-35: from the overlook their flat cloth read as grey table tops, not as tents.) The bales that were under
+      // them stand beside them now.
+      { type: 'tent', style: 'ridge', x: -21.5, y: 108.5, yaw: 180, size: [5, 3.5] },
+      { type: 'tent', style: 'ridge', x: -34, y: 81.5, yaw: 115, size: [5.5, 4] },
+      { type: 'tent', style: 'ridge', x: -28.5, y: 74.5, yaw: 115, size: [5.5, 4] },
       { type: 'bales', x: -27.5, y: 89.5, count: 24 },
       { type: 'bales', x: -23, y: 90, count: 18, yaw: 90 },
       { type: 'bales', x: -30, y: 101, count: 28, yaw: 150 },
       { type: 'bales', x: -36, y: 87, count: 15, yaw: 20 },
       { type: 'bales', x: -15.5, y: 105.5, count: 14, yaw: 110 },
-      { type: 'bales', x: -33, y: 81.5, count: 12, yaw: 115 },
-      { type: 'bales', x: -27.5, y: 75, count: 10, yaw: 115 },
+      { type: 'bales', x: -29, y: 80.5, count: 12, yaw: 115 },
+      { type: 'bales', x: -23.5, y: 72.5, count: 10, yaw: 115 },
       { type: 'bales', x: -19.5, y: 76.5, count: 8, yaw: 60 },
+      // (W2c-35) Two more stacks: on the upper terrace by the large tent, and on the lower terrace by the long logs.
+      { type: 'bales', x: -1.5, y: 107, count: 20, yaw: 200 },
+      { type: 'bales', x: -32, y: 62.5, count: 16, yaw: 80 },
       { type: 'lumber', x: -9.5, y: 68, yaw: 40, length: 5, count: 9 },
+      // (W2c-35) Two more log piles: short logs at the yard's west fence and more behind the large tent.
+      { type: 'lumber', x: -38, y: 76, yaw: 175, length: 4, count: 12 },
+      { type: 'lumber', x: -14, y: 111, yaw: 95, length: 5, count: 15 },
       { type: 'cart', x: -19, y: 72, yaw: 60, load: 'bales' },
       { type: 'cart', x: -5.5, y: 72, yaw: 290 },
+      // (W2c-35) A loaded cart waiting on the upper terrace, and one being mended (empty) on the lower terrace.
+      { type: 'cart', x: -19, y: 101, yaw: 250, load: 'bales' },
+      { type: 'cart', x: -26, y: 64, yaw: 100 },
       { type: 'campfire', x: -16, y: 83 },
       { type: 'lumber', x: -21, y: 62, yaw: 80, length: 7, count: 20 },
       // On the north of the knoll's top; its open front and steps face south, to the end of the path.
@@ -377,37 +460,51 @@ export const MAP = freeze({
       // Boulders in the cascade above the upper pool (the overlook looks straight up this reach).
       { id: 'cascade_boulders', shape: 'line', xy_m: [[19, 143], [23, 125], [25.5, 110], [26, 100]], width: 5, count: 34, size_m: [0.7, 2.2] },
       // Mossy boulders between the road and the gorge, at the foot of the overlook's frame.
-      { id: 'foreground_boulders', shape: 'disc', x: -6, y: 38, radius: 5.5, count: 7, size_m: [1.5, 4] },
+      { id: 'foreground_boulders', shape: 'disc', x: -4.5, y: 38.5, radius: 5, count: 7, size_m: [1.5, 4] },
       // Boulders on the grass bank where the gorge opens to the south.
       { id: 'bank_boulders', shape: 'disc', x: 3.5, y: 50, radius: 4.5, count: 8, size_m: [1, 3] },
       // Boulders heaped along the walls of the gorge, clear of the bridge's two ends. (Layered crags stood here first:
       // from the overlook they read as squared grey blocks.)
-      { id: 'gorge_east_south', shape: 'line', xy_m: [[12.8, 46.5], [13.2, 53.5]], width: 3.5, count: 16, size_m: [1.2, 3] },
-      { id: 'gorge_east_north', shape: 'line', xy_m: [[13.5, 66], [15.5, 70], [18, 74]], width: 3.5, count: 18, size_m: [1.2, 3] },
-      { id: 'gorge_west_south', shape: 'line', xy_m: [[6.8, 46.5], [4.6, 53.5]], width: 3, count: 10, size_m: [0.8, 1.8] },
-      { id: 'gorge_west_north', shape: 'line', xy_m: [[4.6, 68], [6.5, 72.5], [10, 77]], width: 3, count: 12, size_m: [0.8, 2] },
+      // (W2c-35: more of them, and larger on the west side, now that the walls are cliffs.)
+      { id: 'gorge_east_south', shape: 'line', xy_m: [[12.8, 46.5], [13.2, 53.5]], width: 3.5, count: 20, size_m: [1.2, 3] },
+      { id: 'gorge_east_north', shape: 'line', xy_m: [[13.5, 66], [15.5, 70], [18, 74]], width: 3.5, count: 22, size_m: [1.2, 3] },
+      { id: 'gorge_west_south', shape: 'line', xy_m: [[6.8, 46.5], [4.6, 53.5]], width: 3, count: 14, size_m: [0.9, 2.4] },
+      { id: 'gorge_west_north', shape: 'line', xy_m: [[4.6, 68], [6.5, 72.5], [10, 77]], width: 3, count: 16, size_m: [0.9, 2.4] },
       // Stones at the yard's edges.
       { id: 'yard_stones', shape: 'disc', x: -40.5, y: 66, radius: 3, count: 5, size_m: [0.7, 1.8] },
       // Fallen blocks at the foot of the lookout knoll, behind the store shed.
       { id: 'lookout_talus', shape: 'disc', x: -31.5, y: 119.5, radius: 3, count: 5, size_m: [0.8, 2.4] },
+      // An outcrop at the foot of the west mountain beside the camp (W2c-35).
+      { id: 'west_foot_rocks', shape: 'disc', x: -48, y: 64, radius: 3.5, count: 7, size_m: [0.8, 3.2] },
+      // (Round 2) Three heaps of stones in the bed where the overlook sees the brook, so that its white water shows only
+      // between them. (They take the places of three groups of round 1 that fell outside the frame: the knoll's west
+      // foot, the left foreground and the east rim.)
+      { id: 'bed_stones_s', shape: 'disc', x: 8.1, y: 56.8, radius: 1.3, count: 5, size_m: [0.6, 1.8] },
+      { id: 'bed_stones_m', shape: 'disc', x: 7.7, y: 63.6, radius: 1.3, count: 5, size_m: [0.6, 1.8] },
+      { id: 'bed_stones_n', shape: 'disc', x: 8.9, y: 67.5, radius: 1.3, count: 4, size_m: [0.6, 1.8] },
     ],
     // Layered rock on the face of the lookout knoll above the camp (the height grid alone draws such a wall as saw
     // teeth). Small blocks in thin beds: at the default size the face read as stacked slabs from the overlook.
     crags: [
       { id: 'lookout_face', xy_m: [onRock(115, 9), onRock(115, 16), onRock(155, 17), onRock(195, 16), onRock(195, 9)], rise_m: 1.5, cell_m: 1.5, step_m: 0.8 },
+      // (W2c-35) Its east shoulder, above the end of the yard: outside the path's last turns (radius 8.5 m and less there).
+      { id: 'lookout_face_e', xy_m: [onRock(75, 11.5), onRock(75, 17), onRock(108, 17.5), onRock(108, 11.5)], rise_m: 1.2, cell_m: 1.5, step_m: 0.8 },
+      // (W2c-35) The east rim of the gorge where the brook leaves the shelf, south of the bridge and clear of its end.
+      { id: 'gorge_rim_e', xy_m: [[15.5, 39], [20, 40], [20.5, 46], [16, 46.5]], rise_m: 1, cell_m: 1.2, step_m: 0.7 },
     ],
   },
   // Pack trains climb the road from the south, cross the bridge and go on along the cliff; four more horses stand
   // tethered in the yard.
   horses: {
-    // (Four entries on one road, seven trains in all: the engine spreads each entry's trains along the road. Three of
-    // them come up the foreground road one behind the other, as one long caravan, and one goes along the cliff road;
-    // the rest are on the road south of the overlook.)
+    // (Four entries on one road, seven trains in all: the engine spreads each entry's trains along the road. Some of
+    // them come up the foreground road one behind the other and one goes along the cliff road; the rest are on the
+    // road south of the overlook. Two horses to a train as in the painting (W2c-35: three, and the trains in view read
+    // as one long caravan of nine).)
     trains: [
-      { road: 'pass_road', count: 3, size: [3, 3], speed: 0.8, load: 'bales', handler: true },
-      { road: 'pass_road', count: 2, size: [3, 3], speed: 0.8, load: 'bales', handler: true },
-      { road: 'pass_road', count: 1, size: [3, 3], speed: 0.8, load: 'bales', handler: true },
-      { road: 'pass_road', count: 1, size: [3, 3], speed: 0.8, load: 'bales', handler: true },
+      { road: 'pass_road', count: 3, size: [2, 2], speed: 0.8, load: 'bales', handler: true },
+      { road: 'pass_road', count: 2, size: [2, 2], speed: 0.8, load: 'bales', handler: true },
+      { road: 'pass_road', count: 1, size: [2, 2], speed: 0.8, load: 'bales', handler: true },
+      { road: 'pass_road', count: 1, size: [2, 2], speed: 0.8, load: 'bales', handler: true },
     ],
     standing: [
       { x: -12.5, y: 90.5, yaw: 250, pose: 'stand', load: 'bales' },
@@ -427,6 +524,16 @@ export const MAP = freeze({
     { x: ROCK[0] + 3.6, y: ROCK[1] - 0.5, yaw: 110, kind: 'guard', count: 1 },
     // (Beside the road, short of the bridge: a soldier stands on the ground, not on a deck.)
     { x: -0.3, y: 58, yaw: 215, kind: 'guard', count: 1 },
+    // (W2c-35) Travellers in straw capes and hats, standing one by one on the outer verge of the three bends in view
+    // and facing up the road (the game has no walking soldiers: the people who walk are the trains' handlers). In round
+    // 1 four of them stood in one group inside the middle bend, where they hid its curve.
+    { x: -11.3, y: 40.2, yaw: 330, kind: 'scout', count: 1, cape: 1 },
+    { x: -23.2, y: 44, yaw: 20, kind: 'scout', count: 1, cape: 1 },
+    { x: -16.5, y: 53.5, yaw: 70, kind: 'scout', count: 1, cape: 1 },
+    // (W2c-35) More hands at work in the yard: two kneeling at the bales between the terraces and two at the log pile
+    // on the lower terrace.
+    { x: -21.5, y: 95, yaw: 200, kind: 'scout', count: 2, spread: 1.2, pose: 'kneel' },
+    { x: -26, y: 60, yaw: 30, kind: 'spear', count: 2, spread: 1.4 },
   ],
   places: [
     { id: 'camp', name: '宿営地', x: -14, y: 80, reach: true },
@@ -441,7 +548,9 @@ export const MAP = freeze({
   meta: {
     title: '峠の宿営地',
     time: 'morning',
-    overlook: { east: 0, north: 0, height: CAMP + 20, bearing: 1, pitch: 12.5, fov: 33 },
+    // (W2c-35: tilted up from 12.5 degrees and widened from 33, so that the frame shows sky, the far valley floor and
+    // the ranges above the camp and the bridge; the frame's foot still falls about 36 m ahead.)
+    overlook: { east: 0, north: 0, height: CAMP + 20, bearing: 1, pitch: 11, fov: 35 },
     // Single trees as far as the village and the paddies.
     veg_policy: { range: 1500, far: 46000 },
     veg_look: { forms: true, spread: 0.7 }, // varied tree silhouettes and per-tree width/brightness spread
@@ -479,8 +588,8 @@ export const MAP = freeze({
     flight: { road: 'valley_road', groups: 6, size: [2, 4], speed: 0.9 },
     paddy: { water: true, rows_m: 0.5 },
     // The gorge's brook falls steeply all the way: more sky on its pools, white water on its steps (W2c-33f). No brim:
-    // the brook crosses the slope.
-    water_look: { sky: 0.6, white: 0.8 },
+    // the brook crosses the slope. White halved in W2c-35 (0.8): the fall under the bridge read as a white block.
+    water_look: { sky: 0.6, white: 0.4 },
     fields: { density: 2, shrubs: true },
   },
 });
