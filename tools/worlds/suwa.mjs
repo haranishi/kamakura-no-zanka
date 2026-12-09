@@ -34,7 +34,9 @@ export const MAP = freeze({
     // Rounded spur behind the camera, peaking near (-5, -35) at about +21.
     { op: 'mound', at: [-5, -35], radius: [58, 44], rot: 0, height: 17.2, shape: 'cos' },
     // Surrounding wooded massifs closed far outside the grid so borders never roll back down.
-    // East massif.
+    // East massif, the forested mountain on the right of the overlook. Gentler than 30 degrees, and with lower relief,
+    // so the near face stays under 42 degrees and keeps its trees instead of breaking into bare rock bands. The cap is
+    // unchanged. The far-shore summits are the mounds below, not this face.
     {
       op: 'massif',
       poly: [
@@ -42,10 +44,10 @@ export const MAP = freeze({
         [26, 330], [45, 500], [90, 700], [175, 900], [215, 1000],
         [215, 2500], [2000, 2500], [2000, -1600], [70, -1600],
       ],
-      slope: 30,
+      slope: 26,
       cap: 215,
       round: 40,
-      relief: { amp: 20, wave: 200 },
+      relief: { amp: 12, wave: 200 },
     },
     // North rim (~25 m behind the far shore).
     {
@@ -106,6 +108,11 @@ export const MAP = freeze({
     // were 45 degrees steep and showed as bare rock as soon as the trees in front of the shrine were cleared.
     { op: 'mound', at: [40, 156], radius: [38, 42], rot: 0, height: 16, shape: 'cos' },
     { op: 'flat', circle: [40, 156, 8], height: 16.5, blend: 6 },
+    // Low bumps on the knoll's flanks, off the flat summit and off the stone steps, so the hill is not a smooth dome.
+    { op: 'mound', at: [16, 166], radius: [8, 6], rot: 20, height: 2.2, shape: 'cos' },
+    { op: 'mound', at: [58, 148], radius: [10, 8], rot: -15, height: 2.6, shape: 'cos' },
+    { op: 'mound', at: [34, 180], radius: [11, 7], rot: 0, height: 1.8, shape: 'cos' },
+    { op: 'mound', at: [52, 170], radius: [7, 6], rot: 30, height: 1.5, shape: 'cos' },
     // Two tongues of land in the lake (the basin's outline goes round them): a wooded headland from the west shore, which
     // enters the overlook at its left edge, and a cape from the far shore. Without them the far waterline was one line.
     // Each mound ends inside its tongue: where the outline cut a mound that still stood eight metres high, the ten
@@ -152,11 +159,15 @@ export const MAP = freeze({
       id: 'kaido',
       name: '湖畔街道',
       kind: 'kaido',
-      width: 5.5,
-      // The only bridge of the map is where this road crosses the brook. It stops on the shore, before the pier.
+      width: 4,
+      // 4 m dirt road through (24, 47), (15, 68) and (-14, 83). The only bridge is this one crossing of the brook,
+      // between (15, 68) and (-14, 83). North of the bridge the road swings west of the brook, leaving a band of yards
+      // between the road and the water. It stops on the shore: (-62, 185) is the pier head, over the lake.
+      // The south leg is the shorter one. A pack train starts at half the road's length, and the start jitters by up
+      // to about 30 m, so half the length sits well north of (15, 68) and the train stays on the overlook's road.
       xy: [
-        [150, -150], [95, -90], [60, -40], [40, 10], [27, 40], [21, 54], [13, 63], [5, 67.5],
-        [-2.5, 69], [-10, 71.5], [-17, 77], [-23, 87], [-31, 98], [-40, 108], [-47, 130], [-54, 152], [-59, 168],
+        [48, 8], [36, 22], [30, 36], [24, 47], [15, 68],
+        [-14, 83], [-32, 92], [-50, 112], [-62, 140], [-64, 165], [-58, 168],
       ],
     },
     {
@@ -164,15 +175,17 @@ export const MAP = freeze({
       name: '陣門道',
       kind: 'kaido',
       width: 3.5,
-      xy: [[13, 63], [20, 70], [28, 79]],
+      // Joins the highway at (15, 68) and reaches the gate from the south, the road side of the camp.
+      xy: [[15, 68], [22, 73], [28, 77]],
     },
-    // Along the camp's west palisade, from the highway to the foot of the shrine steps.
+    // East of the brook the whole way, from the highway to the foot of the shrine steps. A line from (-14, 83) would
+    // cross the brook and make a second bridge.
     {
       id: 'camp_lane',
       name: '柵沿いの小径',
       kind: 'trail',
       width: 2,
-      xy: [[7, 66.4], [6, 75], [4.5, 84], [4.5, 100], [5, 116], [8, 127]],
+      xy: [[15, 68], [6, 72], [6.5, 100], [6.5, 126], [8, 127]],
     },
     {
       id: 'shrine_steps',
@@ -188,7 +201,7 @@ export const MAP = freeze({
       kind: 'trail',
       width: 1.8,
       grade: 22,
-      xy: [[40, 10], [58, 20], [75, 45], [68, 70], [86, 90], [79, 115], [100, 130], [93, 160], [116, 175]],
+      xy: [[36, 22], [58, 20], [75, 45], [68, 70], [86, 90], [79, 115], [100, 130], [93, 160], [116, 175]],
     },
     // Down the spur on the brook's west bank to the front of the large house: no second bridge is needed.
     {
@@ -205,7 +218,7 @@ export const MAP = freeze({
       name: '田の脇の小径',
       kind: 'trail',
       width: 1.8,
-      xy: [[-9, 41.5], [-14.5, 43], [-15.9, 48], [-15.9, 62], [-14.5, 68], [-13, 73.8]],
+      xy: [[-9, 41.5], [-14.5, 43], [-15.9, 48], [-15.9, 62], [-14.5, 68], [-13, 73.8], [-14, 83]],
     },
   ],
   landuse: [
@@ -229,6 +242,17 @@ export const MAP = freeze({
   ],
   forest: {
     regions: [
+      // Placed first, and only on the near east face. A later region cannot pack trees into ground an earlier scatter
+      // has already filled, so this has to come before the massif woods. Conifers, with a few broadleaf clumps.
+      // The far-shore ranges stay on the massif region below.
+      {
+        where: [
+          [52, -30], [150, -20], [168, 80], [155, 200], [120, 250], [58, 230], [48, 150], [50, 40],
+        ],
+        density: 800,
+        mix: { cedar: 0.46, pine: 0.22, evergreen: 0.18, deciduous: 0.14 },
+        height: [16, 28],
+      },
       {
         where: 'massifs',
         density: 290,
@@ -245,15 +269,16 @@ export const MAP = freeze({
         mix: { cedar: 0.28, evergreen: 0.22, deciduous: 0.42, pine: 0.08 },
         height: [13, 24],
       },
-      // Shrine hill woods (top cleared by radius 9 clearing, front by the polygon below).
+      // Shrine hill: dense layered woods over the mound. Only the hall itself is cleared (circle below); the steps stay
+      // open by the road margin. A few still larger trees are placed by hand around the hall.
       {
         where: [
           [38, 196], [66, 186], [80, 160], [72, 132],
           [44, 118], [14, 128], [0, 150], [10, 178],
         ],
-        density: 240,
-        mix: { deciduous: 0.55, cedar: 0.35, evergreen: 0.10 },
-        height: [13, 22],
+        density: 650,
+        mix: { cedar: 0.55, deciduous: 0.25, evergreen: 0.12, pine: 0.08 },
+        height: [12, 26],
       },
       // The headland and the cape in the lake.
       {
@@ -282,52 +307,41 @@ export const MAP = freeze({
       // it or in the wedge it looks down, as far as the hamlet's own clearing (trees are drawn from a seeded shuffle,
       // so any change elsewhere moves them). The one tree that frames the picture is placed by hand below.
       [[-10, -9], [10, -9], [36, 42], [-36, 42]],
-      [40, 156, 9],
-      // The shrine's front: the south and west faces of its hill, with the torii and the steps, and the north end of the
-      // camp below it. The low sun stands in the west-north-west, so trees on that side would lay their shadows across
-      // the whole hill; the woods stay north and east of the hall, and the shrine shows from the overlook against them.
-      [[6, 122], [58, 120], [64, 140], [52, 152], [49, 166], [36, 170], [20, 180], [2, 166], [0, 138]],
-      // Keep the hamlet and camp open so scattered trees stay on the outer meadows.
-      [[-74, 52], [-55, 34], [52, 42], [56, 112], [16, 118], [6, 150], [14, 178], [-64, 174], [-100, 172], [-100, 110], [-80, 78]],
+      // Hall only. The mound around it is wooded; the stone steps stay clear because the shrine road keeps its margin.
+      [42, 158, 6],
+      // Hamlet and camp stay open so the yards read as grass with the large trees placed by hand. The polygon stops at
+      // the foot of the shrine knoll (it used to cover the mound's west and south faces, which then read as bare lawn).
+      [[-100, 78], [-74, 52], [-55, 34], [60, 36], [60, 126], [12, 128], [-4, 168], [-70, 172], [-100, 168]],
     ],
     margin: { road: 2.5, river: 2, house: 3, set: 3, water: 1.5 },
   },
-  // Bamboo: a pale band between the camp and the dark cedars of the east slope (seen from the overlook to the right of the
-  // shrine knoll), and a small grove behind the hamlet by the shore.
+  // Bamboo: a small pale grove high on the east slope (a wide grove there was a hole in the conifers), and a small
+  // grove behind the hamlet by the shore.
   bamboo: [
-    { where: [[80, 112], [112, 104], [124, 150], [112, 196], [86, 200], [80, 160]], density: 520, height: [9, 15] },
+    { where: [[96, 150], [118, 146], [126, 180], [108, 190], [92, 176]], density: 520, height: [9, 15] },
     { where: [[-96, 176], [-74, 172], [-70, 196], [-92, 204]], density: 420, height: [7, 12] },
   ],
   trees: [
-    { species: 'deciduous', x: -30, y: 150, height: 18, crown: 7 },
-    { species: 'deciduous', x: 1.5, y: 123, height: 17, crown: 6.5 },
-    { species: 'deciduous', x: -62, y: 150, height: 19, crown: 7.5 },
-    { species: 'deciduous', x: -20, y: 68, height: 16, crown: 6.5 },
-    // Outside the camp's west palisade (inside the yard it hid the tents and the shrine from the overlook).
-    { species: 'deciduous', x: -1, y: 88.5, height: 17, crown: 7 },
+    // Broadleaf trees in the hamlet yards, taller than the thatch ridges, so the roofs sit half under the crowns.
+    { species: 'deciduous', x: -52, y: 100, height: 18, crown: 7.5 },
+    { species: 'deciduous', x: -40, y: 122, height: 19, crown: 8 },
+    { species: 'deciduous', x: -58, y: 140, height: 17, crown: 7 },
+    { species: 'deciduous', x: -44, y: 154, height: 18, crown: 7.5 },
+    { species: 'deciduous', x: 2, y: 108, height: 17, crown: 6.5 },
+    { species: 'deciduous', x: -12, y: 122, height: 20, crown: 8 },
+    { species: 'deciduous', x: -24, y: 146, height: 18, crown: 7 },
+    { species: 'deciduous', x: -2, y: 140, height: 16, crown: 6.5 },
     // Frames the lower left corner of the overlook.
     { species: 'deciduous', x: -13, y: 19, height: 15, crown: 5.5 },
-    // Among the western houses and on the shore: pines by the water, broadleaf trees between the roofs.
-    { species: 'deciduous', x: -86, y: 108, height: 16, crown: 7 },
-    { species: 'deciduous', x: -71, y: 150, height: 15, crown: 6.5 },
-    { species: 'cedar', x: -97, y: 147, height: 20, crown: 5 },
-    { species: 'deciduous', x: -52, y: 104, height: 14, crown: 6 },
+    // Pines on the lake shore.
     { species: 'pine', x: -6, y: 191, height: 14, crown: 5 },
     { species: 'pine', x: 13, y: 187, height: 15, crown: 5.5 },
     { species: 'pine', x: -104, y: 168, height: 13, crown: 5 },
-    // The knoll is wooded on both flanks, left of the steps and right of the line from the overlook to the hall; its
-    // front between them stays grass, so the steps, the torii and the hall show from the overlook under the trees' shade.
-    { species: 'deciduous', x: 4, y: 144, height: 15, crown: 6.5 },
-    { species: 'deciduous', x: 12, y: 152, height: 17, crown: 7.5 },
-    { species: 'cedar', x: 21, y: 165, height: 21, crown: 5 },
-    { species: 'deciduous', x: 52, y: 134, height: 16, crown: 7 },
-    { species: 'deciduous', x: 60, y: 146, height: 18, crown: 8 },
-    { species: 'evergreen', x: 63, y: 133, height: 15, crown: 6.5 },
-    // The shrine stands under old trees: two behind the hall and one beside it, all north and east of the cleared front.
-    { species: 'deciduous', x: 49, y: 163, height: 19, crown: 8.5 },
-    { species: 'deciduous', x: 38, y: 168, height: 18, crown: 8 },
-    { species: 'cedar', x: 51, y: 151, height: 23, crown: 5.5 },
-    // Sacred tree beside the shrine (wrapped by shimenawa).
+    // A few very large trees around the shrine: cedars, and one broadleaf. The sacred cedar keeps the shimenawa.
+    { species: 'cedar', x: 44, y: 166, height: 28, crown: 7 },
+    { species: 'cedar', x: 30, y: 164, height: 24, crown: 6 },
+    { species: 'cedar', x: 50, y: 154, height: 26, crown: 6.5 },
+    { species: 'deciduous', x: 48, y: 162, height: 22, crown: 9 },
     { species: 'cedar', x: 34.5, y: 160.5, height: 26, crown: 10 },
   ],
   houses: {
@@ -339,50 +353,44 @@ export const MAP = freeze({
       koya_d: 'thatch',
       machiya: 'thatch',
     },
-    // [kind, x, y, yaw_deg_clockwise_from_north] (front facing nearest road).
+    // [kind, x, y, yaw_deg_clockwise_from_north]. Loose clusters along the road and the brook, centre-left of the
+    // overlook, with yards between them. Neighbours are turned so their ridges are not parallel (yaw mod 180).
+    // Thatched: machiya and the koya family. Plank: kura, kura_b, machiya_b, machiya_c (the sheds and storehouses).
     list: [
-      // The large house of the foreground, with its fenced plots between it and the brook.
-      ['machiya', -9.5, 53, 180], // W2c-34: from (-9, 53), the thatch gable's wider verge reached the garden fence
-      // West of the highway.
-      ['machiya_b', -37, 82, 65],
-      ['koya_b', -45, 98, 50],
-      ['koya', -29.88, 109.17, 228], // W2c-34: from (-31.5, 108.5), the code-made form reached the kaido
-      ['banya_b', -50, 82, 45],
-      ['koya', -56, 116, 70],
-      ['koya_b', -62, 134, 72],
-      ['koya_d', -64, 158, 75],
-      // Further west, toward the shore: the hamlet fills the left of the overlook as far as the frame's edge.
-      ['koya_c', -72, 100, 80],
-      ['koya', -79, 121, 95],
-      ['koya_b', -84, 143, 70],
-      ['koya_d', -91, 161, 60],
-      ['banya_b', -68, 84, 55],
-      ['koya_d', -58, 98, 60],
-      ['koya_c', -74, 136, 85],
-      ['koya_b', -96, 126, 85],
-      ['koya', -94, 110, 70],
-      ['koya_b', -104, 140, 80],
-      // Between the highway and the brook.
-      ['koya_c', -36.86, 121.08, 255], // W2c-34: from (-36, 119), uneven ground under the larger form
-      // East of the brook, beside the camp lane.
-      ['kura', -5, 98.5, 195], // W2c-34: from (-5.5, 98.5), uneven ground under the larger form
-      ['koya_c', -16.5, 125, 265],
-      ['koya_d', -8, 118, 250],
-      ['koya', -15, 142, 255],
-      // Lakeside row.
-      ['koya', -28, 168, 250],
-      ['koya_b', -14, 160, 260],
-      ['banya_b', -3, 172, 260],
-      ['koya_c', 8, 157, 250],
-      ['koya', -2.69, 149.71, 255], // W2c-34: from (-2, 150), uneven ground under the larger form
-      // Storehouses east of the highway.
-      ['kura_b', 30, 62, 290],
-      ['banya', 34.15, 52.77, 290], // W2c-34: from (36, 52), the larger form reached the shed set piece
-      ['machiya_c', 46, 66, 270],
+      // The large house of the foreground, with its fenced vegetable plots between it and the brook.
+      ['machiya', -9.5, 53, 180], // W2c-34: 0.5 m west of (-9, 53), clear of the garden fence. Do not move it.
+      // West of the road, just north of the paddies.
+      ['koya_d', -48, 92, 35],
+      ['koya', -58, 108, 80],
+      ['koya_c', -70, 122, 20],
+      // Between the road and the brook.
+      ['koya_b', -36, 114, 160],
+      ['koya', -46, 130, 45],
+      ['koya_d', -52, 148, 110],
+      ['koya_c', -54, 160, 70],
+      // East of the brook and west of the camp lane.
+      ['koya_c', 8, 140, 150],
+      ['koya_d', -1, 94, 90],
+      ['koya', -8, 108, 55],
+      ['koya_b', -4, 126, 15],
+      ['koya_d', -16, 138, 100],
+      ['koya', -8, 152, 175],
+      ['koya', -24, 168, 50],
+      // Plank roofs east of the road: two storehouses and two sheds.
+      ['kura', 34, 64, 285],
+      ['kura_b', 48, 46, 20],
+      ['machiya_c', 52, 64, 250],
+      ['machiya_b', 46, 34, 330],
     ],
   },
   works: {
     schema: 'kz-works/0.1',
+    // Rocks on the shrine knoll's flanks, off the steps and off the flat summit.
+    rocks: [
+      { id: 'knoll_west', shape: 'disc', x: 18, y: 160, radius: 3, count: 6, size_m: [0.7, 2.0] },
+      { id: 'knoll_east', shape: 'disc', x: 56, y: 150, radius: 3.5, count: 7, size_m: [0.8, 2.4] },
+      { id: 'knoll_north', shape: 'line', xy_m: [[32, 176], [48, 172]], width: 3, count: 8, size_m: [0.6, 1.8] },
+    ],
     piers: [
       { id: 'suwa_pier', xy_m: [[-60, 172], [-62, 196]], width_m: 2.4, deck_m: 0.6 },
     ],
@@ -403,6 +411,9 @@ export const MAP = freeze({
       { type: 'bamboo_fence', xy_m: [[-1.7, 43.3], [3.7, 43.3], [3.7, 49.7], [-1.7, 49.7], [-1.7, 43.3]] },
       // Cloth screen behind the back row of tents.
       { type: 'curtain', xy_m: [[14, 120.5], [46, 120.5]] },
+      // Drying racks. There is no hasa piece; a short run of stakes stands in for the poles.
+      { type: 'stakes', xy_m: [[-44, 96], [-44, 101]] },
+      { type: 'stakes', xy_m: [[-10, 94], [-10, 99]] },
     ],
     items: [
       { type: 'gate', x: 28, y: 77, yaw: 180, width: 5 },
@@ -411,83 +422,69 @@ export const MAP = freeze({
       { type: 'tent', style: 'awning', x: 34, y: 114.5, yaw: 180, size: [11, 6.5] },
       { type: 'tent', style: 'ridge', x: 44, y: 110, yaw: 200, size: [9, 5.5] },
       { type: 'tent', style: 'ridge', x: 40, y: 92, yaw: 250, size: [9, 5.5] },
-      { type: 'tent', style: 'ridge', x: 15, y: 82.5, yaw: 90 },
+      // Six banners: a pair at the gate and one in each quarter of the yard.
       { type: 'banner', x: 24, y: 76, height: 7.5 },
       { type: 'banner', x: 32, y: 76, height: 7.5 },
       { type: 'banner', x: 12, y: 100, height: 7.5 },
-      { type: 'banner', x: 30, y: 104, height: 7.5 },
       { type: 'banner', x: 48, y: 118, height: 7.5 },
       { type: 'banner', x: 16, y: 122, height: 7.5 },
-      { type: 'banner', x: 40, y: 92, height: 7.5 },
-      { type: 'banner', x: 20, y: 110, height: 7.5 },
-      { type: 'banner', x: 44, y: 106, height: 7.5 },
-      { type: 'banner', x: 34, y: 122, height: 7.5 },
+      { type: 'banner', x: 44, y: 84, height: 7.5 },
       { type: 'bales', x: 14, y: 90, count: 18 },
       { type: 'bales', x: 18, y: 86, count: 10 },
       { type: 'lumber', x: 46, y: 84, yaw: 90 },
-      { type: 'shed', x: -4, y: 109, yaw: 190, size: [10, 4], roof: 'board' },
-      { type: 'bales', x: -4, y: 109, count: 14 },
+      // Long open bale shed in the hamlet (no walls). The old short shed sat at (-4, 109), inside a new house.
+      { type: 'shed', x: -38, y: 80, yaw: 80, size: [12, 4], roof: 'thatch', wall: 'none' },
+      { type: 'bales', x: -38, y: 80, count: 14 },
+      // Firewood piles in the yards.
+      { type: 'lumber', x: -54, y: 98, yaw: 30 },
+      { type: 'lumber', x: -46, y: 84, yaw: 80 },
       { type: 'shed', x: 30.5, y: 44.5, yaw: 290, size: [8, 4], roof: 'thatch' },
       { type: 'bales', x: 30.5, y: 44.5, count: 12 },
-      // Fits the gap between two storehouses with about a metre to spare on both sides: at 7 m long and 0.8 m further
-      // north its posts stood 0.2 m inside the wall of the house to the north (only its centre used to be checked).
-      { type: 'shed', x: 41, y: 57.7, yaw: 270, size: [6, 4], roof: 'board' },
-      { type: 'lumber', x: 41, y: 57.7, yaw: 0 },
+      { type: 'shed', x: 41, y: 54, yaw: 270, size: [6, 4], roof: 'board' },
+      { type: 'lumber', x: 41, y: 54, yaw: 0 },
       { type: 'torii', x: 19.5, y: 137.2, yaw: 227, width: 4.6 },
       { type: 'shrine', x: 42, y: 158, yaw: 229, size: [7, 6.5] },
       { type: 'shimenawa', x: 34.5, y: 160.5, radius: 0.9 },
       { type: 'steps', xy_m: [[14, 132], [31, 148]], width: 2 },
       { type: 'campfire', x: 30, y: 98 },
-      { type: 'campfire', x: 27, y: 107 },
       { type: 'campfire', x: 37.5, y: 104 },
-      // Cooking fires of the hamlet, which feeds the gathering men.
-      { type: 'campfire', x: -41, y: 89.5 },
-      { type: 'campfire', x: -21, y: 164 },
-      { type: 'campfire', x: -66, y: 124 },
-      { type: 'campfire', x: -86, y: 131 },
-      { type: 'campfire', x: -20, y: 134 },
-      { type: 'cart', x: 25, y: 69, yaw: 40, load: 'bales' },
+      // Three cooking fires of the hamlet, the smoke columns between the houses.
+      { type: 'campfire', x: -34, y: 102 },
+      { type: 'campfire', x: -14, y: 116 },
+      { type: 'campfire', x: -18, y: 150 },
+      { type: 'cart', x: 34, y: 72, yaw: 40, load: 'bales' },
     ],
   },
-  // Pack trains and riders follow the highway; the rest stand in and around the camp.
+  // One pack train of four horses with a handler on the highway (it starts near half the road's length, on the
+  // stretch north of (15, 68)). Riders pass the other way. The rest stand inside the camp, clear of the tents.
   horses: {
-    trains: [{ road: 'kaido', count: 3, size: [3, 4], speed: 0.9, load: 'bales', handler: true }],
-    riders: [{ road: 'kaido', count: 1, size: [2, 3], speed: 6.5, reverse: true }],
+    trains: [{ road: 'kaido', count: 1, size: [4, 4], speed: 0.9, load: 'bales', handler: true }],
+    riders: [{ road: 'kaido', count: 1, size: [2, 2], speed: 6.5, reverse: true }],
     standing: [
-      { x: 15, y: 104, yaw: 100, pose: 'stand', load: 'none' },
-      { x: 17.5, y: 108, yaw: 60, pose: 'graze' },
-      { x: 41, y: 104, yaw: 250, pose: 'stand', load: 'saddle' },
-      { x: 43, y: 100, yaw: 290, pose: 'stand', load: 'saddle', rider: true },
-      { x: 27.5, y: 71, yaw: 220, pose: 'stand', load: 'bales' },
-      { x: -27, y: 103, yaw: 200, pose: 'graze' },
-      // A pack train waits on the east verge of the highway below the bridge (the walking trains pass beside it).
-      { x: 27.8, y: 46.2, yaw: 337, pose: 'stand', load: 'bales' },
-      { x: 25.4, y: 51.7, yaw: 337, pose: 'stand', load: 'bales' },
-      { x: 21.2, y: 58.3, yaw: 318, pose: 'stand', load: 'bales' },
+      { x: 14, y: 86, yaw: 100, pose: 'graze' },
+      { x: 18, y: 106, yaw: 60, pose: 'stand', load: 'none' },
+      { x: 46, y: 88, yaw: 250, pose: 'stand', load: 'saddle' },
+      { x: 44, y: 84, yaw: 200, pose: 'stand', load: 'bales' },
     ],
   },
-  // About forty men, gathered in clumps (the painting shows the camp filling up).
+  // About forty men in several clusters across the camp yard, plus the two gate guards on the road side.
   soldiers: [
     { x: 24.6, y: 75.4, yaw: 180, kind: 'guard', count: 1 },
     { x: 31.4, y: 75.4, yaw: 180, kind: 'guard', count: 1 },
-    { x: 26, y: 92, yaw: 200, kind: 'spear', count: 7, spread: 4, form: 'cluster' },
-    { x: 31, y: 99.5, yaw: 0, kind: 'spear', count: 5, spread: 2.2, form: 'ring', pose: 'sit' },
-    { x: 38, y: 119, yaw: 180, kind: 'archer', count: 4, spread: 3, form: 'line' },
-    { x: 14, y: 116, yaw: 90, kind: 'scout', count: 2, spread: 1.5, pose: 'kneel' },
-    { x: 46.5, y: 96, yaw: 270, kind: 'guard', count: 2, spread: 1.6, form: 'line' },
-    { x: 18, y: 97, yaw: 120, kind: 'spear', count: 8, spread: 3.5, form: 'cluster' },
-    { x: 40, y: 84, yaw: 270, kind: 'spear', count: 6, spread: 3, form: 'line' },
-    { x: 27, y: 107, yaw: 0, kind: 'archer', count: 4, spread: 2.2, form: 'ring', pose: 'sit' },
-    { x: 29.6, y: 49.4, yaw: 250, kind: 'guard', count: 1 },
-    { x: 23.6, y: 60.4, yaw: 230, kind: 'guard', count: 1 },
+    { x: 22, y: 88, yaw: 200, kind: 'spear', count: 8, spread: 4.5, form: 'cluster' },
+    { x: 32, y: 100, yaw: 10, kind: 'spear', count: 8, spread: 5, form: 'cluster' },
+    { x: 18, y: 100, yaw: 90, kind: 'archer', count: 6, spread: 3.5, form: 'ring' },
+    { x: 36, y: 86, yaw: 270, kind: 'spear', count: 6, spread: 3.5, form: 'line' },
+    { x: 42, y: 104, yaw: 270, kind: 'guard', count: 4, spread: 2.5, form: 'line' },
+    { x: 14, y: 94, yaw: 120, kind: 'spear', count: 6, spread: 3.5, form: 'cluster' },
   ],
   places: [
     { id: 'spur', name: '南の丘', x: -5, y: -33 },
-    { id: 'hamlet', name: '湖畔の里', x: -20, y: 95, reach: true },
+    { id: 'hamlet', name: '湖畔の里', x: -30, y: 108, reach: true },
     { id: 'camp', name: '結集の陣', x: 30, y: 100, reach: true },
     { id: 'shrine', name: '丘の社', kind: 'shrine', x: 39, y: 154, reach: true },
     { id: 'pier', name: '桟橋', x: -60, y: 170, reach: true },
-    { id: 'bridge', name: '小川の橋', x: -2.5, y: 69, reach: true },
+    { id: 'bridge', name: '小川の橋', x: -5.8, y: 79.3, reach: true },
   ],
   spawn: { x: -5, y: -32, yaw: 10 },
   meta: {
