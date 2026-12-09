@@ -1,6 +1,6 @@
 // Pure Kamakura tree silhouette forms and per-tree width/brightness spread. No Three.js, DOM, clocks or host RNG.
 const NAMES = Object.freeze(['cedar', 'zelkova', 'pine', 'maple', 'sapling', 'shrub']);
-const LOOK_KEYS = Object.freeze(['forms', 'spread']);
+const LOOK_KEYS = Object.freeze(['forms', 'spread', 'light']);
 
 export const VEG_FORMS = Object.freeze({
   added: Object.freeze([
@@ -50,6 +50,9 @@ export function validateVegLook(value) {
   if (value.spread !== undefined && (typeof value.spread !== 'number' || !Number.isFinite(value.spread) || value.spread < 0 || value.spread > 1)) {
     throw new RangeError('Invalid meta.veg_look.spread');
   }
+  if (value.light !== undefined && (typeof value.light !== 'number' || !Number.isFinite(value.light) || value.light < 0 || value.light > 1)) {
+    throw new RangeError('Invalid meta.veg_look.light');
+  }
   return value;
 }
 
@@ -65,6 +68,15 @@ export function vegLookOf(meta, search = '') {
     const asked = Number(rawSpread);
     if (Number.isFinite(asked) && asked >= 0 && asked <= 1) spread = asked;
   }
+  // light (W2c-33h foliage light and dark, kamakura-veg-look.js): only a map that sets it gets the key; ?veglight=0..1 overrides
+  // it on such maps for comparison, and 0 drops the key so the foliage shader is main's again.
+  let light = raw.light ?? 0;
+  const rawLight = q.get('veglight');
+  if (raw.light !== undefined && rawLight !== null && rawLight.trim() !== '') {
+    const asked = Number(rawLight);
+    if (Number.isFinite(asked) && asked >= 0 && asked <= 1) light = asked;
+  }
+  if (light > 0) return { forms, spread, light };
   return !forms && spread === 0 ? null : { forms, spread };
 }
 

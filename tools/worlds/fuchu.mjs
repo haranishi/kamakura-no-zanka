@@ -676,7 +676,7 @@ export const MAP = freeze({
     // 1600 (it entered at the lower-left corner).
     overlook: { east: 6.5, north: 0, height: CAMERA, bearing: 357, pitch: 18, fov: 46 },
     veg_policy: { range: 1500, far: 46000 },
-    veg_look: { forms: true, spread: 0.7 }, // varied tree silhouettes and per-tree width/brightness spread
+    veg_look: { forms: true, spread: 0.7, light: 1 }, // varied tree silhouettes, per-tree width/brightness spread, foliage light and dark (W2c-33h)
     house_policy: { full_m: 160, swap_m: 220, cap: 80 },
     house_look: { roofs: true, vary: 1.6 }, // per-kind roof/wall colours and wider house variation
     // A warm afternoon. The picture's light comes from the left back, but the game draws faces turned from the sun
