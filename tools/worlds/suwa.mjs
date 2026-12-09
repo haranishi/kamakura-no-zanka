@@ -495,6 +495,7 @@ export const MAP = freeze({
     overlook: { east: 0, north: 0, height: 30.5, bearing: 0, pitch: 14, fov: 44 },
     veg_policy: { range: 1600, far: 46000 }, // every single tree of the far range is drawn; fewer would leave a bare band
     house_policy: { full_m: 160, swap_m: 220, cap: 60 },
+    house_look: { roofs: true, vary: 1.6 }, // per-kind roof/wall colours and wider house variation
     sea: { surf_scale: 0.08, calm: 1 },
     // The morning sun stands left of the view and a little behind the scene, as in the painting the map is laid out after.
     // Thirty degrees nearer the viewer it lights the walls that face the overlook, but the long shadows and the bright
@@ -503,16 +504,16 @@ export const MAP = freeze({
     // Haze strong enough that the far shore steps back in layers: the headland dark, the ranges behind it pale and blue.
     air: { haze: 5, mist: 4 },
     sky: { heap: 0.55, blue: 2, turn: 240 }, // low cumulus rows and deeper blue sky; turn: which part of the cloud pattern lies north
-    mist: { gain: 1.2, floor_m: 0 },
+    mist: { gain: 1.2, floor_m: 0, band: 0.8 },
     // Far blue ranges behind the lake rim (angular silhouettes drawn behind the terrain).
     horizon: [
-      { bearing_deg: 318, width_deg: 46, height_deg: 5.6, kind: 'range' },
-      { bearing_deg: 355, width_deg: 40, height_deg: 4.4, kind: 'range' },
-      { bearing_deg: 28, width_deg: 44, height_deg: 5.2, kind: 'range' },
-      { bearing_deg: 272, width_deg: 50, height_deg: 4.8, kind: 'range' },
-      { bearing_deg: 80, width_deg: 60, height_deg: 5.5, kind: 'range' },
-      { bearing_deg: 150, width_deg: 70, height_deg: 4.0, kind: 'range' },
-      { bearing_deg: 215, width_deg: 60, height_deg: 4.6, kind: 'range' },
+      { bearing_deg: 318, width_deg: 46, height_deg: 5.6, kind: 'range', depth: 0.55 },
+      { bearing_deg: 355, width_deg: 40, height_deg: 4.4, kind: 'range', depth: 0.7 },
+      { bearing_deg: 28, width_deg: 44, height_deg: 5.2, kind: 'range', depth: 0.75 },
+      { bearing_deg: 272, width_deg: 50, height_deg: 4.8, kind: 'range', depth: 0.5 },
+      { bearing_deg: 80, width_deg: 60, height_deg: 5.5, kind: 'range', depth: 0.85 },
+      { bearing_deg: 150, width_deg: 70, height_deg: 4.0, kind: 'range', depth: 0.45 },
+      { bearing_deg: 215, width_deg: 60, height_deg: 4.6, kind: 'range', depth: 0.65 },
     ],
     // Morning mist lying on the lake in bands, and caught in the tree tops of the east slope.
     wisps: [

@@ -655,6 +655,7 @@ export const MAP = freeze({
     overlook: { east: 5, north: 0, height: CAMERA, bearing: 358, pitch: 14.2, fov: 36 },
     veg_policy: { range: 1500, far: 46000 },
     house_policy: { full_m: 160, swap_m: 220, cap: 60 },
+    house_look: { roofs: true, vary: 1.6 }, // per-kind roof/wall colours and wider house variation
     // The morning sun from the right and behind the overlook (south-south-east, 47 degrees up). From the left-front, as
     // in the painting, the near slopes facing the overlook fell into shade (the knoll measured 49 against the painting's
     // 60; 73 with the sun behind).
@@ -666,14 +667,14 @@ export const MAP = freeze({
     // Round 4: fewer, larger and softer cloud shadows (y1 soft2: no shadow left on the left bank or the lookout's slope).
     air: { haze: 2.5, mist: 8, cloud: 1.2, cloud_fine: 2, cloud_cover: 1.2, cloud_edge: 2 },
     sky: { heap: 0.55, blue: 2, turn: 310 }, // low cumulus rows and deeper blue sky; turn: which part of the cloud pattern lies north
-    mist: { gain: 1.3, floor_m: 12 },
+    mist: { gain: 1.3, floor_m: 12, band: 1 },
     // Blue ranges behind the far hills.
     horizon: [
       // Three ranges of different height and bearing overlapping behind the far hills and the wooded hill (the terrain's
       // skyline stands 1.8-2.9 degrees up; lower ranges were hidden behind it).
-      { bearing_deg: 334, width_deg: 42, height_deg: 3.6, kind: 'range' },
-      { bearing_deg: 4, width_deg: 48, height_deg: 4.4, kind: 'range' },
-      { bearing_deg: 30, width_deg: 40, height_deg: 5.6, kind: 'range' },
+      { bearing_deg: 334, width_deg: 42, height_deg: 3.6, kind: 'range', depth: 0.15 },
+      { bearing_deg: 4, width_deg: 48, height_deg: 4.4, kind: 'range', depth: 0.5 },
+      { bearing_deg: 30, width_deg: 40, height_deg: 5.6, kind: 'range', depth: 0.9 },
     ],
     // Mist on the water upstream of the ford and a band over the far valley and its hills.
     wisps: [

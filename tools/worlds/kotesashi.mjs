@@ -451,6 +451,7 @@ export const MAP = freeze({
   meta: {
     title: '小手指原',
     time: 'noon',
+    house_look: { roofs: true, vary: 1.6 }, // per-kind roof/wall colours and wider house variation
     // The picture's light comes from the left, well down from the noon height: the faces of the east wood, the sheds and
     // the swells are lit and every tree and banner lays a shadow to the right. (With the noon sun behind and above the
     // overlook nothing cast a shadow that showed, and the swells lay unshaded.)
@@ -471,15 +472,17 @@ export const MAP = freeze({
     // would still stand at nearly full strength and read as stains and stripes.
     air: { haze: 6, cloud: 2, cloud_fine: 4, cloud_cover: 2, cloud_take: 3, ground_calm: 4 },
     sky: { heap: 0.55, blue: 2, turn: 340 }, // low cumulus rows and deeper blue sky; turn: which part of the cloud pattern lies north
+    // A thin band of haze lying on the far end of the plain, at the foot of the woods (noon: the band is faint).
+    mist: { band: 0.5 },
     // Far ranges on the horizon, behind the band of hills (whose trees stand up to 2 degrees above the horizon). Wide,
     // low and overlapping, so that they make one chain just over the trees, with two darker ones before it. (Narrow
     // ranges of 4 to 5 degrees stood there as pale lenses with nothing under them: a range fades toward its foot.)
     horizon: [
-      { bearing_deg: 326, width_deg: 70, height_deg: 3.6, kind: 'range' },
-      { bearing_deg: 10, width_deg: 76, height_deg: 3.0, kind: 'range' },
-      { bearing_deg: 42, width_deg: 60, height_deg: 3.4, kind: 'range' },
-      { bearing_deg: 348, width_deg: 46, height_deg: 2.6, kind: 'island' },
-      { bearing_deg: 28, width_deg: 40, height_deg: 2.4, kind: 'island' },
+      { bearing_deg: 326, width_deg: 70, height_deg: 3.6, kind: 'range', depth: 0.9 },
+      { bearing_deg: 10, width_deg: 76, height_deg: 3.0, kind: 'range', depth: 0.5 },
+      { bearing_deg: 42, width_deg: 60, height_deg: 3.4, kind: 'range', depth: 0.7 },
+      { bearing_deg: 348, width_deg: 46, height_deg: 2.6, kind: 'island', depth: 0.25 },
+      { bearing_deg: 28, width_deg: 40, height_deg: 2.4, kind: 'island', depth: 0.1 },
     ],
   },
 });
