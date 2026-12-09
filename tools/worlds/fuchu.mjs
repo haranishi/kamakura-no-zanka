@@ -689,6 +689,7 @@ export const MAP = freeze({
     sun: { turn_deg: 0, lift_deg: 30 },
     // Haze 8 as in map 6: with 5 the far right of the overlook measured 98 against the picture's 115 (now 124).
     air: { haze: 8, mist: 6, cloud: 1.7, cloud_fine: 9, cloud_cover: 1.5, cloud_edge: 4 },
+    sky: { heap: 0.55, blue: 2, turn: 225 }, // low cumulus rows and deeper blue sky; turn: which part of the cloud pattern lies north
     // Far blue ranges beyond the north-east ridges, where the valley opens (drawn behind the terrain).
     horizon: [
       // Ranges of different height and bearing, so that their ridges overlap behind the wooded mountain.

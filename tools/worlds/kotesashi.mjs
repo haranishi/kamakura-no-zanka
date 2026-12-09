@@ -472,6 +472,7 @@ export const MAP = freeze({
     // ground_calm: the overlook is only 28 m above the plain, where the ground's walking patches of light and dark
     // would still stand at nearly full strength and read as stains and stripes.
     air: { haze: 6, cloud: 2, cloud_fine: 4, cloud_cover: 2, cloud_take: 3, ground_calm: 4 },
+    sky: { heap: 0.55, blue: 2, turn: 340 }, // low cumulus rows and deeper blue sky; turn: which part of the cloud pattern lies north
     // A thin band of haze lying on the far end of the plain, at the foot of the woods (noon: the band is faint).
     mist: { band: 0.5 },
     // Far ranges on the horizon, behind the band of hills (whose trees stand up to 2 degrees above the horizon). Wide,

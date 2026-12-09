@@ -667,6 +667,7 @@ export const MAP = freeze({
     sun: { turn_deg: 40, lift_deg: 22 },
     // Round 4: fewer, larger and softer cloud shadows (y1 soft2: no shadow left on the left bank or the lookout's slope).
     air: { haze: 2.5, mist: 8, cloud: 1.2, cloud_fine: 2, cloud_cover: 1.2, cloud_edge: 2 },
+    sky: { heap: 0.55, blue: 2, turn: 310 }, // low cumulus rows and deeper blue sky; turn: which part of the cloud pattern lies north
     mist: { gain: 1.3, floor_m: 12, band: 1 },
     // Blue ranges behind the far hills.
     horizon: [

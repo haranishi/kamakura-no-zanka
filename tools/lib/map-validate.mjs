@@ -22,9 +22,10 @@
 // horses?: { trains?: [{ road?: road id, ... }], riders?: [{ road?: road id, ... }], standing?: [{ x, y, ... }] } other keys go to the game untouched
 // soldiers?: [{ x, y, ... }] other keys go to the game untouched; standing horses and soldiers must stand on walkable land (checked after the build)
 // ground?: { sand|mud|grass|forest|soil|rock|gravel|paddy|road|lakeBed|riverbed: [r, g, b] 0..255 }
-// meta?: { time, sun, air, mist, backdrop, horizon, fields, veg_policy, veg_look, house_policy, house_look, sea, town_fill, flight, lights, paddy (object),
+// meta?: { time, sun, air, sky, mist, backdrop, horizon, fields, veg_policy, veg_look, house_policy, house_look, sea, town_fill, flight, lights, paddy (object),
 //   veg_look?: { forms?: boolean, spread?: 0..1 } per-tree silhouette forms and width/brightness spread
 //   overlook (object), wisps / fires ([{ x, y, ... }]), title 1..20 } content judged by the game's validateMeta
+//   sky?: { heap? 0..1, blue? 1..3, turn? 0..360 } low cumulus rows, sky blueness, and which part of the cloud pattern lies north (daylight times only)
 import { pointInPoly } from './map-geometry.mjs';
 
 export const HOUSE_TYPES = Object.freeze([
@@ -37,7 +38,7 @@ export const LANDUSE_CLASSES = Object.freeze(['grass', 'forest', 'soil', 'rock',
 export const ROAD_KINDS = Object.freeze(['kaido', 'local_road', 'trail']);
 export const GROUND_KEYS = Object.freeze(['sand', 'mud', 'grass', 'forest', 'soil', 'rock', 'gravel', 'paddy', 'road', 'lakeBed', 'riverbed']);
 export const ALLOWED_META_KEYS = Object.freeze([
-  'time', 'sun', 'air', 'mist', 'backdrop', 'horizon', 'fields',
+  'time', 'sun', 'air', 'sky', 'mist', 'backdrop', 'horizon', 'fields',
   'veg_policy', 'veg_look', 'house_policy', 'house_look', 'sea', 'town_fill', 'flight', 'lights',
   'overlook', 'wisps', 'fires', 'title', 'paddy',
 ]);

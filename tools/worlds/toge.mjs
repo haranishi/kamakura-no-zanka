@@ -449,6 +449,7 @@ export const MAP = freeze({
     // The sun stands low behind the scene, right of the view, as in the painting the map is laid out after.
     sun: { turn_deg: -89, lift_deg: -10, disc_deg: 1.4 },
     air: { haze: 6, mist: 6 },
+    sky: { heap: 0.55, blue: 2, turn: 160 }, // low cumulus rows and deeper blue sky; turn: which part of the cloud pattern lies north
     mist: { gain: 1.4, floor_m: 15, band: 0.6 },
     // Far ranges behind the valley, one behind the other.
     horizon: [
