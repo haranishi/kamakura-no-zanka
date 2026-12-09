@@ -77,7 +77,7 @@ export function buildKamakuraVeg(prepared, { wind, sunDir, quality = 'standard',
           }
           if (lookEnabled) {
             if (mesh === set.wood) mesh.geometry.setAttribute('aKzBarkMeters', new THREE.BufferAttribute(barkMeters(mesh.geometry), 2));
-            applyVegLook(mesh.material, { lightsChunk: THREE.ShaderChunk.lights_fragment_begin, species, leaf: mesh === set.leaf, geometry: mesh.geometry, sunDir, strength: look, impostor: !!set.impostor });
+            applyVegLook(mesh.material, { lightsChunk: THREE.ShaderChunk.lights_fragment_begin, species, leaf: mesh === set.leaf, geometry: mesh.geometry, sunDir, strength: look, impostor: !!set.impostor, ...(vegLook?.light ? { light: vegLook.light } : {}) });
             if (mesh === set.leaf && crownLookEnabled(search)) {
               if (!set.impostor) {
                 const attributes = crownAttributes(mesh.geometry);

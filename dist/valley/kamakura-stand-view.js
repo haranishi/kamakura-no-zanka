@@ -247,7 +247,7 @@ export function buildKamakuraStands(prepared, { wind, sunDir, quality = 'standar
         const material = debug ? new THREE.MeshBasicMaterial({ vertexColors: false, fog: false, toneMapped: false }) : new THREE.MeshLambertMaterial({ vertexColors: true });
         resources.add(material); materials.set(tier, material);
         handoffShader(material, tier, policy, eye, handoff);
-        if (!debug && lookEnabled) applyVegLook(material, { lightsChunk: THREE.ShaderChunk.lights_fragment_begin, species: -1, leaf: true, geometry: modern ? shapes[variant].near : geometry, sunDir, strength: look, stand: true });
+        if (!debug && lookEnabled) applyVegLook(material, { lightsChunk: THREE.ShaderChunk.lights_fragment_begin, species: -1, leaf: true, geometry: modern ? shapes[variant].near : geometry, sunDir, strength: look, stand: true, ...(vegLook?.light ? { light: vegLook.light } : {}) });
         if (!debug && lookEnabled && crownLookEnabled(search)) applyCrownLook(material, { geometry: modern ? shapes[variant].near : geometry, light: quality === 'light', distant: true });
         if (!debug && modern) canopyLook(material);
         if (debug) {
@@ -412,7 +412,7 @@ function buildLegacyStands(prepared, { wind, sunDir, quality = 'standard', rende
         };
         material.customProgramCacheKey = () => `kamakura-stand-${tier}`;
         // W2c-10b veg5: far forest uses the same foliage arithmetic, preserving Three's fog.
-        if (lookEnabled) applyVegLook(material, { lightsChunk: THREE.ShaderChunk.lights_fragment_begin, species: -1, leaf: true, geometry, sunDir, strength: look, stand: true });
+        if (lookEnabled) applyVegLook(material, { lightsChunk: THREE.ShaderChunk.lights_fragment_begin, species: -1, leaf: true, geometry, sunDir, strength: look, stand: true, ...(vegLook?.light ? { light: vegLook.light } : {}) });
         if (lookEnabled && crownLookEnabled(search)) applyCrownLook(material, { geometry, light: quality === 'light', distant: true });
       }
       const g = geometry.clone(); resources.add(g);
