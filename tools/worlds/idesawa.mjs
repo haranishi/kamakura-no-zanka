@@ -110,6 +110,17 @@ const TAIL = MID.slice(11);
 // The crossing of the ford, from the end of the west road to the east landing: kept clear of reeds (they walled off
 // both landings) by trodden earth 6 m to each side.
 const CROSSING = [[-16, 80], [25, 121]];
+// Round 1 of W2c-35 (the reviewer could not find the ford): the crossing as a track of the roads' own trodden earth,
+// from the end of the west road over the bar to the start of the east road and into the water at both ends, so that
+// the two roads read as one way through the river. (The soil band alone, a browner earth, cut both road ends off a few
+// metres before the water.)
+const FORD_TRACK = [[-19, 77], [28, 124]];
+// A gravel shore along a bank from MID point i0 to i1, `near` to `far` metres out from the water's edge: the west
+// thread's outer bank when `edge` is EDGE_W, the main thread's right bank when it is EDGE_M (then on the other side).
+const shore = (i0, i1, edge, near, far) => {
+  const xy = MID.slice(i0, i1 + 1), sign = edge === EDGE_W ? 1 : -1, at = d => edge.slice(i0, i1 + 1).map(e => sign * (e + d));
+  return [...offset(xy, at(near)), ...offset(xy, at(far)).reverse()];
+};
 
 // Roads. The ford has no road across it: a road over a 40 m river would need a bridge longer than the game builds.
 // The roads come down to both landings and the walker wades.
@@ -135,9 +146,11 @@ const clump = ([x, y], r) =>
     return [Math.round((x + r * Math.cos(turn)) * 10) / 10, Math.round((y + r * Math.sin(turn)) * 10) / 10];
   });
 // Dark low bushes in clumps along both water edges, where the painting has reeds (reeds are drawn only near the viewer).
+// (Round 1 of W2c-35: three more, so that both banks between the bridge and the ford are lined with undergrowth.)
 const BANK_CLUMPS = [
   besideMid(1, EDGE_W[1] + 4), besideMid(4, EDGE_W[4] + 4.5), besideMid(8, EDGE_W[8] + 4), besideMid(10, EDGE_W[10] + 4),
   besideMid(1, -(EDGE_M[1] + 4.5)), besideMid(3, -(EDGE_M[3] + 4)), besideMid(7, -(EDGE_M[7] + 4.5)),
+  besideMid(2, EDGE_W[2] + 4), besideMid(9, EDGE_W[9] + 4), besideMid(2, -(EDGE_M[2] + 4.5)),
 ];
 
 // The far range closes the valley; at 1.1 km and more its wood would be drawn as dots, so it is wooded in colour only.
@@ -165,6 +178,9 @@ export const MAP = freeze({
     // The knoll the overlook hangs over. The lookout stands on its north slope (under 30 degrees, so grass and moss
     // grow on it and a walker can climb it).
     { op: 'mound', at: [-30, -5], radius: [75, 80], height: 28, shape: 'cos' },
+    // Round 1 of W2c-35: a low swell west of the lookout, so that his rock slope leans down to the east, towards the
+    // river (on the knoll's even north slope the rock lay as a level shelf).
+    { op: 'mound', at: [-23, 33], radius: [10, 8], rot: 20, height: 1.5, shape: 'cos' },
     // Wooded hills on both sides of the valley. The west hills leave a gap for the road the carts come by.
     {
       op: 'massif',
@@ -255,7 +271,8 @@ export const MAP = freeze({
   ],
   roads: [
     { id: 'west_road', name: '西の道', kind: 'kaido', width: 3, xy: WEST_ROAD },
-    { id: 'bridge_road', name: '板橋の道', kind: 'kaido', width: 3, xy: BRIDGE_ROAD },
+    // Round 1 of W2c-35: 4.5 m, the widest deck the game builds (at 3 m the bridge read as a thin plank).
+    { id: 'bridge_road', name: '板橋の道', kind: 'kaido', width: 4.5, xy: BRIDGE_ROAD },
     { id: 'east_road', name: '右岸の道', kind: 'kaido', width: 3, xy: EAST_ROAD },
     { id: 'camp_lane', name: '宿営への道', kind: 'trail', width: 2.5, xy: CAMP_LANE },
     { id: 'lookout_path', name: '見張りの道', kind: 'trail', width: 1.6, grade: 28, xy: LOOKOUT_PATH },
@@ -272,6 +289,10 @@ export const MAP = freeze({
     trodden(BRIDGE_ROAD.slice(8), 3),
     trodden(EAST_ROAD, 3.4),
     trodden(CAMP_LANE, 3),
+    // Round 1 of W2c-35: pale gravel shores along the water on both sides of each landing (the funnel and the ford's
+    // track cut through them), so that the two landings read as beaches running into the river.
+    { class: 'gravel', poly: shore(3, 7, EDGE_W, 0.3, 4.5), feather: 1.5 },
+    { class: 'gravel', poly: shore(3, 6, EDGE_M, 0.3, 4), feather: 1.5 },
     // Each landing widens like a funnel down to the water.
     { class: 'mud', poly: [[-30, 80], [-20, 76], [-10, 76], [-3, 83], [-6, 91], [-14, 90], [-26, 90]], feather: 2 },
     { class: 'mud', poly: [[14, 117], [20, 110], [28, 108], [38, 108], [36, 116], [28, 124], [18, 124]], feather: 2 },
@@ -289,8 +310,9 @@ export const MAP = freeze({
     { class: 'gravel', circle: [...besideMid(6, -(EDGE_M[6] + 2.5)), 5], feather: 2 },
     { class: 'gravel', circle: [...besideMid(3, EDGE_W[3] + 2.5), 4.5], feather: 2 },
     { class: 'gravel', circle: [...besideMid(7, EDGE_W[7] + 3), 6], feather: 2 },
-    // The crossing (see CROSSING).
+    // The crossing (see CROSSING), and the ford's track along its middle (see FORD_TRACK).
     { class: 'soil', poly: band(CROSSING, 6), feather: 1.5 },
+    { class: 'mud', poly: band(FORD_TRACK, 2.6), feather: 1 },
     // The lookout's rock, just in front of his feet: tall grass here hid his legs. (A rock band all the way up to the
     // overlook read as a dark brown scar across the foreground.)
     { class: 'rock', poly: [[-34, 20], [-7, 22], [-6, 35], [-17, 38], [-30, 36]], feather: 2.5 },
@@ -318,6 +340,14 @@ export const MAP = freeze({
     { class: 'sand', circle: [8, 160, 9], feather: 4 },
     { class: 'sand', circle: [-110, 228, 12], feather: 5 },
     { class: 'sand', circle: [16, 136, 7], feather: 3 },
+    // Round 1 of W2c-35: strips of dry field between the paddies of the left bank, with grass ridges between them:
+    // four across the gap between the two big paddy blocks, and three down the gap east of the larger one (broken
+    // round the farmhouse at (-90, 190)).
+    ...[216.5, 222, 227.5, 233].map(y => ({ class: 'soil', rect: [-146, -101, y, y + 3], feather: 0.5 })),
+    ...[-96, -91.5, -87].flatMap(x => [
+      { class: 'soil', rect: [x, x + 2.5, 156, 182], feather: 0.5 },
+      { class: 'soil', rect: [x, x + 2.5, 198, 212], feather: 0.5 },
+    ]),
     // The far range is wooded in colour only (see forest.clearings).
     { class: 'forest', poly: FAR_FACE, feather: 10 },
     // The left bank's paddies: a block by the bridge road, and two up the valley beyond the farmhouses.
@@ -444,6 +474,23 @@ export const MAP = freeze({
         mix: { deciduous: 3, evergreen: 2, maple: 1 },
         height: [3, 6],
       },
+      // Round 1 of W2c-35: a strip of wood with undergrowth on the left bank above the bridge, between the water and
+      // the north trail (the painting has wood close to both banks; this bank lay open). Low at the water, taller
+      // behind; it begins north of the bridge, so that nothing stands between the overlook and the deck.
+      // (Both lie between the river's and the trail's tree margins: the undergrowth two to six metres from the water,
+      // the trees behind it from y 258, where the strip is wide enough.)
+      {
+        where: [[-57.5, 228], [-63, 248], [-65, 258], [-72.5, 290], [-94, 330], [-98, 331], [-77, 290], [-69, 258], [-66.5, 248], [-61, 228]],
+        density: 600,
+        mix: { deciduous: 2, maple: 2, evergreen: 2 },
+        height: [1.5, 4],
+      },
+      {
+        where: [[-69, 258], [-77, 290], [-98, 331], [-112, 333], [-88, 290], [-73, 258]],
+        density: 300,
+        mix: { deciduous: 3, evergreen: 2, maple: 1, pine: 1 },
+        height: [7, 14],
+      },
       // Sparse elsewhere: at 10 the open valley read as an orchard of single round trees.
       { where: 'rest', density: 5, mix: { deciduous: 3, pine: 1 }, height: [6, 12] }, // (8-16 m strays hid the camp gate)
     ],
@@ -477,6 +524,10 @@ export const MAP = freeze({
       [...offset(MID, EDGE_W.map(d => d + 1.5)).slice(0, 12), ...offset(MID, EDGE_M.map(d => -d - 1.5)).slice(0, 12).reverse()],
       // The far range (see the landuse).
       FAR_FACE,
+      // Round 1 of W2c-35: bays in the front edge of the right bank's wood above the bridge and in the wood right of the
+      // camp, so that the right-hand forest does not stand as one dark mass with a straight edge (see also the outliers
+      // in trees).
+      [-14, 237, 8], [25, 235, 9], [57, 240, 8], [87, 160, 7], [92, 222, 7],
     ],
     margin: { road: 2.5, river: 2, house: 3, set: 3, water: 1.5 },
   },
@@ -507,6 +558,19 @@ export const MAP = freeze({
     { species: 'deciduous', x: -1, y: 17, height: 3.5, crown: 2.2 },
     { species: 'evergreen', x: 3, y: 20, height: 4, crown: 2.3 },
     { species: 'pine', x: 5.5, y: 23, height: 5.5, crown: 2.4 },
+    // Round 1 of W2c-35: grass-high bushes round the feet of the lookout's boulders and the rocks of the corner, so
+    // that the stones sit in the slope instead of on it.
+    { species: 'evergreen', x: -26, y: 33, height: 1.1, crown: 0.9 }, { species: 'maple', x: -18.5, y: 38.5, height: 1, crown: 0.8 },
+    { species: 'deciduous', x: -23, y: 29.5, height: 0.9, crown: 0.8 }, { species: 'evergreen', x: -16.5, y: 35.5, height: 0.8, crown: 0.7 },
+    { species: 'deciduous', x: -32, y: 26, height: 1.2, crown: 0.9 }, { species: 'evergreen', x: -24, y: 21, height: 1, crown: 0.8 },
+    { species: 'maple', x: -8.5, y: 27, height: 1, crown: 0.8 }, { species: 'evergreen', x: -1.5, y: 28.5, height: 1.2, crown: 0.9 },
+    { species: 'deciduous', x: -2, y: 22, height: 0.9, crown: 0.7 },
+    { species: 'evergreen', x: 0, y: 41, height: 1.1, crown: 0.8 }, { species: 'deciduous', x: -5.5, y: 36.5, height: 0.9, crown: 0.7 },
+    // Round 1 of W2c-35: outliers of the right bank's wood on the open slope in front of it, in twos and threes.
+    { species: 'pine', x: -18, y: 226, height: 10, crown: 2.8 }, { species: 'deciduous', x: -14.5, y: 229, height: 8, crown: 3.2 },
+    { species: 'deciduous', x: 12, y: 219, height: 9, crown: 3.6 }, { species: 'maple', x: 15.5, y: 222, height: 6, crown: 2.6 },
+    { species: 'evergreen', x: 9, y: 223, height: 5, crown: 2.2 },
+    { species: 'pine', x: 40, y: 224, height: 11, crown: 3 }, { species: 'deciduous', x: 43.5, y: 221, height: 7, crown: 3 },
   ],
   houses: {
     roofs: { koya: 'thatch', koya_b: 'thatch', koya_c: 'thatch', koya_d: 'thatch' },
@@ -534,36 +598,43 @@ export const MAP = freeze({
       { type: 'campfire', x: 59, y: 152 },
       { type: 'campfire', x: 65, y: 166 },
       { type: 'campfire', x: 40, y: 165 },
+      // Round 1 of W2c-35: a sixth, between the main fire and the huts, for a thicker smoke over the camp.
+      { type: 'campfire', x: 47.5, y: 166 },
       { type: 'bales', x: 62, y: 158, count: 12 },
       { type: 'banner', x: 41, y: 152, height: 8 },
       { type: 'banner', x: 66, y: 176, height: 8 },
-      // Banners at both ends of the bridge and with the men at the two landings.
-      { type: 'banner', x: -64, y: 210, height: 8 },
-      { type: 'banner', x: -10, y: 216, height: 8 },
-      { type: 'banner', x: -20, y: 79, height: 8 },
+      // Banners at both ends of the bridge and with the men at the two landings. (Round 1 of W2c-35: the bridge's two
+      // stand right at the ends of its deck, on the overlook's side, so that they frame it; they stood 6 to 12 m off.
+      // The west landing's stands with its men, beside the ford's track.)
+      { type: 'banner', x: -53, y: 202.2, height: 8 },
+      { type: 'banner', x: -20.4, y: 207.2, height: 8 },
+      { type: 'banner', x: -16, y: 87, height: 8 },
       { type: 'banner', x: 29, y: 121, height: 8 },
       // The lookout's tall white banner.
       { type: 'banner', x: LOOKOUT[0] - 3, y: LOOKOUT[1] + 1, height: 6 },
-      // Three carts close together on the verge of the west road (about 5 m apart).
-      { type: 'cart', x: -27, y: 81.3, yaw: 290, load: 'bales' },
-      { type: 'cart', x: -32, y: 83.2, yaw: 295, load: 'bales' },
-      { type: 'cart', x: -37, y: 86.2, yaw: 301 },
-      // Round 4: a line of five, on up the road.
-      { type: 'cart', x: -42.5, y: 90, yaw: 305, load: 'bales' },
-      { type: 'cart', x: -48.5, y: 93.8, yaw: 300 },
+      // A line of five carts on the verge of the west road, 3.8 m off its middle. Round 1 of W2c-35: seven metres apart
+      // (five before), so that a puller stands at the shafts of each, in front of it (see soldiers).
+      { type: 'cart', x: -27.5, y: 81.6, yaw: 288, load: 'bales' },
+      { type: 'cart', x: -35, y: 84.6, yaw: 300, load: 'bales' },
+      { type: 'cart', x: -41, y: 88.2, yaw: 301 },
+      { type: 'cart', x: -46.4, y: 91.5, yaw: 292, load: 'bales' },
+      { type: 'cart', x: -52.6, y: 92.9, yaw: 285 },
     ],
     walls: [
       { type: 'palisade', xy_m: [[42.4, 150.6], [38, 156], [38, 178], [68, 178], [68, 148], [50, 148], [45.8, 147.6]] },
-      // Barricades of sharpened stakes, two at each landing.
-      { type: 'stakes', xy_m: [[-27, 74], [-21, 70]] },
-      { type: 'stakes', xy_m: [[-7, 72], [-1, 75]] },
-      { type: 'stakes', xy_m: [[27, 124.5], [33, 121.5]] },
-      { type: 'stakes', xy_m: [[28, 108.5], [34, 105.5]] },
-      // A second row behind each pair.
-      { type: 'stakes', xy_m: [[-29, 70], [-23, 66]] },
-      { type: 'stakes', xy_m: [[-5, 68], [1, 71]] },
-      { type: 'stakes', xy_m: [[30, 128], [36, 125]] },
-      { type: 'stakes', xy_m: [[32, 104], [38, 101]] },
+      // Barricades of sharpened stakes along the banks, on both sides of each landing. Round 1 of W2c-35: they run along
+      // the water, two or three metres up the bank, with a gap of nine metres for the ford's track (they stood 10 to 15 m
+      // back from the water, across the slope, and the reviewer did not read them as guarding the banks). Each landing has
+      // one upstream and one downstream of the track, and a second further along on each side. (The right bank's
+      // upstream pair keeps 1.5 m from the water: the bridge road comes down the bank just behind it.)
+      { type: 'stakes', xy_m: [[-9.8, 90.8], [-13.6, 96.7]] },
+      { type: 'stakes', xy_m: [[-14.8, 99], [-17, 106]] },
+      { type: 'stakes', xy_m: [[-3.4, 84], [2.3, 80]] },
+      { type: 'stakes', xy_m: [[5.4, 78.2], [11.7, 76.4]] },
+      { type: 'stakes', xy_m: [[18.4, 120.4], [14.1, 126]] },
+      { type: 'stakes', xy_m: [[14.2, 126.6], [10.6, 131.4]] },
+      { type: 'stakes', xy_m: [[23.6, 113.4], [25.9, 106.8]] },
+      { type: 'stakes', xy_m: [[26.2, 105.8], [29.9, 100.8]] },
     ],
   },
   works: {
@@ -581,37 +652,65 @@ export const MAP = freeze({
         [[-5.5, 114], 2, 2.5],
         [besideMid(7, -2), 2, 2],
       ].flatMap(([[x, y], big, r], k) => [
-        { id: `water_rocks_big_${k}`, shape: 'disc', x, y, radius: r, count: big, size_m: [2, 3.5] },
-        { id: `water_rocks_${k}`, shape: 'disc', x, y, radius: r + 1.5, count: 7, size_m: [0.4, 1.3] },
+        // (Round 1 of W2c-35: wider size ranges, 1.4-4 m and 0.25-1.6 m, so that no two groups read alike.)
+        { id: `water_rocks_big_${k}`, shape: 'disc', x, y, radius: r, count: big, size_m: [1.4, 4] },
+        { id: `water_rocks_${k}`, shape: 'disc', x, y, radius: r + 1.5, count: 7, size_m: [0.25, 1.6] },
       ]),
+      // Round 1 of W2c-35: the ford's riffle, a band of small stones across each thread a few metres below the track,
+      // where the water breaks white (the reviewer could not find the ford), and stones along the gravel shores.
+      // Round 2: in the game the riffle did not show, so its stones are larger (0.8-2 m), closer (one a metre) and kept
+      // to the water of each thread, about 3.5 m below the track; a second, shorter line 3.5 m further down each thread.
+      { id: 'ford_riffle_west', shape: 'line', xy_m: [[-4.6, 86.3], [2.6, 93.5]], width: 1.6, count: 11, size_m: [0.8, 2] },
+      { id: 'ford_riffle_west_low', shape: 'line', xy_m: [[-1.4, 84.6], [4.6, 90.6]], width: 1.4, count: 7, size_m: [0.8, 1.8] },
+      { id: 'ford_riffle_main', shape: 'line', xy_m: [[11.8, 102.7], [22.5, 113.4]], width: 1.8, count: 15, size_m: [0.8, 2] },
+      { id: 'ford_riffle_main_low', shape: 'line', xy_m: [[15.5, 101.5], [22, 108]], width: 1.4, count: 8, size_m: [0.8, 1.8] },
+      // (Upstream of the west landing and downstream of the east one, clear of the track.)
+      { id: 'shore_stones_west', shape: 'line', xy_m: [[-16, 106], [-13, 100.6], [-9, 94]], width: 2.5, count: 9, size_m: [0.25, 1.2] },
+      { id: 'shore_stones_east', shape: 'line', xy_m: [[22, 112], [25.9, 100.9], [33, 96.5]], width: 2.5, count: 9, size_m: [0.25, 1.2] },
       // Mossy boulders on the lookout's slope, beside and behind him (not between him and the overlook): few and low,
       // at the edge of the rock patch (pale angular stones on flat grass read as props).
-      { id: 'lookout_boulders', shape: 'disc', x: LOOKOUT[0] - 9, y: LOOKOUT[1] + 2, radius: 5, count: 5, size_m: [0.8, 2] },
-      { id: 'knoll_boulders', shape: 'disc', x: -28, y: 24, radius: 5, count: 4, size_m: [0.8, 1.8] },
+      // (Round 1 of W2c-35: wider size ranges here and below, a few more stones, so that big and small lie together.)
+      { id: 'lookout_boulders', shape: 'disc', x: LOOKOUT[0] - 9, y: LOOKOUT[1] + 2, radius: 5, count: 7, size_m: [0.5, 2.6] },
+      { id: 'knoll_boulders', shape: 'disc', x: -28, y: 24, radius: 5, count: 5, size_m: [0.5, 2.4] },
       { id: 'slope_rocks', shape: 'line', xy_m: [[-15, 40], [-9, 43.5], [-4, 39]], width: 2, count: 4, size_m: [0.6, 1.4] },
       { id: 'knoll_face', shape: 'line', xy_m: [[-38, 44], [-28, 38], [-20, 36]], width: 5, count: 5, size_m: [0.8, 1.8] },
       // Round 4: large mossy rocks in the lower-left quarter of the overlook (the slope there read as flat grass).
-      { id: 'corner_rocks', shape: 'disc', x: -5, y: 25, radius: 3.5, count: 4, size_m: [1.5, 2.6] },
-      { id: 'corner_stones', shape: 'disc', x: -6, y: 21, radius: 3, count: 6, size_m: [0.4, 1.1] },
-      { id: 'slope_rocks_b', shape: 'disc', x: -3, y: 39, radius: 3, count: 4, size_m: [1.2, 2.4] },
+      { id: 'corner_rocks', shape: 'disc', x: -5, y: 25, radius: 3.5, count: 4, size_m: [0.9, 3.2] },
+      { id: 'corner_stones', shape: 'disc', x: -6, y: 21, radius: 3, count: 6, size_m: [0.3, 1.2] },
+      { id: 'slope_rocks_b', shape: 'disc', x: -3, y: 39, radius: 3, count: 4, size_m: [0.6, 2.8] },
     ],
   },
   soldiers: [
     // The lookout: a man with hat and spear, and one seated beside him.
     { x: LOOKOUT[0], y: LOOKOUT[1], yaw: 20, kind: 'spear', count: 1 },
     { x: LOOKOUT[0] - 2, y: LOOKOUT[1] - 1.5, yaw: 40, kind: 'spear', count: 1, pose: 'sit' },
-    // At each landing a close group of eight by the water and a few more behind by the banner (round 4: the critic read
-    // a line of four and three behind as small and scattered).
-    { x: -12, y: 83, yaw: 42, kind: 'spear', count: 8, spread: 1.7, form: 'cluster' },
-    { x: -18, y: 80, yaw: 40, kind: 'archer', count: 4, spread: 1.4, form: 'cluster' },
-    { x: 22, y: 120.5, yaw: 222, kind: 'spear', count: 8, spread: 1.7, form: 'cluster' },
-    { x: 27, y: 121, yaw: 220, kind: 'archer', count: 4, spread: 1.4, form: 'cluster' },
-    // The carters with their carts.
-    { x: -26, y: 78.6, yaw: 290, kind: 'scout', count: 2, spread: 1.2 },
-    { x: -31.5, y: 80.5, yaw: 295, kind: 'scout', count: 2, spread: 1.2 },
-    { x: -37, y: 83.4, yaw: 301, kind: 'scout', count: 1 },
-    { x: -42, y: 87.3, yaw: 305, kind: 'scout', count: 2, spread: 1.2 },
-    { x: -48, y: 91.2, yaw: 300, kind: 'scout', count: 1 },
+    // At each landing a close group of eight by the water and four more (round 4: the critic read a line of four and
+    // three behind as small and scattered). Round 1 of W2c-35: both groups of each bank stand just behind its stakes,
+    // three to six metres from the water, one on each side of the ford's track (the reviewer asked for them grouped
+    // near the water; the west bank's stood 7 m and more back, one of them on the track). Round 2: five of the spearmen
+    // (three from the west bank, two from the east) now cross by the ford, below.
+    { x: -13, y: 89, yaw: 42, kind: 'spear', count: 5, spread: 1.7, form: 'cluster' },
+    { x: -6, y: 78.5, yaw: 40, kind: 'archer', count: 4, spread: 1.4, form: 'cluster' },
+    { x: 29.5, y: 108, yaw: 222, kind: 'spear', count: 6, spread: 1.7, form: 'cluster' },
+    { x: 28.5, y: 112.5, yaw: 220, kind: 'archer', count: 4, spread: 1.4, form: 'cluster' },
+    // Round 2: a file of five spearmen on the ford's track (FORD_TRACK), crossing from the west bank to the east: the
+    // last about to step into the west thread, four strung out over the bar, the lead at the main thread's edge, so
+    // that the ford reads as a crossing in use. (A man standing in the water is dropped by the game, so none wades.)
+    { x: -7.6, y: 88.2, yaw: 45, kind: 'spear', count: 1 },
+    { x: 1.9, y: 97.6, yaw: 44, kind: 'spear', count: 1 },
+    { x: 4.3, y: 100.1, yaw: 47, kind: 'spear', count: 1 },
+    { x: 6.4, y: 102.6, yaw: 43, kind: 'spear', count: 1 },
+    { x: 8.9, y: 104.9, yaw: 46, kind: 'spear', count: 1 },
+    // The carters: one at the shafts of each cart, in front of it, and two pushing the first two loaded carts (round 1
+    // of W2c-35: they stood beside the carts and the reviewer did not see the carts as pulled).
+    { x: -30.5, y: 82.6, yaw: 288, kind: 'scout', count: 1 },
+    { x: -37.8, y: 86.2, yaw: 300, kind: 'scout', count: 1 },
+    { x: -43.7, y: 89.8, yaw: 301, kind: 'scout', count: 1 },
+    { x: -49.4, y: 92.7, yaw: 292, kind: 'scout', count: 1 },
+    { x: -55.7, y: 93.7, yaw: 285, kind: 'scout', count: 1 },
+    { x: -25.7, y: 81, yaw: 288, kind: 'scout', count: 1 },
+    { x: -33.4, y: 83.7, yaw: 300, kind: 'scout', count: 1 },
+    { x: -52.3, y: 91.2, yaw: 285, kind: 'scout', count: 1 },
     // Guards at the camp gate and men in the yard.
     { x: 40.5, y: 147, yaw: 215, kind: 'guard', count: 2, spread: 2.5, form: 'line' },
     { x: 54, y: 164, yaw: 0, kind: 'spear', count: 4, spread: 1.8, form: 'ring', pose: 'sit' },
