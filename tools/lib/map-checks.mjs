@@ -3,7 +3,7 @@ import path from 'node:path';
 import { loadKamakura } from '../../dist/valley/kamakura-data.js';
 import { createKamakuraTerrain } from '../../dist/valley/kamakura-terrain.js';
 import { bridgeSites, withBridgeDecks, bridgeRailBoxes } from '../../dist/valley/kamakura-bridges.js';
-import { prepareRivers } from '../../dist/valley/kamakura-rivers.js';
+import { prepareRivers, RIVER_RIBBON_EDGE_M } from '../../dist/valley/kamakura-rivers.js';
 import { houseBox, houseIntersects } from '../../dist/valley/kamakura-houses.js';
 import { townBoxesOverlap } from '../../dist/valley/kamakura-town-fill.js';
 import { prepareWorks } from '../../dist/valley/kamakura-works.js';
@@ -15,6 +15,7 @@ import {
   createSetColliderIndex, checkSetsOnLandAndOutsideHouses, checkRoadsClearOfSets, setBlockerAt, COLLIDING_WALL_TYPES,
 } from './map-set-checks.mjs';
 import { LAND_FLOOR } from './map-terrain.mjs';
+import { RIVER_BANK_M } from './map-rivers.mjs';
 import { SURFACE_CODE } from './map-landuse.mjs';
 
 const toArrayBuffer = buf => buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength);
@@ -314,6 +315,42 @@ export function checkPaddies(heights, surface, plotOf, isBund, coords) {
   }
 }
 
+// A river with a brim lies higher in its bed (W2c-33f). On ground that falls across the river the low bank could then
+// stand under the water, and the water would float in the air beside it. At every centre point the ground on each side,
+// half the width + the bank (or the water ribbon's overhang, if that is wider) + 0.5 m out, must stand 0.03 m over the water. A side that lies in a lake or the sea, or off
+// the grid, is not a bank and is passed over. `rivers`: rivers.json (game frame); `terrain`: the decoded map.
+export const BRIM_REACH_M = 0.5, BRIM_CLEAR_M = 0.03;
+export function checkRiverBrims(blueprint, rivers, terrain, coords) {
+  const g = blueprint.grid, onGrid = (x, y) => x >= g.west && x <= g.east && y >= g.south && y <= g.north;
+  const checked = [];
+  for (const spec of blueprint.rivers || []) {
+    if (spec.brim === undefined) continue;
+    const r = rivers.find(x => x.id === spec.id);
+    if (!r) continue;
+    // Past the bank top, or past the water ribbon's edge where the bank is narrower than the ribbon's overhang.
+    const outM = Math.max(spec.bank ?? RIVER_BANK_M, RIVER_RIBBON_EDGE_M) + BRIM_REACH_M, n = r.xy_m.length;
+    let sides = 0, lowest = Infinity;
+    for (let i = 0; i < n; i++) {
+      const a = r.xy_m[Math.max(0, i - 1)], b = r.xy_m[Math.min(n - 1, i + 1)];
+      const length = Math.hypot(b[0] - a[0], b[1] - a[1]);
+      if (!(length > 1e-9)) continue;
+      const nx = -(b[1] - a[1]) / length, ny = (b[0] - a[0]) / length, reach = r.width_m[i] / 2 + outM;
+      for (const side of [-1, 1]) {
+        const gx = r.xy_m[i][0] + nx * reach * side, gn = r.xy_m[i][1] + ny * reach * side, [dx, dy] = coords.fromGame(gx, gn);
+        if (!onGrid(dx, dy) || terrain.isSea(gx, -gn)) continue;
+        const over = terrain.heightAt(gx, -gn) - r.water_elev_m[i];
+        sides++; lowest = Math.min(lowest, over);
+        if (over < BRIM_CLEAR_M) {
+          throw new Error(`River "${r.id}" (brim ${spec.brim}) floats at point ${i} near (${dx.toFixed(1)}, ${dy.toFixed(1)}): ` +
+            `the ground ${reach.toFixed(2)} m to the ${side < 0 ? 'right' : 'left'} stands ${over.toFixed(3)} m over the water (needs ${BRIM_CLEAR_M})`);
+        }
+      }
+    }
+    checked.push({ id: r.id, brim: spec.brim, sides, lowestOverWaterM: Number.isFinite(lowest) ? Math.round(lowest * 1000) / 1000 : null });
+  }
+  return checked;
+}
+
 // Strings in written JSON (and the GLB's JSON chunk) must not reveal where the build ran.
 const LOCAL_PATH = /\/Users\/|\/home\/|\b[A-Za-z]:\\|\bfile:/;
 export function scanForLocalPaths(files) {
@@ -424,6 +461,10 @@ export async function runChecksAndReport(blueprint, coords, files, context) {
         depthMatchFraction: Math.round(minMatch * 10000) / 10000,
         patchCells: patchStats?.riverPatchCounts?.get(r.id) ?? 0,
       });
+    }
+    // Hard check 3b: water raised by a brim does not float beside a low bank (only rivers with a brim are looked at).
+    for (const b of checkRiverBrims(blueprint, data.rivers.rivers, baseTerrain, coords)) {
+      Object.assign(riverReports.find(r => r.id === b.id), { brim: b.brim, brimSides: b.sides, lowestBankOverWaterM: b.lowestOverWaterM });
     }
   }
 

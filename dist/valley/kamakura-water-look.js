@@ -1,0 +1,135 @@
+// Pure water-look rules (W2c-33f): the map's meta.water_look and its address flags, the bed slope along a river's centre
+// line, the CPU twin of the paddy's coarse rows, and the all-or-nothing shader swaps the river, foam and paddy views share.
+// No Three.js, DOM, clock or random state.
+export const WATER_LOOK = Object.freeze({
+  skyBase: 0.42, // reflection weight of the plain river water (f4 * 0.42)
+  skyGain: 0.58, // added to it at sky = 1, so the grazing water shows the whole sky
+  streakGapM: Object.freeze([4, 8]), // metres between the coarse flow streaks; a 48 m patch picks the gap
+  streakAlong: 4, // a coarse streak is this many times longer along the flow than across
+  streakDrift: 0.5, // share of the flow speed the coarse streaks drift with
+  streakNearM: Object.freeze([40, 80]), // the coarse streaks come in over this distance (the fine ripples fade at 60-200 m)
+  streakFarM: Object.freeze([300, 600]), // and go out over this
+  streakMinPx: 3, // a streak (half a gap) thinner than this many pixels is gone; at twice this it is whole
+  streakTilt: 0.08, // normal tilt per unit of noise gradient at sky = 1 (up to about 0.12)
+  rimM: 0.6, // metres from the bank: the edge of the water that is darkened
+  rimNearM: Object.freeze([50, 90]), // the darkening comes in over this distance (the wet bank band ends at 64-80 m)
+  rimDark: 0.35, // darkest share at sky = 1
+  slopeReachM: 4, // the bed slope is measured this far up- and downstream of each point
+  whiteSlope: Object.freeze([0.025, 0.06]), // white water comes in over this bed slope (2.5 to 6 in 100)
+  whiteColor: Object.freeze([0.86, 0.90, 0.88]), // linear white of the water film at full day
+  whiteNight: 0.55, // its share at the lowest daylight (the sea's foam uses the same measure)
+  whiteFleckM: Object.freeze([0.9, 2.4]), // metres across / along the flow of one fleck of white
+  whiteFleckSpeed: 1.6, // the flecks run this many times the water's own drift
+  whiteFarMean: 0.35, // where a fleck is under a pixel the white keeps its mean (0.353 over 485,730 points of the pattern)
+  whiteCap: 0.85, // the shown colour never passes this (the river foam's own last cap)
+  foamColor: Object.freeze([0.82, 0.86, 0.84]), // the rock-wake card at white = 1 (0.32, 0.36, 0.33 without)
+  foamOpacityGain: 0.2, // card opacity 0.7 -> 0.9 at white = 1
+  foamCapGain: 0.43, // card colour ceiling 0.42 -> 0.85 at white = 1
+  rowsStartPx: 0.35, // rows per pixel where the plain stripes start to close (the paddy shader's own edges)
+  rowsEndPx: 1.10, // rows per pixel where they are closed
+  rowsLevels: 4, // the coarse rows go up to 2^4 = 16 times the row spacing
+  rowsContrast: 0.7, // depth of the coarse rows, against the plain ones
+  // Mean of smoothstep(0.32, 0.86, 0.5 + 0.5 cos(2 pi phase)) over one period, measured. The paddy shader's comment calls
+  // 0.36 the rows' mean, but 0.36 is only the value the closed rows take; the open stripes average this.
+  rowsRawMean: 0.4404,
+  rowsFarMean: 0.36, // the value the plain rows close to: the far paddies' mean, which the coarse rows keep
+});
+const L = WATER_LOOK;
+const KEYS = new Set(['sky', 'white', 'rows']);
+const unit = v => typeof v === 'number' && Number.isFinite(v) && v >= 0 && v <= 1;
+
+export function validateWaterLook(value) {
+  if (value === undefined) return value;
+  if (!value || typeof value !== 'object' || Array.isArray(value)) throw new RangeError('meta.water_look must be an object');
+  for (const key of Object.keys(value)) if (!KEYS.has(key)) throw new RangeError('Invalid meta.water_look.' + key);
+  for (const key of ['sky', 'white']) if (value[key] !== undefined && !unit(value[key])) throw new RangeError('Invalid meta.water_look.' + key);
+  if (value.rows !== undefined && typeof value.rows !== 'boolean') throw new RangeError('Invalid meta.water_look.rows');
+  return value;
+}
+
+// An address value in 0..1 replaces the map's; anything else is ignored.
+function asked(q, key) {
+  const raw = q.get(key);
+  if (raw === null || raw.trim() === '') return null;
+  const v = Number(raw);
+  return unit(v) ? v : null;
+}
+// The look a map asks for, after the address flags: null when the map has none, with &waterlook=0, or when none of the
+// three parts is left (sky 0, white 0, rows off). Omitted parts are off.
+export function waterLookOf(meta, search = '') {
+  const q = new URLSearchParams(search);
+  if (q.get('waterlook') === '0') return null;
+  const raw = validateWaterLook(meta?.water_look);
+  if (raw === undefined) return null;
+  const sky = asked(q, 'watersky') ?? raw.sky ?? 0;
+  const white = asked(q, 'waterwhite') ?? raw.white ?? 0;
+  const rows = q.get('paddyrows') === '0' ? false : raw.rows ?? false;
+  return sky === 0 && white === 0 && !rows ? null : Object.freeze({ sky, white, rows });
+}
+// Which views the look reaches: the river surface (sky or white), the rock-wake cards (white) and the paddies (rows).
+export const riverLookOn = look => !!look && (look.sky > 0 || look.white > 0);
+export const foamLookOn = look => !!look && look.white > 0;
+export const rowsLookOn = look => !!look && look.rows === true;
+
+// Bed slope at each point of a centre line: the fall over the stretch `reach` metres up- and downstream (shortened at the
+// ends), divided by its length. `along`: metres, non-decreasing; `height`: the water surface or the bed.
+export function riverBedSlope(along, height, reach = L.slopeReachM) {
+  const n = Math.min(along.length, height.length), out = new Float32Array(n);
+  if (n < 2) return out;
+  const first = along[0], last = along[n - 1];
+  const value = (s, j) => {
+    const a = along[j], b = along[j + 1];
+    return b > a ? height[j] + (height[j + 1] - height[j]) * Math.min(1, Math.max(0, (s - a) / (b - a))) : height[j];
+  };
+  let lo = 0, hi = 0;
+  for (let i = 0; i < n; i++) {
+    const s0 = Math.max(first, along[i] - reach), s1 = Math.min(last, along[i] + reach);
+    while (lo < n - 2 && along[lo + 1] <= s0) lo++;
+    while (hi < n - 2 && along[hi + 1] < s1) hi++;
+    out[i] = s1 > s0 ? Math.abs(value(s0, lo) - value(s1, hi)) / (s1 - s0) : 0;
+  }
+  return out;
+}
+
+// CPU twins of the paddy rows (tests only; the shader holds the same sums). `phase`: rows across the paddy (one row per
+// unit); `rowPx`: rows per pixel, what the shader takes from fwidth.
+const clamp01 = x => Math.max(0, Math.min(1, x));
+const smoothstep = (a, b, x) => { const t = clamp01((x - a) / (b - a)); return t * t * (3 - 2 * t); };
+const mix = (a, b, t) => a + (b - a) * t;
+export const paddyStripe = phase => smoothstep(0.32, 0.86, 0.5 + 0.5 * Math.cos(phase * 6.2831853));
+// The rows the paddy shader draws without the look: the stripes close to 0.36 as they shrink under a pixel.
+export const paddyRowsPlain = (phase, rowPx) => mix(paddyStripe(phase), L.rowsFarMean, smoothstep(L.rowsStartPx, L.rowsEndPx, rowPx));
+// With the look, the stripes close instead to rows 2, 4, 8 and 16 times as far apart, two neighbouring steps blended by
+// fract(log2(...)). Each step closes to its own mean, and the coarse rows are moved from that mean onto 0.36: at every
+// size the mean is the plain rows' mean, and only the light and dark of the rows is added.
+export function paddyRowsCoarse(phase, rowPx) {
+  const level = Math.min(L.rowsLevels, Math.max(0, Math.log2(Math.max(rowPx, 1e-9) / L.rowsStartPx)));
+  const k = Math.floor(level), t = level - k, a = 2 ** k, b = a * 2;
+  const near = mix(paddyStripe(phase / a), L.rowsRawMean, smoothstep(L.rowsStartPx, L.rowsEndPx, rowPx / a));
+  const far = mix(paddyStripe(phase / b), L.rowsRawMean, smoothstep(L.rowsStartPx, L.rowsEndPx, rowPx / b));
+  const coarse = L.rowsFarMean + L.rowsContrast * (mix(near, far, t) - L.rowsRawMean);
+  return mix(paddyStripe(phase), coarse, smoothstep(L.rowsStartPx, L.rowsEndPx, rowPx));
+}
+const g = v => Number.isInteger(v) ? v.toFixed(1) : String(v);
+// The paddy shader's rows line, and the line that replaces it (same names as the shader: paddyRowPhase, paddyRowPx).
+export const PADDY_ROWS_PLAIN_GLSL = 'float paddyRows = mix(paddyStripeRaw, 0.36, smoothstep(0.35, 1.10, paddyRowPx));';
+export const PADDY_ROWS_COARSE_GLSL = `// W2c-33f look: closed rows give way to rows 2-16 times as far apart (same mean, see paddyRowsCoarse).
+  float paddyRowLevel = clamp(log2(paddyRowPx / ${g(L.rowsStartPx)}), 0.0, ${g(L.rowsLevels)});
+  float paddyRowStep = exp2(floor(paddyRowLevel)), paddyRowBlend = fract(paddyRowLevel);
+  float paddyRowNear = mix(smoothstep(0.32, 0.86, 0.5 + 0.5 * cos(paddyRowPhase / paddyRowStep * 6.2831853)), ${g(L.rowsRawMean)}, smoothstep(${g(L.rowsStartPx)}, ${L.rowsEndPx.toFixed(2)}, paddyRowPx / paddyRowStep));
+  float paddyRowFar = mix(smoothstep(0.32, 0.86, 0.5 + 0.5 * cos(paddyRowPhase / (2.0 * paddyRowStep) * 6.2831853)), ${g(L.rowsRawMean)}, smoothstep(${g(L.rowsStartPx)}, ${L.rowsEndPx.toFixed(2)}, paddyRowPx / (2.0 * paddyRowStep)));
+  float paddyRowCoarse = ${g(L.rowsFarMean)} + ${g(L.rowsContrast)} * (mix(paddyRowNear, paddyRowFar, paddyRowBlend) - ${g(L.rowsRawMean)});
+  float paddyRows = mix(paddyStripeRaw, paddyRowCoarse, smoothstep(${g(L.rowsStartPx)}, ${L.rowsEndPx.toFixed(2)}, paddyRowPx));`;
+
+// Applies every replacement of a look, or none of them. When one target text is missing (or is not unique) the view keeps
+// its old shader and the console says so once: a half-changed shader would still compile and draw wrong with no error.
+// Never throws, since it runs while a material compiles.
+export function applyWaterLookSwaps(shader, which, swaps) {
+  const missing = swaps.find(([stage, from]) => typeof shader?.[stage] !== 'string' || shader[stage].split(from).length !== 2);
+  if (missing) {
+    console.error(`Water look (${which}): shader anchor missing, the old look stays: ${String(missing[1]).slice(0, 60)}`);
+    return false;
+  }
+  for (const [stage, from, to] of swaps) shader[stage] = shader[stage].replace(from, () => to);
+  return true;
+}

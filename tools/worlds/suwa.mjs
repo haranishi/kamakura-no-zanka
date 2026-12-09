@@ -142,6 +142,8 @@ export const MAP = freeze({
       width: 4,
       depth: 0.5,
       bank: 3,
+      // No brim (W2c-33f): with 0.3 the floating-water check stops the build. The brook runs across slopes where the
+      // lower bank stands as little as 0.06 m over the water, and under it for the first 30 m from the south edge.
       into: 'basin',
     },
   ],
@@ -531,6 +533,8 @@ export const MAP = freeze({
     // Rows half a metre apart: from the overlook half to two thirds of the water shows between the young rice and holds
     // the sky (at the default 0.3 m, a third to a half).
     paddy: { water: true, rows_m: 0.5 },
+    // The brook holds more of the sky, and its steep upper reach runs white (W2c-33f).
+    water_look: { sky: 0.6, white: 0.6 },
     // Reeds on the lake shore and the brook's banks, white-flowered shrubs at the wood's edge and by the paths.
     fields: { density: 1, reeds: true, shrubs: true },
   },

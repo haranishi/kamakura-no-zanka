@@ -7,6 +7,7 @@
 // terrain?: ops in order: plane{height, at?, tilt?} noise{amp >= 0, wave > 0, octaves? 1..8} mound{at, radius [rx, ry] > 0, rot?, height, shape? cos|dome}
 //   massif{poly, slope 0.1..85, cap > 0, round? > 0, relief?{amp >= 0, wave > 0}} basin{poly, depth >= 0.05, shore > 0, bank? >= 0} flat{poly|rect|circle, height, blend? >= 0}
 // rivers?: [{ id unique, name?: string|null, xy: >= 2 points inside (an edge river's last point may lie beyond), depth? > 0, bank? >= 0,
+//   brim?: 0.15..0.75 metres the water lies below the surrounding ground at most (0.75 when omitted; checked not to float),
 //   width: > 0 | [start, end] (linear) | one width per point (>= 3 points, linear by distance), into: basin (ends inside a basin poly) | edge (ends within one cell of the edge) }]
 // roads?: [{ id unique, name?: string, kind: kaido|local_road|trail, width 1..40, xy: >= 2 points inside, grade? 0.1..85 degrees }]
 // landuse?: [{ class, exactly one of poly|rect|circle inside, level?: 'auto'|metres, feather?: 0..15 metres (not paddy) }] later entries win
@@ -24,6 +25,7 @@
 // ground?: { sand|mud|grass|forest|soil|rock|gravel|paddy|road|lakeBed|riverbed: [r, g, b] 0..255 }
 // meta?: { time, sun, air, sky, mist, backdrop, horizon, fields, veg_policy, veg_look, house_policy, house_look, sea, town_fill, flight, lights, paddy (object),
 //   veg_look?: { forms?: boolean, spread?: 0..1 } per-tree silhouette forms and width/brightness spread
+//   water_look?: { sky?: 0..1, white?: 0..1, rows?: boolean } river sky colour and white water, coarse paddy rows,
 //   overlook (object), wisps / fires ([{ x, y, ... }]), title 1..20 } content judged by the game's validateMeta
 //   sky?: { heap? 0..1, blue? 1..3, turn? 0..360 } low cumulus rows, sky blueness, and which part of the cloud pattern lies north (daylight times only)
 import { pointInPoly } from './map-geometry.mjs';
@@ -37,10 +39,12 @@ export const SPECIES_NAMES = Object.freeze(['evergreen', 'pine', 'cedar', 'decid
 export const LANDUSE_CLASSES = Object.freeze(['grass', 'forest', 'soil', 'rock', 'gravel', 'sand', 'mud', 'paddy']);
 export const ROAD_KINDS = Object.freeze(['kaido', 'local_road', 'trail']);
 export const GROUND_KEYS = Object.freeze(['sand', 'mud', 'grass', 'forest', 'soil', 'rock', 'gravel', 'paddy', 'road', 'lakeBed', 'riverbed']);
+// rivers[].brim: the freeboard the profile keeps between the ground and the water (map-rivers.mjs) has these bounds.
+export const RIVER_BRIM_MIN = 0.15, RIVER_BRIM_MAX = 0.75;
 export const ALLOWED_META_KEYS = Object.freeze([
   'time', 'sun', 'air', 'sky', 'mist', 'backdrop', 'horizon', 'fields',
   'veg_policy', 'veg_look', 'house_policy', 'house_look', 'sea', 'town_fill', 'flight', 'lights',
-  'overlook', 'wisps', 'fires', 'title', 'paddy',
+  'overlook', 'wisps', 'fires', 'title', 'paddy', 'water_look',
 ]);
 
 const TOP_KEYS = new Set([
@@ -176,7 +180,7 @@ function validateTerrain(list) {
 function validateRiversAndRoads(bp, inside) {
   if (bp.rivers !== undefined) {
     if (!Array.isArray(bp.rivers)) fail('rivers', 'expected array');
-    const ids = new Set(), keys = new Set(['id', 'name', 'xy', 'width', 'depth', 'bank', 'into']);
+    const ids = new Set(), keys = new Set(['id', 'name', 'xy', 'width', 'depth', 'bank', 'brim', 'into']);
     const basinPolys = (bp.terrain || []).filter(t => t.op === 'basin').map(t => t.poly);
     for (let i = 0; i < bp.rivers.length; i++) {
       const r = bp.rivers[i], p = `rivers[${i}]`;
@@ -195,6 +199,7 @@ function validateRiversAndRoads(bp, inside) {
       } else checkNum(r.width, `${p}.width`, 1e-3);
       if (r.depth !== undefined) checkNum(r.depth, `${p}.depth`, 1e-3);
       if (r.bank !== undefined) checkNum(r.bank, `${p}.bank`, 0);
+      if (r.brim !== undefined) checkNum(r.brim, `${p}.brim`, RIVER_BRIM_MIN, RIVER_BRIM_MAX);
       // Only two endings exist: a basin mouth (the profile cuts the water to 0 at the shore) or the grid edge
       // (the channel simply leaves the map). Any other end would leave a channel that stops on dry land.
       if (r.into !== 'basin' && r.into !== 'edge') fail(`${p}.into`, 'expected basin or edge');

@@ -477,6 +477,9 @@ export const MAP = freeze({
     ],
     flight: { road: 'valley_road', groups: 6, size: [2, 4], speed: 0.9 },
     paddy: { water: true, rows_m: 0.5 },
+    // The gorge's brook falls steeply all the way: more sky on its pools, white water on its steps (W2c-33f). No brim:
+    // the brook crosses the slope.
+    water_look: { sky: 0.6, white: 0.8 },
     fields: { density: 2, shrubs: true },
   },
 });

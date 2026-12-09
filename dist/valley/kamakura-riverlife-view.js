@@ -4,6 +4,16 @@ import { BRIDGES, bridgeSites, bridgesEnabled, bridgeRange, bridgeAt, addBridgeR
 import { RIVER_ROCKS, riverRocks, rocksEnabled, rockCircles } from './kamakura-river-rocks.js';
 import { RIVERLIFE_ART as ART, bridgeGeometry, rocksGeometry, foamGeometry } from './kamakura-riverlife-kit.js';
 import { addColliderCircles } from './collision.js';
+import { waterLookOf, foamLookOn, WATER_LOOK } from './kamakura-water-look.js';
+// W2c-33f: the rock-wake card of a map with meta.water_look.white: its colour moves toward white, its opacity up and its
+// colour ceiling (ART.foamMax, 0.42) up to 0.85. Colour and opacity only: the card's shader is not changed.
+export function riverlifeFoamLook(white) {
+  const cap = ART.foamMax + WATER_LOOK.foamCapGain * white;
+  return {
+    color: ART.foamColor.map((c, i) => Math.min(cap, c + (WATER_LOOK.foamColor[i] - c) * white)),
+    opacity: ART.foamOpacity + WATER_LOOK.foamOpacityGain * white,
+  };
+}
 export const RIVERLIFE_VERTEX_PARS = `
 attribute vec3 aRiverlifeCenter;
 uniform vec3 uRiverlifeViewer;
@@ -67,6 +77,7 @@ export function createKamakuraRiverlife(context) {
   const search = context.search || '', bridgeOn = bridgesEnabled(search), rockOn = rocksEnabled(search);
   if (!bridgeOn && !rockOn) return null;
   const q = new URLSearchParams(search), debug = q.get('riverlifedebug') === '1';
+  const look = waterLookOf(context.data?.meta, search), foamLook = foamLookOn(look) ? riverlifeFoamLook(look.white) : null;
   // Post fog would recolour the masks even on fog-free Basic materials. The debug URL
   // deliberately latches the existing no-post route for this world owner.
   if (debug) context.post?.setAdapt?.(2);
@@ -78,8 +89,8 @@ export function createKamakuraRiverlife(context) {
   const time = { value: 0 }, enabledDebug = { value: +debug };
   function add(name, geometry, lo, hi, isFoam = false) {
     const uniforms = { ...shared, uRiverlifeNear: { value: lo }, uRiverlifeFar: { value: hi }, uRiverlifeTime: time, uRiverlifeDebug: enabledDebug };
-    const material = isFoam || debug ? new THREE.MeshBasicMaterial({ vertexColors: !isFoam, color: isFoam ? (debug ? ART.foamDebug : new THREE.Color(...ART.foamColor)) : 0xffffff,
-      toneMapped: !debug, transparent: isFoam && !debug, opacity: isFoam && !debug ? ART.foamOpacity : 1, depthWrite: !isFoam || debug, fog: !debug }) : new THREE.MeshLambertMaterial({ vertexColors: true });
+    const material = isFoam || debug ? new THREE.MeshBasicMaterial({ vertexColors: !isFoam, color: isFoam ? (debug ? ART.foamDebug : new THREE.Color(...(foamLook?.color ?? ART.foamColor))) : 0xffffff,
+      toneMapped: !debug, transparent: isFoam && !debug, opacity: isFoam && !debug ? foamLook?.opacity ?? ART.foamOpacity : 1, depthWrite: !isFoam || debug, fog: !debug }) : new THREE.MeshLambertMaterial({ vertexColors: true });
     installRiverlifeShader(material, uniforms, isFoam);
     const mesh = new THREE.Mesh(geometry, material); mesh.name = name; mesh.frustumCulled = false; mesh.visible = false;
     mesh.castShadow = !isFoam && name !== 'collision'; mesh.receiveShadow = !isFoam;

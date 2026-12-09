@@ -23,6 +23,7 @@
 | 空 | `meta.sky: { heap, blue, turn }` | `&skyheap=0`・`&skyblue=`・`&skyturn=` |
 | 遠い山 | `meta.horizon[].depth` | `&hdepth=0` |
 | 霧 | `meta.mist.band` | `&mistband=` |
+| 水 | `meta.water_look: { sky, white, rows }`・設計図の `rivers[].brim` | `&waterlook=0`・`&watersky=`・`&waterwhite=`・`&paddyrows=0`（`brim` は旗で戻せない） |
 
 ## 木（33a）
 
@@ -84,6 +85,10 @@
 ## 光と色（33e）
 
 先に、今ある番地の値（色の仕上げの暗部・影の冷たさ・霞）を変えた画を並べて、原因を切り分ける。コードを変えるのは、そのあとにする。
+
+## 水（33f）
+
+水は作りが込み入っているので、設計を `design-web-r15-water.md` に分けた。
 
 ## 落とし穴
 
