@@ -11,11 +11,15 @@ export const FORM_SKIRT = 1.5; // metres of wall below the datum, as the box sub
 // ridge 'z' turns a gable roof so its gable faces the front. Hip roofs run their ridge along the longer side.
 const form = (node, w, d, eave, overhang, pitch, roof, wall, shape, extra = {}) =>
   Object.freeze({ node, w, d, eave, overhang, pitch, roof, wall, form: shape, ridge: 'x', porch: false, ...extra });
+// koya and koya_d are irimoya (W2c-37). They were hips: with all four slopes at one pitch a hip's ridge is only W - D long
+// (2.8 m of koya's 10.4 m roof, 1.0 m of koya_d's 7.4 m), and the critics read these steep thatch roofs from the overlook
+// as pyramids. The thatched houses of the paintings have long ridges with a small gable at each end; as irimoya the ridge
+// spans 62% of the roof (irimoyaHouse). Steeper hip ends would lengthen the ridge as well, but leave a gap over the end walls.
 export const HOUSE_FORMS = Object.freeze({
-  koya: form('cottage_koya', 8.4, 5.6, 2.1, 1.0, 52, 'thatch', 'plaster', 'hip'),
+  koya: form('cottage_koya', 8.4, 5.6, 2.1, 1.0, 52, 'thatch', 'plaster', 'irimoya'),
   koya_b: form('cottage_koya_b', 10.8, 6.6, 2.3, 1.1, 50, 'thatch', 'plaster', 'irimoya'),
   koya_c: form('cottage_koya_c', 7.2, 5.0, 2.2, 0.9, 48, 'thatch', 'plaster', 'gable'),
-  koya_d: form('cottage_koya_d', 5.6, 4.6, 1.9, 0.9, 50, 'thatch', 'plaster', 'hip'),
+  koya_d: form('cottage_koya_d', 5.6, 4.6, 1.9, 0.9, 50, 'thatch', 'plaster', 'irimoya'),
   machiya: form('machiya', 6.4, 8.0, 3.0, 0.8, 24, 'planks', 'siding', 'gable', { porch: true }),
   machiya_b: form('machiya_b', 7.2, 9.0, 3.2, 0.8, 26, 'planks', 'siding', 'gable', { porch: true }),
   machiya_c: form('machiya_c', 5.6, 8.4, 2.9, 0.7, 22, 'planks', 'siding', 'gable', { porch: true, ridge: 'z' }),
