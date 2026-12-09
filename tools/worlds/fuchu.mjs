@@ -677,6 +677,7 @@ export const MAP = freeze({
     veg_policy: { range: 1500, far: 46000 },
     veg_look: { forms: true, spread: 0.7 }, // varied tree silhouettes and per-tree width/brightness spread
     house_policy: { full_m: 160, swap_m: 220, cap: 80 },
+    house_look: { roofs: true, vary: 1.6 }, // per-kind roof/wall colours and wider house variation
     // A warm afternoon. The picture's light comes from the left back, but the game draws faces turned from the sun
     // dark (no glow on back-lit grass): with the golden preset's sun (bearing 240, 22 degrees up) turned to 310 the
     // town measured 62 of 255 against the picture's 99. Turned the other way to 210 (south-south-west, behind the
@@ -691,10 +692,10 @@ export const MAP = freeze({
     // Far blue ranges beyond the north-east ridges, where the valley opens (drawn behind the terrain).
     horizon: [
       // Ranges of different height and bearing, so that their ridges overlap behind the wooded mountain.
-      { bearing_deg: 6, width_deg: 34, height_deg: 5, kind: 'range' },
-      { bearing_deg: 26, width_deg: 36, height_deg: 3.6, kind: 'range' },
-      { bearing_deg: 46, width_deg: 40, height_deg: 4.6, kind: 'range' },
-      { bearing_deg: 70, width_deg: 44, height_deg: 2.8, kind: 'range' },
+      { bearing_deg: 6, width_deg: 34, height_deg: 5, kind: 'range', depth: 0.9 },
+      { bearing_deg: 26, width_deg: 36, height_deg: 3.6, kind: 'range', depth: 0.55 },
+      { bearing_deg: 46, width_deg: 40, height_deg: 4.6, kind: 'range', depth: 0.7 },
+      { bearing_deg: 70, width_deg: 44, height_deg: 2.8, kind: 'range', depth: 0.5 },
     ],
     // Mist in the hollows at the foot of the wooded range behind the town and over the open valley, all of it more
     // than 10 m below the overlook's eyes (golden light draws wisps at 0.3 of their strength).

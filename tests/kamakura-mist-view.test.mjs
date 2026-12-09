@@ -2,11 +2,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { THREE,load,source } from './helpers/tree-modules.mjs';
-import { MIST } from '../dist/valley/kamakura-mist.js';
+import { MIST, MIST_GLSL, mistShader } from '../dist/valley/kamakura-mist.js';
 import { postOptions } from '../dist/valley/kamakura-post.js';
 import { cloudHigh, CLOUD, CLOUD_HIGH, CLOUD_MAP, CLOUD_TAKE, CLOUD_GLSL, cloudOfMap, cloudDensity, cloudTake, lightFinalShader } from '../dist/valley/kamakura-sky-fx.js';
-import { KAMAKURA_TIMES, AIR } from '../dist/valley/kamakura-atmosphere.js';
-const {createKamakuraPost,POST_SHADERS}=await load('kamakura-post-view.js');
+import { KAMAKURA_TIMES, AIR, DUSK_AIR } from '../dist/valley/kamakura-atmosphere.js';
+const {createKamakuraPost,POST_SHADERS,duskMistShader}=await load('kamakura-post-view.js');
 const terrain={bounds:{minX:-512,maxX:512,minZ:-512,maxZ:512},heightAt:x=>50+Math.min(80,Math.abs(x)*.4)};
 function stub(){let target=null,w=1280,h=720;const draws=[],resources=new Map();
   const track=r=>{if(!r||resources.has(r))return;resources.set(r,0);r.addEventListener('dispose',()=>resources.set(r,resources.get(r)+1));};
@@ -183,4 +183,31 @@ test('cloud shadows on open grassland: a map may let darker ground take the shad
   const old=postOptions('?shafts=0&mist=0&cloudhigh=0'),plain=lightFinalShader(POST_SHADERS.final,old);
   for(const cloudtake of [undefined,0,1,.5])assert.equal(lightFinalShader(POST_SHADERS.final,{...old,cloudtake}),plain);
   assert.equal(lightFinalShader(POST_SHADERS.final,{...old,cloudtake:2}).replace('smoothstep(0.0400,0.3250,lum)','smoothstep(.08,.65,lum)'),plain);
+});
+test('a map band reaches the final pass and the field; mistband=0 and a map without a band keep the old program',()=>{
+  const base='?debug=1&shafts=0&cloud=0';
+  const make=(meta,search=base)=>{
+    const r=stub(),p=createKamakuraPost({renderer:r,terrain:{...terrain,meta},search,sunDir:sun(),params:KAMAKURA_TIMES.golden,now:()=>0});
+    const c=camera(),w=new THREE.Scene();c.position.set(0,800,1000);p.render(w,c);
+    const shader=r.draws.at(-1).material.fragmentShader;p.dispose();return shader;
+  };
+  const old=make(undefined),gain=make({mist:{gain:1.3}}),band=make({mist:{gain:1.3,band:1}});
+  assert.equal(make({}),old);assert.notEqual(gain,old);assert.notEqual(band,gain);
+  assert(band.includes('kzMistFloor(p.xz)'));assert(!gain.includes('kzMistFloor'));assert(!old.includes('kzMistFloor'));
+  assert.equal(make({mist:{gain:1.3,band:1}},base+'&mistband=0'),gain);
+  assert.equal(make(undefined,base+'&mistband=1'),make({mist:{band:1}}));
+  assert.equal(hash(make({mist:{gain:1.3,band:0}})),hash(gain));
+});
+test('the dusk air rewrites the tall mist and leaves the band line as written, whatever the band share',()=>{
+  // The dusk air replaces five numbers of the mist text by their value. A band share of 0.35 makes the band's strength 0.28,
+  // the warm share's number: written like the others it would be rewritten to the dusk value.
+  const dusk='?time=dusk',number=v=>v.toFixed(6),count=(text,part)=>text.split(part).length-1;
+  assert.notEqual(duskMistShader(MIST_GLSL,dusk),MIST_GLSL);assert.equal(duskMistShader(MIST_GLSL,'?time=golden'),MIST_GLSL);
+  for(const band of [MIST.warmBase/MIST.bandCap,.5,1]){
+    const written=mistShader({band}),line=written.match(/\n  amount=max\(amount,[^\n]+/)[0],rewritten=duskMistShader(written,dusk);
+    assert(line.includes('kzMistFloor(p.xz)'));assert(rewritten.includes(line),'band line changed at share '+band);
+    for(const [from,to] of [[MIST.near,DUSK_AIR.mistNearM],[MIST.full,DUSK_AIR.mistFullM],[MIST.warmBase,DUSK_AIR.mistWarmBase]]){
+      assert.equal(count(written,number(from)),count(MIST_GLSL,number(from)));assert.equal(count(rewritten,number(to)),count(duskMistShader(MIST_GLSL,dusk),number(to)));
+    }
+  }
 });

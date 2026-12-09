@@ -29,6 +29,7 @@ import { HeroActor, configureLoco, yawOf } from './actors.js';
 import { loadRoster } from './characters.js';
 import { kamakuraSpawn } from './kamakura-spawn.js';
 import { buildKamakuraHouses } from './kamakura-house-view.js';
+import { houseLookOf } from './kamakura-house-look.js';
 import { prepareVeg, treesEnabled, configureVegPolicy, vegSlopeEnabled, vegSlopeShade } from './kamakura-veg.js';
 import { vegLookOf } from './kamakura-tree-forms.js';
 import { buildKamakuraVeg } from './kamakura-veg-view.js';
@@ -118,7 +119,7 @@ export async function bootKamakura(data, search) {
     hud = createKamakuraHUD(meta, params.get('debug') === '1', params.get('debug') === '1' || params.has('fly'));
     hud.status(`${placeName}の地形と家を準備しています`);
     if (data.houses && new URLSearchParams(search).get('houses') !== '0') {
-      try { houses = await buildKamakuraHouses(data.houses, t, scene, { search, quality }); }
+      try { houses = await buildKamakuraHouses(data.houses, t, scene, { search, quality, look: houseLookOf(data.meta, search) }); }
       catch { houseNotice = '家を読み込めませんでした。家なしで散策を続けます'; }
     }
     if (data.facilities) {

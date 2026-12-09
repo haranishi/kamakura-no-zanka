@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { PHOTO_GLSL, PHOTO_TEX_DATA, photoUrl, photoSampler, photoBlendUniform } from './kamakura-photo-tex.js';
 import { HOUSE_SURFACE as S, HOUSE_PALETTE, houseTextureRows, facilityPreservesPigment, facilityInterior, HOUSE_RELIEF as R, HOUSE_OPENING_GLSL, HOUSE_BROAD_GLSL, HOUSE_WOOD_MEAN, HOUSE_AMBIENT, houseAmbientEnabled, HOUSE_FACILITY6_GLSL, HOUSE_FACILITY7_GLSL } from './kamakura-house-texture.js';
+import { HOUSE_LOOK as L, houseLookColors } from './kamakura-house-look.js';
 // W2c-9p: houses/facilities reuse immutable CPU pixels; each owner retains its own
 // DataTexture and disposal. Generation still yields after at most one 8ms slice.
 const atlasPixels = new Map();
@@ -602,7 +603,15 @@ if (houseFade > 0.0) {
 // UV diagnostic: red increases along u, green along v (metre checker); blue marks roof.
 if(houseDebug>0.0 && hBlend>0.0)diffuseColor.rgb=vec3(fract(hPhotoUV.x),fract(hPhotoUV.y),roof>.5?.7:.1);`;
 // Clone once per source material/kind, share across every chunk, part and LOD.
-export function createHouseMaterial(base, { texture, quality = 'standard', eave = 3, top = 4, facilityRole = null, parts = false, floor = 0, relief = true, search = '', kind = 0, foundation = .5, environment = null, interiorFrame = [0,1,0,0] } = {}) {
+// Applies every replacement of a house look, or none of them. When one target text is missing the houses keep their old colours
+// and the console says so: a missed replacement would otherwise leave a half-changed shader that still compiles.
+export function applyLookSwaps(shader, which, swaps) {
+  const missing = swaps.find(([stage, from]) => !shader[stage].includes(from));
+  if (missing) { console.error(`House look (${which}): shader anchor missing, the old colours stay: ${missing[1].slice(0, 60)}`); return false; }
+  for (const [stage, from, to] of swaps) shader[stage] = shader[stage].replace(from, to);
+  return true;
+}
+export function createHouseMaterial(base, { texture, quality = 'standard', eave = 3, top = 4, facilityRole = null, parts = false, floor = 0, relief = true, search = '', kind = 0, foundation = .5, environment = null, interiorFrame = [0,1,0,0], look = null, lookKind = null, farLook = null } = {}) {
   const material = base.clone(), previous = base.onBeforeCompile.bind(base);
   // W2c-10 harmony: own envMap so envMapIntensity works (with only scene.environment, Three r180 ignores it and uses 0.7).
   const ambient = !!environment && houseAmbientEnabled(search);
@@ -614,9 +623,30 @@ export function createHouseMaterial(base, { texture, quality = 'standard', eave 
   const facility6=parts && options.get('facility6')!=='0';
   const facility7=parts && options.get('facility7')!=='0';
   const hall7=facility7 && options.get('hall7')!=='0' && [1,2].includes(facilityRole) && !keepPigment && !facilityInterior([base.color.r,base.color.g,base.color.b],facilityRole);
+  const lookOn = !!look && facilityRole === null;
+  const useFarLook = lookOn && !!farLook;
   const uniforms = { houseWeatherQuality:{value:quality==='light'?.45:1}, houseInteriorFrame:{value:new THREE.Vector4(...interiorFrame)}, houseRimQuality:{value:quality==='light'?.45:1}, houseOpenings:{value:options.get('hopen')==='0'?0:1}, houseGain:{value:ambient?(options.get('hgain')!==null&&Number.isFinite(+options.get('hgain'))?+options.get('hgain'):(facilityRole===null?HOUSE_AMBIENT.gain:HOUSE_AMBIENT.facilityGain)):1}, houseFoundation:{value:foundation}, houseKind:{value:kind}, housePhoto:{value:options.get('hphoto')==='0' || options.get('photo')==='0'?0:1}, housePhotoAdapt:{value:1}, houseDebug:{value:options.get('hdebug')==='1'?1:0},
     uPhotoBlend:photoBlendUniform, ...Object.fromEntries(photoKeys.map(key=>['hPhoto_'+key,photoSampler(key)])), houseRelief: {value:parts&&relief?(quality==='light'?.7:1):0}, houseInterior: {value:facilityRole!==null && facilityInterior([base.color.r,base.color.g,base.color.b],facilityRole)?1:0}, houseKeepPigment: {value:keepPigment?1:0}, houseAtlas: { value: texture }, houseStrength: { value: quality === 'light' ? .7 : 1 },
     houseDetail: { value: 1 }, houseFrame: { value: new THREE.Vector3(floor,0,0) }, houseBump: { value: 1 }, houseDirt: { value: quality === 'light' ? 0 : 1 }, houseRole: { value: facilityRole ?? -1 }, houseRoofBand: { value: new THREE.Vector2(eave,top) } };
+  if (lookOn) {
+    uniforms.houseLookVary = { value: look.vary ?? L.defaultVary };
+    if (useFarLook) {
+      uniforms.houseLookRoofNew = { value: farLook.roofNew };
+      uniforms.houseLookRoofOld = { value: farLook.roofOld };
+      uniforms.houseLookWallNew = { value: farLook.wallNew };
+      uniforms.houseLookWallOld = { value: farLook.wallOld };
+    } else {
+      const colors = look.roofs ? houseLookColors(lookKind) : { roof: null, wall: null };
+      const roofC = colors.roof, wallC = colors.wall;
+      uniforms.houseLookRoofNew = { value: new THREE.Vector3(...(roofC ? roofC[0] : (parts ? HOUSE_PALETTE.thatch : HOUSE_PALETTE.roof))) };
+      uniforms.houseLookRoofOld = { value: new THREE.Vector3(...(roofC ? roofC[1] : (parts ? HOUSE_PALETTE.oldThatch : HOUSE_PALETTE.oldRoof))) };
+      uniforms.houseLookRoofOn = { value: roofC ? 1 : 0 };
+      uniforms.houseLookWallNew = { value: new THREE.Vector3(...(wallC ? wallC[0] : [0, 0, 0])) };
+      uniforms.houseLookWallOld = { value: new THREE.Vector3(...(wallC ? wallC[1] : [0, 0, 0])) };
+      uniforms.houseLookWallOn = { value: wallC ? 1 : 0 };
+      uniforms.houseLookPlank = { value: lookKind?.roof?.key === 'planks' ? 1 : 0 };
+    }
+  }
   material.userData.houseUniforms = uniforms;
   if(facility7)material.defines={...material.defines,HOUSE_FACILITY7:1};
   if(hall7)material.defines={...material.defines,HOUSE_HALL7:1};
@@ -685,8 +715,72 @@ export function createHouseMaterial(base, { texture, quality = 'standard', eave 
       `)
       .replace('#include <metalnessmap_fragment>', `#include <metalnessmap_fragment>
       metalnessFactor=mix(metalnessFactor,0.0,hBlend);`);
+    if (lookOn) {
+      const lookUniformsGLSL = useFarLook
+        ? `uniform vec4 houseLookRoofNew[${farLook.count}];\nuniform vec3 houseLookRoofOld[${farLook.count}];\nuniform vec4 houseLookWallNew[${farLook.count}];\nuniform vec3 houseLookWallOld[${farLook.count}];\nuniform float houseLookVary;`
+        : `uniform vec3 houseLookRoofNew, houseLookRoofOld, houseLookWallNew, houseLookWallOld;\nuniform float houseLookRoofOn, houseLookWallOn, houseLookPlank, houseLookVary;`;
+      // The house's own seed sets both how new its roof is and how bright the house is (the brightness line below), so one
+      // village runs from pale new straw to dark old thatch. The far batch reads its colours from the kind's row.
+      const lookSelectGLSL = useFarLook
+        ? `int hLookIdx = int(clamp(floor(houseKind + 0.5), 0.0, ${(farLook.count - 1).toFixed(1)}));
+ vec4 hLookRN = houseLookRoofNew[hLookIdx];
+ vec4 hLookWN = houseLookWallNew[hLookIdx];
+ float hLookRoofOn = step(0.5, hLookRN.a);
+ float hLookPlank = float(hLookRN.a > 1.5 || hLookRN.a < -0.5);
+ float hLookWallOn = hLookWN.a;
+ vec3 hLookRoof = mix(houseLookRoofOld[hLookIdx], hLookRN.rgb, vHouseRandom.x);
+ if (hLookWallOn > 0.5) {
+  vec3 hLookWall = mix(hLookWN.rgb, houseLookWallOld[hLookIdx], vHouseRandom.y);
+  target = mix(hLookWall, hLookWall * ${L.boardScale.toFixed(4)}, board);
+ }`
+        : `float hLookRoofOn = houseLookRoofOn;
+ float hLookPlank = houseLookPlank;
+ float hLookWallOn = houseLookWallOn;
+ vec3 hLookRoof = mix(houseLookRoofOld, houseLookRoofNew, vHouseRandom.x);
+ if (hLookWallOn > 0.5) {
+  vec3 hLookWall = mix(houseLookWallNew, houseLookWallOld, vHouseRandom.y);
+  target = mix(hLookWall, hLookWall * ${L.boardScale.toFixed(4)}, board);
+ }`;
+      const lookShadeGLSL = `vec2 hLookBand = houseRoofBand;
+ #if defined(HOUSE_PARTS) && !defined(HOUSE_FACILITY)
+ if (vHouseRoofHeight.y - vHouseRoofHeight.x > 0.01) hLookBand = vHouseRoofHeight;
+ #endif
+ float hLookFrac = clamp((vHouseObj.y - hLookBand.x) / max(0.01, hLookBand.y - hLookBand.x), 0.0, 1.0);
+ float hLookEave = 1.0 - smoothstep(${(L.thatchEaveFrac * 0.75).toFixed(4)}, ${L.thatchEaveFrac.toFixed(4)}, hLookFrac);
+ float hLookRidge = smoothstep(${(1 - L.thatchRidgeFrac).toFixed(4)}, ${(1 - L.thatchRidgeFrac * 0.4).toFixed(4)}, hLookFrac);
+ float hLookRoofMul = mix(1.0, mix(${L.thatchEaveMul.toFixed(4)}, ${L.plankEaveMul.toFixed(4)}, hLookPlank), hLookEave);
+ hLookRoofMul *= mix(1.0, mix(${L.thatchRidgeMul.toFixed(4)}, ${L.plankRidgeMul.toFixed(4)}, hLookPlank), hLookRidge);
+ float hLookSeam = clamp((houseBarIntegral(hLookPlankU + hLookPlankAA * 0.5, ${L.plankWidthFrac.toFixed(4)}) - houseBarIntegral(hLookPlankU - hLookPlankAA * 0.5, ${L.plankWidthFrac.toFixed(4)})) / hLookPlankAA, 0.0, 1.0);
+ float hLookPlankFade = 1.0 - smoothstep(${L.plankFadeNearM.toFixed(1)}, ${L.plankFadeFarM.toFixed(1)}, length(vViewPosition));
+ hLookRoofMul *= mix(1.0, ${L.plankSeamMul.toFixed(4)}, hLookSeam * hLookPlank * hLookPlankFade);
+ float hLookWallDrop = (houseRoofBand.x - vHouseObj.y) * vHouseScale.y;
+ float hLookWallMul = mix(${L.wallEaveMul.toFixed(4)}, 1.0, max(smoothstep(0.0, ${L.wallEaveDropM.toFixed(4)}, hLookWallDrop), smoothstep(0.0, ${L.wallAboveFadeM.toFixed(4)}, -hLookWallDrop)));
+ aged *= mix(mix(1.0, hLookWallMul, 1.0 - stone), hLookRoofMul, roof);`;
+      const F = 'fragmentShader';
+      // The look's roof colour takes the place of both old roof colours (the plain roof and the thatch over it), so the edge
+      // of a roof blends the wall with one roof colour, as it did before.
+      applyLookSwaps(shader, useFarLook ? 'far' : 'near', [
+        [F, 'uniform vec3 houseFrame;', 'uniform vec3 houseFrame;\n' + lookUniformsGLSL],
+        [F, 'vec2 hPhotoDx=dFdx(hPhotoUV),hPhotoDy=dFdy(hPhotoUV);',
+          `vec2 hPhotoDx=dFdx(hPhotoUV),hPhotoDy=dFdy(hPhotoUV);\nfloat hLookPlankU = hRoofUV.x / ${L.plankPitchM.toFixed(4)};\nfloat hLookPlankAA = max(fwidth(hLookPlankU), 0.001);`],
+        [F, 'vec3 target = mix(mix(house_earth,house_oldEarth,vHouseRandom.x),mix(house_wood,house_oldWood,vHouseRandom.y),board);',
+          `vec3 target = mix(mix(house_earth,house_oldEarth,vHouseRandom.x),mix(house_wood,house_oldWood,vHouseRandom.y),board);\n ${lookSelectGLSL}`],
+        [F, 'target = mix(target,mix(house_roof,house_oldRoof,vHouseRandom.x),roof);',
+          'target = mix(target,hLookRoofOn > 0.5 ? hLookRoof : mix(house_roof,house_oldRoof,vHouseRandom.x),roof);'],
+        [F, 'target=mix(target,mix(house_thatch,house_oldThatch,vHouseRandom.x),roof);',
+          'target=mix(target,hLookRoofOn > 0.5 ? hLookRoof : mix(house_thatch,house_oldThatch,vHouseRandom.x),roof);'],
+        // A roof with a look colour keeps the plain spread: its range is in its own old-to-new colours, and a wider spread
+        // would push the newest thatch past the colour cap (red and green would both stick there: every roof one yellow).
+        [F, `float brightness = 1.0+(vHouseRandom.x*2.0-1.0)*${S.brightness.toFixed(2)};`,
+          `float brightness = 1.0+(vHouseRandom.x*2.0-1.0)*${S.brightness.toFixed(2)}*mix(houseLookVary,1.0,roof*hLookRoofOn);`],
+        [F, `float angle=(vHouseRandom.y*2.0-1.0)*${S.hue.toFixed(6)};`,
+          `float angle=(vHouseRandom.y*2.0-1.0)*${S.hue.toFixed(6)}*houseLookVary;`],
+        [F, '// W2c-10 facility F4: wall box -> human-scale recessed door / renji window.',
+          `${lookShadeGLSL}\n // W2c-10 facility F4: wall box -> human-scale recessed door / renji window.`],
+      ]);
+    }
   };
-  material.customProgramCacheKey = () => `house-r7-hall7-${hall7}-facility7-${facility7}-facility6-${facility6}-${options.get('hbroad')!=='0'}-${parts}-${facilityRole}-${quality}-${ambient}-${base.customProgramCacheKey()}`;
+  material.customProgramCacheKey = () => `house-r7-hall7-${hall7}-facility7-${facility7}-facility6-${facility6}-${options.get('hbroad')!=='0'}-${parts}-${facilityRole}-${quality}-${ambient}-${base.customProgramCacheKey()}` + (lookOn ? (useFarLook ? `-look-far-${farLook.count}` : '-look-1') : '');
   material.userData.setHouseAdapt = step => {
     uniforms.houseWeatherQuality.value=step>=3?0:(quality==='light'?.45:1)*(step>=2?.4:1);
     uniforms.houseRimQuality.value=step>=3?0:(quality==='light'?.45:1)*(step>=2?.4:1);
@@ -701,18 +795,34 @@ export function createHouseMaterial(base, { texture, quality = 'standard', eave 
 }
 
 // HOUSE2: one material/draw uses the existing palette, atlas and shared photo owners.
-export function createHouse2Material(base,{texture,search='',environment=null,constants,frame,sourceMeans=[base.color.toArray(),base.color.toArray()],toneMeans=[1,1],debug=false}={}) {
+export function createHouse2Material(base,{texture,search='',environment=null,constants,frame,sourceMeans=[base.color.toArray(),base.color.toArray()],toneMeans=[1,1],debug=false,look=null}={}) {
   const C=constants,options=new URLSearchParams(search),ambient=!!environment&&houseAmbientEnabled(search);
   const material=debug?new THREE.MeshBasicMaterial({vertexColors:true,fog:false,toneMapped:false}):base.clone();
   if(!debug){material.roughness=1;material.metalness=0;material.emissive.setRGB(0,0,0);material.emissiveIntensity=0;
     if(ambient){material.envMap=environment;material.envMapIntensity=HOUSE_AMBIENT.envIntensity;}}
   const gain=ambient?(options.get('hgain')!==null&&Number.isFinite(+options.get('hgain'))?+options.get('hgain'):HOUSE_AMBIENT.gain):1;
   const photoOn=!!texture&&options.get('photo')!=='0'&&options.get('hphoto')!=='0';
+  const lookOn=!!look&&!debug;
   const keys=['wallWoodA','wallPlaster','roofThatch','stoneRubble','groundSoil'];
   const uniforms={house2Atlas:{value:texture},house2Source:{value:base.color},house2Gain:{value:gain},
     house2RoofSource:{value:new THREE.Vector3(...sourceMeans[0])},house2WallSource:{value:new THREE.Vector3(...sourceMeans[1])},house2Tones:{value:new THREE.Vector2(...toneMeans)},
     house2Floor:{value:frame.floor},house2WallHeight:{value:frame.wallHeight},house2Photo:{value:photoOn?1:0},
     uPhotoBlend:photoBlendUniform,...Object.fromEntries(keys.map(key=>['hPhoto_'+key,photoSampler(key)]))};
+  if (lookOn) {
+    const colors = look.roofs ? houseLookColors({ roof: { key: frame.roofKey }, wall: { key: frame.wallKey } }) : { roof: null, wall: null };
+    const roofC = colors.roof, wallC = colors.wall;
+    const eaveY = frame.eave ?? (frame.floor + frame.wallHeight);
+    const topY = frame.top ?? (eaveY + 1);
+    uniforms.house2LookRoofNew = { value: new THREE.Vector3(...(roofC ? roofC[0] : HOUSE_PALETTE.thatch)) };
+    uniforms.house2LookRoofOld = { value: new THREE.Vector3(...(roofC ? roofC[1] : HOUSE_PALETTE.oldThatch)) };
+    uniforms.house2LookRoofOn = { value: roofC ? 1 : 0 };
+    uniforms.house2LookWallNew = { value: new THREE.Vector3(...(wallC ? wallC[0] : [0, 0, 0])) };
+    uniforms.house2LookWallOld = { value: new THREE.Vector3(...(wallC ? wallC[1] : [0, 0, 0])) };
+    uniforms.house2LookWallOn = { value: wallC ? 1 : 0 };
+    uniforms.house2LookPlank = { value: frame.roofKey === 'planks' ? 1 : 0 };
+    uniforms.house2LookVary = { value: look.vary ?? L.defaultVary };
+    uniforms.house2RoofBand = { value: new THREE.Vector2(eaveY, topY) };
+  }
   material.userData.house2Uniforms=uniforms;
   material.onBeforeCompile=shader=>{
     Object.assign(shader.uniforms,uniforms);
@@ -819,9 +929,78 @@ export function createHouse2Material(base,{texture,search='',environment=null,co
           normal=h2photoNormal;`)
         .replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
           roughnessFactor=mix(roughnessFactor,h2rough,h2blend);`);
+      if (lookOn) {
+        const V = 'vertexShader', F = 'fragmentShader';
+        applyLookSwaps(shader, 'house2', [
+          [V, 'varying vec3 vHouse2Local,vHouse2Seed,vHouse2Normal;',
+            'varying vec3 vHouse2Local,vHouse2Seed,vHouse2Normal;\n      varying float vHouse2ScaleY;'],
+          [V, 'vHouse2Normal=normal;vHouse2Up=normal.y;vHouse2UV=uv;',
+            'vHouse2Normal=normal;vHouse2Up=normal.y;vHouse2UV=uv;vHouse2ScaleY=1.0;'],
+          [V, 'vec3 h2p=position*h2scale,h2n=normalize(normal/h2scale);',
+            'vec3 h2p=position*h2scale,h2n=normalize(normal/h2scale);vHouse2ScaleY=h2scale.y;'],
+          [F, 'varying vec3 vHouse2Local,vHouse2Seed,vHouse2Normal;',
+            `varying vec3 vHouse2Local,vHouse2Seed,vHouse2Normal;
+        varying float vHouse2ScaleY;
+        uniform vec3 house2LookRoofNew,house2LookRoofOld,house2LookWallNew,house2LookWallOld;
+        uniform float house2LookRoofOn,house2LookWallOn,house2LookPlank,house2LookVary;
+        uniform vec2 house2RoofBand;
+        float h2barIntegral(float x,float width){return floor(x)*width+min(fract(x),width);}`],
+          [F, `vec3 h2wood=mix(house_wood,house_oldWood,vHouse2Seed.y),h2target=h2wood;
+          if(h2role==1.0)h2target=mix(house_thatch,house_oldThatch,vHouse2Seed.x);
+          if(h2role==3.0)h2target=house_post;
+          if(h2role==4.0)h2target=mix(house_stone,house_oldStone,vHouse2Seed.y);
+          if(h2plaster)h2target=mix(house_lime,house_oldLime,vHouse2Seed.x*${C.plasterAge.toFixed(4)});
+          if(h2role==6.0)h2target=mix(house_earth,house_oldEarth,vHouse2Seed.x);`,
+            `vec3 h2woodOrig=mix(house_wood,house_oldWood,vHouse2Seed.y);
+          vec3 h2lookWall=mix(house2LookWallNew,house2LookWallOld,vHouse2Seed.y);
+          vec3 h2wood=mix(h2woodOrig,h2lookWall,house2LookWallOn),h2target=h2wood;
+          if(h2role==1.0)h2target=house2LookRoofOn>0.5?mix(house2LookRoofOld,house2LookRoofNew,vHouse2Seed.x):mix(house_thatch,house_oldThatch,vHouse2Seed.x);
+          if(h2role==3.0)h2target=house_post;
+          if(h2role==4.0)h2target=mix(house_stone,house_oldStone,vHouse2Seed.y);
+          if(h2plaster)h2target=mix(house_lime,house_oldLime,vHouse2Seed.x*${C.plasterAge.toFixed(4)});
+          if(h2role==6.0)h2target=house2LookWallOn>0.5?h2lookWall:mix(house_earth,house_oldEarth,vHouse2Seed.x);`],
+          [F, 'vec2 h2dx=dFdx(h2uv),h2dy=dFdy(h2uv);',
+            `vec2 h2dx=dFdx(h2uv),h2dy=dFdy(h2uv);
+          float h2lookPlankU=vHouse2UV.x/${L.plankPitchM.toFixed(4)};
+          float h2lookPlankAA=max(fwidth(h2lookPlankU),0.001);`],
+          [F, `float h2brightness=1.0+(vHouse2Seed.x*2.0-1.0)*${C.brightness.toFixed(4)};`,
+            `float h2brightness=1.0+(vHouse2Seed.x*2.0-1.0)*${C.brightness.toFixed(4)}*house2LookVary;`],
+          [F, 'h2color*=vHouse2Tone;',
+            `float h2hueAngle=(vHouse2Seed.y*2.0-1.0)*${S.hue.toFixed(6)}*house2LookVary;
+          vec3 h2hueAxis=normalize(vec3(1.0));
+          if(!h2plaster)h2color=h2color*cos(h2hueAngle)+cross(h2hueAxis,h2color)*sin(h2hueAngle)+h2hueAxis*dot(h2hueAxis,h2color)*(1.0-cos(h2hueAngle));
+          h2color*=vHouse2Tone;`],
+          [F, `vec3 h2legacyTarget=h2roof?mix(house_thatch,house_oldThatch,vHouse2Seed.x):
+              mix(mix(house_earth,house_oldEarth,vHouse2Seed.x),h2wood,1.0-step(${S.wood.toFixed(2)},vHouse2Seed.z));`,
+            `vec3 h2legacyRoof=house2LookRoofOn>0.5?mix(house2LookRoofOld,house2LookRoofNew,vHouse2Seed.x):mix(house_thatch,house_oldThatch,vHouse2Seed.x);
+            vec3 h2legacyWall=house2LookWallOn>0.5?mix(h2lookWall,h2lookWall*${L.boardScale.toFixed(4)},1.0-step(${S.wood.toFixed(2)},vHouse2Seed.z)):mix(mix(house_earth,house_oldEarth,vHouse2Seed.x),h2woodOrig,1.0-step(${S.wood.toFixed(2)},vHouse2Seed.z));
+            vec3 h2legacyTarget=h2roof?h2legacyRoof:h2legacyWall;`],
+          [F, `float h2angle=(vHouse2Seed.y*2.0-1.0)*${S.hue.toFixed(6)};`,
+            `float h2angle=(vHouse2Seed.y*2.0-1.0)*${S.hue.toFixed(6)}*house2LookVary;`],
+          [F, `h2legacy*=1.0+(vHouse2Seed.x*2.0-1.0)*${S.brightness.toFixed(4)};`,
+            `h2legacy*=1.0+(vHouse2Seed.x*2.0-1.0)*${S.brightness.toFixed(4)}*house2LookVary;`],
+          [F, 'h2mean*=h2roof?house2Tones.x:house2Tones.y;',
+            `if(!h2plaster)h2mean=h2mean*cos(h2hueAngle)+cross(h2hueAxis,h2mean)*sin(h2hueAngle)+h2hueAxis*dot(h2hueAxis,h2mean)*(1.0-cos(h2hueAngle));
+            h2mean*=h2roof?house2Tones.x:house2Tones.y;`],
+          [F, 'diffuseColor.rgb=max(vec3(0.0),h2color);',
+            `float h2lookFrac=clamp((vHouse2Local.y-house2RoofBand.x)/max(0.01,house2RoofBand.y-house2RoofBand.x),0.0,1.0);
+          float h2lookEave=1.0-smoothstep(${(L.thatchEaveFrac * 0.75).toFixed(4)},${L.thatchEaveFrac.toFixed(4)},h2lookFrac);
+          float h2lookRidge=smoothstep(${(1 - L.thatchRidgeFrac).toFixed(4)},${(1 - L.thatchRidgeFrac * 0.4).toFixed(4)},h2lookFrac);
+          float h2lookRoofMul=mix(1.0,mix(${L.thatchEaveMul.toFixed(4)},${L.plankEaveMul.toFixed(4)},house2LookPlank),h2lookEave);
+          h2lookRoofMul*=mix(1.0,mix(${L.thatchRidgeMul.toFixed(4)},${L.plankRidgeMul.toFixed(4)},house2LookPlank),h2lookRidge);
+          float h2lookSeam=clamp((h2barIntegral(h2lookPlankU+h2lookPlankAA*0.5,${L.plankWidthFrac.toFixed(4)})-h2barIntegral(h2lookPlankU-h2lookPlankAA*0.5,${L.plankWidthFrac.toFixed(4)}))/h2lookPlankAA,0.0,1.0);
+          float h2lookPlankFade=1.0-smoothstep(${L.plankFadeNearM.toFixed(1)},${L.plankFadeFarM.toFixed(1)},length(vViewPosition));
+          h2lookRoofMul*=mix(1.0,${L.plankSeamMul.toFixed(4)},h2lookSeam*house2LookPlank*h2lookPlankFade);
+          float h2lookWallDrop=(house2RoofBand.x-vHouse2Local.y)*vHouse2ScaleY;
+          float h2lookWallMul=mix(${L.wallEaveMul.toFixed(4)},1.0,max(smoothstep(0.0,${L.wallEaveDropM.toFixed(4)},h2lookWallDrop),smoothstep(0.0,${L.wallAboveFadeM.toFixed(4)},-h2lookWallDrop)));
+          if(h2roof)h2color*=h2lookRoofMul;
+          else if(h2wall&&h2role!=4.0&&h2role!=3.0)h2color*=h2lookWallMul;
+          diffuseColor.rgb=max(vec3(0.0),h2color);`],
+        ]);
+      }
     }
   };
-  material.customProgramCacheKey=()=>`house2-photo-${debug}-${!!texture}-${ambient}-${!!frame.roofThatch}`;
+  material.customProgramCacheKey=()=>`house2-photo-${debug}-${!!texture}-${ambient}-${!!frame.roofThatch}`+(lookOn?'-look':'');
   return material;
 }
 // The same screen-space sample and instance fade are used by legacy/detail and both shadow passes.

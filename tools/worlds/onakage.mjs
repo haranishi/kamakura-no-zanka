@@ -349,6 +349,7 @@ export const MAP = freeze({
     veg_policy: { range: 1500, far: 46000 },
     veg_look: { forms: true, spread: 0.7 }, // varied tree silhouettes and per-tree width/brightness spread
     house_policy: { full_m: 160, swap_m: 220, cap: 60 },
+    house_look: { roofs: true, vary: 1.6 }, // per-kind roof/wall colours and wider house variation
     // The picture's sun stands high at the right and far; from there the knoll's near face was in its own shade and
     // showed dark (the engine does not make back-lit grass glow). The sun is kept on the right, but on the near side:
     // the morning's own bearing, raised to mid-morning height. Shadows fall to the left, as they do in the picture.
@@ -357,12 +358,12 @@ export const MAP = freeze({
     // patches a ninth of the size (about 60 m, two thirds of the knoll's width), their cores over three tenths of the
     // land and their edges a quarter as wide, so that six tenths of the land lie in the sun.
     air: { haze: 8, mist: 6, cloud: 1.7, cloud_fine: 9, cloud_cover: 1.5, cloud_edge: 4 },
-    mist: { gain: 1.3, floor_m: 20 },
+    mist: { gain: 1.3, floor_m: 20, band: 1 },
     // Far blue hills behind the third ridge, lowest in the middle where the picture shows the far valley.
     horizon: [
-      { bearing_deg: 340, width_deg: 40, height_deg: 3.6, kind: 'range' },
-      { bearing_deg: 8, width_deg: 36, height_deg: 2.8, kind: 'range' },
-      { bearing_deg: 32, width_deg: 40, height_deg: 3.8, kind: 'range' },
+      { bearing_deg: 340, width_deg: 40, height_deg: 3.6, kind: 'range', depth: 0.7 },
+      { bearing_deg: 8, width_deg: 36, height_deg: 2.8, kind: 'range', depth: 0.6 },
+      { bearing_deg: 32, width_deg: 40, height_deg: 3.8, kind: 'range', depth: 0.3 },
     ],
     // Mist over the crests of the first and second ridges. The overlook stands lower than their crowns and sees no valley
     // floor behind them, so the sheets float at crown height: each veils the foot of the ridge behind it.
