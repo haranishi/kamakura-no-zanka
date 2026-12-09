@@ -443,6 +443,7 @@ export const MAP = freeze({
     overlook: { east: 0, north: 0, height: CAMP + 20, bearing: 1, pitch: 12.5, fov: 33 },
     // Single trees as far as the village and the paddies.
     veg_policy: { range: 1500, far: 46000 },
+    veg_look: { forms: true, spread: 0.7 }, // varied tree silhouettes and per-tree width/brightness spread
     house_policy: { full_m: 160, swap_m: 220, cap: 60 },
     house_look: { roofs: true, vary: 1.6 }, // per-kind roof/wall colours and wider house variation
     // The sun stands low behind the scene, right of the view, as in the painting the map is laid out after.

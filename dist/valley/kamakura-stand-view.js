@@ -9,6 +9,7 @@ import { treeMaterials } from './tree-materials.js';
 import { treeGeometry } from './tree-geometry.js';
 import { canopyHandoff, stands2Enabled, canopyEnabled } from './kamakura-canopy.js';
 import { TREE_NAMES, vegCircles, mapVeg } from './kamakura-veg.js';
+import { formVariants } from './kamakura-tree-forms.js';
 import { buildKamakuraVeg, vegHeight } from './kamakura-veg-view.js';
 import { planStandChunks, generateStandChunk, combineStandChunks, standColor } from './kamakura-stands.js';
 import { addColliderCircles } from './collision.js';
@@ -191,11 +192,11 @@ export function standGeometry() {
   // Keep the original sphere normals for smooth Lambert lighting.
   return geometry;
 }
-export function buildKamakuraStands(prepared, { wind, sunDir, quality = 'standard', renderer = null, colliders, search = '' }) {
+export function buildKamakuraStands(prepared, { wind, sunDir, quality = 'standard', renderer = null, colliders, search = '', look: vegLook = prepared.look ?? null }) {
   // The ordinary rollback uses the original constructor/update path, including its child scheduling.
   const params = new URLSearchParams(search);
   if (!stands2Enabled(search) && !canopyEnabled(search) && params.get('debug') !== '1' && params.get('canopydebug') !== '1') {
-    return buildLegacyStands(prepared, { wind, sunDir, quality, renderer, colliders, search });
+    return buildLegacyStands(prepared, { wind, sunDir, quality, renderer, colliders, search, ...(vegLook ? { look: vegLook } : {}) });
   }
   const group = new THREE.Group(), distant = [], resident = new Map(), releases = new Map();
   const eye = { value: new THREE.Vector3() }, resources = new Set(), policy = prepared.policy;
@@ -211,8 +212,9 @@ export function buildKamakuraStands(prepared, { wind, sunDir, quality = 'standar
     childTiles.push({ key, x: x * 256, z: z * 256, active: false });
   }
   let children, disposed = false, lastX = Infinity, lastZ = Infinity, rangeScale = 1, dirty = true;
+  const variants = vegLook?.forms ? formVariants(TREES.variants) : TREES.variants;
   const families = [];
-  for (const species of [0, 1, 2]) for (let shape = 0; shape < TREES.variants[TREE_NAMES[species]]; shape++) families.push(`${species}/${shape}`);
+  for (const species of [0, 1, 2]) for (let shape = 0; shape < variants[TREE_NAMES[species]]; shape++) families.push(`${species}/${shape}`);
   const inspect = new URLSearchParams(search).get('debug') === '1';
   const frustum = inspect ? new THREE.Frustum() : null, clip = inspect ? new THREE.Matrix4() : null, probe = inspect ? new THREE.Vector3() : null;
   const debugRead = () => report;
@@ -300,7 +302,7 @@ export function buildKamakuraStands(prepared, { wind, sunDir, quality = 'standar
       distant.push({ mesh, sphere, range: policy.ranges[tier || 1], tier, items, nearGeometry: g, farGeometry, far: false, casts: mesh.castShadow,
         nearMaterial: materials.get(tier), farMaterial: materials.get(`far/${tier}`) || materials.get(tier) });
     }
-    children = buildKamakuraVeg({ active: [], grid: new Map() }, { wind, sunDir, quality, search, renderer: prepared.grid.size ? renderer : null, families: prepared.grid.size ? families : [] });
+    children = buildKamakuraVeg({ active: [], grid: new Map() }, { wind, sunDir, quality, search, renderer: prepared.grid.size ? renderer : null, families: prepared.grid.size ? families : [], ...(vegLook ? { look: vegLook } : {}) });
     group.add(children.group);
     if (inspect) globalThis.__kzCanopy = debugRead;
   } catch (error) { dispose(); throw error; }
@@ -371,14 +373,15 @@ export function buildKamakuraStands(prepared, { wind, sunDir, quality = 'standar
 }
 
 // Unmodified pre-W2c-18 path, retained only for the two-switch rollback.
-function buildLegacyStands(prepared, { wind, sunDir, quality = 'standard', renderer = null, colliders, search = '' }) {
+function buildLegacyStands(prepared, { wind, sunDir, quality = 'standard', renderer = null, colliders, search = '', look: vegLook = prepared.look ?? null }) {
   const group = new THREE.Group(), distant = [], resident = new Map(), releases = new Map();
   const eye = { value: new THREE.Vector3() }, resources = new Set();
   let children, disposed = false, last = null, stats = null;
   const policy = prepared.policy; let rangeScale = 1;
   const look = { value: quality === 'light' ? .65 : 1 }, lookEnabled = vegLookEnabled(search);
+  const variants = vegLook?.forms ? formVariants(TREES.variants) : TREES.variants;
   const families = [];
-  for (const species of [0, 1, 2]) for (let shape = 0; shape < TREES.variants[TREE_NAMES[species]]; shape++) families.push(`${species}/${shape}`);
+  for (const species of [0, 1, 2]) for (let shape = 0; shape < variants[TREE_NAMES[species]]; shape++) families.push(`${species}/${shape}`);
   function dispose() {
     if (disposed) return; disposed = true;
     for (const release of releases.values()) release(); releases.clear(); resident.clear();
@@ -430,7 +433,7 @@ function buildLegacyStands(prepared, { wind, sunDir, quality = 'standard', rende
       const sphere = mesh.boundingSphere;
       distant.push({ mesh, sphere, range: policy.ranges[tier] });
     }
-    children = buildKamakuraVeg({ active: [], grid: new Map() }, { wind, sunDir, quality, search, renderer: prepared.grid.size ? renderer : null, families: prepared.grid.size ? families : [] });
+    children = buildKamakuraVeg({ active: [], grid: new Map() }, { wind, sunDir, quality, search, renderer: prepared.grid.size ? renderer : null, families: prepared.grid.size ? families : [], ...(vegLook ? { look: vegLook } : {}) });
     group.add(children.group);
   } catch (error) { dispose(); throw error; }
   function update(camera) {
