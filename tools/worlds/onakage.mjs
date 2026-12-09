@@ -263,6 +263,7 @@ export const MAP = freeze({
     { species: 'deciduous', x: 15, y: 30, height: 6.5, crown: 7 },
   ],
   houses: {
+    forms: true, // W2c-34: deep-eaved house shapes made in code (tools/lib/map-house-forms.mjs)
     // The farmhouse is the long house, thatched, turned so that the overlook sees a gable end and one slope (side on,
     // it showed one long slope: a flat slab. The taller long house of the kit carries a lookout turret).
     roofs: { machiya: 'thatch', koya_b: 'thatch' },
@@ -349,7 +350,7 @@ export const MAP = freeze({
     veg_policy: { range: 1500, far: 46000 },
     veg_look: { forms: true, spread: 0.7 }, // varied tree silhouettes and per-tree width/brightness spread
     house_policy: { full_m: 160, swap_m: 220, cap: 60 },
-    house_look: { roofs: true, vary: 1.6 }, // per-kind roof/wall colours and wider house variation
+    house_look: { roofs: true, vary: 1.6, thatch: 0.85, straw: 0.8 }, // per-kind roof/wall colours, wider house variation, thick textured thatch (W2c-34)
     // The picture's sun stands high at the right and far; from there the knoll's near face was in its own shade and
     // showed dark (the engine does not make back-lit grass glow). The sun is kept on the right, but on the near side:
     // the morning's own bearing, raised to mid-morning height. Shadows fall to the left, as they do in the picture.

@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { PHOTO_GLSL, PHOTO_TEX_DATA, photoUrl, photoSampler, photoBlendUniform } from './kamakura-photo-tex.js';
 import { HOUSE_SURFACE as S, HOUSE_PALETTE, houseTextureRows, facilityPreservesPigment, facilityInterior, HOUSE_RELIEF as R, HOUSE_OPENING_GLSL, HOUSE_BROAD_GLSL, HOUSE_WOOD_MEAN, HOUSE_AMBIENT, houseAmbientEnabled, HOUSE_FACILITY6_GLSL, HOUSE_FACILITY7_GLSL } from './kamakura-house-texture.js';
-import { HOUSE_LOOK as L, houseLookColors } from './kamakura-house-look.js';
+import { HOUSE_LOOK as L, houseLookColors, houseStrawGLSL } from './kamakura-house-look.js';
 // W2c-9p: houses/facilities reuse immutable CPU pixels; each owner retains its own
 // DataTexture and disposal. Generation still yields after at most one 8ms slice.
 const atlasPixels = new Map();
@@ -625,11 +625,14 @@ export function createHouseMaterial(base, { texture, quality = 'standard', eave 
   const hall7=facility7 && options.get('hall7')!=='0' && [1,2].includes(facilityRole) && !keepPigment && !facilityInterior([base.color.r,base.color.g,base.color.b],facilityRole);
   const lookOn = !!look && facilityRole === null;
   const useFarLook = lookOn && !!farLook;
+  // W2c-34: the straw pattern exists in the shader only when the world sets meta.house_look.straw.
+  const strawOn = lookOn && look.straw !== undefined;
   const uniforms = { houseWeatherQuality:{value:quality==='light'?.45:1}, houseInteriorFrame:{value:new THREE.Vector4(...interiorFrame)}, houseRimQuality:{value:quality==='light'?.45:1}, houseOpenings:{value:options.get('hopen')==='0'?0:1}, houseGain:{value:ambient?(options.get('hgain')!==null&&Number.isFinite(+options.get('hgain'))?+options.get('hgain'):(facilityRole===null?HOUSE_AMBIENT.gain:HOUSE_AMBIENT.facilityGain)):1}, houseFoundation:{value:foundation}, houseKind:{value:kind}, housePhoto:{value:options.get('hphoto')==='0' || options.get('photo')==='0'?0:1}, housePhotoAdapt:{value:1}, houseDebug:{value:options.get('hdebug')==='1'?1:0},
     uPhotoBlend:photoBlendUniform, ...Object.fromEntries(photoKeys.map(key=>['hPhoto_'+key,photoSampler(key)])), houseRelief: {value:parts&&relief?(quality==='light'?.7:1):0}, houseInterior: {value:facilityRole!==null && facilityInterior([base.color.r,base.color.g,base.color.b],facilityRole)?1:0}, houseKeepPigment: {value:keepPigment?1:0}, houseAtlas: { value: texture }, houseStrength: { value: quality === 'light' ? .7 : 1 },
     houseDetail: { value: 1 }, houseFrame: { value: new THREE.Vector3(floor,0,0) }, houseBump: { value: 1 }, houseDirt: { value: quality === 'light' ? 0 : 1 }, houseRole: { value: facilityRole ?? -1 }, houseRoofBand: { value: new THREE.Vector2(eave,top) } };
   if (lookOn) {
     uniforms.houseLookVary = { value: look.vary ?? L.defaultVary };
+    if (strawOn) uniforms.houseLookStraw = { value: look.straw };
     if (useFarLook) {
       uniforms.houseLookRoofNew = { value: farLook.roofNew };
       uniforms.houseLookRoofOld = { value: farLook.roofOld };
@@ -757,12 +760,16 @@ export function createHouseMaterial(base, { texture, quality = 'standard', eave 
  float hLookWallMul = mix(${L.wallEaveMul.toFixed(4)}, 1.0, max(smoothstep(0.0, ${L.wallEaveDropM.toFixed(4)}, hLookWallDrop), smoothstep(0.0, ${L.wallAboveFadeM.toFixed(4)}, -hLookWallDrop)));
  aged *= mix(mix(1.0, hLookWallMul, 1.0 - stone), hLookRoofMul, roof);`;
       const F = 'fragmentShader';
+      // W2c-34 straw: screen widths next to the other derivatives (outside material branches), the pattern after the roof shade.
+      const strawPars = strawOn ? `\nuniform float houseLookStraw;\n${houseStrawGLSL()}` : '';
+      const strawUV = strawOn ? `\nvec2 hStrawUV = hRoofUV + vHouseRandom.yz * 17.0;\nvec2 hStrawAA = vec2(fwidth(hStrawUV.x / ${L.strawStreakM.toFixed(4)}), fwidth(hStrawUV.y / ${L.strawCourseM.toFixed(4)}));` : '';
+      const strawShade = strawOn ? `\n aged = houseStraw(aged, hStrawUV, hStrawAA, length(vViewPosition), vHouseNorth, houseLookStraw * roof * smoothstep(0.2, 0.4, hn.y) * hLookRoofOn * (1.0 - hLookPlank), 0.45);` : '';
       // The look's roof colour takes the place of both old roof colours (the plain roof and the thatch over it), so the edge
       // of a roof blends the wall with one roof colour, as it did before.
       applyLookSwaps(shader, useFarLook ? 'far' : 'near', [
-        [F, 'uniform vec3 houseFrame;', 'uniform vec3 houseFrame;\n' + lookUniformsGLSL],
+        [F, 'uniform vec3 houseFrame;', 'uniform vec3 houseFrame;\n' + lookUniformsGLSL + strawPars],
         [F, 'vec2 hPhotoDx=dFdx(hPhotoUV),hPhotoDy=dFdy(hPhotoUV);',
-          `vec2 hPhotoDx=dFdx(hPhotoUV),hPhotoDy=dFdy(hPhotoUV);\nfloat hLookPlankU = hRoofUV.x / ${L.plankPitchM.toFixed(4)};\nfloat hLookPlankAA = max(fwidth(hLookPlankU), 0.001);`],
+          `vec2 hPhotoDx=dFdx(hPhotoUV),hPhotoDy=dFdy(hPhotoUV);\nfloat hLookPlankU = hRoofUV.x / ${L.plankPitchM.toFixed(4)};\nfloat hLookPlankAA = max(fwidth(hLookPlankU), 0.001);${strawUV}`],
         [F, 'vec3 target = mix(mix(house_earth,house_oldEarth,vHouseRandom.x),mix(house_wood,house_oldWood,vHouseRandom.y),board);',
           `vec3 target = mix(mix(house_earth,house_oldEarth,vHouseRandom.x),mix(house_wood,house_oldWood,vHouseRandom.y),board);\n ${lookSelectGLSL}`],
         [F, 'target = mix(target,mix(house_roof,house_oldRoof,vHouseRandom.x),roof);',
@@ -776,11 +783,11 @@ export function createHouseMaterial(base, { texture, quality = 'standard', eave 
         [F, `float angle=(vHouseRandom.y*2.0-1.0)*${S.hue.toFixed(6)};`,
           `float angle=(vHouseRandom.y*2.0-1.0)*${S.hue.toFixed(6)}*houseLookVary;`],
         [F, '// W2c-10 facility F4: wall box -> human-scale recessed door / renji window.',
-          `${lookShadeGLSL}\n // W2c-10 facility F4: wall box -> human-scale recessed door / renji window.`],
+          `${lookShadeGLSL}${strawShade}\n // W2c-10 facility F4: wall box -> human-scale recessed door / renji window.`],
       ]);
     }
   };
-  material.customProgramCacheKey = () => `house-r7-hall7-${hall7}-facility7-${facility7}-facility6-${facility6}-${options.get('hbroad')!=='0'}-${parts}-${facilityRole}-${quality}-${ambient}-${base.customProgramCacheKey()}` + (lookOn ? (useFarLook ? `-look-far-${farLook.count}` : '-look-1') : '');
+  material.customProgramCacheKey = () => `house-r7-hall7-${hall7}-facility7-${facility7}-facility6-${facility6}-${options.get('hbroad')!=='0'}-${parts}-${facilityRole}-${quality}-${ambient}-${base.customProgramCacheKey()}` + (lookOn ? (useFarLook ? `-look-far-${farLook.count}` : '-look-1') + (strawOn ? '-straw' : '') : '');
   material.userData.setHouseAdapt = step => {
     uniforms.houseWeatherQuality.value=step>=3?0:(quality==='light'?.45:1)*(step>=2?.4:1);
     uniforms.houseRimQuality.value=step>=3?0:(quality==='light'?.45:1)*(step>=2?.4:1);
@@ -802,7 +809,7 @@ export function createHouse2Material(base,{texture,search='',environment=null,co
     if(ambient){material.envMap=environment;material.envMapIntensity=HOUSE_AMBIENT.envIntensity;}}
   const gain=ambient?(options.get('hgain')!==null&&Number.isFinite(+options.get('hgain'))?+options.get('hgain'):HOUSE_AMBIENT.gain):1;
   const photoOn=!!texture&&options.get('photo')!=='0'&&options.get('hphoto')!=='0';
-  const lookOn=!!look&&!debug;
+  const lookOn=!!look&&!debug,strawOn=lookOn&&look.straw!==undefined;
   const keys=['wallWoodA','wallPlaster','roofThatch','stoneRubble','groundSoil'];
   const uniforms={house2Atlas:{value:texture},house2Source:{value:base.color},house2Gain:{value:gain},
     house2RoofSource:{value:new THREE.Vector3(...sourceMeans[0])},house2WallSource:{value:new THREE.Vector3(...sourceMeans[1])},house2Tones:{value:new THREE.Vector2(...toneMeans)},
@@ -822,6 +829,7 @@ export function createHouse2Material(base,{texture,search='',environment=null,co
     uniforms.house2LookPlank = { value: frame.roofKey === 'planks' ? 1 : 0 };
     uniforms.house2LookVary = { value: look.vary ?? L.defaultVary };
     uniforms.house2RoofBand = { value: new THREE.Vector2(eaveY, topY) };
+    if (strawOn) uniforms.house2LookStraw = { value: look.straw };
   }
   material.userData.house2Uniforms=uniforms;
   material.onBeforeCompile=shader=>{
@@ -944,7 +952,9 @@ export function createHouse2Material(base,{texture,search='',environment=null,co
         uniform vec3 house2LookRoofNew,house2LookRoofOld,house2LookWallNew,house2LookWallOld;
         uniform float house2LookRoofOn,house2LookWallOn,house2LookPlank,house2LookVary;
         uniform vec2 house2RoofBand;
-        float h2barIntegral(float x,float width){return floor(x)*width+min(fract(x),width);}`],
+        float h2barIntegral(float x,float width){return floor(x)*width+min(fract(x),width);}${strawOn?`
+        uniform float house2LookStraw;
+        ${houseStrawGLSL()}`:''}`],
           [F, `vec3 h2wood=mix(house_wood,house_oldWood,vHouse2Seed.y),h2target=h2wood;
           if(h2role==1.0)h2target=mix(house_thatch,house_oldThatch,vHouse2Seed.x);
           if(h2role==3.0)h2target=house_post;
@@ -962,7 +972,8 @@ export function createHouse2Material(base,{texture,search='',environment=null,co
           [F, 'vec2 h2dx=dFdx(h2uv),h2dy=dFdy(h2uv);',
             `vec2 h2dx=dFdx(h2uv),h2dy=dFdy(h2uv);
           float h2lookPlankU=vHouse2UV.x/${L.plankPitchM.toFixed(4)};
-          float h2lookPlankAA=max(fwidth(h2lookPlankU),0.001);`],
+          float h2lookPlankAA=max(fwidth(h2lookPlankU),0.001);${strawOn?`
+          vec2 h2strawAA=vec2(fwidth(h2uv.x/${L.strawStreakM.toFixed(4)}),fwidth(h2uv.y/${L.strawCourseM.toFixed(4)}));`:''}`],
           [F, `float h2brightness=1.0+(vHouse2Seed.x*2.0-1.0)*${C.brightness.toFixed(4)};`,
             `float h2brightness=1.0+(vHouse2Seed.x*2.0-1.0)*${C.brightness.toFixed(4)}*house2LookVary;`],
           [F, 'h2color*=vHouse2Tone;',
@@ -994,13 +1005,14 @@ export function createHouse2Material(base,{texture,search='',environment=null,co
           float h2lookWallDrop=(house2RoofBand.x-vHouse2Local.y)*vHouse2ScaleY;
           float h2lookWallMul=mix(${L.wallEaveMul.toFixed(4)},1.0,max(smoothstep(0.0,${L.wallEaveDropM.toFixed(4)},h2lookWallDrop),smoothstep(0.0,${L.wallAboveFadeM.toFixed(4)},-h2lookWallDrop)));
           if(h2roof)h2color*=h2lookRoofMul;
-          else if(h2wall&&h2role!=4.0&&h2role!=3.0)h2color*=h2lookWallMul;
+          else if(h2wall&&h2role!=4.0&&h2role!=3.0)h2color*=h2lookWallMul;${strawOn?`
+          h2color=houseStraw(h2color,h2uv,h2strawAA,length(vViewPosition),max(0.0,-vHouse2Normal.z),house2LookStraw*float(h2roof)*house2LookRoofOn*(1.0-house2LookPlank),${C.colorCap.toFixed(4)});`:''}
           diffuseColor.rgb=max(vec3(0.0),h2color);`],
         ]);
       }
     }
   };
-  material.customProgramCacheKey=()=>`house2-photo-${debug}-${!!texture}-${ambient}-${!!frame.roofThatch}`+(lookOn?'-look':'');
+  material.customProgramCacheKey=()=>`house2-photo-${debug}-${!!texture}-${ambient}-${!!frame.roofThatch}`+(lookOn?'-look':'')+(strawOn?'-straw':'');
   return material;
 }
 // The same screen-space sample and instance fade are used by legacy/detail and both shadow passes.

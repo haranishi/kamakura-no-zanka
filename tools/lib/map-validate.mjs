@@ -16,7 +16,8 @@
 //   clearings?: [[x, y, r] | poly | {poly|rect|circle}], margin?: { road, river, house, set, water: 0..30 metres } }
 // bamboo?: [{ where: poly inside, density (0, 900] clumps/ha, height: [4..18, min..18], radius?: [0.6..3, min..3] }], total area_ha*density <= 12000
 // trees?: [{ species: evergreen|pine|cedar|deciduous|maple, x, y inside, height > 0, crown >= 0 }]
-// houses?: { roofs?: {kind: roof key}, apron?: { radius? 0..10 (3), feather? 0..15 (2.5), class? non-paddy class (soil) }, list: [[kind, x, y inside, yaw]] }
+// houses?: { roofs?: {kind: roof key}, apron?: { radius? 0..10 (3), feather? 0..15 (2.5), class? non-paddy class (soil) },
+//   forms?: boolean (true: house kit made in code, map-house-forms.mjs, with or without --kits), list: [[kind, x, y inside, yaw]] }
 // works?: { schema? kz-works/0.1, rocks?, piers?, moorings?, fences?, crags?: arrays of objects with x, y or xy_m inside } content judged by decodeWorks
 // sets?: { schema? kz-sets/0.1, items?: [{ type, x, y inside, yaw? } | { type: 'steps', xy_m: [a, b] inside }], walls?: [{ type, xy_m: line inside }] }
 // places?: [{ id? unique, name, kind?, x, y inside, reach?: boolean }]
@@ -26,6 +27,7 @@
 // meta?: { time, sun, air, sky, mist, backdrop, horizon, fields, veg_policy, veg_look, house_policy, house_look, sea, town_fill, flight, lights, paddy (object),
 //   veg_look?: { forms?: boolean, spread?: 0..1 } per-tree silhouette forms and width/brightness spread
 //   water_look?: { sky?: 0..1, white?: 0..1, rows?: boolean } river sky colour and white water, coarse paddy rows,
+//   house_look?: { roofs?: boolean, vary?: 1..3, thatch?: 0.3..1.2 metres, straw?: 0..1 } house colours, thatch thickness, straw pattern,
 //   overlook (object), wisps / fires ([{ x, y, ... }]), title 1..20 } content judged by the game's validateMeta
 //   sky?: { heap? 0..1, blue? 1..3, turn? 0..360 } low cumulus rows, sky blueness, and which part of the cloud pattern lies north (daylight times only)
 import { pointInPoly } from './map-geometry.mjs';
@@ -371,12 +373,15 @@ function validateWorks(works, inside) {
 
 function validateHousesWorksSetsPlaces(bp, inside) {
   if (bp.houses !== undefined) {
-    checkKeys(bp.houses, new Set(['roofs', 'apron', 'list']), 'houses');
+    checkKeys(bp.houses, new Set(['roofs', 'apron', 'forms', 'list']), 'houses');
+    if (bp.houses.forms !== undefined && typeof bp.houses.forms !== 'boolean') fail('houses.forms', 'expected boolean');
     if (bp.houses.roofs !== undefined) {
       if (!isObj(bp.houses.roofs)) fail('houses.roofs', 'expected object');
       for (const [k, v] of Object.entries(bp.houses.roofs)) {
         if (!HOUSE_TYPES.includes(k)) fail(`houses.roofs.${k}`, 'unknown house kind');
         if (typeof v !== 'string' || !v.trim()) fail(`houses.roofs.${k}`, 'expected non-empty roof key string');
+        // Code-made forms build the roof with its own thickness and pitch rule (tools/lib/map-house-forms.mjs).
+        if (bp.houses.forms === true && !['thatch', 'reed', 'planks'].includes(v)) fail(`houses.roofs.${k}`, 'with houses.forms, expected thatch, reed or planks');
       }
     }
     if (bp.houses.apron !== undefined) {

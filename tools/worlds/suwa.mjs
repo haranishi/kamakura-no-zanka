@@ -331,6 +331,7 @@ export const MAP = freeze({
     { species: 'cedar', x: 34.5, y: 160.5, height: 26, crown: 10 },
   ],
   houses: {
+    forms: true, // W2c-34: deep-eaved house shapes made in code (tools/lib/map-house-forms.mjs)
     roofs: {
       koya: 'thatch',
       koya_b: 'thatch',
@@ -345,7 +346,7 @@ export const MAP = freeze({
       // West of the highway.
       ['machiya_b', -37, 82, 65],
       ['koya_b', -45, 98, 50],
-      ['koya', -31.5, 108.5, 228],
+      ['koya', -29.88, 109.17, 228], // W2c-34: from (-31.5, 108.5), the code-made form reached the kaido
       ['banya_b', -50, 82, 45],
       ['koya', -56, 116, 70],
       ['koya_b', -62, 134, 72],
@@ -362,9 +363,9 @@ export const MAP = freeze({
       ['koya', -94, 110, 70],
       ['koya_b', -104, 140, 80],
       // Between the highway and the brook.
-      ['koya_c', -36, 119, 255],
+      ['koya_c', -36.86, 121.08, 255], // W2c-34: from (-36, 119), uneven ground under the larger form
       // East of the brook, beside the camp lane.
-      ['kura', -5.5, 98.5, 195],
+      ['kura', -5, 98.5, 195], // W2c-34: from (-5.5, 98.5), uneven ground under the larger form
       ['koya_c', -16.5, 125, 265],
       ['koya_d', -8, 118, 250],
       ['koya', -15, 142, 255],
@@ -373,10 +374,10 @@ export const MAP = freeze({
       ['koya_b', -14, 160, 260],
       ['banya_b', -3, 172, 260],
       ['koya_c', 8, 157, 250],
-      ['koya', -2, 150, 255],
+      ['koya', -2.69, 149.71, 255], // W2c-34: from (-2, 150), uneven ground under the larger form
       // Storehouses east of the highway.
       ['kura_b', 30, 62, 290],
-      ['banya', 36, 52, 290],
+      ['banya', 34.15, 52.77, 290], // W2c-34: from (36, 52), the larger form reached the shed set piece
       ['machiya_c', 46, 66, 270],
     ],
   },
@@ -498,7 +499,7 @@ export const MAP = freeze({
     veg_policy: { range: 1600, far: 46000 }, // every single tree of the far range is drawn; fewer would leave a bare band
     veg_look: { forms: true, spread: 0.7 }, // varied tree silhouettes and per-tree width/brightness spread
     house_policy: { full_m: 160, swap_m: 220, cap: 60 },
-    house_look: { roofs: true, vary: 1.6 }, // per-kind roof/wall colours and wider house variation
+    house_look: { roofs: true, vary: 1.6, thatch: 0.85, straw: 0.8 }, // per-kind roof/wall colours, wider house variation, thick textured thatch (W2c-34)
     sea: { surf_scale: 0.08, calm: 1 },
     // The morning sun stands left of the view and a little behind the scene, as in the painting the map is laid out after.
     // Thirty degrees nearer the viewer it lights the walls that face the overlook, but the long shadows and the bright

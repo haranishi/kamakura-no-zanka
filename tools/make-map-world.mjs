@@ -42,9 +42,12 @@ async function generateMapWorld(blueprint, { kits } = {}) {
   // 1. Load/substitute house kits early so house footprint sizes are known for the site checks and pads.
   const houseList = blueprint.houses?.list || [];
   const usedTypes = houseList.map(h => h[0]);
-  const houseKit = houseList.length ? await loadMapHouseKit(kits, usedTypes, blueprint.houses?.roofs || {}) : null;
+  const houseKit = houseList.length ? await loadMapHouseKit(kits, usedTypes, blueprint.houses?.roofs || {},
+    { forms: blueprint.houses?.forms === true, houses: houseList }) : null;
   const kindByType = new Map((houseKit?.kinds || []).map(k => [k.house_type, k]));
-  const housePlacements = houseList.map(([type, x, y, yaw]) => housePlacement(kindByType.get(type), x, y, yaw, coords));
+  // Code-made forms may give one type two variants; the kit then names the kind of each house.
+  const kindOf = (type, i) => (houseKit.placementKinds ? houseKit.kinds[houseKit.placementKinds[i]] : kindByType.get(type));
+  const housePlacements = houseList.map(([type, x, y, yaw], i) => housePlacement(kindOf(type, i), x, y, yaw, coords));
 
   // 2. Terrain ops -> landuse levels and paddy plots -> road grading -> river carving -> +0.3 land floor -> house pads.
   const base = buildBaseTerrain(blueprint, coords);

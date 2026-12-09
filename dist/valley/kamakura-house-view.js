@@ -375,7 +375,7 @@ export async function buildKamakuraHouses(houses, terrain, scene, { search = '',
   // One kind is under construction; generator work and GPU allocations have separate hard budgets.
   function buildDetailSlice(kind) {
     const C=h2.HOUSE2,t=templates.get(kind);
-    if(!detail.job)detail.job={kind,variant:0,generator:h2.houseBuildSteps(t.frame,0),cpu:0,maxSlice:0,meshes:[],shape:null,band:0};
+    if(!detail.job)detail.job={kind,variant:0,generator:h2.houseBuildSteps(t.frame,0,houseLook),cpu:0,maxSlice:0,meshes:[],shape:null,band:0};
     const job=detail.job,start=performance.now();let r,stages=0;
     if(!job.shape){
       do{r=job.generator.next();stages++;}while(!r.done&&stages<h2.HOUSE_DETAIL.stages&&performance.now()-start<C.sliceMs);
@@ -414,7 +414,7 @@ export async function buildKamakuraHouses(houses, terrain, scene, { search = '',
     detail.built.push({type:houses.kinds.get(kind).node,variant:job.variant,fine:!!shape.fine,triangles:shape.triangles,ms:job.cpu,maxSliceMs:job.maxSlice});
     if(policy.extended&&job.band++===0)return;
     job.band=0;job.shape=null;
-    if(++job.variant<C.variants){job.generator=h2.houseBuildSteps(t.frame,job.variant);job.cpu=0;job.maxSlice=0;}
+    if(++job.variant<C.variants){job.generator=h2.houseBuildSteps(t.frame,job.variant,houseLook);job.cpu=0;job.maxSlice=0;}
     else {detail.cache.set(kind,{meshes:job.meshes});detail.job=null;}
   }
   function updateHouse2(pos) {
