@@ -502,16 +502,16 @@ export const MAP = freeze({
     sun: { turn_deg: 170, lift_deg: 10 },
     // Haze strong enough that the far shore steps back in layers: the headland dark, the ranges behind it pale and blue.
     air: { haze: 5, mist: 4 },
-    mist: { gain: 1.2, floor_m: 0 },
+    mist: { gain: 1.2, floor_m: 0, band: 0.8 },
     // Far blue ranges behind the lake rim (angular silhouettes drawn behind the terrain).
     horizon: [
-      { bearing_deg: 318, width_deg: 46, height_deg: 5.6, kind: 'range' },
-      { bearing_deg: 355, width_deg: 40, height_deg: 4.4, kind: 'range' },
-      { bearing_deg: 28, width_deg: 44, height_deg: 5.2, kind: 'range' },
-      { bearing_deg: 272, width_deg: 50, height_deg: 4.8, kind: 'range' },
-      { bearing_deg: 80, width_deg: 60, height_deg: 5.5, kind: 'range' },
-      { bearing_deg: 150, width_deg: 70, height_deg: 4.0, kind: 'range' },
-      { bearing_deg: 215, width_deg: 60, height_deg: 4.6, kind: 'range' },
+      { bearing_deg: 318, width_deg: 46, height_deg: 5.6, kind: 'range', depth: 0.55 },
+      { bearing_deg: 355, width_deg: 40, height_deg: 4.4, kind: 'range', depth: 0.7 },
+      { bearing_deg: 28, width_deg: 44, height_deg: 5.2, kind: 'range', depth: 0.75 },
+      { bearing_deg: 272, width_deg: 50, height_deg: 4.8, kind: 'range', depth: 0.5 },
+      { bearing_deg: 80, width_deg: 60, height_deg: 5.5, kind: 'range', depth: 0.85 },
+      { bearing_deg: 150, width_deg: 70, height_deg: 4.0, kind: 'range', depth: 0.45 },
+      { bearing_deg: 215, width_deg: 60, height_deg: 4.6, kind: 'range', depth: 0.65 },
     ],
     // Morning mist lying on the lake in bands, and caught in the tree tops of the east slope.
     wisps: [

@@ -3,6 +3,12 @@ export const MIST = Object.freeze({
   skyFadeDeg: .5, // degrees below the horizon: feather for empty sky only; negative-angle surfaces keep their mist.
   floorFadeM: 10, // m: restore the original valley weight above the map's optional floor cutoff.
   gainMin: 0, gainMax: 2, floorMinM: -50, floorMaxM: 500, // allowed map settings, fractional gain / metres.
+  // meta.mist.band (0..1): adds a low, dense layer of mist that lies on the far lowland, so that from above it reads as a band
+  // at the foot of the far hills. It is whole up to bandTop[0] m above the local floor and gone at bandTop[1] m (tree tops and
+  // slopes stand clear of it), it begins bandFrom[0] m from the eye and is whole at bandFrom[1] m (the near ground stays clear),
+  // the time of day sets how dense it is (strength * bandFill, at most 1), and the drifting noise thins it by bandWisp at most.
+  // It does not ask for a hollow: any ground near its local floor takes it.
+  bandMin: 0, bandMax: 1, bandTop: Object.freeze([4, 11]), bandFrom: Object.freeze([350, 900]), bandCap: .8, bandFill: 1.6, bandWisp: .55,
   cell: 32, // m: desired field sampling interval.
   maxSide: 512, // cells: maximum texture width/height.
   meanRadius: 350, // m: surrounding terrain average (circular neighbourhood).
@@ -45,12 +51,17 @@ export function validateMist(value){
   if(value===undefined)return value;
   if(!value||typeof value!=='object'||Array.isArray(value))throw new RangeError('meta.mist must be an object');
   for(const key of Object.keys(value)){
-    const v=value[key],lo=key==='gain'?MIST.gainMin:key==='floor_m'?MIST.floorMinM:Infinity,hi=key==='gain'?MIST.gainMax:MIST.floorMaxM;
+    const v=value[key],lo=key==='gain'?MIST.gainMin:key==='floor_m'?MIST.floorMinM:key==='band'?MIST.bandMin:Infinity,hi=key==='gain'?MIST.gainMax:key==='band'?MIST.bandMax:MIST.floorMaxM;
     if(!Number.isFinite(v)||v<lo||v>hi)throw new RangeError('Invalid meta.mist.'+key);
   }
   return value;
 }
-export function createMistField(terrain) {
+// `&mistband=` in the address replaces the map's band (0 = the mist as it was; for comparison and tuning).
+export function mistBand(settings,search=''){
+  const raw=new URLSearchParams(search).get('mistband'),asked=Number(raw);
+  return raw!==null&&raw.trim()!==''&&Number.isFinite(asked)&&asked>=MIST.bandMin&&asked<=MIST.bandMax?asked:settings?.band??0;
+}
+export function createMistField(terrain,search='') {
   const settings=validateMist(terrain.meta?.mist),floorCutoff=settings?.floor_m;
   const b=terrain.bounds, spanX=b.maxX-b.minX, spanZ=b.maxZ-b.minZ;
   const cell=Math.max(MIST.cell,spanX/(MIST.maxSide-1),spanZ/(MIST.maxSide-1));
@@ -63,7 +74,7 @@ export function createMistField(terrain) {
     if(d2<=MIST.meanRadius*MIST.meanRadius)offsets.push(dx,dz,d2);
   }
   let phase=0,cursor=0,work=0;
-  const field={ gain:settings?.gain??1,width,height,cells,cell,minX:b.minX,minZ:b.minZ,data,ready:false,
+  const field={ gain:settings?.gain??1,band:mistBand(settings,search),width,height,cells,cell,minX:b.minX,minZ:b.minZ,data,ready:false,
     get phase(){return phase;},get work(){return work;},
     step(budget=MIST.cellsPerFrame){
       if(field.ready)return true;
@@ -105,6 +116,14 @@ export function sampleMistField(field,x,z,out) {
   for(let c=0;c<2;c++)out[c]=(d[(iz*field.width+ix)*2+c]*(1-fx)+d[(iz*field.width+nx)*2+c]*fx)*(1-fz)+(d[(nz*field.width+ix)*2+c]*(1-fx)+d[(nz*field.width+nx)*2+c]*fx)*fz;
   return out;
 }
+// The local floor alone, with the position held inside the field: beyond the map's edge the floor of the nearest cell carries on,
+// so the band (see MIST.bandTop) does not stop on a straight line there.
+export function sampleMistFloor(field,x,z) {
+  if(!field.ready)return 0;
+  const gx=Math.max(0,Math.min(field.width-1,(x-field.minX)/field.cell)),gz=Math.max(0,Math.min(field.height-1,(z-field.minZ)/field.cell));
+  const ix=Math.floor(gx),iz=Math.floor(gz),fx=gx-ix,fz=gz-iz,nx=Math.min(ix+1,field.width-1),nz=Math.min(iz+1,field.height-1),d=field.data;
+  return (d[(iz*field.width+ix)*2+1]*(1-fx)+d[(iz*field.width+nx)*2+1]*fx)*(1-fz)+(d[(nz*field.width+ix)*2+1]*(1-fx)+d[(nz*field.width+nx)*2+1]*fx)*fz;
+}
 const fract=x=>x-Math.floor(x);
 const hash=(x,z)=>fract(Math.sin(x*127.1+z*311.7)*43758.5453);
 export function mistNoise(x,z) {
@@ -113,21 +132,32 @@ export function mistNoise(x,z) {
 }
 export const mistWisp = n => smooth(MIST.wispFrom,MIST.wispTo,n);
 export const mistDownward = rayY => 1-(1-MIST.downThin)*smooth(MIST.downFrom,MIST.downTo,Math.abs(rayY));
-export function mistAmount(valley,floor,y,distance,noise,strength,gain=1) {
-  return Math.min(MIST.cap*gain,valley*Math.exp(-Math.max(0,y-floor)/MIST.falloff)*(MIST.noiseBase+MIST.noiseGain*noise)*strength*
-    smooth(MIST.near,MIST.full,distance)*(1-smooth(MIST.farStart,MIST.far,distance)));
+// The most mist one point (cap) or one ray (totalCap) may hold: the map's gain scales it, and a band raises it toward the band's own
+// cap (never lowers it: a gain that already allows more keeps its cap).
+export const mistCap=(cap,gain=1,band=0)=>cap*gain+Math.max(0,MIST.bandCap-cap*gain)*band;
+// The band's own amount at one point (before the map's share): low over the local floor, far from the eye, thinned by the wisps.
+export function mistBandAmount(floor,y,distance,noise,strength) {
+  return Math.min(1,strength*MIST.bandFill)*(1-smooth(MIST.bandTop[0],MIST.bandTop[1],y-floor))*smooth(MIST.bandFrom[0],MIST.bandFrom[1],distance)*
+    (1-MIST.bandWisp*(1-noise))*MIST.bandCap;
+}
+export function mistAmount(valley,floor,y,distance,noise,strength,gain=1,band=0,bandFloor=floor) {
+  const wisp=MIST.noiseBase+MIST.noiseGain*noise;
+  let amount=valley*Math.exp(-Math.max(0,y-floor)/MIST.falloff)*wisp*strength;
+  if(band)amount=Math.max(amount,mistBandAmount(bandFloor,y,distance,noise,strength)*band);
+  return Math.min(mistCap(MIST.cap,gain,band),amount*smooth(MIST.near,MIST.full,distance)*(1-smooth(MIST.farStart,MIST.far,distance)));
 }
 // scratch=[valley,floor] is caller-owned; all three samples evaluate their actual altitude.
 export function mistAlongRay(field,eye,point,time,dirX,dirZ,strength,scratch) {
   const dx=point.x-eye.x,dy=point.y-eye.y,dz=point.z-eye.z,distance=Math.hypot(dx,dy,dz);
+  const band=field.ready?field.band??0:0; // a field still being measured gives no band (the shader multiplies it by mistReady)
   let amount=0;
   for(let i=1;i<=3;i++){
     const t=i/3,x=eye.x+dx*t,y=eye.y+dy*t,z=eye.z+dz*t;
     sampleMistField(field,x,z,scratch);
     const n=mistWisp(mistNoise((x-dirX*MIST.speed*time)/(MIST.scale*MIST.stretch),(z-dirZ*MIST.speed*time)/MIST.scale));
-    amount+=mistAmount(scratch[0],scratch[1],y,distance*t,n,strength,field.gain??1)*(i===3?1:MIST.pathWeight);
+    amount+=mistAmount(scratch[0],scratch[1],y,distance*t,n,strength,field.gain??1,band,band?sampleMistFloor(field,x,z):scratch[1])*(i===3?1:MIST.pathWeight);
   }
-  return Math.min(MIST.totalCap*(field.gain??1),amount)*(1-smooth(MIST.farStart,MIST.far,distance))*mistDownward(distance>0?dy/distance:0);
+  return Math.min(mistCap(MIST.totalCap,field.gain??1,band),amount)*(1-smooth(MIST.farStart,MIST.far,distance))*mistDownward(distance>0?dy/distance:0);
 }
 const f=x=>Number(x).toFixed(6);
 export const MIST_GLSL = `
@@ -170,14 +200,31 @@ vec3 kzMistColor(vec3 p){
 
 // Absent map settings return the exact original shader, including whitespace.
 // Floor masking is baked into the existing R channel; only the two cap literals change.
-export function mistShader(settings){
+// A band names the wisp it shares with the tall mist, adds its own layer to kzMistAt, reads the floor past the map's edge
+// (kzMistFloor) and moves the two caps; nothing else moves, and without a band the text is the one above.
+// The band's share is written with five decimals on purpose: the dusk air rewrites this text by replacing six-decimal numbers
+// by their value (duskMistShader in kamakura-post-view.js), and a share that happened to equal one of them would be replaced
+// too. The band's fixed numbers (MIST.band*) must stay different from the numbers that rewrite looks for; a test holds that.
+// The two caps are moved in one pass, each by the number it had: two passes would let the first cap's new number be taken
+// for the second cap.
+export function mistShader(settings,search=''){
   validateMist(settings);
-  const gain=settings?.gain??1;
-  if(gain===1)return MIST_GLSL;
-  return MIST_GLSL.replace('min('+f(MIST.cap)+',amount','min('+f(MIST.cap*gain)+',amount')
-    .replace('min('+f(MIST.totalCap)+',amount','min('+f(MIST.totalCap*gain)+',amount');
+  const gain=settings?.gain??1,band=mistBand(settings,search);
+  if(gain===1&&!band)return MIST_GLSL;
+  let shader=MIST_GLSL;
+  if(band){
+    const wisp='smoothstep('+f(MIST.wispFrom)+','+f(MIST.wispTo)+',kzMistNoise(n))',start='\n  float amount=valley.r*exp(',end='\n  return min('+f(MIST.cap)+',amount*smoothstep(',head='float kzMistAt(vec3 p,float distanceValue){';
+    if(shader.split(wisp).length!==2||!shader.includes(start)||!shader.includes(end)||!shader.includes(head))throw new Error('Mist band anchor missing');
+    shader=shader.replace(wisp,'kzMistWisp').replace(start,'\n  float kzMistWisp='+wisp+';'+start)
+      .replace(end,'\n  amount=max(amount,min(1.,mistStrength*'+f(MIST.bandFill)+')*(1.-smoothstep('+f(MIST.bandTop[0])+','+f(MIST.bandTop[1])+',p.y-kzMistFloor(p.xz)))*smoothstep('+f(MIST.bandFrom[0])+','+f(MIST.bandFrom[1])+',distanceValue)*(1.-'+f(MIST.bandWisp)+'*(1.-kzMistWisp))*mistReady*'+(MIST.bandCap*band).toFixed(5)+');'+end)
+      .replace(head,'float kzMistFloor(vec2 xz){\n  vec2 uv=clamp((xz-mistBounds.xy)/mistBounds.zw,vec2(0.),vec2(1.));\n  return texture2D(mistField,mix(mistPixels*.5,vec2(1.)-mistPixels*.5,uv)).g;\n}\n'+head);
+  }
+  const caps=new Map([[f(MIST.cap),f(mistCap(MIST.cap,gain,band))],[f(MIST.totalCap),f(mistCap(MIST.totalCap,gain,band))]]);
+  let moved=0;
+  shader=shader.replace(/min\((\d+\.\d{6}),amount/g,(whole,value)=>caps.has(value)?(moved++,'min('+caps.get(value)+',amount'):whole);
+  if(moved!==2)throw new Error('Mist cap anchor missing');
+  return shader;
 }
-
 // Reuse the shipped value noise without adding another noise recipe.
 export const MIST_NOISE_GLSL=MIST_GLSL.slice(MIST_GLSL.indexOf('float kzMistHash'),MIST_GLSL.indexOf('float kzMistAt'));
 export function mistSkyFactor(rayY,skyPixel=false,legacy=false){
