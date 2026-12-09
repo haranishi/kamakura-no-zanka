@@ -312,7 +312,8 @@ export const MAP = freeze({
   ],
   rivers: [
     // Narrow: the water is drawn pale, and at width 3 with 2 m banks it read wider than the highway (24.4: about 3 m).
-    { id: 'brook', name: '小川', xy: BROOK, width: 2.4, depth: 0.4, bank: 1.4, into: 'edge' },
+    // brim: water 0.25 m under the banks (0.75 by default), so that the walk sees the water and not a grey ditch.
+    { id: 'brook', name: '小川', xy: BROOK, width: 2.4, depth: 0.4, bank: 1.4, brim: 0.25, into: 'edge' },
   ],
   roads: [
     { id: 'kaido', name: '街道', kind: 'kaido', width: 5.5, xy: KAIDO },
@@ -705,6 +706,8 @@ export const MAP = freeze({
     flight: { road: 'kaido', groups: 6, size: [1, 3], speed: 0.9 },
     // Rows closer (0.5 in round 3) and shallower water: the plots read as pale rectangles.
     paddy: { water: true, rows_m: 0.25, depth_m: 0.03 },
+    // The brook holds more of the sky; on its 2 in 100 bed there is little white (W2c-33f). The paddies keep their rows.
+    water_look: { sky: 0.6, white: 0.5, rows: true },
     fields: { density: 0.2, reeds: true, shrubs: true },
   },
 });

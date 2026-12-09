@@ -20,6 +20,7 @@ import { decodeRoads, decodeCrossings, kamakuraPaths, roadStats } from './kamaku
 import { decodeRivers } from './kamakura-rivers.js';
 import { decodeVeg } from './kamakura-veg.js';
 import { decodeHouses, housePolicy } from './kamakura-houses.js';
+import { validateWaterLook } from './kamakura-water-look.js';
 // Runtime world files only: no bundled geography or remote service.
 export function validateMeta(m) {
   const g = m?.grid, h = m?.height;
@@ -52,6 +53,7 @@ export function validateMeta(m) {
   validateFires(m.fires, m);
   validateBackdrop(m.backdrop);
   validateHorizon(m.horizon);
+  validateWaterLook(m.water_look);
   townFillConfig(m.town_fill);
   overlookConfig(m.overlook);
   sunPlace(m);

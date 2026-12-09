@@ -8,6 +8,7 @@ import { LAND_FLOOR, floorApplies } from './map-terrain.mjs';
 
 const MIN_SLOPE = 0.002; // 2 mm per metre downhill minimum
 const BRIDGE_CLEARANCE = 0.85; // bank top above river water at crossings (> 0.6 + 0.14)
+const FREEBOARD_MAX = 0.75; // metres the water lies below the ground at most; a river's brim (0.15..0.75) lowers it
 
 // Width as a function of the curve fraction: a number, [start, end] (linear along the length), or, for three or
 // more points, one width per authored point, linear between points by distance along the smoothed river.
@@ -51,6 +52,7 @@ export function resampleRivers(blueprint) {
       into: r.into,
       depth,
       bank,
+      ...(r.brim !== undefined ? { brim: r.brim } : {}),
       minWidth,
       maxWidth,
       // The game's patch axis carries a single floor width; the length-weighted mean of the local widths.
@@ -177,7 +179,8 @@ export function profileRivers(rivers, preRiverHeights, coords, basins, crossings
       const p = s[i];
       const g = coords.sampleGrid(preRiverHeights, p.x, p.y);
       // Freeboard keeps water below surrounding banks (required for bridge clearance) while staying > 0 inland.
-      const freeboard = Math.min(0.75, Math.max(0.15, g - p.depth - 0.2));
+      // A brim raises the water of a narrow brook, so that a walker sees it over the near bank (W2c-33f).
+      const freeboard = Math.min(river.brim ?? FREEBOARD_MAX, Math.max(0.15, g - p.depth - 0.2));
       let b = g - p.depth - freeboard;
       for (const c of riverCrossings) {
         const dAlong = Math.abs(p.s - c.riverS);

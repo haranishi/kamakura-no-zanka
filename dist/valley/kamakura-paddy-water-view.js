@@ -4,6 +4,7 @@ import { SHORE_GLSL } from './kamakura-shore.js';
 import { SEA_CALM, SEA_CALM_GLSL } from './kamakura-sea-calm.js';
 import { atmosphereOptions, KAMAKURA_TIMES } from './kamakura-atmosphere.js';
 import { PADDY, paddyEnabled, paddySettings, paddyPolicy, paddyOrigin, paddyGroups, paddyTuftsInCell, paddyTuftsPerCell, paddyReach, paddyCover } from './kamakura-paddy-water.js';
+import { waterLookOf, rowsLookOn, applyWaterLookSwaps, PADDY_ROWS_PLAIN_GLSL, PADDY_ROWS_COARSE_GLSL } from './kamakura-water-look.js';
 
 const BUCKET_M = 16; // spatial bucket width in metres for incremental seedling streaming
 const EVENING_FALLBACK = Object.freeze({
@@ -185,6 +186,8 @@ export function createKamakuraPaddyWater(context, options = {}) {
   const settings = paddySettings(meta.paddy);
   const quality = context.quality || 'standard';
   const q = new URLSearchParams(search), debug = q.get('debug') === '1', colorDebug = q.get('paddydebug') === '1';
+  // W2c-33f: meta.water_look.rows keeps rows in the far paddies (&paddyrows=0 / &waterlook=0 restore the plain rows).
+  const rowsLook = rowsLookOn(waterLookOf(meta, search));
   const now = options.now ?? (() => performance.now());
   const [x0, z0] = paddyOrigin(grid.width, grid.height, grid.cell_m);
   const prep = paddyGroups({
@@ -249,8 +252,9 @@ export function createKamakuraPaddyWater(context, options = {}) {
         .replace('#include <color_fragment>', '#include <color_fragment>\n' + PADDY_WATER_COLOR)
         .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + PADDY_WATER_NORMAL)
         .replace('#include <opaque_fragment>', PADDY_WATER_LIGHT + '\n#include <opaque_fragment>');
+      if (rowsLook) applyWaterLookSwaps(shader, 'paddy', [['fragmentShader', PADDY_ROWS_PLAIN_GLSL, PADDY_ROWS_COARSE_GLSL]]);
     };
-    waterMat.customProgramCacheKey = () => 'kamakura-paddy-water-v2';
+    waterMat.customProgramCacheKey = () => 'kamakura-paddy-water-v2' + (rowsLook ? '-rows-33f' : '');
     waterMesh = new THREE.Mesh(waterGeo, waterMat);
     waterMesh.name = 'kamakura-paddy-water';
     waterMesh.renderOrder = 2;

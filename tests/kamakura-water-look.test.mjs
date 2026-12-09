@@ -1,0 +1,412 @@
+// W2c-33f: meta.water_look (river sky and white water, rock-wake cards, coarse paddy rows). A map without it must hand the
+// GPU what main does: the fingerprints below were recorded on main (6a2c094 and 423d23c alike, Node 22 and 24 alike) by
+// running tests/helpers/kamakura-water-fingerprint.mjs in a checkout of main.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs/promises';
+import os from 'node:os';
+import path from 'node:path';
+import { spawnSync } from 'node:child_process';
+import {
+  validateWaterLook, waterLookOf, riverLookOn, foamLookOn, rowsLookOn, riverBedSlope,
+  paddyStripe, paddyRowsPlain, paddyRowsCoarse, PADDY_ROWS_PLAIN_GLSL, PADDY_ROWS_COARSE_GLSL, applyWaterLookSwaps,
+} from '../dist/valley/kamakura-water-look.js';
+import { validateMeta } from '../dist/valley/kamakura-data.js';
+import { prepareRivers } from '../dist/valley/kamakura-rivers.js';
+import { createKamakuraRiverlife } from '../dist/valley/kamakura-riverlife-view.js';
+import { fixture } from './helpers/kamakura-fixture.mjs';
+import { balanced, expand } from './helpers/kamakura-glsl-lint.mjs';
+import { THREE, load } from './helpers/tree-modules.mjs';
+import {
+  digest, uniformList, attributeList, compile, waterView, waterPrint, paddyLayer, paddyPrint, riverlifeContext, riverlifePrint,
+} from './helpers/kamakura-water-fingerprint.mjs';
+
+const WATER_UNIFORMS = ['uWaterAlpha', 'uRiverPebbles6', 'uPhotoBlend', 'uShore6', 'uShore4', 'uShore4Detail', 'uWaterSkyMid',
+  'uWaterSkyHorizon', 'uWaterSun', 'uShore3', 'uShore2', 'uRiverBands', 'uTime', 'uWaterDistance', 'SUN_DIR_W'];
+const PADDY_UNIFORMS = [
+  ['uPaddyTime', 'uPaddyRowM', 'uPaddyCover', 'uPaddyStripeStart', 'uPaddyStripeFull', 'uPaddyDebug', 'uPaddyDay', 'uPaddySun',
+    'uPaddySkyHorizon', 'uPaddySkyCool', 'uPaddySkyWarm', 'SUN_DIR_W'],
+  ['uPaddyTime', 'uPaddyWind', 'uPaddyWindDir', 'uPaddyRange', 'uPaddyViewer', 'uPaddyDebug'],
+];
+const water = (key, shader, uniforms) => ({ meshes: 2, key, shader, uniformNames: WATER_UNIFORMS, uniforms, attributes: 'db910306df64a2a3' });
+const paddy = uniforms => ({ meshes: 2, keys: ['kamakura-paddy-water-v2', 'kamakura-paddy-rice-v1'], shaders: ['8f4f2b61b0cb6c6c', '998479a8b58c857f'],
+  uniformNames: PADDY_UNIFORMS, uniforms, attributes: 'fcda47e6b89c3312' });
+const riverlife = print => ({ meshes: 6, names: ['deck', 'rail', 'pier', 'far', 'rocks', 'foam'],
+  keys: ['riverlife-solid-1', 'riverlife-solid-1', 'riverlife-solid-1', 'riverlife-solid-1', 'riverlife-solid-1', 'riverlife-foam-1'], print });
+const MAIN = {
+  water: {
+    plain: water('kamakura-water-11-shore6', '08bda376a9f3bb16', '45c3a322971711d0'),
+    light: water('kamakura-water-11-shore6', '08bda376a9f3bb16', '33e840f292a84c61'),
+    dusk: water('kamakura-water-11-shore6', '08bda376a9f3bb16', 'f092f1f79c92fdff'),
+    discOff: water('kamakura-water-11-shore6-disc-off', '4cf3a73ac8dfbd00', 'c8355a19b64b8bd2'),
+  },
+  paddy: { plain: paddy('9598600934c0cae5'), light: paddy('e120b0904b8a5610') },
+  riverlife: { plain: riverlife('66302b0ec5fa02fe'), light: riverlife('ab8509ac0be748ec') },
+};
+const DISC_OFF = { enabled: false, dir: [0.5, 0.3, 0.8] };
+const LOOK = { water_look: { sky: 0.6, white: 0.7, rows: true } };
+
+// Runs fn with console.error collected.
+async function quietly(fn) {
+  const said = [], error = console.error;
+  console.error = (...a) => said.push(a.join(' '));
+  try { return { value: await fn(), said }; } finally { console.error = error; }
+}
+// Compiles a material's onBeforeCompile against a changed copy of a three.js shader.
+function compileWith(material, lib, change) {
+  const shader = { uniforms: {}, vertexShader: THREE.ShaderLib[lib].vertexShader, fragmentShader: change(THREE.ShaderLib[lib].fragmentShader) };
+  material.onBeforeCompile(shader);
+  return shader;
+}
+// GLSL a swap puts in: no integer literals (int/float mixing fails in WebGL), and as many brackets closed as the text it
+// replaces (an appended part is balanced on its own).
+const code = text => text.replace(/\/\/[^\n]*/g, '');
+const netBrackets = text => ['()', '[]', '{}'].map(([o, c]) => code(text).split(o).length - code(text).split(c).length);
+function checkSwap(from, to) {
+  if (to.startsWith(from)) balanced(code(to.slice(from.length)));
+  assert.deepEqual(netBrackets(to), netBrackets(from), 'brackets of ' + from.slice(0, 50));
+  assert.doesNotMatch(code(to), /(?<![\w.])\d+(?![\w.])/, 'integer literal in ' + to.slice(0, 80));
+}
+
+test('validateWaterLook and waterLookOf: missing values, omitted parts, address flags and errors', () => {
+  assert.equal(validateWaterLook(undefined), undefined);
+  assert.equal(waterLookOf(undefined), null);
+  assert.equal(waterLookOf({}), null);
+  assert.deepEqual(waterLookOf(LOOK), { sky: 0.6, white: 0.7, rows: true });
+  assert(Object.isFrozen(waterLookOf(LOOK)));
+  assert.equal(waterLookOf(LOOK, '?waterlook=0'), null);
+  assert.equal(waterLookOf(LOOK, '?a=1&waterlook=0&b=2'), null);
+  assert.deepEqual(waterLookOf(LOOK, '?waterlook=1'), { sky: 0.6, white: 0.7, rows: true });
+  // Omitted parts are off, and a look with every part off is no look.
+  assert.deepEqual(waterLookOf({ water_look: { rows: true } }), { sky: 0, white: 0, rows: true });
+  assert.deepEqual(waterLookOf({ water_look: { white: 0.5 } }), { sky: 0, white: 0.5, rows: false });
+  assert.equal(waterLookOf({ water_look: {} }), null);
+  assert.equal(waterLookOf({ water_look: { sky: 0, white: 0, rows: false } }), null);
+  // Address values in 0..1 replace the map's; anything else is ignored. Flags alone make no look.
+  assert.deepEqual(waterLookOf(LOOK, '?watersky=0.2&waterwhite=0'), { sky: 0.2, white: 0, rows: true });
+  for (const q of ['?watersky=2&waterwhite=abc', '?watersky=&waterwhite=-0.1', '?watersky=NaN&waterwhite=Infinity']) {
+    assert.deepEqual(waterLookOf(LOOK, q), { sky: 0.6, white: 0.7, rows: true }, q);
+  }
+  assert.deepEqual(waterLookOf(LOOK, '?paddyrows=0'), { sky: 0.6, white: 0.7, rows: false });
+  assert.equal(waterLookOf({ water_look: { rows: true } }, '?paddyrows=0'), null);
+  assert.equal(waterLookOf(LOOK, '?watersky=0&waterwhite=0&paddyrows=0'), null);
+  assert.equal(waterLookOf({}, '?watersky=0.5&waterwhite=0.5'), null);
+  // Which views a look reaches: river (sky or white), rock-wake cards (white), paddies (rows).
+  const reach = look => [riverLookOn, foamLookOn, rowsLookOn].map(f => f(look));
+  assert.deepEqual(reach(null), [false, false, false]);
+  assert.deepEqual(reach({ sky: 0.6, white: 0, rows: false }), [true, false, false]);
+  assert.deepEqual(reach({ sky: 0, white: 0.5, rows: false }), [true, true, false]);
+  assert.deepEqual(reach({ sky: 0, white: 0, rows: true }), [false, false, true]);
+
+  for (const bad of [
+    null, [], 1, 'x', true,
+    { extra: 1 }, { sky: -0.01 }, { sky: 1.01 }, { sky: NaN }, { sky: Infinity }, { sky: '0.5' }, { sky: null },
+    { white: 2 }, { white: null }, { rows: 1 }, { rows: 'true' }, { rows: null },
+  ]) assert.throws(() => validateWaterLook(bad), RangeError, JSON.stringify(bad));
+
+  const meta = fixture({ width: 2, height: 2 }).meta;
+  assert.equal(validateMeta(meta), meta);
+  assert.equal(validateMeta({ ...meta, ...LOOK }).water_look.white, 0.7);
+  assert.throws(() => validateMeta({ ...meta, water_look: { white: 1.5 } }), /water_look\.white/);
+  assert.throws(() => validateMeta({ ...meta, water_look: { foam: 1 } }), /water_look\.foam/);
+});
+
+test('maps without water_look hand the GPU what main does: river, paddy and rock-wake shaders, uniforms, attributes, keys, meshes', async () => {
+  assert.deepEqual(await waterPrint(), MAIN.water.plain);
+  assert.deepEqual(await waterPrint({ quality: 'light' }), MAIN.water.light);
+  assert.deepEqual(await waterPrint({ search: '?time=dusk' }), MAIN.water.dusk);
+  assert.deepEqual(await waterPrint({ disc: DISC_OFF }), MAIN.water.discOff);
+  assert.deepEqual(paddyPrint(), MAIN.paddy.plain);
+  assert.deepEqual(paddyPrint({ quality: 'light' }), MAIN.paddy.light);
+  assert.deepEqual(riverlifePrint(), MAIN.riverlife.plain);
+  assert.deepEqual(riverlifePrint({ meta: {} }), MAIN.riverlife.plain);
+  assert.deepEqual(riverlifePrint({ quality: 'light' }), MAIN.riverlife.light);
+});
+
+test('&waterlook=0, and look parts that do not reach a view, give main\'s fingerprints', async () => {
+  for (const [options, want] of [
+    [{ meta: LOOK, search: '?waterlook=0' }, MAIN.water.plain],
+    [{ meta: LOOK, search: '?time=dusk&waterlook=0' }, MAIN.water.dusk],
+    [{ meta: LOOK, search: '?waterlook=0', quality: 'light' }, MAIN.water.light],
+    [{ meta: LOOK, search: '?waterlook=0', disc: DISC_OFF }, MAIN.water.discOff],
+    [{ meta: { water_look: { rows: true } } }, MAIN.water.plain],
+    [{ meta: LOOK, search: '?watersky=0&waterwhite=0' }, MAIN.water.plain],
+  ]) assert.deepEqual(await waterPrint(options), want, 'river ' + JSON.stringify(options));
+  for (const [options, want] of [
+    [{ meta: LOOK, search: '?waterlook=0' }, MAIN.paddy.plain],
+    [{ meta: LOOK, search: '?waterlook=0', quality: 'light' }, MAIN.paddy.light],
+    [{ meta: LOOK, search: '?paddyrows=0' }, MAIN.paddy.plain],
+    [{ meta: { water_look: { sky: 0.6, white: 0.7 } } }, MAIN.paddy.plain],
+  ]) assert.deepEqual(paddyPrint(options), want, 'paddy ' + JSON.stringify(options));
+  for (const [options, want] of [
+    [{ meta: LOOK, search: '?waterlook=0' }, MAIN.riverlife.plain],
+    [{ meta: LOOK, search: '?waterlook=0', quality: 'light' }, MAIN.riverlife.light],
+    [{ meta: LOOK, search: '?waterwhite=0' }, MAIN.riverlife.plain],
+    [{ meta: { water_look: { sky: 0.6, rows: true } } }, MAIN.riverlife.plain],
+  ]) assert.deepEqual(riverlifePrint(options), want, 'rock wakes ' + JSON.stringify(options));
+});
+
+test('a river with the look: three uniforms, a slope attribute, every swap once and its own key; undone, it is main\'s', async () => {
+  const { riverLookSwaps } = await load('kamakura-water-view.js');
+  const view = await waterView({ meta: LOOK }), shader = compile(view.material, 'standard');
+  assert.equal(view.material.customProgramCacheKey(), 'kamakura-water-11-shore6-look-33f');
+  assert.equal(view.group.children.length, MAIN.water.plain.meshes);
+
+  const list = uniformList(shader.uniforms), own = list.filter(([n]) => n.startsWith('uWaterLook'));
+  assert.deepEqual(own.map(([n]) => n), ['uWaterLookSky', 'uWaterLookWhite', 'uWaterLookDay']);
+  assert.equal(shader.uniforms.uWaterLookSky.value, 0.6);
+  assert.equal(shader.uniforms.uWaterLookWhite.value, 0.7);
+  const day = shader.uniforms.uWaterLookDay.value;
+  assert(day >= 0.28 && day <= 1, 'daylight ' + day);
+  assert.equal(digest(list.filter(([n]) => !n.startsWith('uWaterLook'))), MAIN.water.plain.uniforms);
+  const dusk = await waterView({ meta: LOOK, search: '?time=dusk' }), duskShader = compile(dusk.material, 'standard');
+  assert(duskShader.uniforms.uWaterLookDay.value <= day, 'the white dims toward dusk');
+
+  for (const m of view.group.children) {
+    const a = m.geometry.attributes.waterSlope;
+    assert(a && a.itemSize === 1 && a.count === m.geometry.attributes.position.count);
+  }
+  assert.equal(digest(view.group.children.map(m => attributeList(m.geometry).filter(([n]) => n !== 'waterSlope'))), MAIN.water.plain.attributes);
+
+  // Every swap is in once; undoing all of them gives main's text, so the look changes nothing else.
+  const swaps = riverLookSwaps();
+  let text = { vertexShader: shader.vertexShader, fragmentShader: shader.fragmentShader };
+  for (const [stage, from, to] of swaps) {
+    assert.equal(text[stage].split(to).length, 2, 'swap once: ' + from.slice(0, 50));
+    checkSwap(from, to);
+    text = { ...text, [stage]: text[stage].replace(to, () => from) };
+  }
+  assert.equal(digest(text.vertexShader + '\n@@\n' + text.fragmentShader), MAIN.water.plain.shader);
+
+  // The numbers of the design are in the shader.
+  const f = shader.fragmentShader;
+  for (const part of [
+    'f4*(0.42+0.58*uWaterLookSky)',
+    '(1.0-smoothstep(0.0,0.6,bankD))*smoothstep(50.0,90.0,waterDistance)*0.35*uWaterLookSky',
+    'lookGap=4.0+4.0*broad5',
+    'smoothstep(40.0,80.0,waterDistance)*(1.0-smoothstep(300.0,600.0,waterDistance))*smoothstep(3.0,6.0,.5*lookGap/flowPixel6)',
+    '*0.08*uWaterLookSky*uShore4*lookFade',
+    'if(uShore4>.0&&uWaterLookWhite>0.0)',
+    'smoothstep(0.025,0.06,vWSlope)',
+    'vec3(0.86,0.9,0.88)*mix(0.55,1.0,uWaterLookDay)',
+  ]) assert(f.includes(part), part);
+  // White comes after the foam's cap, and the last cap holds it at .85.
+  const foamCap = swaps.find(s => s[1].startsWith('if(foam>.04)'))[1], lastCap = swaps.find(s => s[1].startsWith('if(uShore3>.5'))[1];
+  const at = s => { const i = f.indexOf(s); assert(i >= 0, s); return i; };
+  assert(at(foamCap) < at('float lookWhite=0.0;'));
+  assert(at('float lookWhite=0.0;') < at(lastCap));
+  assert(at(lastCap) < at('if(lookWhite>.04)gl_FragColor.rgb=min(gl_FragColor.rgb,vec3(0.85));'));
+
+  // With the sun disc off as well, both keys stay apart.
+  const both = await waterView({ meta: LOOK, disc: DISC_OFF });
+  assert.equal(both.material.customProgramCacheKey(), 'kamakura-water-11-shore6-disc-off-look-33f');
+  for (const v of [view, dusk, both]) v.dispose();
+});
+
+test('the slope attribute is the bed slope of the ribbon, with the vertical scale taken out', async () => {
+  // 300 m of level water, then 300 m falling 6 in 100, drawn at twice the height.
+  const xy = Array.from({ length: 61 }, (_, i) => [i * 10, 0]), level = xy.map((_, i) => i <= 30 ? 30 : 30 - (i - 30) * 0.6);
+  const river = { id: 's', name: null, enters_sea: false, xy_m: xy, width_m: xy.map(() => 4), depth_m: xy.map(() => 0.5),
+    bed_m: level.map(w => w - 0.5), water_elev_m: level };
+  const { buildKamakuraWater } = await load('kamakura-water-view.js');
+  const view = buildKamakuraWater(prepareRivers({ rivers: [river] }, 2), { sunDir: new THREE.Vector3(0.5, 0.3, 0.8).normalize(),
+    terrain: { meta: { water_look: { white: 0.5 } }, vscale: 2, heightAt: () => 0 } });
+  let flat = 0, steep = 0;
+  for (const m of view.group.children) {
+    const x = m.geometry.attributes.position, s = m.geometry.attributes.waterSlope;
+    for (let v = 0; v < s.count; v++) {
+      if (x.getX(v) < 290) { flat++; assert(s.getX(v) < 0.002, `level water reads ${s.getX(v)} at x ${x.getX(v)}`); }
+      if (x.getX(v) > 310) { steep++; assert(Math.abs(s.getX(v) - 0.06) < 0.002, `steep water reads ${s.getX(v)} at x ${x.getX(v)}`); }
+    }
+  }
+  assert(flat > 50 && steep > 50);
+  view.dispose();
+});
+
+test('riverBedSlope measures the fall 4 m up- and downstream, shortened at the ends', () => {
+  const along = Array.from({ length: 21 }, (_, i) => i * 2);
+  assert(Array.from(riverBedSlope(along, along.map(s => 10 - s * 0.05))).every(v => Math.abs(v - 0.05) < 1e-6));
+  assert(Array.from(riverBedSlope(along, along.map(s => s * 0.03))).every(v => Math.abs(v - 0.03) < 1e-6));
+  assert(Array.from(riverBedSlope(along, along.map(() => 3))).every(v => v === 0));
+  // A 1 m step between 18 and 20 m: only points whose 8 m window holds it read it, as 1 / 8.
+  const step = riverBedSlope(along, along.map(s => s <= 18 ? 5 : 4));
+  along.forEach((s, i) => assert(Math.abs(step[i] - (s >= 16 && s <= 22 ? 0.125 : 0)) < 1e-6, `at ${s} m: ${step[i]}`));
+  // Uneven spacing, a shorter reach, and too few points.
+  const uneven = [0, 1, 4, 5, 9, 15, 16];
+  assert(Array.from(riverBedSlope(uneven, uneven.map(s => 2 - s * 0.04), 1)).every(v => Math.abs(v - 0.04) < 1e-6));
+  assert.deepEqual(Array.from(riverBedSlope([0], [1])), [0]);
+});
+
+test('look swaps are all or nothing: a missing target keeps main\'s shader, says so once and never throws', async () => {
+  const make = () => ({ vertexShader: 'A; B;', fragmentShader: 'C; D; C2;' });
+  const done = make();
+  assert.equal(applyWaterLookSwaps(done, 'x', [['vertexShader', 'A;', 'A; a;'], ['fragmentShader', 'D;', 'D; $&d;']]), true);
+  assert.deepEqual(done, { vertexShader: 'A; a; B;', fragmentShader: 'C; D; $&d; C2;' });
+  for (const target of ['missing target;', 'C']) { // absent, and not unique
+    const kept = make(), { value, said } = await quietly(() => applyWaterLookSwaps(kept, 'far', [['vertexShader', 'A;', 'A; a;'], ['fragmentShader', target, 'x']]));
+    assert.equal(value, false);
+    assert.deepEqual(kept, make());
+    assert.equal(said.length, 1); assert(said[0].includes('far') && said[0].includes(target));
+  }
+  assert.equal((await quietly(() => applyWaterLookSwaps(null, 'x', [['vertexShader', 'A', 'B']]))).value, false);
+
+  // The river: without three.js's premultiplied-alpha hook the last cap is missing, so none of the seven swaps is made.
+  const noHook = s => s.replace('#include <premultiplied_alpha_fragment>', '');
+  const look = await waterView({ meta: LOOK }), plain = await waterView();
+  const { value: kept, said } = await quietly(() => compileWith(look.material, 'standard', noHook));
+  const base = compileWith(plain.material, 'standard', noHook);
+  assert.equal(kept.vertexShader, base.vertexShader);
+  assert.equal(kept.fragmentShader, base.fragmentShader);
+  assert.equal(said.length, 1); assert.match(said[0], /Water look \(river\)/);
+  look.dispose(); plain.dispose();
+
+  // The paddy: without the opaque hook the rows line is missing and stays so.
+  const noOpaque = s => s.replace('#include <opaque_fragment>', '');
+  const rows = paddyLayer({ meta: { water_look: { rows: true } } }), flat = paddyLayer();
+  const { value: keptRows, said: saidRows } = await quietly(() => compileWith(rows.waterMesh.material, 'standard', noOpaque));
+  assert.equal(keptRows.fragmentShader, compileWith(flat.waterMesh.material, 'standard', noOpaque).fragmentShader);
+  assert.equal(saidRows.length, 1); assert.match(saidRows[0], /Water look \(paddy\)/);
+  rows.dispose(); flat.dispose();
+});
+
+test('rock-wake cards with white: colour toward [.82,.86,.84] under a .42 + .43 white cap, opacity .7 + .2 white, nothing else', () => {
+  const meshesOf = c => ({ layer: createKamakuraRiverlife(c), meshes: c.scene.children[0].children });
+  const plain = meshesOf(riverlifeContext());
+  const plainFoam = plain.meshes.find(m => m.name === 'foam');
+  assert.deepEqual(plainFoam.material.color.toArray(), [0.32, 0.36, 0.33]);
+  assert.equal(plainFoam.material.opacity, 0.7);
+  for (const white of [0.3, 0.7, 1]) {
+    const look = meshesOf(riverlifeContext({ meta: { water_look: { white } } }));
+    assert.deepEqual(look.meshes.map(m => m.name), plain.meshes.map(m => m.name));
+    look.meshes.forEach((m, i) => {
+      const p = plain.meshes[i], lib = m.material.isMeshLambertMaterial ? 'lambert' : 'basic';
+      const sm = compile(m.material, lib), sp = compile(p.material, lib);
+      assert.equal(m.material.customProgramCacheKey(), p.material.customProgramCacheKey());
+      assert.equal(sm.vertexShader + sm.fragmentShader, sp.vertexShader + sp.fragmentShader);
+      assert.deepEqual(uniformList(sm.uniforms), uniformList(sp.uniforms));
+      assert.deepEqual(attributeList(m.geometry), attributeList(p.geometry));
+      if (m.name !== 'foam') {
+        assert.deepEqual(m.material.color.toArray(), p.material.color.toArray());
+        assert.equal(m.material.opacity, p.material.opacity);
+        return;
+      }
+      const cap = 0.42 + 0.43 * white, from = p.material.color.toArray();
+      const want = [0.82, 0.86, 0.84].map((to, k) => Math.min(cap, from[k] + (to - from[k]) * white));
+      m.material.color.toArray().forEach((v, k) => assert(Math.abs(v - want[k]) < 1e-9, `white ${white} channel ${k}: ${v}`));
+      assert(Math.abs(m.material.opacity - (0.7 + 0.2 * white)) < 1e-9);
+      if (white === 1) assert(Math.abs(m.material.color.g - 0.85) < 1e-9, 'the cap holds .86 at .85');
+    });
+    look.layer.dispose();
+  }
+  plain.layer.dispose();
+});
+
+test('paddy rows with the look: the rows line becomes the coarse rows, the rest and the rice stay main\'s', () => {
+  const plain = paddyLayer(), look = paddyLayer({ meta: { water_look: { rows: true } } });
+  assert.equal(look.waterMesh.material.customProgramCacheKey(), 'kamakura-paddy-water-v2-rows-33f');
+  assert.equal(look.seedlingMesh.material.customProgramCacheKey(), 'kamakura-paddy-rice-v1');
+  assert.equal(look.group.children.length, plain.group.children.length);
+  const wp = compile(plain.waterMesh.material, 'standard'), wl = compile(look.waterMesh.material, 'standard');
+  assert.equal(wl.fragmentShader.split(PADDY_ROWS_COARSE_GLSL).length, 2);
+  assert(!wl.fragmentShader.includes(PADDY_ROWS_PLAIN_GLSL));
+  assert.equal(wl.fragmentShader.replace(PADDY_ROWS_COARSE_GLSL, () => PADDY_ROWS_PLAIN_GLSL), wp.fragmentShader);
+  assert.equal(wl.vertexShader, wp.vertexShader);
+  assert.deepEqual(uniformList(wl.uniforms), uniformList(wp.uniforms));
+  const rp = compile(plain.seedlingMesh.material, 'lambert'), rl = compile(look.seedlingMesh.material, 'lambert');
+  assert.equal(rl.vertexShader + rl.fragmentShader, rp.vertexShader + rp.fragmentShader);
+  assert.deepEqual(attributeList(look.waterMesh.geometry), attributeList(plain.waterMesh.geometry));
+  assert.deepEqual(attributeList(look.seedlingMesh.geometry), attributeList(plain.seedlingMesh.geometry));
+  checkSwap(PADDY_ROWS_PLAIN_GLSL, PADDY_ROWS_COARSE_GLSL);
+  balanced(code(PADDY_ROWS_COARSE_GLSL));
+  plain.dispose(); look.dispose();
+});
+
+test('coarse paddy rows keep the plain rows\' mean at every size (0.36 once closed), with 0.7 of the open rows\' contrast', () => {
+  const N = 4096, span = 32; // whole periods of the 2x-32x rows
+  const stats = (f, rowPx) => {
+    const v = Array.from({ length: N }, (_, i) => f((i + 0.5) / N * span, rowPx)), mean = v.reduce((a, x) => a + x, 0) / N;
+    return { mean, sd: Math.sqrt(v.reduce((a, x) => a + (x - mean) ** 2, 0) / N) };
+  };
+  for (const rowPx of [0.05, 0.2, 0.35]) for (let i = 0; i < 64; i++) assert.equal(paddyRowsCoarse(i / 7, rowPx), paddyRowsPlain(i / 7, rowPx));
+  for (const rowPx of [0.5, 0.8, 1.1, 1.5, 2, 3, 5, 8, 12, 17, 17.6, 25, 40]) {
+    const plain = stats(paddyRowsPlain, rowPx), coarse = stats(paddyRowsCoarse, rowPx);
+    assert(Math.abs(coarse.mean - plain.mean) < 1e-3, `rowPx ${rowPx}: mean ${coarse.mean} vs ${plain.mean}`);
+    if (rowPx >= 1.1) {
+      assert(Math.abs(plain.mean - 0.36) < 1e-12 && plain.sd < 1e-9);
+      assert(Math.abs(coarse.mean - 0.36) < 1e-3, `rowPx ${rowPx}: ${coarse.mean}`);
+      if (rowPx <= 12) assert(coarse.sd > 0.1, `rows kept at rowPx ${rowPx}: sd ${coarse.sd}`);
+      if (rowPx >= 17.6) assert(coarse.sd < 1e-6, `16x rows closed at rowPx ${rowPx}`);
+    }
+  }
+  // At 1.4 rows per pixel the 4x rows are whole and alone: 0.7 of the stripes' own light and dark.
+  const open = stats((p, px) => paddyStripe(p), 0), at4 = stats(paddyRowsCoarse, 1.4);
+  assert(Math.abs(at4.sd - 0.7 * open.sd) < 1e-3, `${at4.sd} vs ${0.7 * open.sd}`);
+  assert(Math.abs(open.mean - 0.4404) < 1e-3, 'the open stripes average 0.4404, not 0.36');
+
+  // The shader lines compute the same as the CPU twins.
+  const glsl = { clamp: (x, a, b) => Math.min(b, Math.max(a, x)), log2: Math.log2, exp2: x => 2 ** x, floor: Math.floor,
+    fract: x => x - Math.floor(x), mix: (a, b, t) => a + (b - a) * t, cos: Math.cos,
+    smoothstep: (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); } };
+  const run = src => {
+    const body = src.replace(/\/\/[^\n]*/g, '').replace(/\bfloat\b/g, 'let');
+    const fn = new Function('paddyStripeRaw', 'paddyRowPhase', 'paddyRowPx', ...Object.keys(glsl), body + '\nreturn paddyRows;');
+    return (phase, rowPx) => fn(paddyStripe(phase), phase, rowPx, ...Object.values(glsl));
+  };
+  const shaderPlain = run(PADDY_ROWS_PLAIN_GLSL), shaderCoarse = run(PADDY_ROWS_COARSE_GLSL);
+  for (const rowPx of [0.1, 0.4, 0.7, 1.1, 1.4, 2.5, 6, 11, 17, 30]) for (let i = 0; i < 97; i++) {
+    const phase = i * 0.37;
+    assert(Math.abs(shaderPlain(phase, rowPx) - paddyRowsPlain(phase, rowPx)) < 1e-6);
+    assert(Math.abs(shaderCoarse(phase, rowPx) - paddyRowsCoarse(phase, rowPx)) < 1e-6, `rowPx ${rowPx} phase ${phase}`);
+  }
+});
+
+// Compiles the look's shaders with glslc (as tests/kamakura-dusk.test.mjs does); null when glslc is absent.
+async function glslcCompile(materials) {
+  if (spawnSync('glslc', ['--version']).error?.code === 'ENOENT') return null;
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'waterlook-glsl-'));
+  const prefix = stage => `#version 310 es
+    precision highp float;precision highp int;
+    #define varying ${stage === 'vert' ? 'out' : 'in'}
+    #define attribute in
+    #define texture2D texture
+    #define textureCube texture
+    #define texture2DGradEXT textureGrad
+    #define texture2DLodEXT textureLod
+    #define TEXTURE_LOD_EXT
+    #define HIGH_PRECISION
+    #define STANDARD
+    uniform mat4 modelMatrix,modelViewMatrix,projectionMatrix,viewMatrix;
+    uniform mat3 normalMatrix;uniform vec3 cameraPosition;uniform bool isOrthographic;
+    ${stage === 'vert' ? 'in vec3 position,normal;in vec2 uv;' : 'out vec4 pc_fragColor;\n#define gl_FragColor pc_fragColor\nvec4 linearToOutputTexel(vec4 v){return v;}'}
+  `;
+  let stages = 0;
+  try {
+    for (const m of materials) {
+      const sh = compile(m, 'standard');
+      for (const [prop, stage] of [['vertexShader', 'vert'], ['fragmentShader', 'frag']]) {
+        const defs = Object.entries(m.defines ?? {}).map(([k, v]) => `#define ${k} ${v}`).join('\n');
+        let code = prefix(stage) + defs + '\n' + expand(sh[prop]);
+        code = code.replace(/\baverage\b/g, 'threeAverage').replace(/\bNUM_\w+\b/g, n => n === 'NUM_DIR_LIGHTS' ? '1' : '0');
+        code = code.replace(/#pragma unroll_loop_start\s+for \( int i = (\d+); i < (\d+); i \+\+ \) \{([\s\S]+?)\}\s+#pragma unroll_loop_end/g, (_, a, b, body) => {
+          let s = ''; for (let i = +a; i < +b; i++) s += body.replace(/\[\s*i\s*\]/g, '[ ' + i + ' ]').replace(/UNROLLED_LOOP_INDEX/g, String(i)); return s;
+        });
+        const file = path.join(dir, 'shader.' + stage);
+        await fs.writeFile(file, code);
+        const res = spawnSync('glslc', ['--target-env=opengl', '-fauto-bind-uniforms', '-fauto-map-locations', '-fshader-stage=' + stage, file, '-o', path.join(dir, 'shader.spv')], { encoding: 'utf8' });
+        assert.equal(res.status, 0, `${m.customProgramCacheKey()} ${stage}: ${res.stderr}`);
+        stages++;
+      }
+    }
+  } finally {
+    await fs.rm(dir, { recursive: true, force: true });
+  }
+  return stages;
+}
+
+test('the look\'s river and paddy shaders compile (glslc, when installed)', async t => {
+  const river = await waterView({ meta: LOOK }), both = await waterView({ meta: LOOK, disc: DISC_OFF }), rows = paddyLayer({ meta: LOOK });
+  const stages = await glslcCompile([river.material, both.material, rows.waterMesh.material]);
+  t.diagnostic(stages === null ? 'glslc not installed; text checks only' : `glslc compiled ${stages} stages`);
+  if (stages !== null) assert.equal(stages, 6);
+  river.dispose(); both.dispose(); rows.dispose();
+});
