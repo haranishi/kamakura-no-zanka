@@ -447,13 +447,13 @@ export const MAP = freeze({
     // The sun stands low behind the scene, right of the view, as in the painting the map is laid out after.
     sun: { turn_deg: -89, lift_deg: -10, disc_deg: 1.4 },
     air: { haze: 6, mist: 6 },
-    mist: { gain: 1.4, floor_m: 15 },
+    mist: { gain: 1.4, floor_m: 15, band: 0.6 },
     // Far ranges behind the valley, one behind the other.
     horizon: [
-      { bearing_deg: 350, width_deg: 44, height_deg: 3.4, kind: 'range' },
-      { bearing_deg: 12, width_deg: 40, height_deg: 2.6, kind: 'range' },
-      { bearing_deg: 32, width_deg: 44, height_deg: 2.2, kind: 'range' },
-      { bearing_deg: 62, width_deg: 50, height_deg: 3, kind: 'range' },
+      { bearing_deg: 350, width_deg: 44, height_deg: 3.4, kind: 'range', depth: 0.8 },
+      { bearing_deg: 12, width_deg: 40, height_deg: 2.6, kind: 'range', depth: 0.55 },
+      { bearing_deg: 32, width_deg: 44, height_deg: 2.2, kind: 'range', depth: 0.6 },
+      { bearing_deg: 62, width_deg: 50, height_deg: 3, kind: 'range', depth: 0.7 },
     ],
     // Mist in the gorge, on the face below the cliff road and on the valley floor. (None among the cedars behind the
     // camp: the overlook sees a sheet of mist there edge-on, as a grey line across the trunks.)

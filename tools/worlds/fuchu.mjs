@@ -690,10 +690,10 @@ export const MAP = freeze({
     // Far blue ranges beyond the north-east ridges, where the valley opens (drawn behind the terrain).
     horizon: [
       // Ranges of different height and bearing, so that their ridges overlap behind the wooded mountain.
-      { bearing_deg: 6, width_deg: 34, height_deg: 5, kind: 'range' },
-      { bearing_deg: 26, width_deg: 36, height_deg: 3.6, kind: 'range' },
-      { bearing_deg: 46, width_deg: 40, height_deg: 4.6, kind: 'range' },
-      { bearing_deg: 70, width_deg: 44, height_deg: 2.8, kind: 'range' },
+      { bearing_deg: 6, width_deg: 34, height_deg: 5, kind: 'range', depth: 0.9 },
+      { bearing_deg: 26, width_deg: 36, height_deg: 3.6, kind: 'range', depth: 0.55 },
+      { bearing_deg: 46, width_deg: 40, height_deg: 4.6, kind: 'range', depth: 0.7 },
+      { bearing_deg: 70, width_deg: 44, height_deg: 2.8, kind: 'range', depth: 0.5 },
     ],
     // Mist in the hollows at the foot of the wooded range behind the town and over the open valley, all of it more
     // than 10 m below the overlook's eyes (golden light draws wisps at 0.3 of their strength).

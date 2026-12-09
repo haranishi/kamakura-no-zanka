@@ -11,17 +11,44 @@ export const HORIZON = Object.freeze({
   gain:Object.freeze({range:.72,headland:.42,island:.53}), // share of sky mid/fog colour retained.
   skyMix:.65, baseFade:.24, // fog share of the base colour / relative height consumed by sea haze.
   debug:Object.freeze({range:0x4488ff,headland:0xff9933,island:0x33ff99}), // diagnostic blue / orange / green.
+  // Layers (meta.horizon[].depth, 0 = the nearest range, 1 = the farthest). At depth 0 and 1: the share of the sky's body colour
+  // kept (gain), the share of haze taken (haze), and the base fade as a multiple of baseFade (a near range is solid almost down
+  // to its foot, a far one loses more of its height to the haze). tint: a near range is bluer than the sky it is made from; the
+  // tint is gone at depth 1.
+  layer:Object.freeze({gain:Object.freeze([.55,.9]),haze:Object.freeze([.36,.88]),fade:Object.freeze([.6,1.8]),tint:Object.freeze([.82,.93,1.1])}),
 });
 export function validateHorizon(value) {
   if(value===undefined)return null;
   if(!Array.isArray(value)||value.length>HORIZON.maxItems)throw new RangeError('Invalid meta.horizon');
   for(const item of value){
-    if(!item||typeof item!=='object'||Array.isArray(item)||Object.keys(item).some(k=>!['bearing_deg','width_deg','height_deg','kind'].includes(k))||
+    if(!item||typeof item!=='object'||Array.isArray(item)||Object.keys(item).some(k=>!['bearing_deg','width_deg','height_deg','kind','depth'].includes(k))||
       typeof item.kind!=='string'||!Object.hasOwn(HORIZON.haze,item.kind))throw new RangeError('Invalid horizon silhouette');
     for(const [key,lo,hi] of [['bearing_deg',0,360],['width_deg',.5,80],['height_deg',.1,6]])
       if(!Number.isFinite(item[key])||item[key]<lo||item[key]>hi)throw new RangeError('Invalid horizon '+key);
+    if(item.depth!==undefined&&(!Number.isFinite(item.depth)||item.depth<0||item.depth>1))throw new RangeError('Invalid horizon depth');
   }
   return value;
+}
+// A map that gives any range a depth gets the layered drawing; `&hdepth=0` in the address draws it the old way (for comparison).
+export function horizonLayered(items,search='') {
+  return !!items?.some(item=>item.depth!==undefined)&&new URLSearchParams(search).get('hdepth')!=='0';
+}
+// A range without a depth stands where its kind's haze share puts it, so a mixed list keeps one order.
+export function horizonDepth(item) {
+  const [near,far]=HORIZON.layer.haze;
+  return item.depth??Math.max(0,Math.min(1,(HORIZON.haze[item.kind]-near)/(far-near)));
+}
+// Colour and base fade of one range. base / haze: linear [r,g,b] of the sky's body colour and of its far haze.
+// Returns [r,g,b,fade]: the range's colour, and the share of its own height over which it rises out of the horizon haze.
+// A range without a depth keeps its kind's colour and fade (the drawing as it was).
+export function horizonLayer(item,base,haze) {
+  const L=HORIZON.layer;
+  if(item.depth===undefined){
+    const gain=HORIZON.gain[item.kind],share=HORIZON.haze[item.kind];
+    return [0,1,2].map(i=>base[i]*gain*(1-share)+haze[i]*share).concat(HORIZON.baseFade);
+  }
+  const d=item.depth,mix=(pair)=>pair[0]+(pair[1]-pair[0])*d,gain=mix(L.gain),share=mix(L.haze);
+  return [0,1,2].map(i=>base[i]*gain*(L.tint[i]+(1-L.tint[i])*d)*(1-share)+haze[i]*share).concat(HORIZON.baseFade*mix(L.fade));
 }
 export function horizonRidge(item,t) {
   if(t<=0||t>=1)return 0;
@@ -42,24 +69,28 @@ export function horizonBudget(length,quality='standard',step=0) {
   const segments=(quality==='light'?HORIZON.lightSegments:HORIZON.segments)[step];
   return {count,segments,triangles:count*segments*2,draws:count?1:0,work:count*(segments+1)};
 }
-export function buildHorizon(items,quality='standard') {
+// layered: the retained ranges are emitted farthest first (drawn in buffer order, so nearer ranges cover farther ones) and each
+// vertex also carries the index of its range (`owners`), for the per-range colours the view adds.
+export function buildHorizon(items,quality='standard',layered=false) {
   validateHorizon(items);
-  const lods=[],positions=[],kinds=[],heights=[],scratch=[0,0,0];
+  const lods=[],positions=[],kinds=[],heights=[],owners=[],scratch=[0,0,0];
   const names=['range','headland','island'];let work=0;
   for(let step=0;step<=3;step++){
     const budget=horizonBudget(items.length,quality,step),start=positions.length/3;
-    for(let i=0;i<budget.count;i++){
+    const order=Array.from({length:budget.count},(_,i)=>i);
+    if(layered)order.sort((a,b)=>horizonDepth(items[b])-horizonDepth(items[a])||a-b);
+    for(const i of order){
       const item=items[i],kind=names.indexOf(item.kind),ridge=new Float32Array(budget.segments+1);
       for(let j=0;j<=budget.segments;j++)ridge[j]=horizonRidge(item,j/budget.segments);
       for(let j=0;j<budget.segments;j++){
         for(const [edge,top] of [[j,0],[j+1,0],[j,1],[j,1],[j+1,0],[j+1,1]]){
           const t=edge/budget.segments,alt=top?ridge[edge]:HORIZON.bottomDeg;
           horizonDirection(item.bearing_deg+(t-.5)*item.width_deg,alt,scratch);
-          positions.push(...scratch);kinds.push(kind);heights.push(top?alt/item.height_deg:0);
+          positions.push(...scratch);kinds.push(kind);heights.push(top?alt/item.height_deg:0);if(layered)owners.push(i);
         }
       }
     }
     work+=budget.work;lods.push({...budget,start,vertices:positions.length/3-start});
   }
-  return {positions:new Float32Array(positions),kinds:new Float32Array(kinds),heights:new Float32Array(heights),lods,work};
+  return {positions:new Float32Array(positions),kinds:new Float32Array(kinds),heights:new Float32Array(heights),lods,work,...(layered?{owners:new Uint8Array(owners)}:{})};
 }
