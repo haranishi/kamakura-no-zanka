@@ -180,7 +180,9 @@ test('forms: houses.roofs sets the roof a form is built with, and the pitch foll
       const pitch = Math.atan((f.top - f.eave) / ((f.v1 - f.v0) / 2 + f.overhang)) / deg;
       if (roof === 'thatch') assert(pitch >= 45 - 0.01 && f.top - f.eave >= 1.2 * f.eave - 1e-4, `${name}: thatch ${pitch}° rise ${f.top - f.eave}`);
       if (roof === 'planks') assert(pitch <= 30 + 0.01, `${name}: planks ${pitch}°`);
-      if (roof === e.roof || roof === 'reed') assert(Math.abs(pitch - e.pitch) < 0.01, `${name}: keeps the table's ${e.pitch}° (${pitch}°)`);
+      // Its own roof keeps the table (thatch variants held at 45°); reed keeps the table's pitch, 3° flatter for variant b.
+      const keep = roof === e.roof ? e.pitch : roof === 'reed' ? TABLE[type][4] - (variant === 'b' ? 3 : 0) : null;
+      if (keep !== null) assert(Math.abs(pitch - keep) < 0.01, `${name}: keeps ${keep}° (${pitch}°)`);
     }
   }
   // The steepening is the least that meets the rule: the open shed's 24° gable turned to thatch rises 1.2 eaves at 46°.

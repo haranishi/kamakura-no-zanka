@@ -145,8 +145,8 @@ function roofShell(mesh, faces, t, map) {
   }
 }
 
-function buildNode(type, variant, roof) {
-  const s = formSpec(type, variant, roof), R = FORM_RULES;
+function buildNode(type, variant, roofKey) {
+  const s = formSpec(type, variant, roofKey), R = FORM_RULES;
   const t = R.roofThick[s.roof], tan = Math.tan(s.pitch * Math.PI / 180);
   // Canonical frame: the ridge runs along x. A gable turned to the front, or a hip on a deep plan, swaps x and z.
   const swap = s.form === 'gable' ? s.ridge === 'z' : s.w < s.d;
