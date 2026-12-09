@@ -161,6 +161,14 @@ test('a river with the look: three uniforms, a slope attribute, every swap once 
   assert.equal(digest(list.filter(([n]) => !n.startsWith('uWaterLook'))), MAIN.water.plain.uniforms);
   const dusk = await waterView({ meta: LOOK, search: '?time=dusk' }), duskShader = compile(dusk.material, 'standard');
   assert(duskShader.uniforms.uWaterLookDay.value <= day, 'the white dims toward dusk');
+  // Address values replace the map's in the uniforms; a value outside 0..1 is passed over.
+  const asked = await waterView({ meta: LOOK, search: '?watersky=0.25&waterwhite=0&x=1' }), askedShader = compile(asked.material, 'standard');
+  assert.equal(askedShader.uniforms.uWaterLookSky.value, 0.25);
+  assert.equal(askedShader.uniforms.uWaterLookWhite.value, 0);
+  const wrong = await waterView({ meta: LOOK, search: '?watersky=2&waterwhite=-1' }), wrongShader = compile(wrong.material, 'standard');
+  assert.equal(wrongShader.uniforms.uWaterLookSky.value, 0.6);
+  assert.equal(wrongShader.uniforms.uWaterLookWhite.value, 0.7);
+  asked.dispose(); wrong.dispose();
 
   for (const m of view.group.children) {
     const a = m.geometry.attributes.waterSlope;
@@ -186,8 +194,12 @@ test('a river with the look: three uniforms, a slope attribute, every swap once 
     'lookGap=4.0+4.0*broad5',
     'smoothstep(40.0,80.0,waterDistance)*(1.0-smoothstep(300.0,600.0,waterDistance))*smoothstep(3.0,6.0,.5*lookGap/flowPixel6)',
     '*0.08*uWaterLookSky*uShore4*lookFade',
-    'if(uShore4>.0&&uWaterLookWhite>0.0)',
-    'smoothstep(0.025,0.06,vWSlope)',
+    'if(lookFade*uWaterLookSky*uShore4>0.0)',
+    'float lookSteep=uShore4*uWaterLookWhite*smoothstep(0.025,0.06,vWSlope)*(1.0-smoothstep(.9,1.0,edge));',
+    'if(lookSteep>0.0)',
+    'float lookFar=smoothstep(.35,1.0,riverPixel6),lookFleck=0.35;',
+    'if(lookFar<1.0)',
+    'lookWhite=lookSteep*lookFleck;',
     'vec3(0.86,0.9,0.88)*mix(0.55,1.0,uWaterLookDay)',
   ]) assert(f.includes(part), part);
   // White comes after the foam's cap, and the last cap holds it at .85.
@@ -220,7 +232,22 @@ test('the slope attribute is the bed slope of the ribbon, with the vertical scal
     }
   }
   assert(flat > 50 && steep > 50);
-  view.dispose();
+  // A chunk without its link to the ribbon (made by hand) measures its own pairs, to the same values.
+  const loose = prepareRivers({ rivers: [river] }, 2);
+  for (const c of loose.chunks) delete c.sourceVertices;
+  const own = buildKamakuraWater(loose, { sunDir: new THREE.Vector3(0.5, 0.3, 0.8).normalize(),
+    terrain: { meta: { water_look: { white: 0.5 } }, vscale: 2, heightAt: () => 0 } });
+  let ownFlat = 0, ownSteep = 0;
+  for (const m of own.group.children) {
+    const x = m.geometry.attributes.position, s = m.geometry.attributes.waterSlope;
+    assert.equal(s.count, x.count);
+    for (let v = 0; v < s.count; v++) {
+      if (x.getX(v) < 290) { ownFlat++; assert(s.getX(v) < 0.002, `level water reads ${s.getX(v)} at x ${x.getX(v)}`); }
+      if (x.getX(v) > 310) { ownSteep++; assert(Math.abs(s.getX(v) - 0.06) < 0.002, `steep water reads ${s.getX(v)} at x ${x.getX(v)}`); }
+    }
+  }
+  assert(ownFlat > 50 && ownSteep > 50);
+  view.dispose(); own.dispose();
 });
 
 test('riverBedSlope measures the fall 4 m up- and downstream, shortened at the ends', () => {

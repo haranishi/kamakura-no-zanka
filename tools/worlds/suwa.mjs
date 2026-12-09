@@ -533,9 +533,8 @@ export const MAP = freeze({
     // Rows half a metre apart: from the overlook half to two thirds of the water shows between the young rice and holds
     // the sky (at the default 0.3 m, a third to a half).
     paddy: { water: true, rows_m: 0.5 },
-    // The brook holds more of the sky, its steep upper reach runs white, and the paddies keep their rows in the
-    // overlook (W2c-33f).
-    water_look: { sky: 0.6, white: 0.6, rows: true },
+    // The brook holds more of the sky, and its steep upper reach runs white (W2c-33f).
+    water_look: { sky: 0.6, white: 0.6 },
     // Reeds on the lake shore and the brook's banks, white-flowered shrubs at the wood's edge and by the paths.
     fields: { density: 1, reeds: true, shrubs: true },
   },

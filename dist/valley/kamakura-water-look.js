@@ -20,7 +20,7 @@ export const WATER_LOOK = Object.freeze({
   whiteNight: 0.55, // its share at the lowest daylight (the sea's foam uses the same measure)
   whiteFleckM: Object.freeze([0.9, 2.4]), // metres across / along the flow of one fleck of white
   whiteFleckSpeed: 1.6, // the flecks run this many times the water's own drift
-  whiteFarMean: 0.3, // where a fleck is under a pixel the white keeps about its mean
+  whiteFarMean: 0.35, // where a fleck is under a pixel the white keeps its mean (0.353 over 485,730 points of the pattern)
   whiteCap: 0.85, // the shown colour never passes this (the river foam's own last cap)
   foamColor: Object.freeze([0.82, 0.86, 0.84]), // the rock-wake card at white = 1 (0.32, 0.36, 0.33 without)
   foamOpacityGain: 0.2, // card opacity 0.7 -> 0.9 at white = 1

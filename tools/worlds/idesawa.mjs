@@ -690,9 +690,8 @@ export const MAP = freeze({
     // Travellers on the bridge road: they cross the bridge (the game draws them only near the viewer).
     flight: { road: 'bridge_road', groups: 4, size: [1, 2], speed: 0.9 },
     paddy: { water: true, rows_m: 0.5 },
-    // The river holds more of the sky, the foam behind its rocks turns white, and the paddies keep their rows in the
-    // overlook (W2c-33f).
-    water_look: { sky: 0.6, white: 0.7, rows: true },
+    // The river holds more of the sky, and the foam behind its rocks turns white (W2c-33f).
+    water_look: { sky: 0.6, white: 0.7 },
     fields: { density: 0.5, reeds: true, shrubs: true },
   },
 });

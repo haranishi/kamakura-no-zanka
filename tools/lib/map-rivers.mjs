@@ -9,6 +9,10 @@ import { LAND_FLOOR, floorApplies } from './map-terrain.mjs';
 const MIN_SLOPE = 0.002; // 2 mm per metre downhill minimum
 const BRIDGE_CLEARANCE = 0.85; // bank top above river water at crossings (> 0.6 + 0.14)
 const FREEBOARD_MAX = 0.75; // metres the water lies below the ground at most; a river's brim (0.15..0.75) lowers it
+export const RIVER_BANK_M = 3; // a river's bank width when the blueprint gives none
+const BRIM_FADE_M = 30; // beyond a bridge's flat stretch a brim comes back over this many metres (W2c-33f)
+// Half the stretch of a river kept level under a bridge: the road's half width and 12 m.
+const bridgeFlatM = c => c.roadWidth / 2 + 12;
 
 // Width as a function of the curve fraction: a number, [start, end] (linear along the length), or, for three or
 // more points, one width per authored point, linear between points by distance along the smoothed river.
@@ -29,7 +33,7 @@ export function resampleRivers(blueprint) {
     const totalS = pts.at(-1).s || 1;
     const widthAt = widthProfile(r.width, knots);
     const depth = r.depth ?? 0.6;
-    const bank = r.bank ?? 3;
+    const bank = r.bank ?? RIVER_BANK_M;
     const samples = pts.map(p => ({
       x: p.x,
       y: p.y,
@@ -179,12 +183,20 @@ export function profileRivers(rivers, preRiverHeights, coords, basins, crossings
       const p = s[i];
       const g = coords.sampleGrid(preRiverHeights, p.x, p.y);
       // Freeboard keeps water below surrounding banks (required for bridge clearance) while staying > 0 inland.
-      // A brim raises the water of a narrow brook, so that a walker sees it over the near bank (W2c-33f).
-      const freeboard = Math.min(river.brim ?? FREEBOARD_MAX, Math.max(0.15, g - p.depth - 0.2));
+      // A brim raises the water of a narrow brook, so that a walker sees it over the near bank (W2c-33f). Under a bridge
+      // the water keeps the plain level, and the brim comes back over BRIM_FADE_M beyond the level stretch: the drop into
+      // the bridge stays the plain river's size instead of a step as high as the brim's lift.
+      let brim = FREEBOARD_MAX;
+      if (river.brim !== undefined) {
+        let fade = 1;
+        for (const c of riverCrossings) fade = Math.min(fade, clamp((Math.abs(p.s - c.riverS) - bridgeFlatM(c)) / BRIM_FADE_M, 0, 1));
+        brim = mix(FREEBOARD_MAX, river.brim, fade);
+      }
+      const freeboard = Math.min(brim, Math.max(0.15, g - p.depth - 0.2));
       let b = g - p.depth - freeboard;
       for (const c of riverCrossings) {
         const dAlong = Math.abs(p.s - c.riverS);
-        if (dAlong <= c.roadWidth / 2 + 12) {
+        if (dAlong <= bridgeFlatM(c)) {
           b = Math.min(b, c.level - BRIDGE_CLEARANCE - p.depth);
         }
       }

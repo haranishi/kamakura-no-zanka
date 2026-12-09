@@ -3,6 +3,8 @@ export const waterEnabled = search => new URLSearchParams(search).get('water') !
 export const riverPolicy = (quality = 'standard') => ({ chunkLength: 512, maxDistance: quality === 'light' ? 2000 : 3500 });
 // The number of rivers is whatever the catalogue holds (it was pinned to the first data set's 27; a reworked river set may differ).
 export const RIVER_LIMIT = 200;
+// The water ribbon reaches this far past half the river's width, onto the foot of its banks.
+export const RIVER_RIBBON_EDGE_M = 1.2;
 export function decodeRivers(info, expectedCount = info?.rivers?.length) {
   const fail = () => { throw new Error('鎌倉の川データが不正です'); };
   if (info?.schema !== 'kz-rivers/0.1' || !Array.isArray(info.rivers) || info.rivers.length !== expectedCount || info.rivers.length < 1 || info.rivers.length > RIVER_LIMIT) fail();
@@ -30,7 +32,7 @@ export function riverRibbon(r, vscale = 1) {
   if (!(Number.isFinite(vscale) && vscale > 0)) throw new RangeError('Invalid vertical scale');
   const points = []; let along = 0, seaClipped = false;
   for (let i = 0; i < r.xy_m.length; i++) {
-    const p = { x: r.xy_m[i][0], z: -r.xy_m[i][1], y: r.water_elev_m[i] * vscale, half: r.width_m[i] / 2 + 1.2 };
+    const p = { x: r.xy_m[i][0], z: -r.xy_m[i][1], y: r.water_elev_m[i] * vscale, half: r.width_m[i] / 2 + RIVER_RIBBON_EDGE_M };
     const prev = points.at(-1), distance = prev ? Math.hypot(p.x - prev.x, p.z - prev.z) : 0;
     if (prev && distance < 1e-6) continue;
     if (r.enters_sea && p.y <= 0) {

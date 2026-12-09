@@ -26,7 +26,7 @@ export function riverLookSwaps() {
             {
               float lookGap=${g33(WL.streakGapM[0])}+${g33(WL.streakGapM[1] - WL.streakGapM[0])}*broad5;
               float lookFade=smoothstep(${g33(WL.streakNearM[0])},${g33(WL.streakNearM[1])},waterDistance)*(1.0-smoothstep(${g33(WL.streakFarM[0])},${g33(WL.streakFarM[1])},waterDistance))*smoothstep(${g33(WL.streakMinPx)},${g33(WL.streakMinPx * 2)},.5*lookGap/flowPixel6);
-              if(lookFade>0.0){
+              if(lookFade*uWaterLookSky*uShore4>0.0){
                 vec2 lookP=vec2(vWUv.x*vWHalf,vWUv.y-uTime*vWFlow.z*${g33(WL.streakDrift)})/vec2(lookGap,lookGap*${g33(WL.streakAlong)});
                 float lookH=shoreNoise(lookP),lookHa=shoreNoise(lookP+vec2(.25,0.0)),lookHl=shoreNoise(lookP+vec2(0.0,.25));
                 slope+=(acrossDir*(lookH-lookHa)+tangent*(lookH-lookHl)/${g33(WL.streakAlong)})/.25*${g33(WL.streakTilt)}*uWaterLookSky*uShore4*lookFade;
@@ -40,11 +40,15 @@ export function riverLookSwaps() {
     [F, foamCap, `${foamCap}
         // W2c-33f look: white water where the bed falls 2.5 to 6 in 100, in flecks that run with the flow.
         float lookWhite=0.0;
-        if(uShore4>.0&&uWaterLookWhite>0.0){
-          vec2 lookFleckP=vec2(vWUv.x*vWHalf/${g33(WL.whiteFleckM[0])},(vWUv.y-uTime*vWFlow.z*${g33(WL.whiteFleckSpeed)})/${g33(WL.whiteFleckM[1])});
-          float lookFleck=smoothstep(.35,.7,shoreNoise(lookFleckP))*(.55+.45*shoreNoise(lookFleckP*2.3+vec2(5.3,1.7)));
-          lookFleck=mix(lookFleck,${g33(WL.whiteFarMean)},smoothstep(.35,1.0,riverPixel6));
-          lookWhite=smoothstep(${g33(WL.whiteSlope[0])},${g33(WL.whiteSlope[1])},vWSlope)*lookFleck*uWaterLookWhite*(1.0-smoothstep(.9,1.0,edge));
+        float lookSteep=uShore4*uWaterLookWhite*smoothstep(${g33(WL.whiteSlope[0])},${g33(WL.whiteSlope[1])},vWSlope)*(1.0-smoothstep(.9,1.0,edge));
+        if(lookSteep>0.0){
+          // A fleck under a pixel is only its mean: the two noises are read only nearer than that.
+          float lookFar=smoothstep(.35,1.0,riverPixel6),lookFleck=${g33(WL.whiteFarMean)};
+          if(lookFar<1.0){
+            vec2 lookFleckP=vec2(vWUv.x*vWHalf/${g33(WL.whiteFleckM[0])},(vWUv.y-uTime*vWFlow.z*${g33(WL.whiteFleckSpeed)})/${g33(WL.whiteFleckM[1])});
+            lookFleck=mix(smoothstep(.35,.7,shoreNoise(lookFleckP))*(.55+.45*shoreNoise(lookFleckP*2.3+vec2(5.3,1.7))),lookFleck,lookFar);
+          }
+          lookWhite=lookSteep*lookFleck;
           outgoingLight=mix(outgoingLight,vec3(${WL.whiteColor.map(g33).join(',')})*mix(${g33(WL.whiteNight)},1.0,uWaterLookDay),lookWhite);
         }`],
     [F, finalCap, `${finalCap}

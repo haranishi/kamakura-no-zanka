@@ -709,8 +709,9 @@ export const MAP = freeze({
     flight: { road: 'kaido', groups: 6, size: [1, 3], speed: 0.9 },
     // Rows closer (0.5 in round 3) and shallower water: the plots read as pale rectangles.
     paddy: { water: true, rows_m: 0.25, depth_m: 0.03 },
-    // The brook holds more of the sky; on its 2 in 100 bed there is little white (W2c-33f). The paddies keep their rows.
-    water_look: { sky: 0.6, white: 0.5, rows: true },
+    // The brook holds more of the sky (W2c-33f). No white water: its bed falls 2 in 100 or less, and the one steeper
+    // stretch is the drop into the plank bridge's level stretch, which white would only point at.
+    water_look: { sky: 0.6 },
     fields: { density: 0.2, reeds: true, shrubs: true },
   },
 });

@@ -380,8 +380,6 @@ export const MAP = freeze({
       { x: 480, y: 955, radius_m: 160, height_m: 12, lift_m: 14, strength: 1 },
     ],
     paddy: { water: true, rows_m: 0.22 },
-    // No river here: only the paddies' rows, kept in the overlook (W2c-33f).
-    water_look: { rows: true },
     // Few wild flowers: the picture's grass is plain, with plumes of pampas grass (at 0.4 they showed from the overlook
     // as a regular scatter of yellow dots).
     fields: { density: 0.2 },

@@ -61,7 +61,39 @@ test('brim: the build stops where the lifted water would float beside the low ba
   assert.equal('brimSides' in steep.report.rivers[0], false);
 });
 
+test('brim: under a bridge the water keeps the plain level, and the brim comes back over 30 m with no step of its own', async () => {
+  // A lane crosses the brook at y 80 (a bridge); the plain river drops into the bridge's level stretch by about 0.4 m.
+  const lane = { roads: [{ id: 'lane', kind: 'trail', width: 2.5, xy: [[20, 80], [100, 80]] }] };
+  const plainOut = await mapWorld({ ...blueprint({ cross: 0 }), ...lane }), liftOut = await mapWorld({ ...blueprint({ brim: 0.4, cross: 0 }), ...lane });
+  const plain = brookOf(plainOut), lift = brookOf(liftOut), xy = lift.xy_m, along = [0];
+  for (let i = 1; i < xy.length; i++) along.push(along[i - 1] + Math.hypot(xy[i][0] - xy[i - 1][0], xy[i][1] - xy[i - 1][1]));
+  const [crossing] = JSON.parse(liftOut.files.get('roads.json')).crossings;
+  const near = xy.reduce((best, p, i) => Math.hypot(p[0] - crossing.xy_m[0], p[1] - crossing.xy_m[1]) < Math.hypot(xy[best][0] - crossing.xy_m[0], xy[best][1] - crossing.xy_m[1]) ? i : best, 0);
+  const flatM = 2.5 / 2 + 12;
+  let under = 0, beyond = 0;
+  along.forEach((s, i) => {
+    const d = Math.abs(s - along[near]), rise = lift.water_elev_m[i] - plain.water_elev_m[i];
+    if (d <= flatM - 1.5) { under++; assert(Math.abs(rise) < 1e-6, `under the bridge at ${s.toFixed(1)} m the water rose ${rise}`); }
+    if (s < along[near] - flatM - 30 - 1.5) { beyond++; assert(Math.abs(rise - 0.35) < 1e-6, `upstream at ${s.toFixed(1)} m the water rose ${rise}`); }
+  });
+  assert(under >= 6 && beyond >= 10, `${under} points under the bridge, ${beyond} beyond the fade`);
+  const maxDrop = w => Math.max(...w.slice(1).map((h, i) => w[i] - h));
+  // The fade adds at most 0.35 / 30 per metre to the fall (3 m between points); the old step would have added 0.35.
+  assert(maxDrop(plain.water_elev_m) > 0.2, 'the plain river drops into the bridge');
+  assert(maxDrop(lift.water_elev_m) <= maxDrop(plain.water_elev_m) + 0.036, `drops ${maxDrop(lift.water_elev_m)} vs ${maxDrop(plain.water_elev_m)}`);
+});
+
+test('brim: the check stands past the water ribbon where the bank is narrower than its overhang', async () => {
+  // Bank 0.5 m: the check stands half the width + 1.2 (the ribbon's overhang) + 0.5 = 2.7 m out, where the ground on the
+  // low side is 0.216 m under the centre's and the water 0.2 m: floating. Half the width + the bank + 0.5 = 2 m out it
+  // would stand 0.04 m over the water and pass.
+  const bp = blueprint({ brim: 0.2 });
+  bp.rivers[0].bank = 0.5;
+  await assert.rejects(() => mapWorld(bp), /floats at point 0 near \(57\.3, 4\.0\): the ground 2\.70 m to the left stands -0\.01\d m over the water/);
+});
+
 test('brim: banks in a lake or the sea, or beyond the grid, are passed over', () => {
+  // Bank 1 m is narrower than the ribbon's 1.2 m overhang: the sides are looked at 1 + 1.2 + 0.5 = 2.7 m out.
   const bp = { grid: { west: 0, east: 100, south: 0, north: 100 }, rivers: [{ id: 'a', brim: 0.3, bank: 1 }, { id: 'b', bank: 1 }] };
   const coords = { fromGame: (x, n) => [x + 50, n + 50] };
   const rivers = [
@@ -71,7 +103,7 @@ test('brim: banks in a lake or the sea, or beyond the grid, are passed over', ()
   const lowWest = x => x < 0 ? 0.5 : 1.5;
   assert.deepEqual(checkRiverBrims(bp, rivers, { heightAt: () => 1.5, isSea: () => false }, coords), [{ id: 'a', brim: 0.3, sides: 6, lowestOverWaterM: 0.5 }]);
   assert.throws(() => checkRiverBrims(bp, rivers, { heightAt: lowWest, isSea: () => false }, coords),
-    /River "a" \(brim 0\.3\) floats at point 0 near \(47\.5, 10\.0\): the ground 2\.50 m to the left stands -0\.500 m over the water/);
+    /River "a" \(brim 0\.3\) floats at point 0 near \(47\.3, 10\.0\): the ground 2\.70 m to the left stands -0\.500 m over the water/);
   assert.deepEqual(checkRiverBrims(bp, rivers, { heightAt: lowWest, isSea: x => x < 0 }, coords), [{ id: 'a', brim: 0.3, sides: 3, lowestOverWaterM: 0.5 }]);
   const edge = [{ ...rivers[0], xy_m: [[-49, -40], [-49, 0], [-49, 40]] }];
   assert.deepEqual(checkRiverBrims(bp, edge, { heightAt: x => x < -49 ? 0.5 : 1.5, isSea: () => false }, coords), [{ id: 'a', brim: 0.3, sides: 3, lowestOverWaterM: 0.5 }]);
