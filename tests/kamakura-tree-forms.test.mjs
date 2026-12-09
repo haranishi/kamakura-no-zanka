@@ -12,7 +12,7 @@ import { load, THREE } from './helpers/tree-modules.mjs';
 import { wind, stubRenderer } from './helpers/tree-field.mjs';
 
 const { treeGeometry } = await load('tree-geometry.js');
-const { kamakuraTreeGeometry } = await load('kamakura-tree-forms-view.js');
+const { kamakuraTreeGeometry, warpNormals } = await load('kamakura-tree-forms-view.js');
 const { buildKamakuraVeg, vegHeight } = await load('kamakura-veg-view.js');
 const { buildKamakuraStands } = await load('kamakura-stand-view.js');
 const { treeImpostors, familyExtent } = await load('tree-bake.js');
@@ -204,6 +204,7 @@ test('mapVeg preserves legacy output without look and applies forms/spread with 
 test('kamakuraTreeGeometry caches warped meshes, updates aPivot/parts and leaves shared templates untouched', () => {
   const basePine = treeGeometry(2, 0, 1);
   const beforePos = basePine.leaf.attributes.position.array.slice();
+  const beforeNormals = basePine.leaf.attributes.normal.array.slice();
   const beforeCenter = basePine.leaf.userData.parts[0].center.slice();
 
   assert.equal(kamakuraTreeGeometry(2, 0, 1), basePine);
@@ -211,7 +212,18 @@ test('kamakuraTreeGeometry caches warped meshes, updates aPivot/parts and leaves
   assert.equal(kamakuraTreeGeometry(2, 0, 3), flatPine);
   assert.notEqual(flatPine, basePine);
   assert.deepEqual(basePine.leaf.attributes.position.array, beforePos);
+  assert.deepEqual(basePine.leaf.attributes.normal.array, beforeNormals);
   assert.deepEqual(basePine.leaf.userData.parts[0].center, beforeCenter);
+  // The warped copy carries its own unit normals, turned with the warp.
+  for (const mesh of ['leaf', 'wood']) {
+    const moved = flatPine[mesh].attributes.normal.array, source = basePine[mesh].attributes.normal.array;
+    let turned = 0;
+    for (let i = 0; i < moved.length; i += 3) {
+      assert(Math.abs(Math.hypot(moved[i], moved[i + 1], moved[i + 2]) - 1) < 1e-5, `${mesh} normal ${i / 3} is not unit length`);
+      if (Math.abs(moved[i] - source[i]) + Math.abs(moved[i + 1] - source[i + 1]) + Math.abs(moved[i + 2] - source[i + 2]) > 1e-3) turned++;
+    }
+    assert(turned > moved.length / 3 / 2, `${mesh}: only ${turned} normals turned`);
+  }
   assert.notDeepEqual(flatPine.leaf.userData.parts[0].center, beforeCenter);
 
   // aPivot: only w = 1 entries are warped; w = 0 entries remain zero.
@@ -317,6 +329,69 @@ test('every tree set owns its materials: no form shares one, each compiles its a
         if (keys.has(programKey)) assert.equal(keys.get(programKey), text, `one program key, two shaders: ${which}`); else keys.set(programKey, text);
       }
       assert(materials.size > 0); assert.deepEqual([...levels].sort(), [0, 1, 2]);
+    } finally { view.dispose(); }
+  }
+});
+
+test('the warp carries the shading normals: on a fine shell round each crown they face the way the warped triangles face', () => {
+  // A sphere of radius 0.8 r round the crown centre, with exact normals. After the warp each triangle's face normal is
+  // compared with the mean of its three carried normals. The normals the warp leaves behind are off by about 25 to 35
+  // degrees on average, so the last assertion shows the comparison would catch a warp that forgot them.
+  const rows = 64, cols = 128;
+  for (const [species, shape] of [[1, 3], [1, 4], [1, 5], [1, 6], [2, 2], [2, 3], [3, 3], [3, 4], [3, 5]]) {
+    const { form } = formOf(species, shape, TREES.variants), { cy, r } = VEG_FORMS.species[species], radius = 0.8 * r;
+    assert(form, `${species}/${shape}`);
+    const positions = [], normals = [], triangles = [];
+    for (let i = 0; i <= rows; i++) {
+      const theta = 0.15 + (Math.PI - 0.3) * i / rows;
+      for (let j = 0; j <= cols; j++) {
+        const phi = 2 * Math.PI * j / cols + 0.013, n = [Math.sin(theta) * Math.cos(phi), Math.cos(theta), Math.sin(theta) * Math.sin(phi)];
+        positions.push(radius * n[0], cy + radius * n[1], radius * n[2]); normals.push(...n);
+      }
+    }
+    for (let i = 0; i < rows; i++) for (let j = 0; j < cols; j++) {
+      const a = i * (cols + 1) + j, b = a + 1, c = a + cols + 1, d = c + 1;
+      triangles.push([a, b, c], [b, d, c]);
+    }
+    const carried = normals.slice();
+    warpNormals(form, species, positions, carried);
+    const warped = warpArray(form, species, positions.slice(), 3);
+    const unit = v => { const l = Math.hypot(...v); return v.map(x => x / l); };
+    const mean = (list, [a, b, c]) => unit([0, 1, 2].map(k => list[3 * a + k] + list[3 * b + k] + list[3 * c + k]));
+    let sum = 0, least = 1, left = 0, count = 0;
+    for (const t of triangles) {
+      const [a, b, c] = t.map(v => [warped[3 * v], warped[3 * v + 1], warped[3 * v + 2]]);
+      const u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], w = [c[0] - a[0], c[1] - a[1], c[2] - a[2]];
+      const face = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]];
+      if (!(Math.hypot(...face) > 1e-12)) continue;
+      const f = unit(face), m = mean(carried, t), o = mean(normals, t);
+      const dot = f[0] * m[0] + f[1] * m[1] + f[2] * m[2];
+      sum += dot; least = Math.min(least, dot); left += f[0] * o[0] + f[1] * o[1] + f[2] * o[2]; count++;
+    }
+    assert(count > rows * cols, `${form}/${species}: ${count} triangles`);
+    assert(sum / count > 0.998, `${form}/${species}: mean ${sum / count}`);
+    assert(least > 0.95, `${form}/${species}: least ${least}`);
+    assert(left / count < 0.95, `${form}/${species}: the normals left behind already match (${left / count})`);
+  }
+});
+
+test('a map without veg_look keeps the 13-row board atlas: every board samples the row main baked for it', () => {
+  for (const look of [null, { forms: true, spread: 0.7 }]) {
+    const expected = impostorFamilies(look ? formVariants(TREES.variants) : TREES.variants), height = expected.length * 128;
+    assert.equal(expected.length, look ? 22 : 13);
+    const families = expected.map(f => `${f.species}/${f.shape}`);
+    const view = buildKamakuraVeg({ active: [], grid: new Map() }, { wind, sunDir, renderer: stubRenderer(), families, ...(look ? { look } : {}) });
+    try {
+      let boards = 0;
+      for (const [key, set] of view.sets) {
+        if (!set.impostor) continue;
+        const [species, shape] = key.split('/').map(Number), family = expected.find(f => f.species === species && f.shape === shape);
+        assert(family, key);
+        const frame = set.leaf.material.userData.impostor.uImpFrame.value;
+        assert(Math.abs(frame.y - (family.row * 128 + 4) / height) < 1e-9, `${key}: row ${family.row} of ${expected.length}`);
+        boards++;
+      }
+      assert.equal(boards, expected.length);
     } finally { view.dispose(); }
   }
 });
