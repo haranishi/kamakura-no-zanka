@@ -232,7 +232,10 @@ test('validation: houses.forms, meta.house_look.thatch and meta.house_look.straw
 });
 
 test('main fingerprints: without houses.forms, thatch and straw the kit, houses.json, house shaders and geometry are main\'s', async () => {
-  for (const id of prints.SHIPPED_MAPS) assert.deepEqual(await prints.worldHousePrints(await prints.shippedBlueprint(id)), MAIN.maps[id], id);
+  for (const id of prints.SHIPPED_MAPS) {
+    if (prints.REPLACED_MAPS.includes(id)) continue; // W2c-35 laid these rows out again; the other maps and the small blueprint still hold
+    assert.deepEqual(await prints.worldHousePrints(await prints.shippedBlueprint(id)), MAIN.maps[id], id);
+  }
   assert.deepEqual(await prints.smallWorldPrints(), MAIN.small);
   assert.deepEqual(await prints.substituteKitPrints(), MAIN.substitutes);
   assert.deepEqual(await prints.privateKitPrint(), MAIN.private);
@@ -246,18 +249,19 @@ test('shipped maps: forms on, the map look, and every moved house listed with it
     const shipped = (await import(new URL(`../tools/worlds/${id}.mjs`, import.meta.url).href)).MAP, main = await prints.shippedBlueprint(id);
     assert.equal(shipped.houses.forms, true, id);
     assert.deepEqual(shipped.meta.house_look, { roofs: true, vary: 1.6, thatch: 0.85, straw: 0.8 }, id);
-    assert.equal(shipped.houses.list.length, main.houses.list.length, id);
-    const moved = prints.MAIN_HOUSES[id] ?? {};
-    shipped.houses.list.forEach((h, k) => {
-      const was = main.houses.list[k];
-      if (!(k in moved)) return assert.deepEqual(h, was, `${id} house ${k}`);
-      assert.equal(h[0], was[0], `${id} house ${k} type`);
-      const d = Math.hypot(h[1] - was[1], h[2] - was[2]);
-      // A move of at most 3 m or a turn; fuchu's house 1 (the one being re-thatched) fits nowhere within 3 m between the
-      // highway and its bales and moves 7.25 m along the road (reported with W2c-34).
-      const limit = id === 'fuchu' && k === 1 ? 7.25 : 3;
-      assert((d > 0 || h[3] !== was[3]) && d <= limit + 1e-9, `${id} house ${k} moved ${d.toFixed(2)} m`);
-    });
+    // W2c-35 laid the rows of REPLACED_MAPS out again: no house-by-house comparison with main there.
+    if (!prints.REPLACED_MAPS.includes(id)) {
+      assert.equal(shipped.houses.list.length, main.houses.list.length, id);
+      const moved = prints.MAIN_HOUSES[id] ?? {};
+      shipped.houses.list.forEach((h, k) => {
+        const was = main.houses.list[k];
+        if (!(k in moved)) return assert.deepEqual(h, was, `${id} house ${k}`);
+        assert.equal(h[0], was[0], `${id} house ${k} type`);
+        const d = Math.hypot(h[1] - was[1], h[2] - was[2]);
+        // A move of at most 3 m or a turn.
+        assert((d > 0 || h[3] !== was[3]) && d <= 3 + 1e-9, `${id} house ${k} moved ${d.toFixed(2)} m`);
+      });
+    }
     // 27.2: two roof forms or more in one map (kotesashi has a single house, so a single form).
     const forms = new Set(buildHouseForms(shipped.houses.list, shipped.houses.roofs ?? {}).kinds.map(k => k.roof.form));
     assert(forms.size >= Math.min(2, shipped.houses.list.length), `${id}: roof forms ${[...forms]}`);
