@@ -676,6 +676,7 @@ export const MAP = freeze({
     overlook: { east: 6.5, north: 0, height: CAMERA, bearing: 357, pitch: 18, fov: 46 },
     veg_policy: { range: 1500, far: 46000 },
     house_policy: { full_m: 160, swap_m: 220, cap: 80 },
+    house_look: { roofs: true, vary: 1.6 }, // per-kind roof/wall colours and wider house variation
     // A warm afternoon. The picture's light comes from the left back, but the game draws faces turned from the sun
     // dark (no glow on back-lit grass): with the golden preset's sun (bearing 240, 22 degrees up) turned to 310 the
     // town measured 62 of 255 against the picture's 99. Turned the other way to 210 (south-south-west, behind the

@@ -444,6 +444,7 @@ export const MAP = freeze({
     // Single trees as far as the village and the paddies.
     veg_policy: { range: 1500, far: 46000 },
     house_policy: { full_m: 160, swap_m: 220, cap: 60 },
+    house_look: { roofs: true, vary: 1.6 }, // per-kind roof/wall colours and wider house variation
     // The sun stands low behind the scene, right of the view, as in the painting the map is laid out after.
     sun: { turn_deg: -89, lift_deg: -10, disc_deg: 1.4 },
     air: { haze: 6, mist: 6 },

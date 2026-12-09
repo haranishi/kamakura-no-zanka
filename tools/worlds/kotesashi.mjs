@@ -451,6 +451,7 @@ export const MAP = freeze({
   meta: {
     title: '小手指原',
     time: 'noon',
+    house_look: { roofs: true, vary: 1.6 }, // per-kind roof/wall colours and wider house variation
     // The picture's light comes from the left, well down from the noon height: the faces of the east wood, the sheds and
     // the swells are lit and every tree and banner lays a shadow to the right. (With the noon sun behind and above the
     // overlook nothing cast a shadow that showed, and the swells lay unshaded.)
