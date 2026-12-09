@@ -322,7 +322,11 @@ export const MAP = freeze({
       // torii, and the line from the overlook to the hall, which grazes the knoll's brow (above y 138 a tree taller than
       // 1-5 m on it hides the hall's base), widened east to x 60 so the east face's tall conifers stay right of the hall.
       // The low front below the brow is planted with low trees (the first forest region).
-      [[10, 129], [16, 127], [37, 147], [39, 153], [35, 156], [13, 137]],
+      // W2c-36: the steps' band reaches south to the hamlet's clearing, from 2.5 m west of the line from the overlook to
+      // the torii to 2.5 m east of the line to the top step. Its edge used to run 1-2 m off those lines: a 14 m tree of
+      // the shrine hill's wood stood in a gap the low trees left, and it and their crowns hid the torii and the steps (a
+      // tree south of them may stand 2-4 m before it does). At x 25 instead of 32, a gap at the edge grew an 18 m tree.
+      [[9, 127], [32, 126], [37, 147], [39, 153], [35, 156], [12, 138]],
       [[24, 134], [46, 132], [60, 140], [60, 156], [52, 166], [38, 168], [22, 152]],
       // Hamlet and camp stay open so the yards read as grass with the large trees placed by hand. The polygon stops at
       // the foot of the shrine knoll (it used to cover the mound's west and south faces, which then read as bare lawn).
