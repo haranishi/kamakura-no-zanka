@@ -159,15 +159,16 @@ export const MAP = freeze({
       id: 'kaido',
       name: '湖畔街道',
       kind: 'kaido',
-      width: 4,
-      // 4 m dirt road through (24, 47), (15, 68) and (-14, 83). The only bridge is this one crossing of the brook,
-      // between (15, 68) and (-14, 83). North of the bridge the road swings west of the brook, leaving a band of yards
-      // between the road and the water. It stops on the shore: (-62, 185) is the pier head, over the lake.
-      // The south leg is the shorter one. A pack train starts at half the road's length, and the start jitters by up
-      // to about 30 m, so half the length sits well north of (15, 68) and the train stays on the overlook's road.
+      // 5.5 m, not the painting's 4 m: at 4 m the road across the lower right of the overlook read as grass (W2c-35).
+      width: 5.5,
+      // It comes from the south-east corner of the map, past the storehouses, and crosses the brook once, at (-2.5, 69),
+      // to the right of the large house as in the painting. North of the bridge it swings west of the brook (W2c-35),
+      // leaving a band of yards between the road and the water. It stops on the shore: (-62, 185) is the pier head, over
+      // the lake. Pack trains start at a sixth, a half and five sixths of the road (dist/valley/kamakura-horses.js): the
+      // last one walks through the hamlet when the map opens; the standing train below the bridge shows the rest.
       xy: [
-        [48, 8], [36, 22], [30, 36], [24, 47], [15, 68],
-        [-14, 83], [-32, 92], [-50, 112], [-62, 140], [-64, 165], [-58, 168],
+        [150, -150], [95, -90], [60, -40], [40, 10], [27, 40], [21, 54], [13, 63], [5, 67.5], [-2.5, 69],
+        [-10, 72], [-16, 78], [-22, 86], [-32, 92], [-50, 112], [-62, 140], [-64, 165], [-58, 168],
       ],
     },
     {
@@ -175,17 +176,17 @@ export const MAP = freeze({
       name: '陣門道',
       kind: 'kaido',
       width: 3.5,
-      // Joins the highway at (15, 68) and reaches the gate from the south, the road side of the camp.
-      xy: [[15, 68], [22, 73], [28, 77]],
+      // Leaves the highway at (13, 63) and reaches the gate from the south, the road side of the camp.
+      xy: [[13, 63], [20, 70], [28, 77]],
     },
-    // East of the brook the whole way, from the highway to the foot of the shrine steps. A line from (-14, 83) would
-    // cross the brook and make a second bridge.
+    // East of the brook the whole way, from the highway east of the bridge to the foot of the shrine steps; 2 m further
+    // east than before W2c-35, clear of the houses between it and the brook.
     {
       id: 'camp_lane',
       name: '柵沿いの小径',
       kind: 'trail',
       width: 2,
-      xy: [[15, 68], [6, 72], [6.5, 100], [6.5, 126], [8, 127]],
+      xy: [[7, 66.4], [6.5, 75], [6.5, 100], [6.5, 126], [8, 127]],
     },
     {
       id: 'shrine_steps',
@@ -201,7 +202,7 @@ export const MAP = freeze({
       kind: 'trail',
       width: 1.8,
       grade: 22,
-      xy: [[36, 22], [58, 20], [75, 45], [68, 70], [86, 90], [79, 115], [100, 130], [93, 160], [116, 175]],
+      xy: [[40, 10], [58, 20], [75, 45], [68, 70], [86, 90], [79, 115], [100, 130], [93, 160], [116, 175]],
     },
     // Down the spur on the brook's west bank to the front of the large house: no second bridge is needed.
     {
@@ -218,7 +219,7 @@ export const MAP = freeze({
       name: '田の脇の小径',
       kind: 'trail',
       width: 1.8,
-      xy: [[-9, 41.5], [-14.5, 43], [-15.9, 48], [-15.9, 62], [-14.5, 68], [-13, 73.8], [-14, 83]],
+      xy: [[-9, 41.5], [-14.5, 43], [-15.9, 48], [-15.9, 62], [-14.5, 68], [-13, 73.8]],
     },
   ],
   landuse: [
@@ -242,7 +243,16 @@ export const MAP = freeze({
   ],
   forest: {
     regions: [
-      // Placed first, and only on the near east face. A later region cannot pack trees into ground an earlier scatter
+      // Low trees on the shrine knoll's low front and west of the steps: under the line from the overlook to the hall
+      // (trees there may stand 8-13 m tall before they hide it), and tall trees west of the steps hid the steps. Placed
+      // before the east face's tall conifers, which would otherwise fill the knoll's east half.
+      {
+        where: [[0, 122], [60, 118], [62, 136], [24, 134], [22, 152], [4, 152], [0, 140]],
+        density: 650,
+        mix: { deciduous: 0.6, evergreen: 0.4 },
+        height: [4, 7],
+      },
+      // Placed first among the tall woods, and only on the near east face. A later region cannot pack trees into ground an earlier scatter
       // has already filled, so this has to come before the massif woods. Conifers, with a few broadleaf clumps.
       // The far-shore ranges stay on the massif region below.
       {
@@ -269,8 +279,8 @@ export const MAP = freeze({
         mix: { cedar: 0.28, evergreen: 0.22, deciduous: 0.42, pine: 0.08 },
         height: [13, 24],
       },
-      // Shrine hill: dense layered woods over the mound. Only the hall itself is cleared (circle below); the steps stay
-      // open by the road margin. A few still larger trees are placed by hand around the hall.
+      // Shrine hill: dense layered woods over the mound. A narrow band of the front is cleared (polygon below); still
+      // larger trees are placed by hand around the hall.
       {
         where: [
           [38, 196], [66, 186], [80, 160], [72, 132],
@@ -307,8 +317,13 @@ export const MAP = freeze({
       // it or in the wedge it looks down, as far as the hamlet's own clearing (trees are drawn from a seeded shuffle,
       // so any change elsewhere moves them). The one tree that frames the picture is placed by hand below.
       [[-10, -9], [10, -9], [36, 42], [-36, 42]],
-      // Hall only. The mound around it is wooded; the stone steps stay clear because the shrine road keeps its margin.
-      [42, 158, 6],
+      // The shrine's front (W2c-35): with the whole knoll wooded the hall and the torii were hidden, and with the whole
+      // front cleared (before W2c-35) the knoll read as a bare lawn. Now only two bands stay open: the steps with the
+      // torii, and the line from the overlook to the hall, which grazes the knoll's brow (above y 138 a tree taller than
+      // 1-5 m on it hides the hall's base), widened east to x 60 so the east face's tall conifers stay right of the hall.
+      // The low front below the brow is planted with low trees (the first forest region).
+      [[10, 129], [16, 127], [37, 147], [39, 153], [35, 156], [13, 137]],
+      [[24, 134], [46, 132], [60, 140], [60, 156], [52, 166], [38, 168], [22, 152]],
       // Hamlet and camp stay open so the yards read as grass with the large trees placed by hand. The polygon stops at
       // the foot of the shrine knoll (it used to cover the mound's west and south faces, which then read as bare lawn).
       [[-100, 78], [-74, 52], [-55, 34], [60, 36], [60, 126], [12, 128], [-4, 168], [-70, 172], [-100, 168]],
@@ -337,6 +352,8 @@ export const MAP = freeze({
     { species: 'pine', x: -6, y: 191, height: 14, crown: 5 },
     { species: 'pine', x: 13, y: 187, height: 15, crown: 5.5 },
     { species: 'pine', x: -104, y: 168, height: 13, crown: 5 },
+    // A broadleaf tree among the westernmost houses.
+    { species: 'deciduous', x: -82, y: 138, height: 18, crown: 7.5 },
     // A few very large trees around the shrine: cedars, and one broadleaf. The sacred cedar keeps the shimenawa.
     { species: 'cedar', x: 44, y: 166, height: 28, crown: 7 },
     { species: 'cedar', x: 30, y: 164, height: 24, crown: 6 },
@@ -361,8 +378,12 @@ export const MAP = freeze({
       ['machiya', -9.5, 53, 180], // W2c-34: 0.5 m west of (-9, 53), clear of the garden fence. Do not move it.
       // West of the road, just north of the paddies.
       ['koya_d', -48, 92, 35],
-      ['koya', -58, 108, 80],
+      ['koya', -58, 108, 70], // turned 10 degrees from 80: the 5.5 m highway passes its south-east corner
       ['koya_c', -70, 122, 20],
+      // The westernmost houses, at the overlook's left edge (without them the left fifth of the picture was empty grass).
+      ['koya_b', -88, 126, 65],
+      ['koya', -94, 146, 100],
+      ['koya_d', -72, 102, 135],
       // Between the road and the brook.
       ['koya_b', -36, 114, 160],
       ['koya', -46, 130, 45],
@@ -390,6 +411,8 @@ export const MAP = freeze({
       { id: 'knoll_west', shape: 'disc', x: 18, y: 160, radius: 3, count: 6, size_m: [0.7, 2.0] },
       { id: 'knoll_east', shape: 'disc', x: 56, y: 150, radius: 3.5, count: 7, size_m: [0.8, 2.4] },
       { id: 'knoll_north', shape: 'line', xy_m: [[32, 176], [48, 172]], width: 3, count: 8, size_m: [0.6, 1.8] },
+      // On the cleared front, east of the steps.
+      { id: 'knoll_front', shape: 'disc', x: 42, y: 134, radius: 4, count: 6, size_m: [0.6, 1.8] },
     ],
     piers: [
       { id: 'suwa_pier', xy_m: [[-60, 172], [-62, 196]], width_m: 2.4, deck_m: 0.6 },
@@ -455,20 +478,26 @@ export const MAP = freeze({
       { type: 'cart', x: 34, y: 72, yaw: 40, load: 'bales' },
     ],
   },
-  // One pack train of four horses with a handler on the highway (it starts near half the road's length, on the
-  // stretch north of (15, 68)). Riders pass the other way. The rest stand inside the camp, clear of the tents.
+  // Pack trains and riders follow the highway (the last train starts in the hamlet). A pack train of three waits on the
+  // road's east verge below the bridge, with two men, as in the painting's lower right. The rest stand in the camp.
   horses: {
-    trains: [{ road: 'kaido', count: 1, size: [4, 4], speed: 0.9, load: 'bales', handler: true }],
-    riders: [{ road: 'kaido', count: 1, size: [2, 2], speed: 6.5, reverse: true }],
+    trains: [{ road: 'kaido', count: 3, size: [3, 4], speed: 0.9, load: 'bales', handler: true }],
+    riders: [{ road: 'kaido', count: 1, size: [2, 3], speed: 6.5, reverse: true }],
     standing: [
+      { x: 27.8, y: 46.2, yaw: 337, pose: 'stand', load: 'bales' },
+      { x: 25.4, y: 51.7, yaw: 337, pose: 'stand', load: 'bales' },
+      { x: 21.2, y: 58.3, yaw: 318, pose: 'stand', load: 'bales' },
       { x: 14, y: 86, yaw: 100, pose: 'graze' },
       { x: 18, y: 106, yaw: 60, pose: 'stand', load: 'none' },
       { x: 46, y: 88, yaw: 250, pose: 'stand', load: 'saddle' },
       { x: 44, y: 84, yaw: 200, pose: 'stand', load: 'bales' },
     ],
   },
-  // About forty men in several clusters across the camp yard, plus the two gate guards on the road side.
+  // About forty men in several clusters across the camp yard, the two gate guards on the road side, and the two men
+  // with the waiting pack train.
   soldiers: [
+    { x: 29.6, y: 49.4, yaw: 250, kind: 'guard', count: 1 },
+    { x: 23.6, y: 60.4, yaw: 230, kind: 'guard', count: 1 },
     { x: 24.6, y: 75.4, yaw: 180, kind: 'guard', count: 1 },
     { x: 31.4, y: 75.4, yaw: 180, kind: 'guard', count: 1 },
     { x: 22, y: 88, yaw: 200, kind: 'spear', count: 8, spread: 4.5, form: 'cluster' },
@@ -484,7 +513,7 @@ export const MAP = freeze({
     { id: 'camp', name: '結集の陣', x: 30, y: 100, reach: true },
     { id: 'shrine', name: '丘の社', kind: 'shrine', x: 39, y: 154, reach: true },
     { id: 'pier', name: '桟橋', x: -60, y: 170, reach: true },
-    { id: 'bridge', name: '小川の橋', x: -5.8, y: 79.3, reach: true },
+    { id: 'bridge', name: '小川の橋', x: -2.5, y: 69, reach: true },
   ],
   spawn: { x: -5, y: -32, yaw: 10 },
   meta: {
