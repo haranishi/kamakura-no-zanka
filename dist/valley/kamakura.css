@@ -23,3 +23,43 @@ body.kamakura canvas { display: block; width: 100%; height: 100%; touch-action: 
 .kz-sound, .kz-time { white-space: nowrap; }
 .kz-sound:disabled { opacity: .65; }
 @media (max-width: 600px) { .kz-top { gap: 8px; } .kz-top button { padding: 8px 10px; } }
+
+/* 通し版の物語。墨・和紙・控えめな朱。会話の枠はページ最上位の #dialogue（地図では普段隠す）。 */
+body.kamakura > #dialogue#dialogue:not(.hidden) { display: block !important; z-index: 40; pointer-events: auto; width: min(640px, calc(100vw - 24px)); bottom: max(18px, env(safe-area-inset-bottom)); }
+body.kamakura > #toast#toast { display: block !important; z-index: 55; }
+body.kamakura > #fade#fade { display: block !important; z-index: 70; }
+body.kamakura > #dialogue#dialogue.narration .dlg-text { letter-spacing: .12em; }
+/* 語りの行は上寄せ・中央。valley.css の .narration（全面の語りの層）の inset:0 が left を 0 にし、箱が左へ半分はみ出していた */
+body.kamakura > #dialogue#dialogue.narration:not(.hidden) { left: 50%; right: auto; top: 13%; bottom: auto; }
+.kz-story, .kz-story * { pointer-events: none; }
+.kz-story button, .kz-story button * { pointer-events: auto; }
+.kz-story { position: absolute; inset: 0; font-family: var(--serif); color: var(--paper); }
+.kz-arrival { position: absolute; inset: 0; display: grid; align-content: center; justify-items: center; text-align: center; padding: 24px; background: linear-gradient(180deg, #12110ee6, #1a1612cc 40%, #12110e99); }
+.kz-arrival[hidden] { display: none !important; }
+.kz-arrival-chapter { margin: 0 0 8px; letter-spacing: .42em; color: var(--red2); font-size: 13px; }
+.kz-arrival h2 { margin: 0; font: 400 clamp(32px, 6vw, 54px)/1.4 var(--serif); letter-spacing: .18em; text-shadow: 0 2px 16px #000; }
+.kz-arrival-meta { margin: 14px 0 0; letter-spacing: .16em; color: #d9d3c4; font-size: 14px; }
+/* 目的と操作説明は縦に並べる。目的が2行に折り返しても、説明の行と重ならない */
+.kz-guide { position: absolute; top: max(64px, calc(env(safe-area-inset-top) + 52px)); left: max(16px, env(safe-area-inset-left)); right: max(16px, env(safe-area-inset-right)); display: flex; flex-direction: column; gap: 2px; }
+.kz-objective { margin: 0; display: flex; gap: 10px; align-items: baseline; font: 500 16px/1.5 var(--serif); letter-spacing: .08em; text-shadow: 0 1px 6px #000; }
+.kz-objective span:first-child { flex: none; font-size: 11px; letter-spacing: .28em; color: var(--red2); border-left: 2px solid var(--red); padding-left: 8px; }
+.kz-objective[hidden], .kz-banter[hidden], .kz-choice[hidden], .kz-talk[hidden], .kz-keys[hidden] { display: none !important; }
+.kz-keys { margin: 0; font: 12px/1.6 var(--sans, sans-serif); letter-spacing: .04em; color: #d9d3c4; text-shadow: 0 1px 4px #000; }
+.kz-keys-touch { display: none; }
+/* 指で操作する端末では、キーの説明（WASD・E・1・2）を出さず、指の説明だけにする */
+@media (pointer: coarse) { .kz-keys-touch { display: inline; } .kz-pc { display: none; } }
+body.kz-story-busy .kamakura-ui .kz-moves, body.kz-story-busy .kamakura-ui .kz-run { visibility: hidden; }
+@media (pointer: coarse) { body.kamakura .dlg-next { font-size: 0; } body.kamakura .dlg-next::after { content: '押して ▸'; font-size: 12px; } }
+.kz-choice-head { margin: 0 0 2px; text-align: center; font-size: 13px; letter-spacing: .3em; color: var(--gold); text-shadow: 0 1px 4px #000; }
+.kz-banter { position: absolute; left: 50%; bottom: 132px; transform: translateX(-50%); width: min(640px, calc(100% - 24px)); margin: 0; text-align: center; font: 16px/1.7 var(--serif); letter-spacing: .06em; text-shadow: 0 1px 4px #000, 0 0 12px #000a; }
+.kz-banter b { display: block; font-weight: 500; letter-spacing: .22em; color: var(--gold); font-size: 13px; }
+.kz-choice { position: absolute; left: 50%; bottom: max(24px, env(safe-area-inset-bottom)); transform: translateX(-50%); width: min(560px, calc(100% - 20px)); display: grid; gap: 8px; z-index: 2; }
+.kz-choice button, .kz-talk { min-height: 48px; padding: 10px 16px; color: var(--paper); background: #171411f2; border: 1px solid #d9ddcc44; border-top: 2px solid var(--red); border-radius: 2px; font: 16px/1.5 var(--serif); letter-spacing: .04em; text-align: left; white-space: normal; }
+.kz-talk { position: absolute; left: 50%; bottom: max(22px, env(safe-area-inset-bottom)); transform: translateX(-50%); text-align: center; letter-spacing: .12em; }
+@media (max-width: 600px) {
+  .kz-objective { font-size: 14px; }
+  .kz-banter { bottom: 216px; font-size: 14px; }   /* 右下の斬る・避ける・走るの列（下から約200px）より上 */
+  .kz-choice button { font-size: 14px; width: 100%; }
+  .kz-talk { font-size: 14px; left: 16px; width: calc(100% - 124px); transform: none; }   /* 右下の走るの左まで */
+  .kz-arrival h2 { letter-spacing: .1em; }
+}

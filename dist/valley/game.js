@@ -243,10 +243,12 @@ export class Game {
 
   // ------------------------------------------------------------------ オープニング・冒頭の目覚め・演出カメラ
   // オープニング（語りと絵のような場面）→ 廃寺の庭で目覚める。進行は opening.js（純粋層）、舞台は谷とは別のシーン（opening-stage.js）。
-  // 初回は通常版（約52秒）、見たことがあれば短い版（約15秒）。いつでも E・Space・クリックで飛ばせる（0.6秒で暗転→目覚め）。
+  // 初回は通常版（約52秒）、見たことがあれば短い版（約15秒）。通し版の新しい遊び（campaign=1）は、山へ散った者たちの語り（場面C）から。
+  // いつでも E・Space・クリックで飛ばせる（0.6秒で暗転→目覚め）。
   startIntro() {
     const seen = loadMeta(this.storage).meta.openingSeen;
-    this.opening = createOpening({ version: seen ? 'short' : 'full' }); this.openingWasSeen = seen; this.introHint = 0;
+    const version = this.campaignMode ? 'campaign' : (seen ? 'short' : 'full');
+    this.opening = createOpening({ version }); this.openingWasSeen = seen; this.introHint = 0;
     this.flow = 'intro';
     const h = this.hero, st = WORLD.start;
     h.scripted = true; h.place(st.x, st.z, yawOf(-0.6, 0.8)); h.character.armRelax = false;

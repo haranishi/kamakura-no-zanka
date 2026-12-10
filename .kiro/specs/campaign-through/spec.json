@@ -1,0 +1,13 @@
+{
+  "feature_name": "campaign-through",
+  "created_at": "2026-12-10T19:00:00+09:00",
+  "language": "ja",
+  "phase": "partially-validated",
+  "approvals": {
+    "requirements": { "generated": true, "approved": true },
+    "design": { "generated": true, "approved": true },
+    "tasks": { "generated": true, "approved": true }
+  },
+  "approval_basis": "2026-12-10の本人依頼（オープニング・仲間との掛け合い・物語を持って各マップへ行けるようにする。示した案1〜3をそれぞれ実行）。筋書きの案は報告で本人に示し、直しの指示があれば story-outline.md から直す",
+  "related": [".kiro/specs/world-map/requirements.md WM3・WM7", ".kiro/specs/world-map/tasks.md W6", ".kiro/specs/hidden-valley-slice/"]
+}

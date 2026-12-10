@@ -202,10 +202,13 @@ export async function bootKamakura(data, search) {
     moves = createKamakuraHeroMoves({ game: g, hero, input, flight, search });
     hud.setMoves(!!moves);
     for (const [button, kind] of [[hud.cut, 'cut'], [hud.dodge, 'dodge']]) button.addEventListener('pointerdown', e => { e.preventDefault(); moves?.press(kind); }, { signal: events.signal });
-    bindKamakuraFlight({ flight, input, hud, element: renderer.domElement, paused: () => paused, signal: events.signal });
+    // 通し版の物語の層（kamakura-story-view.js）が生きている間だけ立つ目印。flight＝開発用の飛行の操作を止める。
+    // input＝物語が入力を止めている（会話・選択・到着・移動）。その間にマウスの固定が外れても休止にしない（休止に入ると会話が止まった）。
+    const storyHold = { flight: false, input: false };
+    bindKamakuraFlight({ flight, input, hud, element: renderer.domElement, paused: () => paused, signal: events.signal, blocked: () => storyHold.flight });
     // W2c-16: drift, wildlife, props, hero life and soundscape. A layer that fails is switched off inside; the walk never depends on one.
     layers = await createKamakuraLayers({ scene, camera, renderer, search, quality, data, terrain: t, game: g, colliders: g.col, hero, rig, input, keys: base,
-      wind, sunDir: atmosphere.sunDir, disc, atmosphere, post, audioView, houses, facilities, trees, stands, water, sea, grass, fx, flight, hud,
+      wind, sunDir: atmosphere.sunDir, disc, atmosphere, post, audioView, houses, facilities, trees, stands, water, sea, grass, fx, flight, hud, hold: storyHold,
       habitat: createHabitat({ terrain: t, meta, surface: data.surface, housePoints: houseExclusions }) });
     if (disposed) { layers.dispose(); layers = null; }
     layers?.setPaused(paused);
@@ -214,7 +217,7 @@ export async function bootKamakura(data, search) {
     // W2c-16: the next time of day, at the same place and heading (the light is baked per time, so this reloads the page).
     hud.time.textContent = timeButtonText(search);
     hud.time.addEventListener('click', () => { location.search = timeSwitchSearch(search, flight.pos, flight.yaw); }, { signal: events.signal });
-    base.onLockChange = locked => { if (!locked) setPaused(true); };
+    base.onLockChange = locked => { if (!locked && !storyHold.input) setPaused(true); };
     addEventListener('keydown', e => { if ((e.code === 'KeyP' || e.code === 'Escape') && !e.repeat) setPaused(!paused); }, { signal: events.signal });
     addEventListener('blur', () => setPaused(true), { signal: events.signal });
     document.addEventListener('visibilitychange', () => { if (document.hidden) setPaused(true); }, { signal: events.signal });
