@@ -226,3 +226,38 @@ test('見たかの記録は「はじめから」の保存で消えず、書け�
   const broken = storage(); broken.setItem(META_KEY, '{broken');
   assert.equal(saveMeta(broken, { openingSeen: true }).ok, true); assert.equal(loadMeta(broken).meta.openingSeen, true);
 });
+
+test('通し版の版は場面C（山へ散った者たち）と場面D（景継）の語りから題名へ進み、既存の目覚め（5.2秒）と言いの長さの決まりを満たす', () => {
+  const plan = planOf('campaign');
+  assert.equal(plan.version, 'campaign');
+  assert.equal(createOpening({ version: 'campaign' }).version, 'campaign');
+  const { segments } = plan;
+  assert.equal(segments[0].id, 'dark'); assert.equal(segments[0].from, 0);
+  assert.equal(segments.at(-1).id, 'wake');
+  assert.ok(Math.abs(segments.at(-1).to - segments.at(-1).from - 5.2) < 1e-9);
+  assert.equal(segments.at(-2).id, 'title');
+  for (let i = 1; i < segments.length; i++) { assert.equal(segments[i].from, segments[i - 1].to); assert.ok(segments[i].to > segments[i].from); }
+  assert.deepEqual(segments.map(s => s.id), ['dark', 'C', 'D', 'title', 'wake']);
+  assert.deepEqual(plan.lines.map(l => l.id), ['op_n4', 'op_n5', 'op_n6']);
+  for (const [i, l] of plan.lines.entries()) {
+    const seg = plan.segments.filter(s => ['A', 'B', 'C', 'D'].includes(s.id)).find(s => l.at >= s.from && l.at < s.to);
+    assert.ok(seg, `${l.id} starts inside a scene`);
+    assert.equal(l.kind, 'fiction');
+    assert.ok(l.until <= plan.segments.find(s => s.id === 'title').from, l.id);
+    assert.ok(l.until - l.at >= Math.max(2.5, 0.15 * [...l.text].length), `${l.id} ${l.until - l.at}`);
+    if (i) assert.ok(l.at >= plan.lines[i - 1].until, l.id);
+  }
+  const r = run('campaign');
+  const end = r.events.find(e => e[0] === 'done')[1];
+  assert.ok(Math.abs(end - plan.total) <= 2 * DT, String(end));
+  assert.deepEqual([...new Set(r.frames.map(f => f.out.segment))], ['dark', 'C', 'D', 'title', 'wake']);
+  assert.deepEqual(r.events.map(e => e[0]), ['cut', 'seen', 'wake', 'getup', 'done']);   // cut = 場面C→Dの切り替え
+  for (const l of plan.lines) {
+    const shown = r.frames.filter(f => f.out.line?.id === l.id && f.out.line.alpha > 0);
+    assert.ok(shown.length > 0, l.id);
+    assert.ok(shown[0].t >= l.at && shown.at(-1).t < l.until, l.id);
+    assert.ok(shown.some(f => f.out.line.alpha === 1), l.id);
+  }
+  const skipped = run('campaign', { skipAt: 2 });
+  assert.ok(Math.abs(skipped.events.find(e => e[0] === 'wake')[1] - plan.wake.from) <= 2 * DT);
+});

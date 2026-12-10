@@ -18,6 +18,7 @@
   },
   "scripts": {
     "start": "node tools/serve.mjs",
+    "campaign": "node tools/serve.mjs --port 8470",
     "world:kamakura-return": "node tools/make-designed-world.mjs .world-out/kamakura-return --world kamakura-return",
     "world:map": "node tools/make-map-world.mjs",
     "test": "node --test tests/*.test.mjs",
