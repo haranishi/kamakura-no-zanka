@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { STOPS, ENDING } from '../dist/valley/campaign-story.js';
 import {
   CAMPAIGN_KEY, END, initialCampaign, sanitizeCampaign, loadCampaign, saveCampaign, hasProgress, clearStop, startAt, recordChoice,
-  recordChapter1, peopleCount, campaignFlags, matchesWhen, endingTier, stopUrl, travelUrl, campaignStop, nextStopId,
+  recordChapter1, peopleCount, campaignFlags, matchesWhen, endingTier, stopUrl, travelUrl, endingUrl, campaignStop, nextStopId,
 } from '../dist/valley/campaign.js';
 
 const memory = (init = {}) => { const m = new Map(Object.entries(init)); return { getItem: k => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), m }; };
@@ -78,6 +78,10 @@ test('URL：地図は見渡しの視点で開き、第一章は campaign=1。作
   assert.equal(stopUrl('ch2'), '/valley/index.html?world=kamakura&map=suwa&campaign=1&stop=ch2&fly=1&cam=overlook');
   assert.equal(stopUrl('ch1', { qa: true }), '/valley/index.html?campaign=1&qa=1');
   assert.equal(travelUrl('ch3b'), '/campaign/?to=ch3b');
+  assert.equal(travelUrl('ch3b', { qa: true }), '/campaign/?to=ch3b&qa=1');
+  assert.equal(endingUrl(), '/campaign/?end=1');
+  assert.equal(endingUrl({ qa: true }), '/campaign/?end=1&qa=1');
+  assert.equal(stopUrl('nowhere', { qa: true }), '/campaign/?to=prologue&qa=1');
   assert.equal(stopUrl('nowhere'), '/campaign/?to=prologue');
 });
 

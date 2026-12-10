@@ -34,6 +34,11 @@ import { initShareAndCredits } from './share-ui.js';
 
 const q = new URLSearchParams(location.search);
 const QA = q.get('qa') === '1';
+// 通し版（campaign=1）の部品は campaign=1 のときだけ読む。文字列の import() にすると、公開用の組み立てが campaign.js（地図の名前）まで運ぶ。
+// 公開版には campaign.js が無い。読めなければ通し版の振る舞い（オープニングの版・「第二章へ」・タイトルの戻り先）を全部切る
+const campaignSpec = './campaign.js';
+const campaignReady = q.get('campaign') === '1' ? import(campaignSpec).catch(() => null) : Promise.resolve(null);
+let campaignApi = null;
 configureLoco(location.search);   // 速さの表と加減速の切替（?loco=old|a|b|c・&walk=&sprint=・?smooth=…。loco.js）
 const SETTINGS_KEY = 'kamakura-valley-settings';
 const store = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch { /* 保存できない環境でも遊べる */ } } };
@@ -128,7 +133,8 @@ async function boot() {
   await step(0.95, '道と見通しを調べています');
   game = new Game({ scene, camera, renderer, post, atmosphere, veg, props, water, terrain, scatter, roster, hud, audio, input, storage: (() => { try { return localStorage; } catch { return null; } })(), seed: Number(q.get('seed') || 1333),
     models: { ...models, ...propModels } });   // オープニングの舞台が、建物・小道具の複製を作るのに使う（形と材質は共有）
-  game.campaignMode = q.get('campaign') === '1';
+  campaignApi = await campaignReady;
+  game.campaignMode = !!campaignApi;
   game.skipIntro = q.get('intro') === '0';
   applySettings(saved);
   await step(0.98, '道しるべを用意しています');
@@ -220,21 +226,18 @@ function wire() {
   onTap($('pause-resume'), () => dlg.close());
   onTap($('pause-checkpoint'), () => { dlg.close(); if (game.flow !== 'idle') game.toCheckpoint(); });
   // 通し版（campaign=1）の「タイトルへ」は、谷の題名ではなく通し版の入口へ戻す。
-  const titleHref = () => q.get('campaign') === '1' ? '/campaign/' : location.pathname;
+  const titleHref = () => campaignApi ? '/campaign/' : location.pathname;
   onTap($('pause-title'), () => { location.href = titleHref(); });
-  if (q.get('campaign') === '1') $('result-next').hidden = false;
+  $('result-next').hidden = !campaignApi;
   let leavingChapter = false;
-  onTap($('result-next'), async () => {
-    if (leavingChapter || !game) return;
+  addEventListener('pageshow', e => { if (e.persisted) leavingChapter = false; });
+  onTap($('result-next'), () => {
+    if (leavingChapter || !game || !campaignApi) return;
     leavingChapter = true;
-    try {
-      // 文字列の import() にすると、公開用の組み立てが campaign.js（地図の名前）まで運ぶ。
-      const spec = './campaign.js';
-      const api = await import(spec);
-      const next = api.recordChapter1(api.loadCampaign(game.storage), { trust: trustTier(game.quest.trust), fragments: game.quest.flags.fragments.length });
-      api.saveCampaign(game.storage, next);
-      location.href = api.travelUrl('ch2');
-    } catch (error) { leavingChapter = false; console.error(error); }
+    const api = campaignApi;
+    const next = api.recordChapter1(api.loadCampaign(game.storage), { trust: trustTier(game.quest.trust), fragments: game.quest.flags.fragments.length });
+    api.saveCampaign(game.storage, next);
+    location.href = api.travelUrl('ch2', { qa: QA });
   });
   onTap($('result-again'), () => { game.hud.hideResult(); game.flow = 'idle'; start('new'); });
   onTap($('result-title'), () => { location.href = titleHref(); });

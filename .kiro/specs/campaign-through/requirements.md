@@ -57,4 +57,4 @@
 
 - 序幕から結末までを、仕様の順に一度も止まらずに通せる（自動の通し試験と、実際のブラウザでの確認）。
 - `npm test && npm run check && npm run smoke` と `npm run build:pages && npm run verify:pages` が通る。
-- 各地図の到着の画と会話の画を撮り、Drive の確認用フォルダに置く。
+- 各地図の到着の画と会話の画を撮り、確認用の置き場（手元）に置く。

@@ -28,7 +28,8 @@ test('result-next stays hidden, and the public closure does not carry campaign f
   const actions = html.slice(html.indexOf('class="result-actions"'));
   assert.match(actions, /^class="result-actions"><button id="result-next" hidden>第二章へ（諏訪）<\/button>/);
   const main = read('dist/valley/main.js');
-  assert.match(main, /game\.campaignMode = q\.get\('campaign'\) === '1'/);
+  assert.match(main, /game\.campaignMode = !!campaignApi/);
+  assert.match(main, /q\.get\('campaign'\) === '1' \? import\(campaignSpec\)\.catch\(\(\) => null\)/);
   assert.doesNotMatch(main, /from\s+['"]\.\/campaign(?:-story)?\.js['"]/);
   assert.doesNotMatch(main, /import\(\s*['"]\.\/campaign\.js['"]\s*\)/);
   const game = read('dist/valley/game.js');

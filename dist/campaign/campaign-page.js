@@ -21,6 +21,8 @@ function url(params) {
 }
 let left = false;
 function leave(href) { if (left) return; left = true; location.href = href; }
+// 「戻る」でページがそのまま戻る（bfcache）と left が真のまま残り、どのボタンも効かなかった
+addEventListener('pageshow', e => { if (e.persisted) left = false; });
 function beginFresh() { saveCampaign(store(), initialCampaign()); leave(url({ to: 'prologue' })); }
 function toTitle() { leave(url({})); }
 

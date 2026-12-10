@@ -50,6 +50,9 @@ export function createKamakuraStory(context) {
   const choiceBtns = [...choiceEl.querySelectorAll('button')];
   const talkBtn = ui.querySelector('.kz-talk');
 
+  const qa = new URLSearchParams(context.search || '').get('qa') === '1';
+  const hold = context.hold || null;
+  if (hold) hold.flight = true;
   let campaign = loadCampaign(globalThis.localStorage);
   let flags = campaignFlags(campaign);
   let story = initialStory(stop);
@@ -111,7 +114,7 @@ export function createKamakuraStory(context) {
   });
   talkBtn.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); }, { signal });
   talkBtn.addEventListener('click', () => {
-    if (leaving) return;
+    if (leaving || paused) return;
     if (!story.arrived) { skipBeat(); return; }
     if (story.talk?.phase === 'choice') return;
     if (story.talk) { goNext(); return; }
@@ -124,9 +127,11 @@ export function createKamakuraStory(context) {
   function wantLock() { return !story.arrived || !!story.talk || !!leaving; }
   function applyLock() {
     const lock = wantLock();
+    if (hold) hold.input = lock;
     if (lock) {
       context.input?.setEnabled(false);
-      (context.input?.base || context.keys)?.releaseLock?.();
+      // 行は E・Enter・Space・クリックで送るので、マウスの固定はそのまま。外すのは、ボタンで選ぶときと、ページを移るときだけ
+      if (story.talk?.phase === 'choice' || leaving) (context.input?.base || context.keys)?.releaseLock?.();
       if (context.hero && !context.flight?.active) {
         context.hero.speed = 0; context.hero.locoV = 0; context.hero.locoA = 0;
       }
@@ -254,6 +259,8 @@ export function createKamakuraStory(context) {
     fade?.classList.add('on');
     talkBtn.hidden = true; choiceEl.hidden = true; guideEl.hidden = true; banterEl.hidden = true; keysEl.hidden = true;
     applyLock();
+    // 暗転のあと時計で移る。描画の毎コマに任せると、休止中は移らずに暗いまま止まる
+    setTimeout(() => { if (!left) { left = true; globalThis.location.href = leaving; } }, 620);
   }
   function finishPoint(done) {
     if (done?.joins?.length) addJoins(done.joins, done.id);
@@ -264,7 +271,7 @@ export function createKamakuraStory(context) {
       campaign = saveCampaign(globalThis.localStorage, clearStop(campaign, stop.id));
       flags = campaignFlags(campaign);
       const next = nextStopId(stop.id);
-      beginLeave(done.ending || !next ? endingUrl() : travelUrl(next));
+      beginLeave(done.ending || !next ? endingUrl({ qa }) : travelUrl(next, { qa }));
       return;
     }
     refreshGuide();
@@ -287,6 +294,7 @@ export function createKamakuraStory(context) {
     applyLock();
   }
   function onChoose(index) {
+    if (paused || leaving) return;
     const face = talkFace(stop, story, flags);
     if (face?.type !== 'choice' || !face.options[index]) return;
     campaign = saveCampaign(globalThis.localStorage, recordChoice(campaign, face.choiceId, face.options[index].value));
@@ -298,7 +306,7 @@ export function createKamakuraStory(context) {
     applyLock();
   }
   function onKey(e) {
-    if (e.repeat || leaving) return;
+    if (e.repeat || leaving || paused) return;
     if (e.target?.closest?.('input,select,textarea')) return;
     if (story.talk?.phase === 'choice' && (e.code === 'Digit1' || e.code === 'Numpad1' || e.code === 'Digit2' || e.code === 'Numpad2')) {
       e.preventDefault();
@@ -316,7 +324,7 @@ export function createKamakuraStory(context) {
     }
   }
   function onPointer(e) {
-    if (leaving || e.target?.closest?.('button,a,input,select,textarea')) return;
+    if (leaving || paused || e.target?.closest?.('button,a,input,select,textarea')) return;
     if (!story.arrived) { skipBeat(); return; }
     if (story.talk?.phase === 'choice') return;
     if (story.talk) goNext();
@@ -402,8 +410,8 @@ export function createKamakuraStory(context) {
     const index = Math.max(0, followers.indexOf(id));
     const yaw = hero.yaw || 0;
     // 真後ろはカメラの線上なので、斜め後ろ（左右に1.5m）を歩かせる。真後ろだと画面の手前を人がふさいだ（親の確認・ブラウザ）
-    const back = FOLLOW_GAP * (0.75 + 0.4 * index);
-    const side = index % 2 === 0 ? 1.5 : -1.5;
+    const back = FOLLOW_GAP * (0.55 + 0.15 * index);
+    const side = index % 2 === 0 ? 2 : -2;
     const goal = walkableSpot(hero.pos.x + Math.sin(yaw) * back + Math.cos(yaw) * side, hero.pos.z + Math.cos(yaw) * back - Math.sin(yaw) * side, 6);
     const gap = Math.hypot(actor.x - hero.pos.x, actor.z - hero.pos.z);
     if (!actor.seen || gap > FOLLOW_MAX || !standingOK(actor.x, actor.z)) {
@@ -487,7 +495,6 @@ export function createKamakuraStory(context) {
     for (const actor of actors.values()) actor.seen = false;
     return true;
   }
-  const qa = new URLSearchParams(context.search || '').get('qa') === '1';
   const api = {
     state: () => ({
       place: stop.id,
@@ -567,6 +574,8 @@ export function createKamakuraStory(context) {
       disposed = true;
       ac.abort();
       ui.remove();
+      if (hold) { hold.flight = false; hold.input = false; }
+      if (!paused) context.input?.setEnabled(true);   // 層が途中で閉じても、主人公を止めたままにしない
       hideDialogue();
       toast?.classList.remove('on');
       fade?.classList.remove('on');

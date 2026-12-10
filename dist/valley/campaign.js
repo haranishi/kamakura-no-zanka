@@ -86,13 +86,15 @@ export const endingTier = state => { const n = peopleCount(state.choices); retur
 // URL（サーバーの根からの道）。地図は見渡しの視点で開き、到着の場面のあと主人公へ降りる（design.md）。
 export function stopUrl(id, { qa = false } = {}) {
   const s = stopById(id);
-  if (!s) return travelUrl(STOPS[0].id);
+  if (!s) return travelUrl(STOPS[0].id, { qa });
   const tail = qa ? '&qa=1' : '';
   if (s.kind === 'valley') return `/valley/index.html?campaign=1${tail}`;
   return `/valley/index.html?world=kamakura&map=${s.map}&campaign=1&stop=${s.id}&fly=1&cam=overlook${tail}`;
 }
-export const travelUrl = id => `/campaign/?to=${encodeURIComponent(id)}`;
-export const endingUrl = () => '/campaign/?end=1';
+// qa=1（試験用の口）は、作戦画面と結末へも引き継ぐ。落とすと、次の地図で試験の口が出ない
+const qaTail = qa => qa ? '&qa=1' : '';
+export const travelUrl = (id, { qa = false } = {}) => `/campaign/?to=${encodeURIComponent(id)}${qaTail(qa)}`;
+export const endingUrl = ({ qa = false } = {}) => `/campaign/?end=1${qaTail(qa)}`;
 export const worldDataUrl = map => `/worlds-private/${map}/meta.json`;
 
 // 地図のページで、通し版の場所を読む。campaign=1・stop が地図の場所で、その地図（meta.world）と合うときだけ返す。
