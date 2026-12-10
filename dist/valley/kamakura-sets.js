@@ -670,7 +670,7 @@ function buildLumber(ctx) {
       const a = ctx.fr.world(lx, ly, -len / 2), b = ctx.fr.world(lx, ly, len / 2);
       pushPart(ctx, 'solids', {
         op: 'pole', ax: a.x, ay: a.y, az: a.z, bx: b.x, by: b.y, bz: b.z,
-        r0: r, r1: r * .96, sides: 6, capTop: true, capBot: true, role: 'woodPale', capRole: 'clothShade', tint: ctx.tint * tone,
+        r0: r, r1: r * .96, sides: 6, capTop: true, capBot: true, role: 'logSide', capRole: 'logEnd', tint: ctx.tint * tone,
       });
       if (ly + r > maxY) maxY = ly + r;
     }
@@ -682,11 +682,11 @@ function buildLumber(ctx) {
     addPole(ctx, lx, clampedDrop(ctx, lx, lz) - S.embed, lz, lx, stakeH, lz, .042, .036, 'woodDark', 'solids', 5, true);
   }
   addBoxCollider(ctx, 0, 0, hw * 2 + .32, len, Math.max(.9, maxY));
-  // Far lumber pile: triangular prism.
-  addQuad(ctx, [[hw, 0, -len / 2], [0, maxY, -len / 2], [0, maxY, len / 2], [hw, 0, len / 2]], 'woodPale', 'farSolids');
-  addQuad(ctx, [[-hw, 0, len / 2], [0, maxY, len / 2], [0, maxY, -len / 2], [-hw, 0, -len / 2]], 'woodPale', 'farSolids');
-  addTri(ctx, [-hw, 0, len / 2], [hw, 0, len / 2], [0, maxY, len / 2], 'clothShade', 'farSolids');
-  addTri(ctx, [hw, 0, -len / 2], [-hw, 0, -len / 2], [0, maxY, -len / 2], 'clothShade', 'farSolids');
+  // Far lumber pile: triangular prism. (Log roles: the palette draws them as wood unless &logwood=0, see sets-kit.)
+  addQuad(ctx, [[hw, 0, -len / 2], [0, maxY, -len / 2], [0, maxY, len / 2], [hw, 0, len / 2]], 'logSide', 'farSolids');
+  addQuad(ctx, [[-hw, 0, len / 2], [0, maxY, len / 2], [0, maxY, -len / 2], [-hw, 0, -len / 2]], 'logSide', 'farSolids');
+  addTri(ctx, [-hw, 0, len / 2], [hw, 0, len / 2], [0, maxY, len / 2], 'logEnd', 'farSolids');
+  addTri(ctx, [hw, 0, -len / 2], [-hw, 0, -len / 2], [0, maxY, -len / 2], 'logEnd', 'farSolids');
 }
 
 function buildCart(ctx) {

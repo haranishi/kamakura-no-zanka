@@ -38,6 +38,10 @@ export const SETS_ART = Object.freeze({
     stoneDark: HP.oldStone,
     iron: linear('#2d2c2b'),
     ember: linear('#ff6a18'),
+    // Log pile (W2c-40): brown log sides and pale fresh-cut ends. Drawn in woodPale with clothShade ends, the piles read
+    // as grey-blue slabs from the overlook; &logwood=0 draws them so again (LOG_ROLES_PLAIN).
+    logSide: linear('#7e5634'),
+    logEnd: linear('#d6b07a'),
   }),
   // Flat diagnostic colours for &setsdebug=1 (one distinct colour per item/wall type).
   debug: Object.freeze({
@@ -50,11 +54,15 @@ export const SETS_ART = Object.freeze({
 });
 
 const A = SETS_ART;
+// The log pile's colours before W2c-40, for &logwood=0.
+export const LOG_ROLES_PLAIN = Object.freeze({ logSide: 'woodPale', logEnd: 'clothShade' });
+export const setsLogWood = (search = '') => new URLSearchParams(search).get('logwood') !== '0';
 const DEBUG_LINEAR = Object.fromEntries(Object.entries(A.debug).map(([k, hex]) => [k, linear(hex)]));
 const clamp01 = v => Math.max(0, Math.min(1, v));
 
-function resolveColor(role, type, tint, debug) {
+function resolveColor(role, type, tint, debug, logWood = true) {
   if (debug) return DEBUG_LINEAR[type] || DEBUG_LINEAR.tent;
+  if (!logWood && LOG_ROLES_PLAIN[role]) role = LOG_ROLES_PLAIN[role];
   const base = A.palette[role] || A.palette.wood;
   if (tint === 1) return base;
   return [clamp01(base[0] * tint), clamp01(base[1] * tint), clamp01(base[2] * tint)];
@@ -199,15 +207,15 @@ export function setsBaleGeometry(debug = false) {
   return b.finish();
 }
 
-export function setsMergedGeometry(records, { debug = false, wind = false } = {}) {
+export function setsMergedGeometry(records, { debug = false, wind = false, logWood = true } = {}) {
   const b = makeBuilder(wind, true);
   for (const r of records) {
     const center = [r.cx, r.cy, r.cz];
-    const color = resolveColor(r.role, r.type, r.tint ?? 1, debug);
+    const color = resolveColor(r.role, r.type, r.tint ?? 1, debug, logWood);
     if (r.op === 'box') {
       b.box(r.x, r.y, r.z, r.w, r.h, r.d, r.rotY ?? 0, color, center);
     } else if (r.op === 'pole') {
-      const capColor = r.capRole ? resolveColor(r.capRole, r.type, r.tint ?? 1, debug) : null;
+      const capColor = r.capRole ? resolveColor(r.capRole, r.type, r.tint ?? 1, debug, logWood) : null;
       b.pole([r.ax, r.ay, r.az], [r.bx, r.by, r.bz], r.r0, r.r1, r.sides ?? 5, !!r.capTop, !!r.capBot, color, center, capColor);
     } else if (r.op === 'quad') {
       const [p0, p1, p2, p3] = r.pts;
@@ -232,15 +240,15 @@ export function setsInstanceColor(type, tint, debug = false) {
 
 const trisOf = g => (g.index ? g.index.count : g.attributes.position.count) / 3;
 
-export function buildSetsGeometries(plan, { debug = false } = {}) {
+export function buildSetsGeometries(plan, { debug = false, logWood = true } = {}) {
   const logSides = plan.logs.length > S.logCoarseThreshold ? A.logCoarseSides : A.logSides;
   const log = plan.logs.length ? setsLogGeometry(logSides, debug) : null;
   const bale = plan.bales.length ? setsBaleGeometry(debug) : null;
-  const solidNear = plan.solids.length ? setsMergedGeometry(plan.solids, { debug }) : null;
+  const solidNear = plan.solids.length ? setsMergedGeometry(plan.solids, { debug, logWood }) : null;
   const wallNear = plan.wallParts.length ? setsMergedGeometry(plan.wallParts, { debug }) : null;
   const clothNear = plan.cloth.length ? setsMergedGeometry(plan.cloth, { debug, wind: true }) : null;
   const emberNear = plan.embers.length ? setsMergedGeometry(plan.embers, { debug }) : null;
-  const solidFar = plan.farSolids.length ? setsMergedGeometry(plan.farSolids, { debug }) : null;
+  const solidFar = plan.farSolids.length ? setsMergedGeometry(plan.farSolids, { debug, logWood }) : null;
   const wallFar = plan.farWalls.length ? setsMergedGeometry(plan.farWalls, { debug }) : null;
 
   const nearTriangles =
