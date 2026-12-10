@@ -106,10 +106,12 @@ test('?vfold=0&vcov=0 gives the dissolve back exactly; each flag alone changes o
 });
 
 test('the quarter rounding keeps every coverage level and maps an alpha near a level onto it', () => {
-  const q = a => Math.floor(a * 4 + .5) / 4;
+  // The same expression the shader holds (the test above reads it out of the compiled program), on the same constant.
+  const steps = VEG_COVERAGE_STEPS, q = a => Math.floor(a * steps + .5) / steps;
+  const want = Array.from({ length: steps + 1 }, (_, k) => k / steps);
   const levels = new Set(); for (let a = 0; a <= 1; a += 1 / 512) levels.add(q(a));
-  assert.deepEqual([...levels].sort(), [0, .25, .5, .75, 1]);
-  for (const level of [0, .25, .5, .75, 1]) for (const e of [-1 / 32, 0, 1 / 32]) if (level + e >= 0 && level + e <= 1) assert.equal(q(level + e), level);
+  assert.deepEqual([...levels].sort((a, b) => a - b), want);
+  for (const level of want) for (const e of [-1 / (8 * steps), 0, 1 / (8 * steps)]) if (level + e >= 0 && level + e <= 1) assert.equal(q(level + e), level);
   // Monotone: a thicker leaf never covers fewer samples.
   let last = 0; for (let a = 0; a <= 1; a += 1 / 1024) { assert(q(a) >= last); last = q(a); }
 });
