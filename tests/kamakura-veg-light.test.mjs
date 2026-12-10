@@ -55,16 +55,30 @@ test('meta.veg_look.light accepts 0..1 and rejects anything else; vegLookOf carr
 });
 
 test('without light the foliage shader text, uniforms and cache keys are main\'s (fingerprints recorded on main)', async () => {
-  assert.deepEqual(await vegLightPrint(), MAIN);
+  // W2c-39b folds trees in the LOD band, rounds the leaf coverage and closes the rim gaps seen from above by default; with
+  // all three off (?vfold=0&vcov=0&vgap=0) every program is main's to the byte (main ignores the flags, so its prints stand
+  // for these addresses too).
+  const off = '?vfold=0&vcov=0&vgap=0';
+  assert.deepEqual(await vegLightPrint('&vfold=0&vcov=0&vgap=0'), MAIN);
   // An explicit 0 (or a value the hook does not take) is the same as absent.
   for (const light of [0, null, NaN]) {
     const look = { ...LOOKS.forms, light };
-    assert.equal(await vegPrint({ look }), MAIN['veg:forms/standard/default'], `veg light=${light}`);
-    assert.equal(await standPrint({ look }), MAIN['stand:forms/standard/default'], `stand light=${light}`);
+    assert.equal(await vegPrint({ look, search: off }), MAIN['veg:forms/standard/default'], `veg light=${light}`);
+    assert.equal(await standPrint({ look, search: off }), MAIN['stand:forms/standard/default'], `stand light=${light}`);
   }
   // The prints do see light: the same cases with it differ.
-  assert.notEqual(await vegPrint({ look: { ...LOOKS.forms, light: 0.8 } }), MAIN['veg:forms/standard/default']);
-  assert.notEqual(await standPrint({ look: { ...LOOKS.forms, light: 0.8 } }), MAIN['stand:forms/standard/default']);
+  assert.notEqual(await vegPrint({ look: { ...LOOKS.forms, light: 0.8 }, search: off }), MAIN['veg:forms/standard/default']);
+  assert.notEqual(await standPrint({ look: { ...LOOKS.forms, light: 0.8 }, search: off }), MAIN['stand:forms/standard/default']);
+  // The prints do see each change: on by default, and each alone changes the foliage, except where light quality has no
+  // coverage (quarters) and no rim gaps (gap). The stands take none of them.
+  for (const [quality, name] of [['standard', 'none'], ['light', 'none'], ['standard', 'forms']]) {
+    const main = MAIN[`veg:${name}/${quality}/default`], look = LOOKS[name], light = quality === 'light';
+    assert.notEqual(await vegPrint({ look, quality }), main, `${name}/${quality}: default`);
+    assert.notEqual(await vegPrint({ look, quality, search: '?vcov=0&vgap=0' }), main, `${name}/${quality}: fold alone`);
+    assert.equal(await vegPrint({ look, quality, search: '?vfold=0&vgap=0' }) === main, light, `${name}/${quality}: quarters alone`);
+    assert.equal(await vegPrint({ look, quality, search: '?vfold=0&vcov=0' }) === main, light, `${name}/${quality}: gap alone`);
+    assert.equal(await standPrint({ look, quality }), MAIN[`stand:${name}/${quality}/default`], `${name}/${quality}: stands`);
+  }
 });
 
 // Leaf programs the hook produces, with and without light: near trees and boards (all forms), modern and old stands.

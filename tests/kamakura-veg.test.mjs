@@ -60,14 +60,17 @@ test('trunk collision stops swept walking, while shrub and disabled trees leave 
 });
 test('view applies global caps across types and shader distances/phase/fade match CPU policy (no GPU)', () => {
   const prepared=prepareVeg(decode(Array.from({length:150},(_,i)=>row({0:10,1:0,6:i%4,8:0}))),terrain);
-  const view=buildKamakuraVeg(prepared,{wind,sunDir:new THREE.Vector3(1,1,1)});
+  // The range fade is the same 450–455 m in both forms: the fold's keep factor (default, W2c-39b) and the dissolve weight (?vfold=0).
+  for(const [search,fade] of [['','(1.0-smoothstep(450.0,455.0,kzLodDist))'],['?vfold=0','smoothstep(450.0,455.0,vTreeDistance)']]){
+  const view=buildKamakuraVeg(prepared,{wind,sunDir:new THREE.Vector3(1,1,1),search});
   const s=view.update({position:{x:0,z:0}});assert.equal(s.counts[0],128);assert.equal(s.dropped[0],22);
   for(const set of view.sets.values())for(const m of [set.leaf,set.wood])if(m){
     const shader={uniforms:{},vertexShader:THREE.ShaderLib.lambert.vertexShader,fragmentShader:THREE.ShaderLib.lambert.fragmentShader};m.material.onBeforeCompile(shader);
-    assert(shader.vertexShader.includes('aKzPhase*6.283185'));assert(shader.vertexShader.includes('distance(treeOrigin.xz,cameraPosition.xz)'));assert(shader.vertexShader.includes('smoothstep(450.0,455.0,vTreeDistance)'));
+    assert(shader.vertexShader.includes('aKzPhase*6.283185'));assert(shader.vertexShader.includes('distance(treeOrigin.xz,cameraPosition.xz)'));assert(shader.vertexShader.includes(fade),`${search||'default'}: range fade`);
     if(m.customDepthMaterial){const d={uniforms:{},vertexShader:THREE.ShaderLib.depth.vertexShader,fragmentShader:THREE.ShaderLib.depth.fragmentShader};m.customDepthMaterial.onBeforeCompile(d);assert(d.vertexShader.includes('aKzPhase*6.283185'));}
   }
   view.dispose();
+  }
 });
 test('optional loader is local, fails open, v0.1–0.5 are treeless and trees=0 disables rendering', async () => {
   const f=fixture({width:2,height:2});

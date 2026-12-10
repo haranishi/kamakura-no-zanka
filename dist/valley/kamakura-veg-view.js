@@ -9,7 +9,7 @@ import { treeMaterials } from './tree-materials.js';
 import { createTreeSet, createImpostorSet } from './tree-view.js';
 import { treeImpostors } from './tree-bake.js';
 import { uLodFor } from './tree-lod.js';
-import { selectVeg, vegPolicy, vegCircles, vegTrunkHandover, vegTrunkLod } from './kamakura-veg.js';
+import { selectVeg, vegPolicy, vegCircles, vegTrunkHandover, vegTrunkLod, vegFoldEnabled, vegCoverageStepsEnabled, VEG_COVERAGE_STEPS, vegGapAboveEnabled } from './kamakura-veg.js';
 import { formOf, formVariants } from './kamakura-tree-forms.js';
 import { kamakuraTreeGeometry } from './kamakura-tree-forms-view.js';
 export const vegHeight = (species, shape = 0) => treeGeometry(species, 0, formOf(species, shape, TREES.variants).base).height;
@@ -17,6 +17,7 @@ export const vegHeight = (species, shape = 0) => treeGeometry(species, 0, formOf
 // shadeAt(x, z): a gain for the leaves of a tree standing there (the slope under it, kamakura-veg.js); asked once for each tree.
 export function buildKamakuraVeg(prepared, { wind, sunDir, quality = 'standard', renderer = null, families = [], search = '', foliage = null, shadeAt = null, look: vegLook = null }) {
   const policy = vegPolicy(quality), group = new THREE.Group(), sets = new Map(), trunkHandover = vegTrunkHandover(search);
+  const fold = vegFoldEnabled(search), steps = quality !== 'light' && vegCoverageStepsEnabled(search);
   const useForms = !!vegLook?.forms;
   const materials = treeMaterials({ wind, sunDir, quality });
   // W2c-10b veg5: shared valley shaders stay untouched; this uniform controls only Kamakura.
@@ -59,14 +60,36 @@ export function buildKamakuraVeg(prepared, { wind, sunDir, quality = 'standard',
           if (trunkHandover && species !== 5 && level === 1 && mesh === set.wood) values = vegTrunkLod(policy);
           mesh.material.userData.uLod.value.set(...values);
           const original = mesh.material.onBeforeCompile, originalKey = mesh.material.customProgramCacheKey();
+          // W2c-39b (kamakura-veg.js vegFoldEnabled): the band's weight folds the parts; the fragment keeps no part alpha.
+          const board = !!set.impostor, boardMid = { value: 0 };
+          if (fold && board) { mesh.geometry.computeBoundingBox(); boardMid.value = (mesh.geometry.boundingBox.min.y + mesh.geometry.boundingBox.max.y) / 2; }
+          const fade = `(1.0-smoothstep(${range.toFixed(1)},${(range + 5).toFixed(1)},`;
+          const keep = `float kzLodDist = distance(treeOrigin.xz,cameraPosition.xz);
+              float kzLodKeep = (uLod.x < 0.0 ? 1.0 : smoothstep(uLod.x,uLod.y,kzLodDist))*(uLod.z < 0.0 ? 1.0 : 1.0-smoothstep(uLod.z,uLod.w,kzLodDist))*${fade}kzLodDist));`;
           mesh.material.onBeforeCompile = shader => {
             original(shader);
-            shader.vertexShader = 'attribute float aKzPhase;\n' + shader.vertexShader
+            let vertex = 'attribute float aKzPhase;\n' + shader.vertexShader
               .replaceAll('distance(treeOrigin,cameraPosition)', 'distance(treeOrigin.xz,cameraPosition.xz)')
-              .replace('float ph = treeOrigin.x*.37+treeOrigin.z*.21;', 'float ph = treeOrigin.x*.37+treeOrigin.z*.21+aKzPhase*6.283185;')
-              .replace('vTreeWeight = enter*leave;', `vTreeWeight = enter*leave*(1.0-smoothstep(${range.toFixed(1)},${(range + 5).toFixed(1)},vTreeDistance));`);
+              .replace('float ph = treeOrigin.x*.37+treeOrigin.z*.21;', 'float ph = treeOrigin.x*.37+treeOrigin.z*.21+aKzPhase*6.283185;');
+            if (!fold) vertex = vertex.replace('vTreeWeight = enter*leave;', `vTreeWeight = enter*leave*${fade}vTreeDistance));`);
+            else if (board) {
+              // The board shrinks toward its middle (no pivot): seen through a gap of the middle crown it stays in the crown.
+              shader.uniforms.uKzBoardMid = boardMid;
+              vertex = ('uniform float uKzBoardMid;\n' + vertex).replace('vec4 treeWorld = vec4(transformed,1.0);', `${keep}
+              transformed = vec3(0.0,uKzBoardMid,0.0) + (transformed - vec3(0.0,uKzBoardMid,0.0))*kzLodKeep;
+              vec4 treeWorld = vec4(transformed,1.0);`).replace('vTreeWeight = enter*leave;', 'vTreeWeight = 1.0;');
+            } else {
+              // Before the camera's own fold, wind and the cedar profile: a part folds to its pivot, a trunk toward its axis.
+              vertex = vertex.replace('treeOrigin = (modelMatrix*vec4(treeOrigin,1.0)).xyz;', `treeOrigin = (modelMatrix*vec4(treeOrigin,1.0)).xyz;
+              ${keep}
+              transformed = aPivot.w > .5 ? aPivot.xyz + (transformed - aPivot.xyz)*kzLodKeep : transformed*vec3(kzLodKeep,1.0,kzLodKeep);`)
+                .replace('vTreeWeight = enter*leave;', 'vTreeWeight = 1.0;');
+            }
+            shader.vertexShader = vertex;
+            if (steps) shader.fragmentShader = shader.fragmentShader.replace('diffuseColor.a *= vTreeWeight;',
+              `diffuseColor.a = floor(diffuseColor.a*${fold ? '' : 'vTreeWeight*'}${VEG_COVERAGE_STEPS.toFixed(1)}+.5)/${VEG_COVERAGE_STEPS.toFixed(1)};`);
           };
-          mesh.material.customProgramCacheKey = () => `${originalKey}-kamakura-${range}`;
+          mesh.material.customProgramCacheKey = () => `${originalKey}-kamakura-${range}${fold ? '-fold' : ''}${steps ? '-steps' : ''}`;
           if (mesh.customDepthMaterial) {
             const depth = mesh.customDepthMaterial, compileDepth = depth.onBeforeCompile, depthKey = depth.customProgramCacheKey();
             depth.onBeforeCompile = shader => {
@@ -84,7 +107,7 @@ export function buildKamakuraVeg(prepared, { wind, sunDir, quality = 'standard',
                 mesh.geometry.setAttribute('aKzCard', new THREE.BufferAttribute(attributes.card, 3));
                 mesh.geometry.setAttribute('aKzCrownNormal', new THREE.BufferAttribute(attributes.normals, 3));
               }
-              applyCrownLook(mesh.material, { geometry: mesh.geometry, light: quality === 'light', impostor: !!set.impostor });
+              applyCrownLook(mesh.material, { geometry: mesh.geometry, light: quality === 'light', impostor: !!set.impostor, gapAbove: vegGapAboveEnabled(search) });
             }
           }
           group.add(mesh);
