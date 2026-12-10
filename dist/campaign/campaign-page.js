@@ -48,9 +48,14 @@ function choiceBlock(state) {
 
 // 0〜100の箱を広げて描く。場所の順の一つ前の線が、目的地へ入る線（鎌倉は序幕と第五章で同じ点）。
 function routeSvg(stop) {
-  const W = 640, H = 420, pad = 56;
-  const X = x => pad + (x / 100) * (W - pad * 2);
-  const Y = y => pad + (y / 100) * (H - pad * 2);
+  // 点の広がりに合わせて箱を詰める（縦横の比は保つ）。0〜100の箱のままだと、上下が大きく空く。
+  const pts = Object.values(ROUTE.nodes);
+  const minX = Math.min(...pts.map(n => n.x)), maxX = Math.max(...pts.map(n => n.x));
+  const minY = Math.min(...pts.map(n => n.y)), maxY = Math.max(...pts.map(n => n.y));
+  const W = 640, pad = 56, scale = (W - pad * 2) / Math.max(1, maxX - minX);
+  const H = Math.round(Math.max(1, maxY - minY) * scale + pad * 2);
+  const X = x => pad + (x - minX) * scale;
+  const Y = y => pad + (y - minY) * scale;
   const enter = stopIndex(stop.id) - 1;
   const legs = ROUTE.legs.map((leg, i) => {
     const a = ROUTE.nodes[leg.from], b = ROUTE.nodes[leg.to];

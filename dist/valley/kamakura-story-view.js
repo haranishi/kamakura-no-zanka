@@ -31,8 +31,9 @@ export function createKamakuraStory(context) {
   ui.className = 'kz-story';
   ui.innerHTML = `<div class="kz-arrival"><p class="kz-arrival-chapter"></p><h2></h2><p class="kz-arrival-meta"></p></div>
     <p class="kz-objective" hidden><span>目的</span><span class="kz-objective-text"></span></p>
+    <p class="kz-keys" hidden>WASD／矢印：歩く · Shift：走る · E：話す · マウス：視点 · Esc：休止<span class="kz-keys-touch"> · 指：左半分で歩く・右半分で視点</span></p>
     <p class="kz-banter" hidden><b></b><span></span></p>
-    <div class="kz-choice" hidden><button type="button"></button><button type="button"></button></div>
+    <div class="kz-choice" hidden><p class="kz-choice-head">選ぶ（1・2）</p><button type="button"></button><button type="button"></button></div>
     <button type="button" class="kz-talk" hidden>E：話す</button>`;
   (context.hud?.root || doc.body).append(ui);
   const arrivalEl = ui.querySelector('.kz-arrival');
@@ -41,6 +42,7 @@ export function createKamakuraStory(context) {
   const arrivalMeta = ui.querySelector('.kz-arrival-meta');
   const guideEl = ui.querySelector('.kz-objective');
   const guideText = ui.querySelector('.kz-objective-text');
+  const keysEl = ui.querySelector('.kz-keys');
   const banterEl = ui.querySelector('.kz-banter');
   const banterName = banterEl.querySelector('b');
   const banterLine = banterEl.querySelector('span');
@@ -80,6 +82,9 @@ export function createKamakuraStory(context) {
   context.scene?.add(pillarGroup);
 
   const flightBox = context.hud?.root?.querySelector('.kz-flight');
+  const infoEl = context.hud?.root?.querySelector('.kz-info');
+  const infoWas = infoEl?.hidden;
+  if (infoEl) infoEl.hidden = true;
   const timeBtn = context.hud?.time;
   const flightWas = flightBox?.hidden;
   const timeWas = timeBtn?.hidden;
@@ -91,6 +96,7 @@ export function createKamakuraStory(context) {
       prevFlight.call(context.hud, active, overview);
       if (flightBox) flightBox.hidden = true;
       if (timeBtn) timeBtn.hidden = true;
+      if (infoEl) infoEl.hidden = true;
     };
   }
   chapterEl.textContent = stop.chapter || '';
@@ -196,6 +202,7 @@ export function createKamakuraStory(context) {
     showLine(face.line);
   }
   function refreshGuide() {
+    keysEl.hidden = !story.arrived || !!leaving || !!story.talk;
     if (!story.arrived || leaving) { guideEl.hidden = true; return; }
     const goal = guideObjective(stop, story.done);
     const spec = goal || (exitOpen(stop, story.done) ? stop.exit : null);
@@ -245,7 +252,7 @@ export function createKamakuraStory(context) {
     if (leaving) return;
     leaving = url; leaveT = 0;
     fade?.classList.add('on');
-    talkBtn.hidden = true; choiceEl.hidden = true; guideEl.hidden = true; banterEl.hidden = true;
+    talkBtn.hidden = true; choiceEl.hidden = true; guideEl.hidden = true; banterEl.hidden = true; keysEl.hidden = true;
     applyLock();
   }
   function finishPoint(done) {
@@ -386,15 +393,17 @@ export function createKamakuraStory(context) {
     const y = terrain()?.heightAt?.(actor.x, actor.z);
     actor.ch.root.position.set(actor.x, Number.isFinite(y) ? y : 0, actor.z);
     actor.ch.root.rotation.y = actor.yaw + Math.PI;
-    actor.ch.root.visible = true;
+    const cam = context.camera?.position;
+    actor.ch.root.visible = !cam || Math.hypot(cam.x - actor.x, cam.z - actor.z) > 1.3;
   }
   function moveFollow(id, actor, dt) {
     const hero = context.hero;
     if (!hero?.pos) return;
     const index = Math.max(0, followers.indexOf(id));
     const yaw = hero.yaw || 0;
-    const back = FOLLOW_GAP * (index + 1);
-    const side = index % 2 === 0 ? 0.65 : -0.65;
+    // 真後ろはカメラの線上なので、斜め後ろ（左右に1.5m）を歩かせる。真後ろだと画面の手前を人がふさいだ（親の確認・ブラウザ）
+    const back = FOLLOW_GAP * (0.75 + 0.4 * index);
+    const side = index % 2 === 0 ? 1.5 : -1.5;
     const goal = walkableSpot(hero.pos.x + Math.sin(yaw) * back + Math.cos(yaw) * side, hero.pos.z + Math.cos(yaw) * back - Math.sin(yaw) * side, 6);
     const gap = Math.hypot(actor.x - hero.pos.x, actor.z - hero.pos.z);
     if (!actor.seen || gap > FOLLOW_MAX || !standingOK(actor.x, actor.z)) {
@@ -467,9 +476,14 @@ export function createKamakuraStory(context) {
   function jump(id) {
     const pos = positions()[id];
     if (!pos || !context.hero?.place) return false;
-    const spot = walkableSpot(pos.x, pos.z, 6);
     if (context.flight?.active) context.flight.action('F');
-    context.hero.place(spot.x, spot.z, context.hero.yaw || 0);
+    const hero = context.hero.pos;
+    let dx = (hero?.x ?? pos.x) - pos.x, dz = (hero?.z ?? pos.z) - pos.z, d = Math.hypot(dx, dz);
+    if (d < 0.5) { dx = 0; dz = 1; d = 1; }
+    const spot = walkableSpot(pos.x + dx / d * 3, pos.z + dz / d * 3, 6);
+    const yaw = Math.atan2(-(pos.x - spot.x), -(pos.z - spot.z));
+    context.hero.place(spot.x, spot.z, yaw);
+    if (context.rig) { context.rig.yaw = yaw; context.rig.pitch = 0.2; context.rig.snap?.(); }
     for (const actor of actors.values()) actor.seen = false;
     return true;
   }
@@ -480,7 +494,13 @@ export function createKamakuraStory(context) {
       done: [...story.done],
       open: objectivesOpen(stop, story.done).map(p => p.id),
       talking: !!story.talk,
+      choosing: story.talk?.phase === 'choice',
+      exit: exitOpen(stop, story.done),
+      leaving: !!leaving,
       arrival: !story.arrived,
+      followers: [...followers],
+      actors: [...actors.entries()].filter(([, a]) => a.ch.root.visible).map(([id, a]) => ({ id, x: Math.round(a.x * 10) / 10, z: Math.round(a.z * 10) / 10 })),
+      hero: context.hero?.pos ? { x: Math.round(context.hero.pos.x * 10) / 10, z: Math.round(context.hero.pos.z * 10) / 10 } : null,
       choice: { ...campaign.choices },
     }),
     skipArrival: () => { if (!story.arrived) endArrival(); },
@@ -553,6 +573,7 @@ export function createKamakuraStory(context) {
       if (context.hud && prevFlight) context.hud.setFlight = prevFlight;
       if (flightBox) flightBox.hidden = !!flightWas;
       if (timeBtn) timeBtn.hidden = !!timeWas;
+      if (infoEl) infoEl.hidden = !!infoWas;
       if (context.hud?.dodge) context.hud.dodge.disabled = false;
       if (context.hud?.cut) context.hud.cut.disabled = false;
       for (const actor of actors.values()) actor.ch.dispose();

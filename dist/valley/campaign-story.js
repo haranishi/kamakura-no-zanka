@@ -234,7 +234,7 @@ export const STOPS = freeze([
 
 // 結末の画面（作戦画面のページ）。people は選択2〜5で人を先にした数。どの段も劣った結末として描かない。
 export const ENDING = freeze({
-  title: '終わり　灯',
+  title: '灯を連れて',
   tiers: [
     { people: [0, 1], text: '速さを選び続けた軍は、多くの味方を鎌倉まで届けた。' },
     { people: [2, 3], text: '速さと人の間で迷いながら、景継たちは帰る場所を守った。' },

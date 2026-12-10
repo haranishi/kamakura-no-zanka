@@ -50,6 +50,7 @@ body.hide-hud .hud>*:not(.menu-btn):not(.subtitle):not(.prompt){opacity:0}
 .result-in{width:min(640px,90vw);text-align:center}.result h2{margin:6px 0 22px;font:400 34px/1.5 var(--serif);letter-spacing:.16em}.result-lines{list-style:none;margin:0 0 22px;padding:0;display:grid;gap:8px;font:17px/1.8 var(--serif);letter-spacing:.08em;color:#d9d6c6}
 .result-nums{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:0 0 28px}.result-nums div{border-top:2px solid var(--red);padding:10px 4px;background:#141c18}.result-nums dt{font-size:11px;letter-spacing:.22em;color:var(--dim)}.result-nums dd{margin:4px 0 0;font:28px var(--serif)}
 .result-actions{display:flex;flex-wrap:wrap;gap:12px 16px;justify-content:center}.result-actions button,.death button{min-height:44px;padding:10px 24px;border:1px solid #d9ddcc33;border-radius:3px;font:16px var(--serif);letter-spacing:.12em;pointer-events:auto}.result-actions button:hover,.death button:hover{border-color:var(--red)}
+#result-next{border-color:var(--red)}   /* 通し版（campaign=1）だけ見える「第二章へ」。先へ進む道を一番に見せる */
 .death-in{text-align:center}.death h2{font:400 40px var(--serif);letter-spacing:.3em;margin:0 0 8px;color:#e9b7a4}.death p{margin:0 0 26px;color:var(--muted)}.death .primary{border-color:var(--red)}
 /* pause */
 dialog#pause{width:min(920px,94vw);max-height:90vh;padding:0;border:1px solid #d9ddcc2e;border-top:2px solid var(--red);background:#10171bf4;color:var(--paper);overflow:auto}dialog::backdrop{background:#04080699}
@@ -92,6 +93,6 @@ body.cinematic .hud{visibility:hidden}   /* 節目の演出の間は HUD を隠�
 #guide-help[hidden]{display:none}
 /* 物語（S5・S6）：結末の語りは名を出さず中央に。無言の間は「E ▸」を出さない */
 /* 語りは画面の上の方に、枠なしで（火と人を隠さない。絵巻の詞書のように） */
-.dialogue.narration{top:13%;bottom:auto;background:none;border:0;box-shadow:none}.dialogue.narration .dlg-name,.dialogue.narration .dlg-next{display:none}.dialogue.narration .dlg-text{text-align:center;color:#f1dcb4;font-size:22px;letter-spacing:.2em;text-shadow:0 1px 3px #000,0 0 16px #000c,0 0 30px #0009;min-height:0}
+.dialogue.narration{left:50%;right:auto;top:13%;bottom:auto;background:none;border:0;box-shadow:none}.dialogue.narration .dlg-name,.dialogue.narration .dlg-next{display:none}.dialogue.narration .dlg-text{text-align:center;color:#f1dcb4;font-size:22px;letter-spacing:.2em;text-shadow:0 1px 3px #000,0 0 16px #000c,0 0 30px #0009;min-height:0}
 .dialogue.veil{opacity:0}
 .dialogue.pause .dlg-next{visibility:hidden}

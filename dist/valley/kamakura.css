@@ -29,6 +29,8 @@ body.kamakura > #dialogue#dialogue:not(.hidden) { display: block !important; z-i
 body.kamakura > #toast#toast { display: block !important; z-index: 55; }
 body.kamakura > #fade#fade { display: block !important; z-index: 70; }
 body.kamakura > #dialogue#dialogue.narration .dlg-text { letter-spacing: .12em; }
+/* 語りの行は上寄せ・中央。valley.css の .narration（全面の語りの層）の inset:0 が left を 0 にし、箱が左へ半分はみ出していた */
+body.kamakura > #dialogue#dialogue.narration:not(.hidden) { left: 50%; right: auto; top: 13%; bottom: auto; }
 .kz-story, .kz-story * { pointer-events: none; }
 .kz-story button, .kz-story button * { pointer-events: auto; }
 .kz-story { position: absolute; inset: 0; font-family: var(--serif); color: var(--paper); }
@@ -39,7 +41,11 @@ body.kamakura > #dialogue#dialogue.narration .dlg-text { letter-spacing: .12em; 
 .kz-arrival-meta { margin: 14px 0 0; letter-spacing: .16em; color: #d9d3c4; font-size: 14px; }
 .kz-objective { position: absolute; top: max(64px, calc(env(safe-area-inset-top) + 52px)); left: max(16px, env(safe-area-inset-left)); right: max(16px, env(safe-area-inset-right)); margin: 0; display: flex; gap: 10px; align-items: baseline; font: 500 16px/1.5 var(--serif); letter-spacing: .08em; text-shadow: 0 1px 6px #000; }
 .kz-objective span:first-child { flex: none; font-size: 11px; letter-spacing: .28em; color: var(--red2); border-left: 2px solid var(--red); padding-left: 8px; }
-.kz-objective[hidden], .kz-banter[hidden], .kz-choice[hidden], .kz-talk[hidden] { display: none !important; }
+.kz-objective[hidden], .kz-banter[hidden], .kz-choice[hidden], .kz-talk[hidden], .kz-keys[hidden] { display: none !important; }
+.kz-keys { position: absolute; top: max(92px, calc(env(safe-area-inset-top) + 80px)); left: max(16px, env(safe-area-inset-left)); right: max(16px, env(safe-area-inset-right)); margin: 0; font: 12px/1.6 var(--sans, sans-serif); letter-spacing: .04em; color: #d9d3c4; text-shadow: 0 1px 4px #000; }
+.kz-keys-touch { display: none; }
+@media (pointer: coarse) { .kz-keys-touch { display: inline; } }
+.kz-choice-head { margin: 0 0 2px; text-align: center; font-size: 13px; letter-spacing: .3em; color: var(--gold); text-shadow: 0 1px 4px #000; }
 .kz-banter { position: absolute; left: 50%; bottom: 132px; transform: translateX(-50%); width: min(640px, calc(100% - 24px)); margin: 0; text-align: center; font: 16px/1.7 var(--serif); letter-spacing: .06em; text-shadow: 0 1px 4px #000, 0 0 12px #000a; }
 .kz-banter b { display: block; font-weight: 500; letter-spacing: .22em; color: var(--gold); font-size: 13px; }
 .kz-choice { position: absolute; left: 50%; bottom: max(24px, env(safe-area-inset-bottom)); transform: translateX(-50%); width: min(560px, calc(100% - 20px)); display: grid; gap: 8px; z-index: 2; }

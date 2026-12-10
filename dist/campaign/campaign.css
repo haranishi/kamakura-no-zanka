@@ -42,7 +42,7 @@ button:disabled { color: #4a524c; border-color: #171e1b22; cursor: default; }
 .line1 { display: block; font-family: var(--serif); letter-spacing: .08em; }
 .line2 { display: block; font-size: 13px; color: var(--muted); }
 .route-wrap { width: 100%; overflow-x: auto; margin: 8px 0 4px; }
-.route { width: 640px; height: 420px; display: block; }
+.route { width: 640px; height: auto; display: block; }
 .route .done { stroke: var(--ink); stroke-width: 2; fill: none; }
 .route .enter { stroke: var(--red); stroke-width: 5; fill: none; }
 .route .ahead { stroke: var(--ink); stroke-opacity: .35; stroke-width: 2; fill: none; }
