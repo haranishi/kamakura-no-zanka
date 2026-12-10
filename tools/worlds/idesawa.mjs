@@ -592,13 +592,22 @@ export const MAP = freeze({
       { type: 'gate', x: 44, y: 149, yaw: 215, width: 3.6 },
       { type: 'shed', x: 58, y: 172, yaw: 200, size: [8, 4.5], roof: 'thatch', wall: 'back' },
       { type: 'shed', x: 45, y: 172, yaw: 170, size: [7, 4.5], roof: 'thatch', wall: 'back' },
-      { type: 'tent', style: 'awning', x: 62, y: 158, yaw: 260, size: [5, 4] },
+      // W2c-40: two awnings, 1.3 times the old 5 x 4, turned (yaw 15) so the low edge faces the overlook and the cloth
+      // tilts toward it. At yaw 260 the overlook saw one edge-on, as a thin pale slat, and no reviewer read an awning.
+      { type: 'tent', style: 'awning', x: 62, y: 157, yaw: 15, size: [6.5, 5.2] },
+      { type: 'tent', style: 'awning', x: 49, y: 158, yaw: 15, size: [6.5, 5.2] },
       { type: 'campfire', x: CAMP[0], y: CAMP[1] },
       // More fires than one: a single thin smoke read as a cooking fire, not a camp.
       { type: 'campfire', x: 44, y: 160 },
-      { type: 'campfire', x: 59, y: 152 },
+      // W2c-40: moved from (59, 152), in front of the awning, to its east end: the smoke no longer crosses the cloth and
+      // drifts over the dark wood beyond the palisade, not the pale green trees behind the huts.
+      { type: 'campfire', x: 66, y: 153 },
       { type: 'campfire', x: 65, y: 166 },
       { type: 'campfire', x: 40, y: 165 },
+      // W2c-40: a second fire beside each of the two whose smoke rises over dark wood (the two threads read as one
+      // thicker column; one reviewer saw the smoke only as faint white lines).
+      { type: 'campfire', x: 41.1, y: 165.6 },
+      { type: 'campfire', x: 66.4, y: 154.1 },
       // Round 1 of W2c-35: a sixth, between the main fire and the huts, for a thicker smoke over the camp.
       { type: 'campfire', x: 47.5, y: 166 },
       { type: 'bales', x: 62, y: 158, count: 12 },
@@ -630,8 +639,11 @@ export const MAP = freeze({
       // upstream pair keeps 1.5 m from the water: the bridge road comes down the bank just behind it.)
       { type: 'stakes', xy_m: [[-9.8, 90.8], [-13.6, 96.7]] },
       { type: 'stakes', xy_m: [[-14.8, 99], [-17, 106]] },
-      { type: 'stakes', xy_m: [[-3.4, 84], [2.3, 80]] },
-      { type: 'stakes', xy_m: [[5.4, 78.2], [11.7, 76.4]] },
+      // W2c-40: the near landing's pair 1.5 to 3 m further from the water (south; the downstream end most, where the
+      // water's edge bends toward the bank). At the overlook their feet sat on the water's edge, among the rocks' white
+      // wakes, and a reviewer read them as sunk into the water.
+      { type: 'stakes', xy_m: [[-3.4, 82.5], [2.3, 78.5]] },
+      { type: 'stakes', xy_m: [[5.4, 76.2], [11.7, 73.4]] },
       { type: 'stakes', xy_m: [[18.4, 120.4], [14.1, 126]] },
       { type: 'stakes', xy_m: [[14.2, 126.6], [10.6, 131.4]] },
       { type: 'stakes', xy_m: [[23.6, 113.4], [25.9, 106.8]] },
@@ -791,7 +803,9 @@ export const MAP = freeze({
     flight: { road: 'bridge_road', groups: 4, size: [1, 2], speed: 0.9 },
     paddy: { water: true, rows_m: 0.5 },
     // The river holds more of the sky, and the foam behind its rocks turns white (W2c-33f).
-    water_look: { sky: 0.6, white: 0.7 },
+    // W2c-40: white 0.7 -> 0.45. At 0.7 the flecks over the long, gently stepped lower threads read as white stripes from
+    // the overlook (two reviewers); at 0.45 they stay as pale ripples (0.4 and 0.5 tried by address flag).
+    water_look: { sky: 0.6, white: 0.45 },
     fields: { density: 0.5, reeds: true, shrubs: true },
   },
 });
