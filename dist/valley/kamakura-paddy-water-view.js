@@ -40,7 +40,7 @@ float paddyFresnel = pow(1.0 - clamp(abs(paddyEye.y), 0.0, 1.0), 4.0);
 float paddyRange = length(vPaddyWorld.xz - cameraPosition.xz);
 float paddyNear = 1.0 - smoothstep(10.0, 50.0, paddyRange);
 diffuseColor.rgb = vec3(0.10, 0.13, 0.075);
-diffuseColor.a = clamp(mix(mix(0.62, 0.36, paddyNear), 0.94, paddyFresnel), 0.25, 0.96);
+diffuseColor.a = clamp(mix(mix(${PADDY.waterFarAlpha.toFixed(2)}, 0.36, paddyNear), 0.94, paddyFresnel), 0.25, 0.96);
 `;
 export const PADDY_WATER_NORMAL = `
 float paddyFoot = max(length(fwidth(vPaddyWorld.xz)), 0.001);
@@ -52,6 +52,8 @@ export const PADDY_WATER_LIGHT = `
 {
   vec3 paddyWorldN = normalize((vec4(normal, 0.0) * viewMatrix).xyz);
   // A lake mirrors its wooded bank ${SEA_CALM.bankM} m out; a bund a hand high only its first ${PADDY.bankM} m.
+  // The low sky on the water at every angle (PADDY.skyLift), before the mirror and the bund's dark reflection.
+  outgoingLight = mix(outgoingLight, mix(uPaddySkyHorizon, uPaddySkyCool, 0.65), ${PADDY.skyLift.toFixed(2)});
   outgoingLight = kzCalmShade(outgoingLight, paddyEye, SUN_DIR_W, uPaddySkyHorizon, uPaddySkyCool, uPaddySkyWarm, vPaddyShore * ${(SEA_CALM.bankM / PADDY.bankM).toFixed(1)}, 1.0);
   outgoingLight += uPaddySun * kzCalmGlitter(paddyEye, paddyWorldN, SUN_DIR_W, 1.0);
   float paddyStripeFade = smoothstep(uPaddyStripeStart, uPaddyStripeFull, paddyRange);

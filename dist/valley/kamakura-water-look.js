@@ -21,6 +21,11 @@ export const WATER_LOOK = Object.freeze({
   whiteFleckM: Object.freeze([0.9, 2.4]), // metres across / along the flow of one fleck of white
   whiteFleckSpeed: 1.6, // the flecks run this many times the water's own drift
   whiteFarMean: 0.35, // where a fleck is under a pixel the white keeps its mean (0.353 over 485,730 points of the pattern)
+  // W2c-39: the flecks' places are bent by a second noise this many flecks across, by up to half the shift each way. Cut
+  // at .35-.7, the bare lattice of the value noise kept its straight edges and corners, and from the overlook the white
+  // read as squares (also at twice the resolution: the shapes, not the pixels). Bent, the mean stays (0.3551 against
+  // 0.3556 plain, over 490,000 points).
+  whiteBendCells: 4, whiteBendShift: 1.6,
   whiteCap: 0.85, // the shown colour never passes this (the river foam's own last cap)
   foamColor: Object.freeze([0.82, 0.86, 0.84]), // the rock-wake card at white = 1 (0.32, 0.36, 0.33 without)
   foamOpacityGain: 0.2, // card opacity 0.7 -> 0.9 at white = 1

@@ -188,9 +188,11 @@ export const MAP = freeze({
     { class: 'paddy', level: 'auto', poly: [[-66.5, 68], [-57, 68], [-57, 90], [-66.5, 90]], dikes: [[[-66.5, 79], [-57, 79]]] },
     // A dry field west of the farmhouses (W2c-35).
     { class: 'soil', rect: [-74, -64, 93, 104], feather: 1 },
-    // A small terraced paddy on the slope above the farmyard, between the houses and the shed (W2c-35): the one the
-    // overlook sees beside the farm. Its level is the slope's mean, so it is cut into the slope on its north side.
-    { class: 'paddy', level: 'auto', rect: [-52.5, -43.5, 108.5, 118.5] },
+    // A small dry field on the slope above the farmyard, between the houses and the shed. (W2c-35 made it a terraced
+    // paddy at the slope's mean level: the cut on its north side stood 5 m high and steeper than 40 degrees, and the
+    // ground drew it as bare rock, beside the cottage's deeper cut; together they read from the overlook as a grey
+    // see-through slab behind the farm (W2c-39). The checklist's divided fields are the paddies in front of the farm.)
+    { class: 'soil', rect: [-52.5, -43.5, 108.5, 118.5], feather: 1 },
     // The dry field beside them, and the trodden yard in front of the farmhouses.
     { class: 'soil', rect: [-34, -28.5, 70, 88] },
     { class: 'mud', poly: [[-44, 100], [-35, 97], [-32, 105], [-40, 110], [-50, 106]], feather: 2 },
@@ -355,21 +357,26 @@ export const MAP = freeze({
         species: (i + k) % 3 === 2 ? 'evergreen' : 'deciduous',
         x: x + dx, y: y + dy, height: 1.2 + ((i + 2 * k) % 4) * 0.4, crown: 1.4 + ((i + k) % 3) * 0.4,
       }))),
-    // Frame trees: a low broadleaf under the lower left corner (the paddies show above its crown), and two at the right
-    // edge east of the highway. (Round 2 moved these two from (25, 35.5) and (15, 30): seen from the moved overlook they
-    // stood in front of the highway's first bends.)
+    // Frame trees: a low broadleaf under the lower left corner (the paddies show above its crown), and two east of the
+    // highway for the walk. (Round 2 moved these two from (25, 35.5) and (15, 30): seen from the moved overlook they
+    // stood in front of the highway's first bends. W2c-39 moved them 8 m east, out of the frame: at (38, 30) and
+    // (36, 24) the frame's right edge cut their crowns into one dark ragged mass in the lower right corner.)
     { species: 'deciduous', x: -12, y: 20, height: 6, crown: 6 },
-    { species: 'deciduous', x: 38, y: 30, height: 7, crown: 7 },
-    { species: 'deciduous', x: 36, y: 24, height: 6.5, crown: 7 },
+    { species: 'deciduous', x: 46, y: 30, height: 7, crown: 7 },
+    { species: 'deciduous', x: 44, y: 24, height: 6.5, crown: 7 },
   ],
   houses: {
     forms: true, // W2c-34: deep-eaved house shapes made in code (tools/lib/map-house-forms.mjs)
     // The farmhouse is the long house, thatched, turned so that the overlook sees a gable end and one slope (side on,
     // it showed one long slope: a flat slab. The taller long house of the kit carries a lookout turret).
-    roofs: { machiya: 'thatch', koya_b: 'thatch' },
-    // W2c-34: the cottage from (-58, 114) and bearing 120: the larger code-made form reached the terraced paddy (W2c-35) east
-    // of it and the farm trail west of it; 0.5 m north and turned 15 degrees it fits between them.
-    list: [['machiya', -50, 99, 125], ['koya_b', -58, 114.5, 105]],
+    roofs: { machiya: 'thatch', koya_d: 'thatch' },
+    // The second thatched house is the small hut on the flat ground east of the farmhouse, at the head of the paddies
+    // (W2c-39). It stood on the slope behind the farmhouse (koya_b at (-58, 114.5)): its level pad took the height of the
+    // trail beside it and cut 2 to 7 m into the slope, the ground drew the cut as rock, and from the overlook it read as
+    // a grey see-through slab behind the farm. On that slope any house cuts 3 m or more; on the farm's flat ground in the
+    // frame only this smallest hut fits between the farmhouse, the paddies and the path. Turned to 15 degrees, the overlook
+    // sees one gable end and the south slope of its roof.
+    list: [['machiya', -50, 99, 125], ['koya_d', -39, 95, 15]],
   },
   works: {
     schema: 'kz-works/0.1',

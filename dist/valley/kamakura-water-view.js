@@ -46,6 +46,7 @@ export function riverLookSwaps() {
           float lookFar=smoothstep(.35,1.0,riverPixel6),lookFleck=${g33(WL.whiteFarMean)};
           if(lookFar<1.0){
             vec2 lookFleckP=vec2(vWUv.x*vWHalf/${g33(WL.whiteFleckM[0])},(vWUv.y-uTime*vWFlow.z*${g33(WL.whiteFleckSpeed)})/${g33(WL.whiteFleckM[1])});
+            lookFleckP+=(vec2(shoreNoise(lookFleckP/${g33(WL.whiteBendCells)}+vec2(3.1,7.7)),shoreNoise(lookFleckP/${g33(WL.whiteBendCells)}+vec2(9.4,1.3)))-.5)*${g33(WL.whiteBendShift)};
             lookFleck=mix(smoothstep(.35,.7,shoreNoise(lookFleckP))*(.55+.45*shoreNoise(lookFleckP*2.3+vec2(5.3,1.7))),lookFleck,lookFar);
           }
           lookWhite=lookSteep*lookFleck;

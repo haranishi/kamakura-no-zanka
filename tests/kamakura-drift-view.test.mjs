@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import * as THREE from '../dist/vendor/three.module.min.js';
 import { createKamakuraDrift } from '../dist/valley/kamakura-drift-view.js';
-import { DRIFT, driftAmounts } from '../dist/valley/kamakura-drift.js';
+import { DRIFT, DRIFT_KINDS, driftAmounts, driftFlyShare } from '../dist/valley/kamakura-drift.js';
 import { load } from './helpers/tree-modules.mjs';
 const { installFog } = await load('atmosphere.js');
 
@@ -171,4 +171,25 @@ test('1000 updates reuse every uniform/vector, attribute array, geometry and mat
   assert.doesNotMatch(update, /\bnew\b|\.map\(|\.filter\(|\.clone\(|\.slice\(|\.\.\.|JSON\./);
   t.diagnostic('1000 updates: 2 meshes, 2 geometries, 2 materials, 0 attribute uploads; uniform/vector identities unchanged');
   view.dispose(); assert.equal(globalThis.__kzDrift, undefined);
+});
+
+test('W2c-39: high above the ground a flying camera carries no drift; low over it the fly share stays; walking is unchanged', () => {
+  assert.equal(driftFlyShare(0), 1); assert.equal(driftFlyShare(DRIFT.flyLowM), 1); assert.equal(driftFlyShare(DRIFT.flyHighM), 0);
+  assert.equal(driftFlyShare(NaN), 1, 'no ground under the camera: as before');
+  for (let h = 0; h < 30; h += 0.5) assert(driftFlyShare(h + 0.5) <= driftFlyShare(h), `thins out with height (${h} m)`);
+  const run = (y, flying) => {
+    const c = context('?debug=1&time=evening'); c.terrain = { heightAt: () => 40 };
+    const view = createKamakuraDrift(c), f = frame(); f.flying = flying; f.pos = { x: 30, y, z: -40 };
+    try { for (let i = 0; i < 900; i++) view.update(f); return { ...globalThis.__kzDrift().amounts }; } finally { view.dispose(); }
+  };
+  // The overlooks stand 17 to 85 m above the land under them: nothing of any kind is left there.
+  const high = run(40 + 30, true), low = run(40 + 3, true), walk = run(40 + 30, false);
+  const base = driftAmounts({ meadow: 1, river: 1 }, 'evening');
+  for (const k of DRIFT_KINDS) {
+    assert(high[k] < 1e-3, `${k} 30 m above the ground: ${high[k]}`);
+    assert(Math.abs(walk[k] - base[k]) < 1e-3, `${k} walking: ${walk[k]} for ${base[k]}`);
+    const keep = k === 'leaf' || k === 'petal' ? DRIFT.flyKeep : 1;
+    assert(Math.abs(low[k] - base[k] * keep) < 1e-3, `${k} 3 m above the ground: ${low[k]} for ${base[k] * keep}`);
+  }
+  assert(base.petal > 0.5 && base.dust > 0.5 && base.firefly > 0.5, 'the meadow by the river holds every kind');
 });

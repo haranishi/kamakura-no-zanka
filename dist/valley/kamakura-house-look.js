@@ -45,7 +45,10 @@ export const HOUSE_LOOK = Object.freeze({
   strawCourseM: 0.9, // metres down the slope between faint course lines
   strawCourseWidth: 0.12, // fraction of a course taken by its line
   strawCourseMul: 0.18, // darkening inside a line at straw 1 (mean kept by brightening between lines)
-  strawCourseFarM: 260, // metres: course lines are gone (they also fade as they shrink below a pixel)
+  // metres: course lines are gone (they also fade as they shrink below a pixel). W2c-39: was 260. From the overlook a
+  // hut 68 m off showed them as 2-pixel lines 18 pixels apart, ruled across the whole roof, and the roof read as glass
+  // in a frame; the patches carry the roof's light and dark from there on (27.3).
+  strawCourseFarM: 60,
   strawMoss: 0.55, // share of moss colour on old patches of north-facing roof faces at straw 1
   strawMossTint: Object.freeze([0.78, 0.94, 0.74]), // multiplier on the straw luminance: dark green-grey
   strawMossDark: 0.7, // moss brightness against the straw's

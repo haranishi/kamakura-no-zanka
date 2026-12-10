@@ -59,9 +59,17 @@ export const MAIN_HOUSES = Object.freeze({
 export const RETYPED_HOUSES = Object.freeze({
   kotesashi: { 0: 'koya_c' }, // the supply base's hut, a gable cottage: the hip cottage read as a pyramid from the overlook
 });
-// houses.roofs on main, for the maps whose roofs changed with a retyped house (without forms it gives houses.json roof keys).
+// Houses W2c-39 moved to other ground as another type, with the row each has in the shipped map. Onakage's cottage stood on
+// the slope behind the farmhouse: its level pad cut 2 to 7 m into the slope and from the overlook the cut read as a grey
+// see-through slab. The smallest hut stands on the flat ground east of the farmhouse instead. MAIN_HOUSES keeps main's row.
+export const RELOCATED_HOUSES = Object.freeze({
+  onakage: { 1: ['koya_d', -39, 95, 15] },
+});
+// houses.roofs on main, for the maps whose roofs changed with a retyped or relocated house (without forms it gives houses.json
+// roof keys).
 export const MAIN_ROOFS = Object.freeze({
   kotesashi: { koya: 'thatch' },
+  onakage: { machiya: 'thatch', koya_b: 'thatch' },
 });
 export async function shippedBlueprint(id) {
   const bp = structuredClone((await import(pathToFileURL(path.join(WORLDS, id + '.mjs')).href)).MAP);

@@ -578,8 +578,9 @@ export const MAP = freeze({
       { x: 18, y: 30, radius_m: 28, height_m: 5, lift_m: 1, strength: 0.7 },
       { x: 60, y: 60, radius_m: 40, height_m: 7, lift_m: 2, strength: 0.8 },
       { x: 9, y: 45, radius_m: 15, height_m: 3.5, lift_m: 4, strength: 0.5 },
-      { x: 58, y: 150, radius_m: 45, height_m: 8, lift_m: 3, strength: 0.9 },
-      { x: 150, y: 200, radius_m: 90, height_m: 10, lift_m: 14, strength: 0.6 },
+      // (W2c-39: two sheets on the valley side of the cliff road are gone, at (58, 150) and (150, 200). From the overlook
+      // the first lay half see-through over the slope beyond the bridge, and the trees standing in it seemed to float on
+      // it; the second hung 14 m above the ground. The valley floor keeps its mist from the sheets below.)
       { x: 200, y: 420, radius_m: 120, height_m: 10, lift_m: 4, strength: 0.8 },
       { x: 300, y: 620, radius_m: 160, height_m: 9, lift_m: 3, strength: 0.9 },
       { x: 420, y: 880, radius_m: 160, height_m: 8, lift_m: 2, strength: 0.9 },

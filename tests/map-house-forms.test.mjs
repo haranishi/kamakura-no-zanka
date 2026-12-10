@@ -253,9 +253,12 @@ test('shipped maps: forms on, the map look, and every moved house listed with it
     if (!prints.REPLACED_MAPS.includes(id)) {
       assert.equal(shipped.houses.list.length, main.houses.list.length, id);
       const moved = prints.MAIN_HOUSES[id] ?? {}, retyped = prints.RETYPED_HOUSES[id] ?? {};
+      const relocated = prints.RELOCATED_HOUSES[id] ?? {};
       shipped.houses.list.forEach((h, k) => {
         const was = main.houses.list[k];
         if (!(k in moved)) return assert.deepEqual(h, was, `${id} house ${k}`);
+        // A relocated house stands exactly where it is listed, as the type listed (W2c-39).
+        if (k in relocated) return assert.deepEqual(h, relocated[k], `${id} house ${k} relocated`);
         // A retyped house keeps main's place and turn; only its type is the one listed.
         if (k in retyped) return assert.deepEqual(h, [retyped[k], ...was.slice(1)], `${id} house ${k} retyped`);
         assert.equal(h[0], was[0], `${id} house ${k} type`);
