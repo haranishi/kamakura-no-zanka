@@ -28,6 +28,7 @@ export const SETS = Object.freeze({
   tread: .34, // m: rough stone step spacing along the flight line.
   ridgeHeight: 2.4, awningHigh: 2.55, awningLow: 2.2, leanHeight: 2.35, clothSag: .15, // m: canvas tents.
   bannerCloth: .6, bannerDrop: .65, bannerRod: .72, // m / height fraction / m: nagare-bata war banner.
+  noboriWidth: .18, noboriLift: 3, // height fraction / lean of the normal: the nobori of &clothband (W2c-42), its cloth's width and soft light.
   gateHeight: 3.2, gatePost: .32, gateLeaf: 2.35, gateOpen: 82, // m / m / m / degrees inward: kabuki-mon.
   toriiRatio: 1.15, toriiLean: .06, // ratio / height fraction: shrine gate proportions (plain weathered or vermilion).
   shrineFloor: .7, shrineWall: 1.85, shrineRidge: 1.4, // m: raised village shrine hall.
@@ -363,10 +364,11 @@ function addShide(ctx, x, topY, z, phaseBase, facingAngle = 0) {
 
 function buildBanner(ctx) {
   const h = ctx.item.height, drop = h * S.bannerDrop;
-  // (W2c-41) Unless &clothband=0: a dark band across the head of the cloth and a stouter pole. Plain pale cloth on a
-  // pole thinner than a pixel read from the overlooks as a see-through pale board floating in the air.
-  const band = ctx.look.cloth, poleR = band ? [.044, .03] : [.034, .022];
-  addPole(ctx, 0, -S.embed * 2, 0, 0, h + .08, 0, poleR[0], poleR[1], 'woodDark', 'solids', 5, true);
+  if (ctx.look.cloth) {
+    buildNobori(ctx, h, drop);
+    return;
+  }
+  addPole(ctx, 0, -S.embed * 2, 0, 0, h + .08, 0, .034, .022, 'woodDark', 'solids', 5, true);
   addPole(ctx, -S.bannerRod / 2, h - .04, -.04, S.bannerRod / 2, h - .04, -.04, .018, .018, 'wood', 'solids', 4, true, true);
   const rows = 6, cols = 2, hw = S.bannerCloth / 2, z = -.046, grid = [];
   for (let j = 0; j <= rows; j++) {
@@ -376,14 +378,40 @@ function buildBanner(ctx) {
     for (let i = 0; i <= cols; i++) line.push([-hw + S.bannerCloth * i / cols, y, z, wind]);
     grid.push(line);
   }
-  if (band) {
-    addClothGrid(ctx, grid.slice(0, 2), 'clothBand');
-    addClothGrid(ctx, grid.slice(1), 'cloth');
-  } else addClothGrid(ctx, grid, 'cloth');
+  addClothGrid(ctx, grid, 'cloth');
   const p = ctx.fr.world(0, 0, 0);
   ctx.out.circles.push({ x: p.x, z: p.z, r: .10, height: h });
   addBox(ctx, 0, h * .5, 0, .08, h, .08, 'woodDark', 'farSolids');
   addQuad(ctx, [[hw, h - .05 - drop, z], [-hw, h - .05 - drop, z], [-hw, h - .05, z], [hw, h - .05, z]], 'cloth', 'farSolids');
+}
+
+// (W2c-42, &clothband) A nobori: the cloth hangs beside the pole, from a crossbar at the head and tied along the pole, and
+// is a sixth of the height wide (1.35 m on a 7.5 m pole). From the overlooks, main's cloth, 0.6 m wide and hung centred on
+// its pole, was a strip of 5 or 6 pixels that the pole split into two pale threads; W2c-41's dark band at its head and
+// stouter pole read as a bare post. And where the sun stands beside the cloth or behind it, the side the overlook sees lay
+// in the cloth's own shadow and took only the blue sky light, and the cloth read as a pale blue board one sees through:
+// that side now takes some of the sun, as thin cloth does (`lift`, SETS_CLOTH_LIGHT in kamakura-sets-view.js).
+function buildNobori(ctx, h, drop) {
+  const w = Math.max(S.bannerCloth, h * S.noboriWidth), x0 = .03, top = h - .06;
+  addPole(ctx, 0, -S.embed * 2, 0, 0, h + .08, 0, .044, .03, 'woodDark', 'solids', 5, true);
+  addPole(ctx, 0, h - .04, 0, x0 + w + .04, h - .04, 0, .02, .02, 'wood', 'solids', 4, true, true);
+  const rows = 6, cols = 3, grid = [];
+  for (let j = 0; j <= rows; j++) {
+    const t = j / rows, line = [];
+    for (let i = 0; i <= cols; i++) {
+      // Held at the head and along the pole: the free corner, low and away from the pole, moves most.
+      const s = i / cols, a = t * s;
+      line.push([x0 + w * s, top - drop * t, 0, [a > 0 ? .3 * a : 0, .05 * a, (t + s) * 3, 1]]);
+    }
+    grid.push(line);
+  }
+  const first = ctx.out.cloth.length;
+  addClothGrid(ctx, grid, 'cloth');
+  for (let i = first; i < ctx.out.cloth.length; i++) ctx.out.cloth[i].lift = S.noboriLift;
+  const p = ctx.fr.world(0, 0, 0);
+  ctx.out.circles.push({ x: p.x, z: p.z, r: .10, height: h });
+  addBox(ctx, 0, h * .5, 0, .08, h, .08, 'woodDark', 'farSolids');
+  addQuad(ctx, [[x0 + w, top - drop, 0], [x0, top - drop, 0], [x0, top, 0], [x0 + w, top, 0]], 'cloth', 'farSolids');
 }
 
 function buildTent(ctx) {
@@ -1457,9 +1485,9 @@ function placeWall(wall, index, terrain, out) {
 
 // Looks added after main, each with its flag (on unless the flag is 0): `thatch` (&shedthatch) draws thatched sheds
 // in straw with a steeper, thicker roof; `baleWall` (&balewall) builds bale stacks marked `stack: 'wall'` as walls;
-// `cloth` (&clothband) gives banners a dark head band and a stouter pole, and awnings a dark valance; `size`
-// (&setsize) builds carts and bale stacks at their `size` (at 1 when off); `toriiBold` (&toriibold) builds torii posts and
-// beams in proportion to the width (W2c-42, see buildTorii).
+// `cloth` (&clothband) builds banners as nobori (buildNobori: W2c-42; in W2c-41 it gave them a dark head band) and
+// gives awnings a dark valance; `size` (&setsize) builds carts and bale stacks at their `size` (at 1 when off);
+// `toriiBold` (&toriibold) builds torii posts and beams in proportion to the width (W2c-42, see buildTorii).
 // With a look off, the plan is the one main made.
 export const SETS_LOOK = Object.freeze({ thatch: true, baleWall: true, cloth: true, size: true, toriiBold: true });
 export function setsLook(search = '') {

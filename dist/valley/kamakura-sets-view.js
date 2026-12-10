@@ -15,6 +15,8 @@ attribute vec3 aSetsCenter;
 uniform float uTime, uWind;
 uniform vec2 uWindDir;
 attribute vec4 aSetsWind;
+attribute float aSetsLift;
+varying float vSetsLift;
 ${GUST_GLSL}
 #endif
 #ifdef SETS_EMBER
@@ -35,6 +37,7 @@ float setsVis = setsNear;
 // Set pieces are a designed layout, so only distance culls them: the colliders never thin out, and neither may the drawing.
 setsVis *= 1.0 - step(uSetsFar, setsDist);
 #ifdef SETS_CLOTH
+vSetsLift = aSetsLift;
 float setsAmp = aSetsWind.x;
 if (setsAmp > 0.0001) {
   float setsGust = kzGustBand(aSetsCenter.xz, uTime, uWindDir);
@@ -65,6 +68,23 @@ diffuseColor.rgb *= vSetsEmber;
 #endif
 `;
 
+// Cloth with a lift (the nobori of &clothband, W2c-42), seen from the side away from the sun: that side faces away from
+// the sun and lies in the cloth's own shadow, and took only the sky's blue light, so that a banner with the sun beside or
+// behind it read as a pale blue board. It takes the sun as a cloth whose normal leans toward the sky by the lift would
+// (1 = 45 degrees), unshadowed, as light through thin cloth. The side toward the sun is lit as before. (The sun is the
+// first directional light: it casts the shadows, which three.js puts first, and it is added before the fill light.)
+export const SETS_CLOTH_FRAGMENT_PARS = `
+varying float vSetsLift;
+`;
+export const SETS_CLOTH_LIGHT = `
+#if NUM_DIR_LIGHTS > 0 && ! defined( SETS_MASK )
+if (vSetsLift > 0.0 && dot(normal, directionalLights[0].direction) < 0.0) {
+  vec3 setsSoft = normalize(normal + vSetsLift * normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz));
+  reflectedLight.directDiffuse += saturate(dot(setsSoft, directionalLights[0].direction)) * directionalLights[0].color * BRDF_Lambert(material.diffuseColor);
+}
+#endif
+`;
+
 export function installSetsShader(material, uniforms, mode, far = false, debug = false) {
   material.defines = {
     ...material.defines,
@@ -87,6 +107,12 @@ export function installSetsShader(material, uniforms, mode, far = false, debug =
       shader.fragmentShader = shader.fragmentShader
         .replace('#include <common>', '#include <common>\nvarying float vSetsEmber;')
         .replace('#include <color_fragment>', '#include <color_fragment>\n' + SETS_EMBER_FRAGMENT);
+    }
+    // Lit cloth only: the debug (basic) and depth programs take no light.
+    if (mode === 'cloth' && shader.fragmentShader.includes('#include <lights_fragment_end>')) {
+      shader.fragmentShader = shader.fragmentShader
+        .replace('#include <common>', '#include <common>\n' + SETS_CLOTH_FRAGMENT_PARS)
+        .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n' + SETS_CLOTH_LIGHT);
     }
   };
   material.customProgramCacheKey = () => `sets-${mode}-${+far}-${+debug}-2`;

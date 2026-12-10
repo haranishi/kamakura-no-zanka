@@ -1,6 +1,7 @@
 // W2c-41: looks added to the set pieces after main, each behind its own flag: thatched sheds in straw (&shedthatch),
-// bale stacks built as walls (&balewall, only where a map asks for `stack: 'wall'`), a dark band on banners and
-// awnings (&clothband), and carts and bale stacks built up to 1.3 times larger (&setsize, where a map gives `size`).
+// bale stacks built as walls (&balewall, only where a map asks for `stack: 'wall'`), banners built as nobori and a dark
+// valance on awnings (&clothband; W2c-42 made the banners nobori, W2c-41 gave them a dark head band), and carts and bale
+// stacks built up to 1.3 times larger (&setsize, where a map gives `size`).
 // W2c-42: torii members in proportion to the width (&toriibold).
 // With every flag at 0 the plan is the one main made.
 import test from 'node:test';
@@ -158,24 +159,53 @@ test('the stack keys stay off pyramids and are checked', () => {
   }
 });
 
-test('banners get a dark head band and a stouter pole; awnings a dark valance', () => {
+test('banners are built as nobori: the cloth beside a stouter pole, a sixth of the height wide and lit as thin cloth; awnings get a dark valance', () => {
   const on = prepareSets(source(), flat), off = prepareSets(source(), flat, OFF);
-  const banner = 4, awning = 5, ridge = 6;
-  const bandOn = ofItem(on, 'cloth', banner).filter(r => r.role === 'clothBand');
-  assert.equal(bandOn.length, 2, 'the top row of the cloth, both columns');
-  assert(bandOn.every(r => Math.min(...r.pts.map(p => p.y)) > 5 + 5 * (1 - S.bannerDrop / 2)), 'the band is at the head');
-  assert.equal(ofItem(on, 'cloth', banner).length, ofItem(off, 'cloth', banner).length);
-  assert.deepEqual(ofItem(on, 'farSolids', banner), ofItem(off, 'farSolids', banner), 'the far banner is unchanged');
+  const banner = 4, awning = 5, ridge = 6, height = 5, top = 5 + height - .06, drop = height * S.bannerDrop;
+  const width = Math.max(S.bannerCloth, height * S.noboriWidth);
+  const cloth = ofItem(on, 'cloth', banner);
+  assert.equal(cloth.length, 18, 'six rows of three');
+  assert(cloth.every(r => r.role === 'cloth' && r.lift === S.noboriLift), 'plain cloth, with a lift');
+  assert(ofItem(off, 'cloth', banner).every(r => r.role === 'cloth' && r.lift === undefined), 'main\'s cloth has no lift');
+  // Beside the pole, not across it: every point lies on one side of the pole's axis, in one vertical plane, from the
+  // pole's face to one width beyond it.
+  const { x: cx, z: cz } = on.items[banner];
+  const pts = cloth.flatMap(r => r.pts);
+  const far = pts.reduce((a, p) => (Math.hypot(p.x - cx, p.z - cz) > Math.hypot(a.x - cx, a.z - cz) ? p : a));
+  const dir = [(far.x - cx) / Math.hypot(far.x - cx, far.z - cz), (far.z - cz) / Math.hypot(far.x - cx, far.z - cz)];
+  for (const p of pts) {
+    const along = (p.x - cx) * dir[0] + (p.z - cz) * dir[1], across = (p.x - cx) * dir[1] - (p.z - cz) * dir[0];
+    assert(along > .029 && along < .03 + width + 1e-9 && Math.abs(across) < 1e-9, `point ${p.x},${p.z} off the cloth's plane`);
+  }
+  assert(Math.abs(Math.hypot(far.x - cx, far.z - cz) - (.03 + width)) < 1e-9);
+  const ys = pts.map(p => p.y);
+  assert(Math.abs(Math.max(...ys) - top) < 1e-9 && Math.abs(Math.min(...ys) - (top - drop)) < 1e-9);
+  // Held at the head and along the pole: only points below the head and away from the pole move in the wind.
+  for (const p of pts) {
+    const along = (p.x - cx) * dir[0] + (p.z - cz) * dir[1];
+    if (Math.abs(p.y - top) < 1e-9 || along < .031) assert.equal(p.w[0], 0);
+  }
+  assert(pts.some(p => p.w[0] > .29), 'the free corner moves');
+  // A stouter pole than main's, at most 1.3 times, and the far banner the same cloth as the near one.
   const pole = plan => ofItem(plan, 'solids', banner).find(r => r.op === 'pole' && r.role === 'woodDark');
   assert(pole(on).r0 > pole(off).r0 && pole(on).r0 / pole(off).r0 <= 1.3);
+  const farCloth = ofItem(on, 'farSolids', banner).find(r => r.op === 'quad');
+  const span = q => q.pts.map(p => Math.hypot(p.x - cx, p.z - cz));
+  assert(Math.abs(Math.min(...span(farCloth)) - .03) < 1e-9 && Math.abs(Math.max(...span(farCloth)) - (.03 + width)) < 1e-9);
+  assert(Math.abs(Math.max(...farCloth.pts.map(p => p.y)) - top) < 1e-9);
+  // The lift reaches the cloth's vertices: the banner's only; nothing else's, and nothing with the flag at 0.
+  const lifts = plan => Array.from(buildSetsGeometries(plan).clothNear.attributes.aSetsLift.array);
+  assert.equal(lifts(on).filter(v => v === S.noboriLift).length, 18 * 6);
+  assert(lifts(on).every(v => v === 0 || v === S.noboriLift));
+  assert(lifts(off).every(v => v === 0));
+  // Awnings: the dark valance (W2c-41) stays.
   const valance = plan => ofItem(plan, 'cloth', awning).filter(r => r.role === 'clothBand').length;
   assert.equal(valance(on), 2);
   assert.equal(valance(off), 0);
   assert.deepEqual(ofItem(on, 'cloth', ridge), ofItem(off, 'cloth', ridge));
-  // The palette has the band colour, and it is dark against the cloth.
+  // The palette has the valance colour, and it is dark against the cloth.
   const sum = c => c[0] + c[1] + c[2];
   assert(sum(SETS_ART.palette.clothBand) * 3 < sum(SETS_ART.palette.cloth));
-  assert(buildSetsGeometries(on).clothNear);
 });
 
 test('a larger piece is seated by the ground under its own corners: the size is applied once, not twice', () => {
