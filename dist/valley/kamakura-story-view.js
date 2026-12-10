@@ -30,11 +30,11 @@ export function createKamakuraStory(context) {
   const ui = doc.createElement('div');
   ui.className = 'kz-story';
   ui.innerHTML = `<div class="kz-arrival"><p class="kz-arrival-chapter"></p><h2></h2><p class="kz-arrival-meta"></p></div>
-    <p class="kz-objective" hidden><span>目的</span><span class="kz-objective-text"></span></p>
-    <p class="kz-keys" hidden>WASD／矢印：歩く · Shift：走る · E：話す · マウス：視点 · Esc：休止<span class="kz-keys-touch"> · 指：左半分で歩く・右半分で視点</span></p>
+    <div class="kz-guide"><p class="kz-objective" hidden><span>目的</span><span class="kz-objective-text"></span></p>
+    <p class="kz-keys" hidden><span class="kz-pc">WASD／矢印：歩く · Shift：走る · E：話す · マウス：視点 · Esc：休止</span><span class="kz-keys-touch">指：左半分で歩く · 右半分で視点 · 会話は画面を押して進む</span></p></div>
     <p class="kz-banter" hidden><b></b><span></span></p>
-    <div class="kz-choice" hidden><p class="kz-choice-head">選ぶ（1・2）</p><button type="button"></button><button type="button"></button></div>
-    <button type="button" class="kz-talk" hidden>E：話す</button>`;
+    <div class="kz-choice" hidden><p class="kz-choice-head">選ぶ<span class="kz-pc">（1・2）</span></p><button type="button"></button><button type="button"></button></div>
+    <button type="button" class="kz-talk" hidden><span class="kz-pc">E：</span><span class="kz-talk-label">話す</span></button>`;
   (context.hud?.root || doc.body).append(ui);
   const arrivalEl = ui.querySelector('.kz-arrival');
   const chapterEl = ui.querySelector('.kz-arrival-chapter');
@@ -48,7 +48,7 @@ export function createKamakuraStory(context) {
   const banterLine = banterEl.querySelector('span');
   const choiceEl = ui.querySelector('.kz-choice');
   const choiceBtns = [...choiceEl.querySelectorAll('button')];
-  const talkBtn = ui.querySelector('.kz-talk');
+  const talkBtn = ui.querySelector('.kz-talk'), talkLabel = talkBtn.querySelector('.kz-talk-label');
 
   const qa = new URLSearchParams(context.search || '').get('qa') === '1';
   const hold = context.hold || null;
@@ -128,6 +128,7 @@ export function createKamakuraStory(context) {
   function applyLock() {
     const lock = wantLock();
     if (hold) hold.input = lock;
+    doc.body?.classList.toggle('kz-story-busy', lock);   // 会話・選択・到着の間は、指で押す右下のボタン（斬る・避ける・走る）を隠す
     if (lock) {
       context.input?.setEnabled(false);
       // 行は E・Enter・Space・クリックで送るので、マウスの固定はそのまま。外すのは、ボタンで選ぶときと、ページを移るときだけ
@@ -565,7 +566,7 @@ export function createKamakuraStory(context) {
       refreshGuide();
       const near = story.arrived && !story.talk ? nearestTarget() : null;
       talkBtn.hidden = !near;
-      if (near) talkBtn.textContent = near.kind === 'exit' ? `E：${near.label}` : 'E：話す';
+      if (near) talkLabel.textContent = near.kind === 'exit' ? near.label : '話す';
       applyLock();
     },
     setPaused(on) { paused = !!on; if (!paused && !disposed) applyLock(); },
@@ -575,6 +576,7 @@ export function createKamakuraStory(context) {
       ac.abort();
       ui.remove();
       if (hold) { hold.flight = false; hold.input = false; }
+      doc.body?.classList.remove('kz-story-busy');
       if (!paused) context.input?.setEnabled(true);   // 層が途中で閉じても、主人公を止めたままにしない
       hideDialogue();
       toast?.classList.remove('on');

@@ -207,7 +207,7 @@ export const STOPS = freeze([
       { id: 'avenue', place: '若宮大路', r: 7, label: '若宮大路で、町の様子を見る', npcs: [{ id: 'townswoman' }, { id: 'child', at: [1.2, -0.6] }], lines: [
         L('townswoman', 'また戦かい。今度は、どっちの軍だい。'), L('hero', 'どちらでもいい。家に入っていろ。火は、つけさせない。'),
         L('doen', '兵が家に押し入らぬよう、わしが辻に立とう。'), L('child', '……お侍さま、こわくない人？'), L('hero', '……こわくない人に、なりたい。')] },
-      { id: 'gate', en: [40, -120], r: 6, after: ['avenue'], label: '焼けた門の跡へ', lines: [
+      { id: 'gate', en: [68, -133], r: 6, after: ['avenue'], label: '焼けた門の跡へ', lines: [
         L('hero', 'ここだ。あの夜、私はこの門を守っていた。'), L('yajuro', '門は……もう、無いな。'), L('hero', '門は無い。だが、人は戻ってきている。'),
         L('yajuro', 'あの夜、貴殿が逃がした子も、どこかで生きておろう。'), L('hero', '……そうであれば、いい。')] },
       { id: 'temple', place: '東勝寺跡', r: 7, after: ['gate'], label: '東勝寺の跡へ', lines: [
