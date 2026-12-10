@@ -1,6 +1,7 @@
 // W2c-41: looks added to the set pieces after main, each behind its own flag: thatched sheds in straw (&shedthatch),
 // bale stacks built as walls (&balewall, only where a map asks for `stack: 'wall'`), a dark band on banners and
 // awnings (&clothband), and carts and bale stacks built up to 1.3 times larger (&setsize, where a map gives `size`).
+// W2c-42: torii members in proportion to the width (&toriibold).
 // With every flag at 0 the plan is the one main made.
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -9,7 +10,7 @@ import { SETS as S, SETS_LOOK, decodeSets, footprintOf, prepareSets, setsLook, s
 import { SETS_ART, buildSetsGeometries } from '../dist/valley/kamakura-sets-kit.js';
 
 const flat = { bounds: { minX: -2000, maxX: 2000, minZ: -2000, maxZ: 2000 }, heightAt: () => 5, waterAt: () => 0, slopeAt: () => 0, walkable: () => true };
-const OFF = Object.freeze({ thatch: false, baleWall: false, cloth: false, size: false });
+const OFF = Object.freeze({ thatch: false, baleWall: false, cloth: false, size: false, toriiBold: false });
 const source = (extra = []) => ({
   schema: 'kz-sets/0.1',
   items: [
@@ -29,9 +30,10 @@ const digest = plan => createHash('sha256')
 const ofItem = (plan, list, index) => plan[list].filter(r => r.cx === plan.items[index].x && r.cz === plan.items[index].z);
 
 test('each look is on unless its flag is 0', () => {
-  const ON = { thatch: true, baleWall: true, cloth: true, size: true };
+  const ON = { thatch: true, baleWall: true, cloth: true, size: true, toriiBold: true };
   assert.deepEqual(setsLook(''), ON);
-  assert.deepEqual(setsLook('?shedthatch=0&balewall=0&clothband=0&setsize=0'), OFF);
+  assert.deepEqual(setsLook('?shedthatch=0&balewall=0&clothband=0&setsize=0&toriibold=0'), OFF);
+  assert.deepEqual(setsLook('?toriibold=0'), { ...ON, toriiBold: false });
   assert.deepEqual(setsLook('?balewall=0'), { ...ON, baleWall: false });
   assert.deepEqual(setsLook('?setsize=0'), { ...ON, size: false });
   assert.deepEqual({ ...SETS_LOOK }, ON);
@@ -211,4 +213,19 @@ test('a short top row of a wall stack keeps the columns of the rows below it: no
     }
   }
   assert(shortRows >= 1, 'the stack has a short row to test');
+});
+
+test('toriibold: thicker posts and beams in proportion to the width; at 0 the torii are the ones main made', () => {
+  const torii = { schema: 'kz-sets/0.1', items: [
+    { type: 'torii', x: 0, y: 0, yaw: 140, width: 5, color: 'vermilion' },
+    { type: 'torii', x: 20, y: 0, yaw: 0, width: 3 },
+    { type: 'torii', x: 40, y: 0, yaw: 90, width: 2 },
+  ] };
+  // The digest of these three torii on dist/valley/kamakura-sets.js before W2c-42.
+  assert.equal(digest(prepareSets(torii, flat, OFF)), 'cf407780d21658dd');
+  const radii = plan => plan.circles.map(c => Math.round(c.r * 1000) / 1000);
+  assert.deepEqual(radii(prepareSets(torii, flat, OFF)), [0.19, 0.19, 0.156, 0.156, 0.14, 0.14]);
+  // On: a 5 m torii has 0.5 m posts (0.32 m before); the smallest keeps its size.
+  assert.deepEqual(radii(prepareSets(torii, flat)), [0.28, 0.28, 0.18, 0.18, 0.14, 0.14]);
+  assert.notEqual(digest(prepareSets(torii, flat)), digest(prepareSets(torii, flat, OFF)));
 });

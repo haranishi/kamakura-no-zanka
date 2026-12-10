@@ -982,7 +982,11 @@ function buildGate(ctx) {
 
 function buildTorii(ctx) {
   const w = ctx.item.width, h = w * S.toriiRatio, x = w / 2, lean = h * S.toriiLean;
-  const r = Math.max(.10, Math.min(.16, w * .042));
+  // (&toriibold) Members in proportion to the width: posts 0.1 of it across, the top lintel 0.07 deep, the tie beam
+  // 0.045 (a 5 m torii had 0.32 m posts and a 0.16 m lintel, one or two pixels from a distant overlook).
+  const bold = ctx.look?.toriiBold !== false;
+  const r = bold ? Math.max(.10, w * .05) : Math.max(.10, Math.min(.16, w * .042));
+  const kasagi = bold ? Math.max(.16, w * .07) : .16, nuki = bold ? Math.max(.11, w * .045) : .11;
   // One role for posts and beams; the model has no separate cap on the top beam, so nothing keeps the dark colour in the vermilion variant.
   const role = ctx.item.color === 'vermilion' ? 'vermilion' : 'woodWeathered';
   for (const s of [-1, 1]) {
@@ -992,12 +996,12 @@ function buildTorii(ctx) {
     ctx.out.circles.push({ x: p.x, z: p.z, r: Math.max(.14, r + .03), height: h });
   }
   // Straight overhanging top lintel (kasagi) and lower tie beam (nuki).
-  addBox(ctx, 0, h, 0, w * 1.56, .16, .18, role);
-  addBox(ctx, 0, h * .78, 0, w * 1.24, .11, .09, role, 'solids', 0, .92);
+  addBox(ctx, 0, h, 0, w * 1.56, kasagi, Math.max(.18, kasagi), role);
+  addBox(ctx, 0, h * .78, 0, w * 1.24, nuki, Math.max(.09, nuki * .8), role, 'solids', 0, .92);
   // Far torii: two leaning posts + lintels.
   for (const s of [-1, 1]) addPole(ctx, s * x, 0, 0, s * (x - lean), h, 0, r, r, role, 'farSolids', 4);
-  addBox(ctx, 0, h, 0, w * 1.56, .18, .18, role, 'farSolids');
-  addBox(ctx, 0, h * .78, 0, w * 1.24, .11, .10, role, 'farSolids');
+  addBox(ctx, 0, h, 0, w * 1.56, Math.max(.18, kasagi), Math.max(.18, kasagi), role, 'farSolids');
+  addBox(ctx, 0, h * .78, 0, w * 1.24, nuki, Math.max(.10, nuki * .8), role, 'farSolids');
 }
 
 function buildShrine(ctx) {
@@ -1454,14 +1458,15 @@ function placeWall(wall, index, terrain, out) {
 // Looks added after main, each with its flag (on unless the flag is 0): `thatch` (&shedthatch) draws thatched sheds
 // in straw with a steeper, thicker roof; `baleWall` (&balewall) builds bale stacks marked `stack: 'wall'` as walls;
 // `cloth` (&clothband) gives banners a dark head band and a stouter pole, and awnings a dark valance; `size`
-// (&setsize) builds carts and bale stacks at their `size` (at 1 when off).
+// (&setsize) builds carts and bale stacks at their `size` (at 1 when off); `toriiBold` (&toriibold) builds torii posts and
+// beams in proportion to the width (W2c-42, see buildTorii).
 // With a look off, the plan is the one main made.
-export const SETS_LOOK = Object.freeze({ thatch: true, baleWall: true, cloth: true, size: true });
+export const SETS_LOOK = Object.freeze({ thatch: true, baleWall: true, cloth: true, size: true, toriiBold: true });
 export function setsLook(search = '') {
   const q = new URLSearchParams(search);
   return {
     thatch: q.get('shedthatch') !== '0', baleWall: q.get('balewall') !== '0', cloth: q.get('clothband') !== '0',
-    size: q.get('setsize') !== '0',
+    size: q.get('setsize') !== '0', toriiBold: q.get('toriibold') !== '0',
   };
 }
 const asPyramid = item => {
