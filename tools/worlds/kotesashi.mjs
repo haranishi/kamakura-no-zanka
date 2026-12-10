@@ -163,8 +163,10 @@ const streak = (x, y, len, wid, turnDeg) => {
     return [Math.round((x + ex * c - ey * s) * 10) / 10, Math.round((y + ex * s + ey * c) * 10) / 10];
   });
 };
+// W2c-40: the near five are a fifth to a half wider across (the overlook sees them edge on: 22 m of depth 160 m out is
+// about 30 pixels), with a narrower soft edge (see landuse) and a paler colour (see ground).
 const STRAW = [
-  [22, 158, 44, 11, 8], [-22, 226, 30, 8, -14], [52, 262, 36, 10, 12], [-8, 302, 52, 13, -6], [44, 392, 40, 11, 18],
+  [22, 158, 48, 13, 8], [-22, 226, 36, 11, -14], [52, 262, 40, 13, 12], [-8, 302, 56, 16, -6], [44, 392, 44, 13, 18],
   [36, 424, 60, 14, 4], [-22, 484, 46, 12, -10], [70, 498, 34, 10, 10], [10, 566, 56, 14, 6], [-70, 610, 40, 12, -8],
   [90, 640, 44, 12, 10],
 ];
@@ -175,12 +177,15 @@ const COPSES = [
   [-396, 1004, 38, 28, 0], [394, 1064, 36, 26, 0], [-6, 874, 30, 22, 4], [-468, 764, 38, 26, 0], [472, 724, 36, 26, 0],
 ];
 
-// Bamboo in front of the east wood (round 1 of W2c-35): tall narrow groves [x, y, half width, half depth]. Three stand
+// Bamboo in front of the east wood (round 1 of W2c-35): tall narrow groves [x, y, half width, half depth]. Three (four since W2c-40) stand
 // at the back of the bay (see forest.clearings) and two further north between the road and the wood, each at its own
 // bearing from the overlook (lined up along the edge, as first set, they read as one pale band). All stand beyond the
 // east road as the overlook sees it, so that they hide neither the road nor its riders. (The single broad grove there
 // read as one pale mass; the nearer grove south of it stood across the overlook's line to the road at (75, 216).)
-const GROVES = [[89, 171, 3.5, 8], [89, 206, 3.5, 8], [91, 241, 3.5, 8], [97, 284, 4, 10], [124, 400, 3.5, 9]];
+// W2c-40: a third grove between the two in the bay, where a pine and a broadleaf of 11 to 12 m stood before the foot of
+// the northern one. Seen through the notch in the wood's corner (see forest.clearings), the culms of the bay's groves now
+// show under their crowns; the trees between them hid half of that.
+const GROVES = [[89, 171, 3.5, 8], [89, 188.5, 3.5, 6], [89, 206, 3.5, 8], [91, 241, 3.5, 8], [97, 284, 4, 10], [124, 400, 3.5, 9]];
 
 // Thickets over the open plain: low bushes standing close enough for their crowns to join, now and then with a small
 // tree or pine beside them, set in loose groups with open grass between. (Scattered in ones and fours, of one kind and
@@ -194,8 +199,10 @@ const PLAIN_BUSHES = (() => {
   const rnd = () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296;
   const r1 = v => Math.round(v * 10) / 10;
   const keepOff = [
-    [-35, 143, 10], [-6, 192, 9], [17, 252, 9], [18, 107, 9], [-12, 119, 8], [30, 100, 10],
+    [-33, 144, 15], [-6, 192, 14], [16, 252, 14], [18, 107, 9], [-12, 119, 8], [30, 100, 10],
     [62, 345, 9], [-38, 392, 9], [30, 520, 9],
+    // (W2c-40: a thicket 30 m behind the first knoll stood among the heads of its men on foot.)
+    [-30, 174, 5],
   ];
   const offRoad = (x, y) => [WEST_ROAD, NORTH_ROAD, EAST_ROAD, BASE_LANE].every(xy => xy.every(([bx, by], i) => {
     if (i === 0) return true;
@@ -299,12 +306,17 @@ export const MAP = freeze({
   roads: [
     { id: 'west_road', name: '西の道', kind: 'kaido', width: 3, xy: WEST_ROAD },
     { id: 'north_road', name: '北への道', kind: 'kaido', width: 3, xy: NORTH_ROAD },
-    { id: 'east_road', name: '東の道', kind: 'kaido', width: 3, xy: EAST_ROAD },
+    // W2c-40: the east road in two, parted at the bay's south end, so that its riders ride only the northern 470 m (the
+    // engine spreads a road's columns over its whole length, and of the 640 m the overlook sees only the 70 m of the
+    // bay well). 2.8 m wide: from 3 m the engine sets riders two abreast. See horses.riders.
+    { id: 'east_road', name: '東の道', kind: 'kaido', width: 2.8, xy: EAST_ROAD.slice(0, 5) },
+    { id: 'east_road_north', name: '東の道', kind: 'kaido', width: 2.8, xy: EAST_ROAD.slice(4) },
     { id: 'base_lane', name: '拠点の入り口', kind: 'trail', width: 2.5, xy: BASE_LANE },
   ],
   landuse: [
     // Streaks of pale pampas grass along the swells (before the road bands, which lie over them).
-    ...STRAW.map(([x, y, len, wid, turn]) => ({ class: 'sand', poly: streak(x, y, len, wid, turn), feather: 7 })),
+    // (W2c-40: a soft edge of 3.5 m; at 7 m a streak faded from its middle and read as light on a swell.)
+    ...STRAW.map(([x, y, len, wid, turn]) => ({ class: 'sand', poly: streak(x, y, len, wid, turn), feather: 3.5 })),
     // Bare trodden earth round the sheds and the awning; the corners of the yard keep their grass (the whole yard as
     // bare earth was one pale brown slab in the overlook's corner). Grass grows on the class `soil`, not on `mud`.
     { class: 'mud', poly: [[13, 60], [26, 57], [40, 60], [44, 70], [43, 81], [33, 85], [20, 84], [13, 76]], feather: 4 },
@@ -358,8 +370,9 @@ export const MAP = freeze({
       // Outliers of the two woods on the plain, a little way off each road: the edge does not run as one line.
       // (Kept low and off the near ground: a clump of 12 m trees at (-38, 116) stood before the first knoll's group.)
       // Round 1 of W2c-35: pines and cedars among them, and three more outliers further north.
+      // (W2c-40: the first at (-46, 212), from (-48, 176): there its trees stood just behind the first knoll's riders.)
       ...[
-        [-48, 176, 6], [-40, 222, 7], [-22, 282, 7], [-48, 346, 8], [62, 250, 6], [58, 300, 6], [84, 440, 7], [40, 150, 6],
+        [-46, 212, 6], [-40, 222, 7], [-22, 282, 7], [-48, 346, 8], [62, 250, 6], [58, 300, 6], [84, 440, 7], [40, 150, 6],
         [-50, 300, 5], [-76, 402, 6], [124, 446, 7],
       ].map(([x, y, r], k) => ({
         where: ring(x, y, r, r * 0.8, 8, k),
@@ -425,6 +438,13 @@ export const MAP = freeze({
       // hid the road and its riders. Cleared from the bushes before the edge to the bamboo beyond the road (four to ten
       // metres past it), between y 132 and 245.
       [[44, 134], [62, 132], [87, 136], [89, 152], [85, 162], [86, 182], [85, 197], [85, 216], [86, 233], [66, 245], [59, 224], [52, 192], [46, 162]],
+      // W2c-40: a notch through the wood's corner behind the supply base, between the overlook's lines to (78, 128) and to
+      // (92, 215). The pines and tall trees of that corner (10 to 18 m, 95 to 150 m out) stood across those lines and hid
+      // the bay: the stretch of the east road that runs across the view there (where a column shows its horses side by side
+      // rather than one behind the other) and the foot of the bamboo at the back of the bay. Both critics saw one dot on
+      // that road.
+      // (Its north side overlaps the bay: a sliver left between the two grew a 13 m tree before the road.)
+      [[47, 82], [54, 82], [60, 92], [67, 104], [73, 114], [79.5, 124], [87, 138], [62, 136], [47, 132]],
     ],
     margin: { road: 2.5, river: 2, house: 3, set: 3, water: 1.5 },
   },
@@ -434,18 +454,19 @@ export const MAP = freeze({
   bamboo: GROVES.map(([x, y, a, b], k) => ({ where: ring(x, y, a, b, 10, k * 0.3), density: 900, height: [13, 18], radius: [1, 2] })),
   trees: [
     // A small tree and bushes on each near knoll, by its rocks (trees of 6 to 7 m stood over the groups like parasols).
-    { species: 'deciduous', x: -40, y: 148, height: 4.2, crown: 2.2 }, { species: 'pine', x: -28, y: 145.5, height: 4.6, crown: 1.6 },
-    { species: 'evergreen', x: -41.5, y: 146.5, height: 2.2, crown: 1.2 },
-    { species: 'deciduous', x: -39, y: 149.5, height: 1.8, crown: 1 },
-    { species: 'deciduous', x: -9, y: 195, height: 4, crown: 2 }, { species: 'evergreen', x: -10.5, y: 196.2, height: 2, crown: 1.1 },
+    // (W2c-40: moved off to the sides of the groups, which stand in a row across each knoll top; see horses.standing.)
+    { species: 'deciduous', x: -50, y: 150, height: 4.2, crown: 2.2 }, { species: 'pine', x: -17, y: 147, height: 4.6, crown: 1.6 },
+    { species: 'evergreen', x: -51, y: 146.5, height: 2.2, crown: 1.2 },
+    { species: 'deciduous', x: -47.5, y: 151.5, height: 1.8, crown: 1 },
+    { species: 'deciduous', x: -28, y: 197, height: 4, crown: 2 }, { species: 'evergreen', x: -26, y: 191.5, height: 2, crown: 1.1 },
     { species: 'deciduous', x: -3.2, y: 194.6, height: 1.7, crown: 1 },
-    { species: 'deciduous', x: 14, y: 254.5, height: 4.4, crown: 2.2 }, { species: 'pine', x: 23, y: 253.5, height: 4.2, crown: 1.5 },
-    { species: 'evergreen', x: 12.6, y: 255.6, height: 2.1, crown: 1.1 },
-    { species: 'deciduous', x: 21.6, y: 255, height: 1.8, crown: 1 },
+    { species: 'deciduous', x: 3, y: 257.5, height: 4.4, crown: 2.2 }, { species: 'pine', x: 30, y: 256, height: 4.2, crown: 1.5 },
+    { species: 'evergreen', x: 1, y: 254, height: 2.1, crown: 1.1 },
+    { species: 'deciduous', x: 31, y: 250, height: 1.8, crown: 1 },
     // Round 1 of W2c-35: more bushes by the rocks of the near knolls, and on each farther knoll (whose small woods were
     // a forest region of eight or so trees of 5 to 11 m) one or two small trees with bushes by its rocks.
-    { species: 'evergreen', x: -28.5, y: 136.5, height: 1.6, crown: 1 }, { species: 'deciduous', x: -33.5, y: 136, height: 1.4, crown: 0.9 },
-    { species: 'deciduous', x: -0.5, y: 189.6, height: 1.5, crown: 1 }, { species: 'pine', x: -13.5, y: 193.5, height: 3.6, crown: 1.3 },
+    { species: 'evergreen', x: -19, y: 139, height: 1.6, crown: 1 }, { species: 'deciduous', x: -33.5, y: 136, height: 1.4, crown: 0.9 },
+    { species: 'deciduous', x: -0.5, y: 189.6, height: 1.5, crown: 1 }, { species: 'pine', x: -24, y: 203, height: 3.6, crown: 1.3 },
     { species: 'evergreen', x: 19.5, y: 245.2, height: 1.4, crown: 0.9 },
     { species: 'deciduous', x: 56, y: 349, height: 4.5, crown: 2.2 }, { species: 'pine', x: 67.5, y: 349.5, height: 4, crown: 1.4 },
     { species: 'evergreen', x: 68.5, y: 341, height: 1.8, crown: 1.1 }, { species: 'deciduous', x: 64.5, y: 340, height: 1.5, crown: 1 },
@@ -475,6 +496,18 @@ export const MAP = freeze({
     { species: 'evergreen', x: -3, y: 65, height: 3.5, crown: 3 }, { species: 'deciduous', x: 6, y: 69, height: 4, crown: 3.4 },
     { species: 'evergreen', x: 4, y: 80, height: 3.5, crown: 3 }, { species: 'deciduous', x: 8, y: 53, height: 3.2, crown: 2.8 },
     { species: 'deciduous', x: 30, y: 100, height: 3.6, crown: 3.2 }, { species: 'evergreen', x: 26, y: 105, height: 3.2, crown: 2.8 },
+    // W2c-40: low trees and bushes in the notch through the wood's corner (see forest.clearings), each one and a half
+    // metres or more under the overlook's lines to the bay's road and bamboo: 7 to 8 m by the wood's edge, 5 to 6.5 m
+    // in the middle, bushes of 2.2 to 2.4 m by the road where the lines come down. Cleared bare, the corner left a wide
+    // open lawn at the lower right where the wood had stood beside the plain.
+    { species: 'deciduous', x: 48.5, y: 86, height: 7.5, crown: 3.2 }, { species: 'evergreen', x: 51, y: 95, height: 7, crown: 3 },
+    { species: 'deciduous', x: 48.5, y: 104, height: 8, crown: 3.4 }, { species: 'pine', x: 52, y: 113, height: 7.5, crown: 2.4 },
+    { species: 'deciduous', x: 49, y: 122, height: 8, crown: 3.4 }, { species: 'evergreen', x: 52.5, y: 129, height: 7, crown: 3 },
+    { species: 'deciduous', x: 55.5, y: 90, height: 6.5, crown: 2.8 }, { species: 'evergreen', x: 57, y: 101, height: 5.5, crown: 2.4 },
+    { species: 'deciduous', x: 57, y: 111, height: 5.5, crown: 2.4 }, { species: 'deciduous', x: 58, y: 121, height: 5, crown: 2.2 },
+    { species: 'evergreen', x: 59, y: 128, height: 5, crown: 2.2 }, { species: 'evergreen', x: 60, y: 108, height: 4.2, crown: 1.9 },
+    { species: 'deciduous', x: 65, y: 116, height: 2.4, crown: 1.3 }, { species: 'evergreen', x: 66, y: 121, height: 2.2, crown: 1.2 },
+    { species: 'deciduous', x: 66, y: 126, height: 2.4, crown: 1.3 },
     ...PLAIN_BUSHES,
   ],
   // The small thatched hut at the supply base's south-west corner, its front to the yard. A gable hut as in the picture
@@ -543,17 +576,28 @@ export const MAP = freeze({
     riders: [
       { road: 'west_road', count: 5, size: [7, 8], speed: 6.2 },
       { road: 'west_road', count: 3, size: [7, 8], speed: 6.2, reverse: true },
-      { road: 'east_road', count: 4, size: [5, 6], speed: 6, reverse: true },
+      // W2c-40: eight columns of three or four (four of five or six on the whole road before) on its northern part, riding
+      // single file (see roads): one every 59 m, so that a column is always in the bay, where the road runs across the
+      // overlook's view, and in single file its riders part on the picture. (Two abreast, riding at the overlook, a
+      // column showed as one dot; with seven on the whole road the bay stood empty now and then.)
+      { road: 'east_road_north', count: 8, size: [3, 4], speed: 6, reverse: true },
     ],
     standing: [
       // Mounted warriors on the knolls and in the field.
-      { x: -38, y: 144.5, yaw: 170, pose: 'stand', load: 'saddle', rider: true },
-      { x: -35.5, y: 145, yaw: 180, pose: 'stand', load: 'saddle', rider: true },
-      { x: -33, y: 145.5, yaw: 190, pose: 'stand', load: 'saddle', rider: true },
-      { x: -8, y: 190.5, yaw: 200, pose: 'stand', load: 'saddle', rider: true },
-      { x: -11, y: 189.5, yaw: 190, pose: 'stand', load: 'saddle', rider: true },
-      { x: 15.5, y: 250.5, yaw: 170, pose: 'stand', load: 'saddle', rider: true },
-      { x: 12.5, y: 251.5, yaw: 175, pose: 'stand', load: 'saddle', rider: true },
+      // W2c-40: on the three near knolls the riders stand side-on to the overlook in a row west of the banner, three
+      // and a half metres apart, and the men on foot in a line east of it. (Facing the overlook a horse showed only its
+      // narrow front, and with the men just in front of the horses, the trees just behind them and the bushes among them,
+      // both critics saw a cluster of small dots.)
+      { x: -45, y: 146, yaw: 255, pose: 'stand', load: 'saddle', rider: true },
+      { x: -41.5, y: 145.2, yaw: 262, pose: 'stand', load: 'saddle', rider: true },
+      { x: -38, y: 146.2, yaw: 258, pose: 'stand', load: 'saddle', rider: true },
+      { x: -34.5, y: 145.4, yaw: 265, pose: 'stand', load: 'saddle', rider: true },
+      { x: -17, y: 192, yaw: 265, pose: 'stand', load: 'saddle', rider: true },
+      { x: -13.5, y: 191.2, yaw: 270, pose: 'stand', load: 'saddle', rider: true },
+      { x: -10, y: 192.2, yaw: 262, pose: 'stand', load: 'saddle', rider: true },
+      { x: 6.5, y: 252.5, yaw: 272, pose: 'stand', load: 'saddle', rider: true },
+      { x: 10, y: 251.7, yaw: 268, pose: 'stand', load: 'saddle', rider: true },
+      { x: 13.5, y: 252.5, yaw: 276, pose: 'stand', load: 'saddle', rider: true },
       { x: -13.5, y: 118.5, yaw: 150, pose: 'stand', load: 'saddle', rider: true },
       { x: -10.5, y: 118, yaw: 160, pose: 'stand', load: 'saddle', rider: true },
       // Round 1 of W2c-35: two riders with the group on each farther knoll.
@@ -574,9 +618,10 @@ export const MAP = freeze({
     ],
   },
   soldiers: [
-    { x: -35, y: 141.5, yaw: 180, kind: 'spear', count: 7, spread: 2.4, form: 'line' },
-    { x: -4.5, y: 190.5, yaw: 180, kind: 'spear', count: 4, spread: 1.8 },
-    { x: 19, y: 249.5, yaw: 180, kind: 'archer', count: 5, spread: 1.8 },
+    // (W2c-40: in a line beside the riders on each near knoll, see horses.standing.)
+    { x: -25.5, y: 144, yaw: 185, kind: 'spear', count: 7, spread: 2.4, form: 'line' },
+    { x: 3, y: 191, yaw: 180, kind: 'spear', count: 5, spread: 1.8, form: 'line' },
+    { x: 23.5, y: 251.5, yaw: 180, kind: 'archer', count: 5, spread: 1.8, form: 'line' },
     { x: 18, y: 107, yaw: 250, kind: 'spear', count: 8, spread: 2.6, form: 'line' },
     // Round 1 of W2c-35: the men on the farther knolls (with the riders above, five to six to a knoll).
     { x: 61.5, y: 343.5, yaw: 180, kind: 'spear', count: 3, spread: 1.6 },
@@ -604,8 +649,9 @@ export const MAP = freeze({
   // Grass lighter and less yellow than the default olive: the grass is drawn darker than this colour, and with the
   // default the sunlit plain measured 90 of 255 where the picture has 123. (Lighter again once the sun was lowered:
   // at [126, 138, 80] the middle of the plain measured 97 where the picture has 131.)
-  // `sand` is the pale grass of the streaks (STRAW); the map has no beach.
-  ground: { grass: [144, 156, 86], mud: [186, 164, 122], sand: [184, 180, 104] },
+  // `sand` is the pale grass of the streaks (STRAW); the map has no beach. (W2c-40: paler and yellower, from
+  // [184, 180, 104]: the streak 160 m out measured 163 of 255 on the picture beside 131 of the grass round it.)
+  ground: { grass: [144, 156, 86], mud: [186, 164, 122], sand: [208, 198, 126] },
   meta: {
     title: '小手指原',
     time: 'noon',
@@ -627,13 +673,16 @@ export const MAP = freeze({
     fields: { density: 0.5, shrubs: true },
     // Haze, so that the far plain and the hills pale with distance and their ridges part from one another (at 8 the
     // far country sank into one grey band).
-    // Cloud shadows: twice as dark as the default, patches a quarter of the default size (about 130 m: the plain is
+    // Cloud shadows: darker than the default (see below), patches a quarter of the default size (about 130 m: the plain is
     // 250 m wide), their cores over two fifths of the land, soft-edged. cloud_take lets the grass take them (as it is, a
     // shadow shows on roofs and bare earth only, and the plain lay evenly lit under a sky said to be full of heaped
     // cloud).
     // ground_calm: the overlook is only 28 m above the plain, where the ground's walking patches of light and dark
     // would still stand at nearly full strength and read as stains and stripes.
-    air: { haze: 6, cloud: 2, cloud_fine: 4, cloud_cover: 2, cloud_take: 3, ground_calm: 4 },
+    // W2c-40: three times as dark (the most a map may ask; the core stops at CLOUD_MAP.shadeMax) and edges three times
+    // narrower. With two and the default edge the half shade round each core spread over the plain and no critic could
+    // tell a cloud's shadow from the shade of the swells; now the cores lie on the flat plain as dark patches with edges.
+    air: { haze: 6, cloud: 3, cloud_fine: 4, cloud_cover: 2, cloud_edge: 3, cloud_take: 3, ground_calm: 4 },
     sky: { heap: 0.55, blue: 2, turn: 340 }, // low cumulus rows and deeper blue sky; turn: which part of the cloud pattern lies north
     // A thin band of haze lying on the far end of the plain, at the foot of the woods (noon: the band is faint).
     mist: { band: 0.5 },
