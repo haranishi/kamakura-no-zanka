@@ -43,6 +43,21 @@ export const vegCoverageStepsEnabled = search => new URLSearchParams(search).get
 export const VEG_COVERAGE_STEPS = 4;
 // W2c-39b: the crown's rim gaps close when seen from above (kamakura-crown-look.js CROWN_GAP_ABOVE; `&vgap=0` keeps them).
 export const vegGapAboveEnabled = search => new URLSearchParams(search).get('vgap') !== '0';
+// W2c-40: the near model hands over to the middle one by the camera's straight-line distance to the tree's foot, not the
+// distance along the ground. From an overlook 30-40 m above the trees, a tree 49 m away along the ground stood 62 m away and
+// was still drawn as the near model, whose loose tufts seen from above read as a torn crown with the ground through it (the
+// left edge of the Onakage overlook, two critics). On foot the two distances differ by centimetres. The middle/far band, the
+// range and the far boards keep the ground distance. Folding only (`&vfold=0` keeps main's dissolve); `&vnear3d=0`: ground.
+export const vegNear3dEnabled = search => new URLSearchParams(search).get('vnear3d') !== '0';
+// Height the camera may rise or sink after a selection with no hole in the near band: the stand trees are chosen again only
+// when the camera moves 5 m along the ground (kamakura-stand-view.js), not when it climbs.
+export const VEG_NEAR3D_SLACK = 16;
+// Level membership (as lodMembership) with the near band on the straight-line distance for any camera height within
+// `slack` of this one: `ground` is the distance along the ground, `rise` the camera's height above the tree's foot.
+export function vegMembership(ground, rise, { lod: [a, b], blend: w }, margin = 6, slack = VEG_NEAR3D_SLACK) {
+  const h = Number.isFinite(rise) ? Math.abs(rise) : 0, low = Math.hypot(ground, Math.max(0, h - slack)), high = Math.hypot(ground, h + slack);
+  return [low - margin < a + 2 * w, high + margin > a - 2 * w && ground - margin < b + 2 * w, ground + margin > b - 2 * w];
+}
 // [near trunk, middle trunk] weights as the shader evaluates them (the near model leaves over a..a+2w).
 export function vegTrunkWeights(distance, policy, handover = true) {
   const [a, b] = policy.lod, w = policy.blend, [x0, x1, z0, z1] = handover ? vegTrunkLod(policy) : [a - 2 * w, a, b, b + 2 * w];
@@ -154,14 +169,15 @@ export function vegPolicy(quality = 'standard') {
   return { ...base, range: Math.max(base.range, vegOverride.range * (light ? L.light.range : 1)),
     capacities: [base.capacities[0], base.capacities[1], Math.max(base.capacities[2], Math.round(vegOverride.far * (light ? L.light.far : 1)))] };
 }
-export function selectVeg(grid, pos, policy = vegPolicy()) {
+export function selectVeg(grid, pos, policy = vegPolicy(), near3d = false) {
   const found = nearbyVeg(grid, pos, policy.range + 6), levels = [[], [], []], dropped = [0, 0, 0];
   const sorted = found.items.map(item => ({ item, distance: Math.hypot(item.x - pos.x, item.z - pos.z) }))
     .filter(v => v.distance <= policy.range + 6).sort((a, b) => a.distance - b.distance || a.item.rank - b.item.rank || a.item.id - b.item.id);
   for (const { item, distance } of sorted) {
     const small = item.species === 5, cfg = TREES.shrub, range = policy.range === 300 ? cfg.lightDistance : cfg.distance;
     if (small && distance > range + 6) continue;
-    const member = lodMembership(distance, small ? { lod: [cfg.split, Infinity], blend: 0 } : policy);
+    const band = small ? { lod: [cfg.split, Infinity], blend: 0 } : policy;
+    const member = near3d ? vegMembership(distance, pos.y - item.y, band) : lodMembership(distance, band);
     for (let level = 0; level < (small ? 2 : 3); level++) if (member[level]) {
       if (levels[level].length < policy.capacities[level]) levels[level].push(item); else dropped[level]++;
     }
