@@ -52,8 +52,10 @@ export function createKamakuraFlight({ search, terrain, spawn, camera, rig, hero
   };
 }
 
-export function bindKamakuraFlight({ flight, input, hud, element, paused, signal }) {
-  const act = key => { if (!paused()) { flight.action(key); input.clear(); input.base.wheel = 0; } };
+// blocked が真の間は、F・M・G・R と飛行のボタン、ホイールを受け取らない。flight.action を直接呼ぶ到着の降下は、ここを通らない。
+export function bindKamakuraFlight({ flight, input, hud, element, paused, signal, blocked }) {
+  const denied = () => paused() || !!blocked?.();
+  const act = key => { if (!denied()) { flight.action(key); input.clear(); input.base.wheel = 0; } };
   for (const [button, key] of [[hud.toggle, 'F'], [hud.top, 'M'], [hud.land, 'G']]) button.addEventListener('click', () => act(key), { signal });
   globalThis.addEventListener('keydown', e => {
     if (e.target?.closest?.('input,select,textarea,dialog,[contenteditable="true"]')) return;
@@ -61,6 +63,6 @@ export function bindKamakuraFlight({ flight, input, hud, element, paused, signal
     if (key && !e.repeat) { e.preventDefault(); act(key); }
   }, { signal });
   element.addEventListener('wheel', e => {
-    if (flight.active && !paused()) { e.preventDefault(); flight.step({ speedSteps: -Math.sign(e.deltaY) }, 0); }
+    if (flight.active && !denied()) { e.preventDefault(); flight.step({ speedSteps: -Math.sign(e.deltaY) }, 0); }
   }, { passive: false, signal });
 }
