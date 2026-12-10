@@ -4,7 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { THREE, load } from './helpers/tree-modules.mjs';
 import { balanced } from './helpers/kamakura-glsl-lint.mjs';
-import { MIRROR, MIRROR_SHIFTS, MIRROR_GLSL, mirrorEnabled, mirrorStrength, mirrorWeight, mirrorPlaneTolerance, mirrorDepthStep, mirrorOver, mirrorTrace } from '../dist/valley/kamakura-lake-mirror.js';
+import { MIRROR, MIRROR_SHIFTS, MIRROR_GLSL, mirrorEnabled, mirrorStrength, mirrorWeight, mirrorPlaneTolerance, mirrorDepthStep, mirrorOver, mirrorTrace, mirrorGlsl, mirrorFixEnabled, mirrorSkyKeep } from '../dist/valley/kamakura-lake-mirror.js';
 import { postOptions } from '../dist/valley/kamakura-post.js';
 import { lightFinalShader } from '../dist/valley/kamakura-sky-fx.js';
 const { createKamakuraPost, POST_SHADERS } = await load('kamakura-post-view.js');
@@ -345,7 +345,8 @@ test('lake mirror: the shader carries the same numbers as the CPU copy', () => {
   // ...and it starts from the column the ray points at, taken before that is kept inside the frame: past the side of the
   // frame every ray shares the edge column, and a look-up from there would turn a whole row of the water at once.
   assert(MIRROR_GLSL.indexOf('across = hit.x;') < MIRROR_GLSL.indexOf('hit = clamp(hit,') && MIRROR_GLSL.split('hit = clamp(hit,').length === 2);
-  assert.match(MIRROR_GLSL, /if \(found\) return vec4\(hit, weight \* fade, sawSky \? 1\.0 : 0\.0\);\n    if \(farFade <= 0\.0\) break;/);
+  // W2c-40's return (&mirrorfix=0); W2c-41's is checked in its own test below.
+  assert.match(mirrorGlsl(false), /if \(found\) return vec4\(hit, weight \* fade, sawSky \? 1\.0 : 0\.0\);\n    if \(farFade <= 0\.0\) break;/);
   // The weight's power never sees a negative base: looking straight down, rounding can leave dir.y a hair below -1.
   assert(!MIRROR_GLSL.includes('pow(1.0 + dir.y'));
   // A built-in is only ever called. A local of the same name hides it (a loop counter called `step` did): legal, yet a
@@ -353,6 +354,34 @@ test('lake mirror: the shader carries the same numbers as the CPU copy', () => {
   assert.doesNotMatch(MIRROR_GLSL.replace(/\/\/.*$/gm, ''), /\b(?:step|mix|clamp|fract|floor|dot|length|reflect|normalize|pow|abs|max|min|smoothstep|sign|mod|cross|distance|sin|cos|exp|sqrt|texture2D)\b(?!\s*\()/);
   // Only the sea plane mirrors, and only seen from above it.
   assert.match(MIRROR_GLSL, /if \(eye\.y <= 0\.0 \|\| range <= 0\.0\) return vec4\(0\.0\);/);
+});
+
+test('W2c-41: open sky read high in the frame fades out of the image; &mirrorfix=0 gives the W2c-40 text', () => {
+  assert.equal(mirrorFixEnabled(''), true);
+  assert.equal(mirrorFixEnabled('?mirrorfix=0'), false);
+  assert.equal(mirrorFixEnabled('?a=1&mirrorfix=0'), false);
+  assert.equal(mirrorFixEnabled('?mirrorfix=1'), true);
+  assert.equal(mirrorFixEnabled('?mirror=0'), true);
+  // Without a page address (Node) the chunk is the fixed one.
+  assert.equal(MIRROR_GLSL, mirrorGlsl(true));
+  const f = (n, digits = 4) => n.toFixed(digits), fixed = mirrorGlsl(true), old = mirrorGlsl(false);
+  const line = `if (found) return vec4(hit, weight * fade * (sawSky ? 1.0 - smoothstep(${f(MIRROR.skyTop[0])}, ${f(MIRROR.skyTop[1])}, hit.y) : 1.0), sawSky ? 1.0 : 0.0);`;
+  assert.equal(fixed.split(line).length, 2);
+  balanced(fixed); balanced(old);
+  // The two texts differ in that one line only.
+  const a = fixed.split('\n'), b = old.split('\n');
+  assert.equal(a.length, b.length);
+  assert.deepEqual(a.filter(l => !b.includes(l)).map(l => l.trim()), [line]);
+  assert.deepEqual(b.filter(l => !a.includes(l)).map(l => l.trim()), ['if (found) return vec4(hit, weight * fade, sawSky ? 1.0 : 0.0);']);
+  // CPU copy: all of the sky is kept up to skyTop[0] of the frame's height, none from skyTop[1] (and past the top, where
+  // the read is held on the top row); a shore's share is never multiplied by it.
+  assert.equal(mirrorSkyKeep(0.5), 1);
+  assert.equal(mirrorSkyKeep(MIRROR.skyTop[0]), 1);
+  assert.equal(mirrorSkyKeep(MIRROR.skyTop[1]), 0);
+  assert.equal(mirrorSkyKeep(1 - MIRROR.inset), 0);
+  for (let v = 0; v < 1; v += 0.01) assert(mirrorSkyKeep(v + 0.01) <= mirrorSkyKeep(v));
+  assert(MIRROR.skyTop[0] < MIRROR.skyTop[1] && MIRROR.skyTop[1] < 1);
+  assert(!/sawSky \? 1\.0 - smoothstep[^:]*: 1\.0\)/.test(old));
 });
 
 const cloudAndMist = () => postOptions('?shafts=0');
