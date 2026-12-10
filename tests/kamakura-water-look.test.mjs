@@ -118,8 +118,12 @@ test('maps without water_look hand the GPU what main does: river, paddy and rock
   assert.deepEqual(await waterPrint({ quality: 'light' }), MAIN.water.light);
   assert.deepEqual(await waterPrint({ search: '?time=dusk' }), MAIN.water.dusk);
   assert.deepEqual(await waterPrint({ disc: DISC_OFF }), MAIN.water.discOff);
-  assert.deepEqual(paddyPrint(), MAIN.paddy.plain);
-  assert.deepEqual(paddyPrint({ quality: 'light' }), MAIN.paddy.light);
+  // W2c-40 lays the sky's sheen on the paddy water by default; with it off (?paddysheen=0) the paddy is main's to the byte
+  // (main ignores the flag, so its prints stand for that address too). The prints do see the sheen.
+  assert.deepEqual(paddyPrint({ search: '?paddysheen=0' }), MAIN.paddy.plain);
+  assert.deepEqual(paddyPrint({ search: '?paddysheen=0', quality: 'light' }), MAIN.paddy.light);
+  assert.notDeepEqual(paddyPrint(), MAIN.paddy.plain);
+  assert.notDeepEqual(paddyPrint({ quality: 'light' }), MAIN.paddy.light);
   assert.deepEqual(riverlifePrint(), MAIN.riverlife.plain);
   assert.deepEqual(riverlifePrint({ meta: {} }), MAIN.riverlife.plain);
   assert.deepEqual(riverlifePrint({ quality: 'light' }), MAIN.riverlife.light);
@@ -135,10 +139,10 @@ test('&waterlook=0, and look parts that do not reach a view, give main\'s finger
     [{ meta: LOOK, search: '?watersky=0&waterwhite=0' }, MAIN.water.plain],
   ]) assert.deepEqual(await waterPrint(options), want, 'river ' + JSON.stringify(options));
   for (const [options, want] of [
-    [{ meta: LOOK, search: '?waterlook=0' }, MAIN.paddy.plain],
-    [{ meta: LOOK, search: '?waterlook=0', quality: 'light' }, MAIN.paddy.light],
-    [{ meta: LOOK, search: '?paddyrows=0' }, MAIN.paddy.plain],
-    [{ meta: { water_look: { sky: 0.6, white: 0.7 } } }, MAIN.paddy.plain],
+    [{ meta: LOOK, search: '?waterlook=0&paddysheen=0' }, MAIN.paddy.plain],
+    [{ meta: LOOK, search: '?waterlook=0&paddysheen=0', quality: 'light' }, MAIN.paddy.light],
+    [{ meta: LOOK, search: '?paddyrows=0&paddysheen=0' }, MAIN.paddy.plain],
+    [{ meta: { water_look: { sky: 0.6, white: 0.7 } }, search: '?paddysheen=0' }, MAIN.paddy.plain],
   ]) assert.deepEqual(paddyPrint(options), want, 'paddy ' + JSON.stringify(options));
   for (const [options, want] of [
     [{ meta: LOOK, search: '?waterlook=0' }, MAIN.riverlife.plain],
@@ -399,7 +403,8 @@ test('rock-wake cards with white: colour toward [.82,.86,.84] under a .42 + .43 
 });
 
 test('paddy rows with the look: the rows line becomes the coarse rows, the rest and the rice stay main\'s', () => {
-  const plain = paddyLayer(), look = paddyLayer({ meta: { water_look: { rows: true } } });
+  // (Without W2c-40's sheen, so the key is main's; tests/kamakura-paddy-sheen.test.mjs takes the two together.)
+  const plain = paddyLayer({ search: '?paddysheen=0' }), look = paddyLayer({ meta: { water_look: { rows: true } }, search: '?paddysheen=0' });
   assert.equal(look.waterMesh.material.customProgramCacheKey(), 'kamakura-paddy-water-v2-rows-33f');
   assert.equal(look.seedlingMesh.material.customProgramCacheKey(), 'kamakura-paddy-rice-v1');
   assert.equal(look.group.children.length, plain.group.children.length);
