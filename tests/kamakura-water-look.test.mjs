@@ -155,7 +155,7 @@ test('&waterlook=0, and look parts that do not reach a view, give main\'s finger
 test('a river with the look: three uniforms, a slope attribute, every swap once and its own key; undone, it is main\'s', async () => {
   const { riverLookSwaps } = await load('kamakura-water-view.js');
   const view = await waterView({ meta: LOOK }), shader = compile(view.material, 'standard');
-  assert.equal(view.material.customProgramCacheKey(), 'kamakura-water-11-shore6-look-33f-wflow-wfar');
+  assert.equal(view.material.customProgramCacheKey(), 'kamakura-water-11-shore6-look-33f-wflow-wfar-wwide');
   assert.equal(view.group.children.length, MAIN.water.plain.meshes);
 
   const list = uniformList(shader.uniforms), own = list.filter(([n]) => n.startsWith('uWaterLook'));
@@ -225,7 +225,7 @@ test('a river with the look: three uniforms, a slope attribute, every swap once 
 
   // With the sun disc off as well, both keys stay apart.
   const both = await waterView({ meta: LOOK, disc: DISC_OFF });
-  assert.equal(both.material.customProgramCacheKey(), 'kamakura-water-11-shore6-disc-off-look-33f-wflow-wfar');
+  assert.equal(both.material.customProgramCacheKey(), 'kamakura-water-11-shore6-disc-off-look-33f-wflow-wfar-wwide');
   for (const v of [view, dusk, both]) v.dispose();
 });
 
@@ -262,13 +262,14 @@ test('W2c-40: &wflow=0 (with &wfar=0) gives the turned white flecks of W2c-39b (
   for (const v of [flow, turned, off]) v.dispose();
 });
 
-test('W2c-41: the flecks and fine ripples soften with distance; &wfar=0 gives W2c-40 (its key, and only the two added lines)', async () => {
+test('W2c-41 (&wwide=0): the flecks and fine ripples soften with distance; &wfar=0 gives W2c-40 (its key, and only the two added lines)', async () => {
   const { riverLookSwaps } = await load('kamakura-water-view.js');
   const { whiteFarEnabled } = await load('kamakura-water-look.js');
   assert.equal(whiteFarEnabled(''), true);
   assert.equal(whiteFarEnabled('?wfar=0'), false);
   assert.equal(whiteFarEnabled('?wfar=1'), true);
-  const far = await waterView({ meta: LOOK }), near = await waterView({ meta: LOOK, search: '?wfar=0' });
+  const far = await waterView({ meta: LOOK, search: '?wwide=0' }), near = await waterView({ meta: LOOK, search: '?wfar=0' });
+  assert.equal(far.material.customProgramCacheKey(), 'kamakura-water-11-shore6-look-33f-wflow-wfar');
   assert.equal(near.material.customProgramCacheKey(), 'kamakura-water-11-shore6-look-33f-wflow');
   const a = compile(far.material, 'standard'), b = compile(near.material, 'standard');
   const added = [
@@ -292,11 +293,59 @@ test('W2c-41: the flecks and fine ripples soften with distance; &wfar=0 gives W2
   assert(at(f, added[0]) < at(f, 'float lookGap='));
   assert(at(f, 'if(lookFar<1.0)') < at(f, added[1]));
   assert(at(f, added[1]) < at(f, 'lookWhite=lookSteep*lookFleck;'));
-  for (const [from, to] of riverLookSwaps(true, true).map(s => s.slice(1))) checkSwap(from, to);
+  for (const [from, to] of riverLookSwaps(true, true, false).map(s => s.slice(1))) checkSwap(from, to);
   // A map without the look gets neither line, flag or not.
   const plain = await waterView({}), ps = compile(plain.material, 'standard');
   for (const line of added) assert(!ps.fragmentShader.includes(line), line);
   for (const v of [far, near, plain]) v.dispose();
+});
+
+test('W2c-42: the far softening reaches only wide rivers; &wwide=0 gives W2c-41 (its key, and only the two lines gated)', async () => {
+  const { riverLookSwaps } = await load('kamakura-water-view.js');
+  const { whiteWideEnabled } = await load('kamakura-water-look.js');
+  assert.equal(whiteWideEnabled(''), true);
+  assert.equal(whiteWideEnabled('?wwide=0'), false);
+  assert.equal(whiteWideEnabled('?wwide=1'), true);
+  const wide = await waterView({ meta: LOOK }), every = await waterView({ meta: LOOK, search: '?wwide=0' });
+  assert.equal(wide.material.customProgramCacheKey(), 'kamakura-water-11-shore6-look-33f-wflow-wfar-wwide');
+  assert.equal(every.material.customProgramCacheKey(), 'kamakura-water-11-shore6-look-33f-wflow-wfar');
+  // Without the far softening there is nothing to gate: &wwide changes neither the key nor the text of &wfar=0.
+  const near = await waterView({ meta: LOOK, search: '?wfar=0' }), nearBoth = await waterView({ meta: LOOK, search: '?wfar=0&wwide=0' });
+  assert.equal(nearBoth.material.customProgramCacheKey(), 'kamakura-water-11-shore6-look-33f-wflow');
+  const a = compile(wide.material, 'standard'), b = compile(every.material, 'standard');
+  assert.equal(compile(nearBoth.material, 'standard').fragmentShader, compile(near.material, 'standard').fragmentShader);
+  const la = a.fragmentShader.split('\n'), lb = b.fragmentShader.split('\n');
+  assert.deepEqual(la.filter(l => !lb.includes(l)).map(l => l.trim()), [
+    'slope*=1.0-0.65*smoothstep(25.0,50.0,waterDistance)*smoothstep(3.8,4.2,vWHalf);',
+    'lookFleck=mix(0.35,lookFleck,mix(1.0,0.3,smoothstep(20.0,45.0,waterDistance)*(1.0-smoothstep(0.07,0.12,vWSlope))*smoothstep(3.8,4.2,vWHalf)));',
+  ]);
+  assert.deepEqual(lb.filter(l => !la.includes(l)).map(l => l.trim()), [
+    'slope*=1.0-0.65*smoothstep(25.0,50.0,waterDistance);',
+    'lookFleck=mix(0.35,lookFleck,mix(1.0,0.3,smoothstep(20.0,45.0,waterDistance)*(1.0-smoothstep(0.07,0.12,vWSlope))));',
+  ]);
+  assert.equal(a.vertexShader, b.vertexShader);
+  assert.equal(digest(uniformList(a.uniforms)), digest(uniformList(b.uniforms)));
+  // The half width is read from the ribbon's own varying, declared before the first gated line.
+  const f = a.fragmentShader, first = f.indexOf('*smoothstep(3.8,4.2,vWHalf)');
+  assert(f.indexOf('varying float vWHalf;') >= 0 && f.indexOf('varying float vWHalf;') < first);
+  for (const [from, to] of riverLookSwaps(true, true, true).map(s => s.slice(1))) checkSwap(from, to);
+  for (const v of [wide, every, near, nearBoth]) v.dispose();
+});
+
+test('W2c-42: the width gate sits between the maps\' narrow streams and idesawa\'s rivers', async () => {
+  const { RIVER_RIBBON_EDGE_M } = await import('../dist/valley/kamakura-rivers.js');
+  // The ribbon's half width, as the shader reads it: half the river's width plus the strip onto its banks.
+  const halves = async id => {
+    const map = (await import(`../tools/worlds/${id}.mjs`)).default;
+    assert(map.meta.water_look, id + ' has the water look');
+    return map.rivers.flatMap(r => (Array.isArray(r.width) ? r.width : [r.width]).map(w => w / 2 + RIVER_RIBBON_EDGE_M));
+  };
+  const [lo, hi] = WATER_LOOK.whiteWideM;
+  // Narrow streams with white water between rocks keep their flecks and ripples whole: suwa's brook (4 m), toge's (1.2-5 m),
+  // and fuchu's (2.4 m, sky only).
+  for (const id of ['suwa', 'toge', 'fuchu']) assert(Math.max(...await halves(id)) <= lo, id);
+  // Every stretch of idesawa's river and its west arm (6-36 m) is softened in full.
+  assert(Math.min(...await halves('idesawa')) >= hi, 'idesawa');
 });
 
 test('W2c-41: the softened fleck keeps the far mean, and steep water and a walker\'s water keep their flecks', () => {

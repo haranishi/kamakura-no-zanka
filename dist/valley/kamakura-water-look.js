@@ -51,6 +51,11 @@ export const WATER_LOOK = Object.freeze({
   // and the fine ripples (shore6) lose rippleMidCut of their tilt over rippleMidM, before the coarse streaks come in:
   // under the sky's reflection their crossed lattices drew fine parallel light lines across the near threads.
   rippleMidM: Object.freeze([25, 50]), rippleMidCut: 0.65,
+  // W2c-42 (`&wwide=0`: W2c-41): both reach only a wide river, over this half width of the ribbon (half the river's width
+  // plus the 1.2 m onto its banks): idesawa's river and its west arm (6 to 36 m wide: 4.2 to 19.2) in full, the brooks of
+  // suwa (4 m: 3.2) and toge (1.2 to 5 m: up to 3.7) not at all. The stripes were a field of flecks across a wide river;
+  // on a brook the flecks are the white running between its rocks, and softened, two reviewers no longer saw it.
+  whiteWideM: Object.freeze([3.8, 4.2]),
   whiteCap: 0.85, // the shown colour never passes this (the river foam's own last cap)
   foamColor: Object.freeze([0.82, 0.86, 0.84]), // the rock-wake card at white = 1 (0.32, 0.36, 0.33 without)
   foamOpacityGain: 0.2, // card opacity 0.7 -> 0.9 at white = 1
@@ -100,6 +105,8 @@ export function waterLookOf(meta, search = '') {
 export const whiteFlowEnabled = (search = '') => new URLSearchParams(search).get('wflow') !== '0';
 // W2c-41: the flecks and fine ripples soften with distance (WATER_LOOK.whiteNearM, rippleMidM); `&wfar=0` keeps W2c-40.
 export const whiteFarEnabled = (search = '') => new URLSearchParams(search).get('wfar') !== '0';
+// W2c-42: that softening only on wide rivers (WATER_LOOK.whiteWideM); `&wwide=0` keeps W2c-41 (every river with the look).
+export const whiteWideEnabled = (search = '') => new URLSearchParams(search).get('wwide') !== '0';
 // Which views the look reaches: the river surface (sky or white), the rock-wake cards (white) and the paddies (rows).
 export const riverLookOn = look => !!look && (look.sky > 0 || look.white > 0);
 export const foamLookOn = look => !!look && look.white > 0;
