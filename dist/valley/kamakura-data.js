@@ -111,9 +111,13 @@ export function decodeData(meta, heightBuffer, walkBuffer, patchBuffers, groundB
   const groundNotice = ground ? '' : '地面の色を読み込めませんでした。単色で散策を続けます';
   return { meta, heights, walk, patches, ground, groundNotice, veg: null, vegNotice: '', rivers: null, riverNotice: '', roads: null, sando: null };
 }
+const MAP_NAME = /^[a-z0-9][a-z0-9-]{0,40}$/;
 export async function loadKamakura(fetcher = fetch, search = globalThis.location?.search || '') {
+  // map が英小文字・数字・ハイフン（先頭は英数字）なら /worlds-private/<map>/。無い・不正なら /world-private/。
+  const map = new URLSearchParams(search).get('map');
+  const root = map && MAP_NAME.test(map) ? `/worlds-private/${map}/` : '/world-private/';
   const read = async name => {
-    const response = await fetcher('/world-private/' + name, { cache: 'no-store', redirect: 'error', signal: AbortSignal.timeout(20000) });
+    const response = await fetcher(root + name, { cache: 'no-store', redirect: 'error', signal: AbortSignal.timeout(20000) });
     if (!response.ok) throw new Error('鎌倉データを読み込めません');
     return response;
   };

@@ -1,0 +1,60 @@
+/* 墨・和紙・控えめな朱。字体は valley.css と同じ指定。外部の字体・画像は使わない。 */
+:root {
+  color-scheme: light;
+  --paper: #eee9dc;
+  --ink: #171e1b;
+  --muted: #3e463f;
+  --red: #8a3a28;
+  --line: #171e1b33;
+  --serif: 'Yu Mincho', 'Hiragino Mincho ProN', 'Noto Serif CJK JP', serif;
+  --sans: 'Hiragino Kaku Gothic ProN', 'Yu Gothic', 'Noto Sans CJK JP', sans-serif;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--paper); color: var(--ink); font: 16px/1.7 var(--sans); }
+body { min-height: 100%; }
+button { font: inherit; color: inherit; cursor: pointer; }
+button:focus-visible { outline: 2px solid var(--red); outline-offset: 3px; }
+.sheet { width: min(40rem, 100%); margin: 0 auto; padding: clamp(24px, 5vw, 64px) clamp(16px, 4vw, 40px) 64px; }
+.kicker { margin: 0; font-size: 12px; letter-spacing: .28em; color: var(--muted); }
+h1 { margin: 12px 0 8px; font: 400 clamp(36px, 6vw, 60px)/1.35 var(--serif); letter-spacing: .14em; }
+h2 { margin: 8px 0 4px; font: 400 clamp(26px, 4vw, 36px)/1.45 var(--serif); letter-spacing: .12em; }
+.era { margin: 0 0 18px; color: var(--muted); font-size: 14px; letter-spacing: .06em; }
+.actions, .stops { display: grid; gap: 10px; width: min(28rem, 100%); }
+.actions { margin-top: 18px; }
+.stops { width: 100%; }
+button.act, button.stop {
+  min-height: 44px; padding: 10px 14px; text-align: left;
+  background: transparent; border: 1px solid var(--line); border-radius: 2px;
+  touch-action: manipulation;
+}
+button.primary { border-color: var(--red); }
+button.act:hover, button.stop:hover { border-color: var(--red); }
+button:disabled { color: #4a524c; border-color: #171e1b22; cursor: default; }
+.note, .small { color: var(--muted); font-size: 13px; line-height: 1.8; }
+.note { margin: 22px 0 0; max-width: 36rem; }
+.small { margin: 8px 0; }
+.warn { margin: 12px 0; color: var(--red); font-size: 15px; line-height: 1.7; }
+.hist { margin: 0 0 8px; color: var(--ink); font: 18px/1.85 var(--serif); letter-spacing: .06em; }
+.fic { margin: 0 0 8px; color: var(--red); font: 18px/1.85 var(--serif); letter-spacing: .06em; }
+.lead { margin: 0 0 16px; font: 18px/1.85 var(--serif); letter-spacing: .06em; }
+.stop { display: grid; grid-template-columns: 2.5rem 1fr; gap: 8px; align-items: center; width: 100%; }
+.mark { color: var(--red); font-family: var(--serif); letter-spacing: .12em; }
+.line1 { display: block; font-family: var(--serif); letter-spacing: .08em; }
+.line2 { display: block; font-size: 13px; color: var(--muted); }
+.route-wrap { width: 100%; overflow-x: auto; margin: 8px 0 4px; }
+.route { width: 640px; height: 420px; display: block; }
+.route .done { stroke: var(--ink); stroke-width: 2; fill: none; }
+.route .enter { stroke: var(--red); stroke-width: 5; fill: none; }
+.route .ahead { stroke: var(--ink); stroke-opacity: .35; stroke-width: 2; fill: none; }
+.route .y1333 { stroke-dasharray: 7 6; }
+.route text { fill: var(--ink); font-size: 14px; font-family: var(--serif); }
+.route circle { fill: var(--ink); }
+.route .here circle { fill: var(--red); }
+.choices { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.choices li { padding-left: 1.1em; position: relative; overflow-wrap: anywhere; }
+.choices li::before { content: '・'; position: absolute; left: 0; color: var(--red); }
+h3 { margin: 18px 0 8px; font: 15px/1.5 var(--serif); letter-spacing: .16em; }
+@media (max-width: 720px) {
+  .actions { width: 100%; }
+  button.act, button.stop { width: 100%; }
+}

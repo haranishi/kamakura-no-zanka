@@ -29,6 +29,7 @@ import { installQA } from './qa.js';
 import { configureLoco } from './actors.js';
 import { detectTouchMode, selectInitialQuality } from './touch-math.js';
 import { ValleyTouchControls, onTap } from './valley-touch.js';
+import { trustTier } from './banter.js';
 import { initShareAndCredits } from './share-ui.js';
 
 const q = new URLSearchParams(location.search);
@@ -127,6 +128,7 @@ async function boot() {
   await step(0.95, '道と見通しを調べています');
   game = new Game({ scene, camera, renderer, post, atmosphere, veg, props, water, terrain, scatter, roster, hud, audio, input, storage: (() => { try { return localStorage; } catch { return null; } })(), seed: Number(q.get('seed') || 1333),
     models: { ...models, ...propModels } });   // オープニングの舞台が、建物・小道具の複製を作るのに使う（形と材質は共有）
+  game.campaignMode = q.get('campaign') === '1';
   game.skipIntro = q.get('intro') === '0';
   applySettings(saved);
   await step(0.98, '道しるべを用意しています');
@@ -217,9 +219,25 @@ function wire() {
   dlg.addEventListener('close', () => { if (!game) return; game.paused = false; if (game.flow !== 'idle') audio.setPaused(false); if (pausable() && !QA && !input.touchMode) input.requestLock(); touch.sync(game, false); });
   onTap($('pause-resume'), () => dlg.close());
   onTap($('pause-checkpoint'), () => { dlg.close(); if (game.flow !== 'idle') game.toCheckpoint(); });
-  onTap($('pause-title'), () => { location.href = location.pathname; });
+  // 通し版（campaign=1）の「タイトルへ」は、谷の題名ではなく通し版の入口へ戻す。
+  const titleHref = () => q.get('campaign') === '1' ? '/campaign/' : location.pathname;
+  onTap($('pause-title'), () => { location.href = titleHref(); });
+  if (q.get('campaign') === '1') $('result-next').hidden = false;
+  let leavingChapter = false;
+  onTap($('result-next'), async () => {
+    if (leavingChapter || !game) return;
+    leavingChapter = true;
+    try {
+      // 文字列の import() にすると、公開用の組み立てが campaign.js（地図の名前）まで運ぶ。
+      const spec = './campaign.js';
+      const api = await import(spec);
+      const next = api.recordChapter1(api.loadCampaign(game.storage), { trust: trustTier(game.quest.trust), fragments: game.quest.flags.fragments.length });
+      api.saveCampaign(game.storage, next);
+      location.href = api.travelUrl('ch2');
+    } catch (error) { leavingChapter = false; console.error(error); }
+  });
   onTap($('result-again'), () => { game.hud.hideResult(); game.flow = 'idle'; start('new'); });
-  onTap($('result-title'), () => { location.href = location.pathname; });
+  onTap($('result-title'), () => { location.href = titleHref(); });
   onTap($('death-retry'), () => game.retry());
   input.onLockChange = locked => { if (!locked && !input.touchMode && pausable() && !dlg.open && !QA) openPause(); };
   addEventListener('keydown', e => { if (e.code === 'KeyP' && pausable() && !dlg.open) openPause(); });

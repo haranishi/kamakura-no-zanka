@@ -37,3 +37,39 @@ test('private server mount is opt-in, read-only, typed, uncached and confines sy
     }
   } finally { await fs.rm(dir, { recursive: true, force: true }); }
 });
+
+test('worlds-private serves one map folder and refuses escape, unknown maps, and an unset root', async () => {
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'kz-worlds-test-'));
+  const worlds = path.join(dir, 'worlds'), one = path.join(dir, 'one');
+  try {
+    await fs.mkdir(path.join(worlds, 'suwa'), { recursive: true });
+    await fs.mkdir(one);
+    const body = '{"ok":true}';
+    await fs.writeFile(path.join(worlds, 'suwa', 'meta.json'), body);
+    await fs.writeFile(path.join(dir, 'outside.json'), 'outside');
+    await fs.writeFile(path.join(one, 'meta.json'), 'valley');
+    await fs.symlink(path.join(dir, 'outside.json'), path.join(worlds, 'suwa', 'escape.json'));
+    await fs.symlink(dir, path.join(worlds, 'linked'));
+    const on = createHandler({ worldDir: one, worldsDir: worlds });
+    const off = createHandler({ worldDir: one, worldsDir: '' });
+    const get = await request(on, '/worlds-private/suwa/meta.json');
+    const head = await request(on, '/worlds-private/suwa/meta.json', 'HEAD');
+    assert.equal(get.status, 200); assert.equal(head.status, 200); assert.equal(head.body, undefined);
+    assert.equal(get.body.toString(), body);
+    assert.ok(get.headers['Content-Type'].startsWith('application/json'));
+    assert.equal(get.headers['Cache-Control'], 'no-store');
+    assert.equal(get.headers['X-Content-Type-Options'], 'nosniff');
+    assert.equal(head.headers['Content-Length'], get.body.length);
+    for (const url of ['/worlds-private/../outside.json', '/worlds-private/%2e%2e/outside.json', '/worlds-private/suwa/%2e%2e/outside.json', '/worlds-private/suwa/%2e%2e%2foutside.json', '/worlds-private/linked/outside.json', '/worlds-private/suwa/escape.json']) {
+      assert.equal((await request(on, url)).status, 403, url);
+    }
+    for (const url of ['/worlds-private/missing/meta.json', '/worlds-private/Suwa/meta.json', '/worlds-private/a_b/meta.json', '/worlds-private/suwa', '/worlds-private/suwa/', '/worlds-private', '/worlds-private/']) {
+      assert.equal((await request(on, url)).status, 404, url);
+    }
+    assert.equal((await request(off, '/worlds-private/suwa/meta.json')).status, 404);
+    for (const handler of [on, off]) {
+      const valley = await request(handler, '/world-private/meta.json');
+      assert.equal(valley.status, 200); assert.equal(valley.body.toString(), 'valley');
+    }
+  } finally { await fs.rm(dir, { recursive: true, force: true }); }
+});
