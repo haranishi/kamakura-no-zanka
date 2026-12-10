@@ -128,6 +128,10 @@ export const MAP = freeze({
     { op: 'flat', rect: [-64, -33, 66, 91], height: FIELDS_H, blend: 22 },
     // The archer's rock: a low dome, steep enough to show as rock, with a flat enough top to stand on.
     { op: 'mound', at: ROCK, radius: [6, 5], rot: 0, height: 2.4, shape: 'dome' },
+    // (W2c-41) Its top levelled 1.5 m north of the crown. The dome's north half fell away from the overlook as steeply as its
+    // line of sight (31 degrees), so the archer stood against the shaded grass beyond; level, his whole height and the bow
+    // above it stand against the pale stone of the top.
+    { op: 'flat', circle: [-11, 35, 3.5], height: 54.6, blend: 2 },
     // West woods and three ridges in the north. Each ridge is higher than the one before it, so that the overlook (71 m; 85 m since W2c-35 round 2)
     // sees the face of each above the crest of the nearer one: the crowns of the third stand 1.5 to 2 degrees above the
     // horizon (the frame ends at 3.7) and hide the land beyond the map, which the game draws as a smooth pale band.
@@ -289,7 +293,9 @@ export const MAP = freeze({
   // W2c-40: at 600 clumps a hectare and 8 to 14 m it stood no higher than the broadleaves round it, and both critics read it
   // as the dark wood. Now dense, taller than the wood's edge and in thicker clumps. (Its outline stays: a grove that grows
   // or moves takes ground from the wood, and every tree of the map moves with the wood's shuffle.)
-  bamboo: [{ where: [[-70, 156.5], [-36, 157.5], [-32, 174], [-44, 194], [-70, 192]], density: 900, height: [13, 18], radius: [1.2, 2.4] }],
+  // W2c-41: 10 to 15 m (13 to 18 before). At 13 to 18 the pale leaf tops stood above the wood behind the camp against the
+  // hazy ridges, an even pale block that a critic read as a board floating on the ridge; now they stay under its crowns.
+  bamboo: [{ where: [[-70, 156.5], [-36, 157.5], [-32, 174], [-44, 194], [-70, 192]], density: 900, height: [10, 15], radius: [1.2, 2.4] }],
   trees: [
     // (W2c-35 round 3 moved the trees and bushes that stood within 2 m of the highway's band out from it: the tree at
     // (31, 80), the pine at (43, 69), and bushes at (52, 83.5), (30.5, 47.5), (32, 49), (26, 70), (19.5, 61.5) and
@@ -304,7 +310,8 @@ export const MAP = freeze({
     { species: 'evergreen', x: -5, y: 74, height: 7, crown: 6 },
     { species: 'pine', x: -8, y: 90, height: 7, crown: 4.5 },
     { species: 'maple', x: -1, y: 105, height: 7.5, crown: 7 },
-    { species: 'pine', x: 47.5, y: 65, height: 6, crown: 4 },
+    // (A pine until W2c-41: alone on the bright slope, its leaning bare pole with a tuft read as a stick floating over the grass.)
+    { species: 'deciduous', x: 47.5, y: 65, height: 6, crown: 5 },
     // The knoll's west flank above the footpath: a loose wood of low trees of several kinds and sizes.
     { species: 'deciduous', x: -12, y: 82, height: 5.5, crown: 7 },
     { species: 'evergreen', x: -13, y: 97, height: 7, crown: 6 },
@@ -418,10 +425,14 @@ export const MAP = freeze({
       { type: 'gate', x: GATE[0], y: GATE[1], yaw: KAIDO_BEARING + 180, width: 4.5 },
       { type: 'banner', x: 68.2, y: 129.6, height: 7 },
       { type: 'banner', x: 61.2, y: 133.2, height: 7 },
-      // The camp: an awning, a small tent, bales, a loaded cart, a fire and two banners.
+      // The camp: an awning, a small tent, bales, two loaded carts, a fire and two banners.
+      // (W2c-41: the carts broadside to the overlook, which sees both wheels' discs and the length of the bed, at the two
+      // front corners of the floor clear of the awning; the main stack of bales half as large again. The one cart at 40
+      // degrees stood three-quarter on under the awning's edge and two critics could not tell it, or the bales, apart.)
       { type: 'tent', style: 'awning', x: -43, y: 146, yaw: 160, size: [12, 6] },
-      { type: 'bales', x: -37, y: 141, count: 30 },
-      { type: 'cart', x: -46, y: 140, yaw: 40, load: 'bales' },
+      { type: 'bales', x: -37, y: 141, count: 45 },
+      { type: 'cart', x: -47.5, y: 140, yaw: 72, load: 'bales' },
+      { type: 'cart', x: -31, y: 138.5, yaw: 252, load: 'bales' },
       { type: 'banner', x: -35, y: 146, height: 8 },
       { type: 'banner', x: -50, y: 143, height: 8 },
       { type: 'tent', style: 'ridge', x: -37.5, y: 148.5, yaw: 160, size: [6, 4] },
@@ -450,8 +461,12 @@ export const MAP = freeze({
     { x: 7, y: 85.5, yaw: 20, kind: 'scout', count: 3, spread: 1.5, form: 'cluster' },
     // (W2c-40: turned from 20 to 250 degrees, to look out west over the farm, side on to the overlook. With his back to it
     // the body hid the bow and the cape showed as a small patch; side on, the bow in his near hand and the cape show in outline.)
-    { x: -11, y: 34, yaw: 250, kind: 'archer', count: 1, cape: 1 },
-    { x: -9.5, y: 33, yaw: 40, kind: 'scout', count: 1, pose: 'sit' },
+    // (W2c-41: side on, the bow still lay over his body and all three critics saw a small figure without cape or bow. Now
+    // facing the overlook, watching the highway come up from the south, 1.5 m nearer the rock's front edge so that he
+    // stands against its pale top, and the largest a figure may be drawn: the bow beside him, its lacquered stave dark on
+    // the stone, rises half a metre over his hat.)
+    { x: -11, y: 32.5, yaw: 165, kind: 'archer', count: 1, cape: 1, size: 1.3 },
+    { x: -8.5, y: 33.5, yaw: 40, kind: 'scout', count: 1, pose: 'sit' },
     { x: 62, y: 128, yaw: 207, kind: 'guard', count: 1 },
     { x: 67.5, y: 127, yaw: 207, kind: 'guard', count: 1 },
     { x: -40, y: 139, yaw: 150, kind: 'spear', count: 2, spread: 1.5 },
