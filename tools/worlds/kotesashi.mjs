@@ -700,7 +700,9 @@ export const MAP = freeze({
   meta: {
     title: '小手指原',
     time: 'noon',
-    house_look: { roofs: true, vary: 1.6, thatch: 0.85, straw: 0.8 }, // per-kind roof/wall colours, wider house variation, thick textured thatch (W2c-34)
+    // Per-kind roof/wall colours, wider house variation, thick textured thatch (W2c-34). W2c-42: the supply hut's thatch read as
+    // blotchy blue-grey patches from the overlook (named in two rounds), so this map alone takes thicker thatch and less straw.
+    house_look: { roofs: true, vary: 1.6, thatch: 1.2, straw: 0.3 },
     // The picture's light comes from the left, well down from the noon height: the faces of the east wood, the sheds and
     // the swells are lit and every tree and banner lays a shadow to the right. (With the noon sun behind and above the
     // overlook nothing cast a shadow that showed, and the swells lay unshaded.)

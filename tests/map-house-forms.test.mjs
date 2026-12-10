@@ -248,7 +248,8 @@ test('shipped maps: forms on, the map look, and every moved house listed with it
   for (const id of prints.SHIPPED_MAPS) {
     const shipped = (await import(new URL(`../tools/worlds/${id}.mjs`, import.meta.url).href)).MAP, main = await prints.shippedBlueprint(id);
     assert.equal(shipped.houses.forms, true, id);
-    assert.deepEqual(shipped.meta.house_look, { roofs: true, vary: 1.6, thatch: 0.85, straw: 0.8 }, id);
+    // kotesashi (W2c-42): its hut roof read as blotchy patches from the overlook, so it alone takes more thatch and less straw.
+    assert.deepEqual(shipped.meta.house_look, id === 'kotesashi' ? { roofs: true, vary: 1.6, thatch: 1.2, straw: 0.3 } : { roofs: true, vary: 1.6, thatch: 0.85, straw: 0.8 }, id);
     // W2c-35 laid the rows of REPLACED_MAPS out again: no house-by-house comparison with main there.
     if (!prints.REPLACED_MAPS.includes(id)) {
       assert.equal(shipped.houses.list.length, main.houses.list.length, id);
