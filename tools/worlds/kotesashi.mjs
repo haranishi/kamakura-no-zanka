@@ -171,22 +171,19 @@ const streak = (x, y, len, wid, turnDeg) => {
 };
 // W2c-40: the near five are a fifth to a half wider across (the overlook sees them edge on: 22 m of depth 160 m out is
 // about 30 pixels), with a narrower soft edge (see landuse) and a paler colour (see ground).
+// W2c-42: all eleven broad and soft again, as in W2c-40. W2c-41 had split the near five into three narrow hard-edged
+// strips each (and added a sixth near the knolls); between the cloud shadows they lay on the far plain as rows of thin
+// light and dark lines, and all three critics named them as stripes. No critic read either form as pampas: a patch of
+// colour on the ground shows no heads. Tried as well and dropped: irregular clumps of gold lobes 55 to 67 brighter than
+// the grass round them read as patches of sunlight, and clusters of small silver tufts as smudges of mist. (A pampas
+// plume seen from the overlook is a new part, which requirements-web-rework.md leaves out.) Changing the streaks moves
+// nearly every tree of the woods: no tree grows on a streak, and the woods draw their trees one after another from one
+// random sequence.
 const STRAW = [
   [22, 158, 48, 13, 8], [-22, 226, 36, 11, -14], [52, 262, 40, 13, 12], [-8, 302, 56, 16, -6], [44, 392, 44, 13, 18],
   [36, 424, 60, 14, 4], [-22, 484, 46, 12, -10], [70, 498, 34, 10, 10], [10, 566, 56, 14, 6], [-70, 610, 40, 12, -8],
   [90, 640, 44, 12, 10],
 ];
-// W2c-41: each of the near five as three narrow strips side by side (5 m wide, 9 to 12 m apart, each of its own length
-// and set off along the streak), with a hard edge. One broad soft patch read as a sunlit face of a swell; parallel
-// pale lines with grass between them read as streaks. (160 m out a metre of depth is a pixel and a half: a strip is
-// seven or eight pixels high, the grass between two six to ten.) The farther six stay broad: a strip there is a pixel.
-// One more such streak nearer, on the flat plain before the knolls (125 m out, a metre is two and a half pixels there).
-const STRAW_NEAR = [[6, 126, 26, 12, -4]];
-const STRIPS = [[-1, 0.8, -0.18], [0, 1, 0.08], [1, 0.7, 0.2]]; // [side, share of the length, shift along it]
-const strawStrips = ([x, y, len, wid, turn]) => {
-  const c = Math.cos((turn * Math.PI) / 180), s = Math.sin((turn * Math.PI) / 180), gap = Math.max(9, wid * 0.75);
-  return STRIPS.map(([side, share, shift]) => streak(x + shift * len * c - side * gap * s, y + shift * len * s + side * gap * c, len * share, 2.5, turn));
-};
 // Copses on the far plain: [x, y, half width, half depth, height of the swell it stands on].
 const COPSES = [
   [-42, 632, 34, 26, 5], [78, 770, 40, 28, 5], [-86, 1068, 50, 30, 4],
@@ -334,8 +331,7 @@ export const MAP = freeze({
   landuse: [
     // Streaks of pale pampas grass along the swells (before the road bands, which lie over them).
     // (W2c-40: a soft edge of 3.5 m; at 7 m a streak faded from its middle and read as light on a swell.)
-    ...STRAW.slice(5).map(([x, y, len, wid, turn]) => ({ class: 'sand', poly: streak(x, y, len, wid, turn), feather: 3.5 })),
-    ...[...STRAW.slice(0, 5), ...STRAW_NEAR].flatMap(strawStrips).map(poly => ({ class: 'sand', poly, feather: 1 })),
+    ...STRAW.map(([x, y, len, wid, turn]) => ({ class: 'sand', poly: streak(x, y, len, wid, turn), feather: 3.5 })),
     // Bare trodden earth round the sheds and the awning; the corners of the yard keep their grass (the whole yard as
     // bare earth was one pale brown slab in the overlook's corner). Grass grows on the class `soil`, not on `mud`.
     { class: 'mud', poly: [[13, 60], [26, 57], [40, 60], [44, 70], [43, 81], [33, 85], [20, 84], [13, 76]], feather: 4 },
@@ -354,8 +350,9 @@ export const MAP = freeze({
     // The lane into the yard, and the path its men have worn from the yard to the group in the field.
     trodden(BASE_LANE, 1.6),
     trodden([[24, 88], [21, 96], [18, 104]], 1.1),
-    // Rock on the near knolls and by the foreground boulders.
-    { class: 'rock', circle: [-7, 68, 2.5], feather: 1 },
+    // Rock on the near knolls. (W2c-42: none under the foreground boulders any more. That disc lay in the cloud shadow,
+    // greyer than the grass and as dark, and a critic read it with the three small stones on it as grey flat blots stuck
+    // on the ground; see works.rocks.)
     { class: 'rock', circle: [...KNOLL_ROCKS[0], 3], feather: 1 },
     { class: 'rock', circle: [...KNOLL_ROCKS[1], 2.2], feather: 1 },
     { class: 'rock', circle: [...KNOLL_ROCKS[2], 2.2], feather: 1 },
@@ -503,9 +500,14 @@ export const MAP = freeze({
     { species: 'pine', x: 74, y: 372, height: 12, crown: 3.2 }, { species: 'cedar', x: 84, y: 450, height: 14, crown: 2.6 },
     // Round the supply base: a copse between the plain and the yard, and the tops of trees below the overlook's
     // lower right edge. (Kept low: at 12 to 14 m their crowns hid the yard and the group with the banner above it.)
-    { species: 'deciduous', x: 5, y: 74, height: 10, crown: 6.2 }, { species: 'evergreen', x: 2, y: 66, height: 9, crown: 5 },
-    { species: 'deciduous', x: 3, y: 57, height: 8, crown: 4.2 }, { species: 'evergreen', x: 9, y: 88, height: 8, crown: 3.8 },
-    { species: 'deciduous', x: 28, y: 103, height: 7, crown: 6.5 }, { species: 'evergreen', x: 34, y: 98, height: 6.5, crown: 5.6 },
+    // W2c-42: ten of the trees and bushes round the base (here and below) stand an eighth of a metre off round numbers
+    // (5.125 and the like). The crown's form is picked from the position, and those ten had drawn the warped forms (five
+    // umbrellas, three twins, two leaning): 50 to 80 m below the overlook, a twin's second head and the warped rims read as
+    // leaves torn and see-through (all three critics, at about (890, 565)). Where they stand now each has one of the three
+    // plain forms (so has the first of the clump below, an oval before, moved for another reason).
+    { species: 'deciduous', x: 5.125, y: 74, height: 10, crown: 6.2 }, { species: 'evergreen', x: 2, y: 66.125, height: 9, crown: 5 },
+    { species: 'deciduous', x: 2.875, y: 57, height: 8, crown: 4.2 }, { species: 'evergreen', x: 9.125, y: 88, height: 8, crown: 3.8 },
+    { species: 'deciduous', x: 28, y: 103, height: 7, crown: 6.5 }, { species: 'evergreen', x: 34, y: 97.875, height: 6.5, crown: 5.6 },
     { species: 'deciduous', x: 48, y: 60, height: 11, crown: 5.5 },
     // (W2c-41: the first 5 m high with a crown of 3.2, from 8 and 4.5. Only its top showed, cut by the frame's lower edge
     // over the yard, and two critics read that rim as torn and see-through; now it stays below the frame.)
@@ -515,13 +517,17 @@ export const MAP = freeze({
     // metres and more from the east road and from the west road, which crosses below the overlook.)
     // (W2c-41: the first at (3.5, 49) with a crown of 5.4, from (5, 50) and 6: its crown lay over the hut's roof, and a
     // critic read the roof through the crown's rim as see-through.)
-    { species: 'deciduous', x: 3.5, y: 49, height: 11, crown: 5.4 }, { species: 'deciduous', x: 1, y: 53, height: 10, crown: 5.5 },
-    { species: 'evergreen', x: 7, y: 44, height: 9, crown: 4.8 }, { species: 'pine', x: -1, y: 59, height: 9, crown: 4 },
+    // (W2c-42: without the evergreen of 9 m at (7, 44). Its crown came into the frame's lower edge over the hut's roof at
+    // 52 m, where the near and the middle drawing of a crown hand over, and a critic read its rim as torn and see-through.
+    // With it gone, the rim of the first lay on the hut's west end, holed with the pale thatch: now at (2, 49.5), a metre
+    // and a half further west, it ends 20 pixels short of the hut, over the yard's earth.)
+    { species: 'deciduous', x: 2, y: 49.5, height: 11, crown: 5.4 }, { species: 'deciduous', x: 1, y: 52.875, height: 10, crown: 5.5 },
+    { species: 'pine', x: -1, y: 59, height: 9, crown: 4 },
     { species: 'deciduous', x: 44, y: 49, height: 11, crown: 6 }, { species: 'evergreen', x: 45, y: 55, height: 8, crown: 4.6 },
     // Bushes at the feet of the trees beside the yard (their bare trunks stood on the grass like posts).
-    { species: 'evergreen', x: -3, y: 65, height: 3.5, crown: 3 }, { species: 'deciduous', x: 6, y: 69, height: 4, crown: 3.4 },
-    { species: 'evergreen', x: 4, y: 80, height: 3.5, crown: 3 }, { species: 'deciduous', x: 8, y: 53, height: 3.2, crown: 2.8 },
-    { species: 'deciduous', x: 30, y: 100, height: 3.6, crown: 3.2 }, { species: 'evergreen', x: 26, y: 105, height: 3.2, crown: 2.8 },
+    { species: 'evergreen', x: -3.125, y: 64.875, height: 3.5, crown: 3 }, { species: 'deciduous', x: 6.125, y: 69.125, height: 4, crown: 3.4 },
+    { species: 'evergreen', x: 4, y: 79.875, height: 3.5, crown: 3 }, { species: 'deciduous', x: 8, y: 53, height: 3.2, crown: 2.8 },
+    { species: 'deciduous', x: 29.875, y: 100, height: 3.6, crown: 3.2 }, { species: 'evergreen', x: 26, y: 105, height: 3.2, crown: 2.8 },
     // W2c-40: low trees and bushes in the notch through the wood's corner (see forest.clearings), each one and a half
     // metres or more under the overlook's lines to the bay's road and bamboo: 7 to 8 m by the wood's edge, 5 to 6.5 m
     // in the middle, bushes of 2.2 to 2.4 m by the road where the lines come down. Cleared bare, the corner left a wide
@@ -584,7 +590,10 @@ export const MAP = freeze({
   works: {
     schema: 'kz-works/0.1',
     rocks: [
-      { id: 'foreground_rocks', shape: 'disc', x: -7, y: 68, radius: 2.5, count: 3, size_m: [1, 2.2] },
+      // W2c-42: five stones of 1.3 to 2.9 m on a disc of 3.2 m, from three of 1 to 2.2 m on 2.5 m. In the cloud shadow
+      // that lies on them when the overlook is taken, three low stones on their grey disc (see landuse) read as grey flat
+      // blots stuck on the ground; larger, the stones show their faces and stand up from the grass.
+      { id: 'foreground_rocks', shape: 'disc', x: -7, y: 68, radius: 3.2, count: 5, size_m: [1.3, 2.9] },
       { id: 'knoll1_rocks', shape: 'disc', x: KNOLL_ROCKS[0][0], y: KNOLL_ROCKS[0][1], radius: 2.4, count: 4, size_m: [1, 2.4] },
       { id: 'knoll2_rocks', shape: 'disc', x: KNOLL_ROCKS[1][0], y: KNOLL_ROCKS[1][1], radius: 1.8, count: 3, size_m: [0.8, 1.8] },
       { id: 'knoll3_rocks', shape: 'disc', x: KNOLL_ROCKS[2][0], y: KNOLL_ROCKS[2][1], radius: 1.8, count: 3, size_m: [0.8, 1.8] },
@@ -685,7 +694,9 @@ export const MAP = freeze({
   // [184, 180, 104]: the streak 160 m out measured 163 of 255 on the picture beside 131 of the grass round it.)
   // (W2c-41: paler, from [208, 198, 126], toward the gold of the heads: the narrow strips must stand off the grass by
   // themselves. Paler and greyer, at [232, 224, 176], they lay on the plain as grey bands, like paths or haze.)
-  ground: { grass: [144, 156, 86], mud: [186, 164, 122], sand: [246, 220, 138] },
+  // (W2c-42: back to [208, 198, 126] with the broad streaks of W2c-40; see STRAW. At [246, 220, 138] they stood out of the
+  // swells as bright bands beside the dark of the cloud shadows.)
+  ground: { grass: [144, 156, 86], mud: [186, 164, 122], sand: [208, 198, 126] },
   meta: {
     title: '小手指原',
     time: 'noon',
