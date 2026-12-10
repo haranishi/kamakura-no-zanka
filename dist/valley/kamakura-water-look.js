@@ -37,6 +37,10 @@ export const WATER_LOOK = Object.freeze({
   // flow, and cut at whiteCut + 0.3. One octave on the flow's own axes kept straight sides across and along the river at
   // the overlook's grazing angle (dark and white blocks); whiteCut keeps the mean (0.3552 over 490,000 points).
   whiteTurn: 0.6, whiteCut: 0.368,
+  // W2c-40 (`&wflow=0`: the turned lattice above): the two octaves on the flow's own axes, unturned, cut at whiteFlowCut
+  // (mean 0.3552 over 490,000 points, as above). Turned, the flecks lay in parallel streaks slanted across the flow, and
+  // the overlook of idesawa read them as stripes; the bend alone keeps the lattice's straight sides away.
+  whiteFlowCut: 0.369,
   whiteCap: 0.85, // the shown colour never passes this (the river foam's own last cap)
   foamColor: Object.freeze([0.82, 0.86, 0.84]), // the rock-wake card at white = 1 (0.32, 0.36, 0.33 without)
   foamOpacityGain: 0.2, // card opacity 0.7 -> 0.9 at white = 1
@@ -82,6 +86,8 @@ export function waterLookOf(meta, search = '') {
   const rows = q.get('paddyrows') === '0' ? false : raw.rows ?? false;
   return sky === 0 && white === 0 && !rows ? null : Object.freeze({ sky, white, rows });
 }
+// W2c-40: the white flecks on the flow's axes (WATER_LOOK.whiteFlowCut); `&wflow=0` keeps the turned lattice of W2c-39b.
+export const whiteFlowEnabled = (search = '') => new URLSearchParams(search).get('wflow') !== '0';
 // Which views the look reaches: the river surface (sky or white), the rock-wake cards (white) and the paddies (rows).
 export const riverLookOn = look => !!look && (look.sky > 0 || look.white > 0);
 export const foamLookOn = look => !!look && look.white > 0;
