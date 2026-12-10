@@ -764,8 +764,11 @@ export const MAP = freeze({
       // bale stacks west of the road at (11, 79.5) and (12, 71.5), gave way to the new front row.)
       ...MARKET,
       ...TOWN.props,
-      // The shrine: a vermilion torii at the foot of the steps.
-      { type: 'torii', x: 4, y: 150, yaw: 140, width: 3.6, color: 'vermilion' },
+      // The shrine: a vermilion torii at the foot of the steps, and a second one a third of the way up them.
+      // W2c-42: 5 m wide (3.6 before, beyond the design's x1.3: an exception, see w2c-42-fuchu.md), and two of them: one
+      // 3.6 m gate read from the overlook as a small red dot under the hill's trees (3 reviewers of 3).
+      { type: 'torii', x: 4, y: 150, yaw: 140, width: 5, color: 'vermilion' },
+      { type: 'torii', x: -0.5, y: 156.1, yaw: 140, width: 5, color: 'vermilion' },
       { type: 'steps', xy_m: [[3, 151.2], [-4, 161]], width: 2.4 },
       // An open thatched shed by the cottages at the foot of the west wood.
       { type: 'shed', x: -33, y: 88, yaw: 100, size: [6, 4], roof: 'thatch' },
