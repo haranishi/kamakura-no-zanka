@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createFieldMap, createFieldCell, stepFieldCell, fieldOptions, fieldMapDensity, fieldMapConfig, FIELD_MAP_DENSITY, FIELD_KINDS, FIELD_NAMES, FIELD_DENSITIES, FIELD_REED_RULES, FIELD_SHRUB_RULES, FIELDS, fieldLodScale } from '../dist/valley/kamakura-fields.js';
+import { createFieldMap, createFieldCell, stepFieldCell, fieldOptions, fieldMapDensity, fieldMapConfig, FIELD_MAP_DENSITY, FIELD_SHRUBS_AT, FIELD_KINDS, FIELD_NAMES, FIELD_DENSITIES, FIELD_REED_RULES, FIELD_SHRUB_RULES, FIELDS, fieldLodScale } from '../dist/valley/kamakura-fields.js';
 import { buildColliders } from '../dist/valley/collision.js';
 import { createShoreField } from '../dist/valley/kamakura-shore.js';
 
@@ -464,4 +464,29 @@ test('maps without reeds/shrubs keep origin/main short-circuiting; enabled maps 
   }
   // Only the bamboo rules' own rejection is taken for "no clumps": any other failure is still a failure.
   assert.throws(()=>createFieldMap(world({},{data:{veg:[{get sourceSpecies(){throw new TypeError('broken row');}}]}})),TypeError);
+});
+
+test('fields: shrubs_at (W2c-42) sets white-flowering shrubs by hand; a map without it gets the config it had',()=>{
+  const at=[{x:12.5,y:-30,scale:1.5},{x:3,y:-41}];
+  assert.deepEqual(fieldMapConfig({fields:{shrubs:true,shrubs_at:at}}),
+    {density:1,reeds:false,shrubs:true,shrubsAt:[{x:12.5,z:30,scale:1.5},{x:3,z:41,scale:1}]});
+  assert.equal('shrubsAt' in fieldMapConfig({fields:{shrubs:true}}),false);
+  assert.equal(fieldMapDensity({fields:{density:.3,shrubs:true,shrubs_at:at}}),.3);
+  const many=Array.from({length:FIELD_SHRUBS_AT.max+1},(_,i)=>({x:i,y:0}));
+  for(const bad of [{shrubs_at:{}},{shrubs_at:[null]},{shrubs_at:[[1,2]]},{shrubs_at:[{x:1}]},{shrubs_at:[{x:1,y:'2'}]},{shrubs_at:[{x:1,y:2,scale:.5}]},
+    {shrubs_at:[{x:1,y:2,scale:1.7}]},{shrubs_at:[{x:1,y:2,size:1}]},{shrubs_at:many}])
+    assert.throws(()=>fieldMapConfig({fields:{shrubs:true,...bad}}),RangeError);
+  // They stand where nothing else grows (here a town), in the cell that holds them, at their place and size.
+  const grid={width:0,height:0,cell_m:1},meta={grid,fields:{shrubs:true,shrubs_at:at}};
+  const on=createFieldMap({...world({town:1}),data:{meta},shrubs:true});
+  assert.equal(on.mayIntersect(1,3),true);
+  const cell=finish(on,1,3);
+  assert.deepEqual(cell.map(r=>[FIELD_KINDS[r.kind],r.x,r.z,r.scale]),[['utsugi',12.5,30,1.5]]);
+  assert.deepEqual(finish(on,0,4).map(r=>[r.x,r.z,r.scale]),[[3,41,1]]);
+  // Not without shrubs.
+  const off=createFieldMap({...world({town:1}),data:{meta},shrubs:false});
+  assert.equal(finish(off,1,3).length,0);
+  // A map without the key builds the same cells as before (no hand shrubs anywhere).
+  const plain=createFieldMap({...world(),data:{meta:{grid,fields:{shrubs:true}}},shrubs:true}),bare=createFieldMap({...world(),shrubs:true});
+  for(let cx=-3;cx<=3;cx++)for(let cz=-3;cz<=3;cz++){assert.deepEqual(plain.handAt(cx,cz),[]);assert.deepEqual(finish(plain,cx,cz),finish(bare,cx,cz));}
 });

@@ -764,8 +764,11 @@ export const MAP = freeze({
       // bale stacks west of the road at (11, 79.5) and (12, 71.5), gave way to the new front row.)
       ...MARKET,
       ...TOWN.props,
-      // The shrine: a vermilion torii at the foot of the steps.
-      { type: 'torii', x: 4, y: 150, yaw: 140, width: 3.6, color: 'vermilion' },
+      // The shrine: a vermilion torii at the foot of the steps, and a second one a third of the way up them.
+      // W2c-42: 5 m wide (3.6 before, beyond the design's x1.3: an exception, see w2c-42-fuchu.md), and two of them: one
+      // 3.6 m gate read from the overlook as a small red dot under the hill's trees (3 reviewers of 3).
+      { type: 'torii', x: 4, y: 150, yaw: 140, width: 5, color: 'vermilion' },
+      { type: 'torii', x: -0.5, y: 156.1, yaw: 140, width: 5, color: 'vermilion' },
       { type: 'steps', xy_m: [[3, 151.2], [-4, 161]], width: 2.4 },
       // An open thatched shed by the cottages at the foot of the west wood.
       { type: 'shed', x: -33, y: 88, yaw: 100, size: [6, 4], roof: 'thatch' },
@@ -937,7 +940,18 @@ export const MAP = freeze({
     // stretch is the drop into the plank bridge's level stretch, which white would only point at.
     water_look: { sky: 0.6 },
     // W2c-35: denser grass and shrub clumps (0.2 before): the foreground and the right read as one smooth lawn.
-    fields: { density: 0.3, reeds: true, shrubs: true },
+    fields: {
+      density: 0.3, reeds: true, shrubs: true,
+      // W2c-42: white-flowering shrubs (utsugi) set by hand, two clumps of three (24.7): on the east verge of the lane
+      // below the plank bridge, and on the strip between the highway's east edge and the brook's west stone course.
+      // The shrub patches of the wild-flower layer leave the ground from y 26 to y 47 bare, so none grew in the overlook
+      // above its bottom edge. Kept within 35 m of the overlook: cells further off are built late (the field layer
+      // builds a few cells a frame, nearest first) and were not up 12 s after the map opened.
+      shrubs_at: [
+        { x: 12.6, y: 28, scale: 1.5 }, { x: 13.6, y: 30.4, scale: 1.4 }, { x: 14.6, y: 32.6, scale: 1.3 },
+        { x: 0, y: 28.4, scale: 1.2 }, { x: -0.7, y: 26.3, scale: 1.1 }, { x: 1.5, y: 31.2, scale: 1.1 },
+      ],
+    },
   },
 });
 

@@ -502,6 +502,17 @@ test('map-world: bad meta content is reported with its key, not a raw TypeError 
   await rejects(bp => { bp.meta.overlook = { east: 1 }; }, /meta\.overlook: rejected by the game/);
 });
 
+test('map-world: hand-set shrubs (W2c-42) move into the game frame, and a value that is not a number is rejected, not turned into one', async () => {
+  const bp = fixture();
+  bp.meta.fields = { shrubs: true, shrubs_at: [{ x: 100, y: 124 }] };
+  const meta = JSON.parse((await mapWorld(bp)).files.get('meta.json'));
+  assert.deepEqual(meta.fields.shrubs_at, [{ x: 100 - OFFSET.x, y: 124 - OFFSET.y }]);
+  // A null or a string used to become a number in the move into the game frame, and pass the game's check.
+  for (const bad of [{ x: null, y: 2 }, { x: 1, y: '2' }, null]) {
+    await rejects(b => { b.meta.fields = { shrubs: true, shrubs_at: [bad] }; }, /meta\.fields/);
+  }
+});
+
 test('map-world: house sites are rejected by index for roads, rivers, paddies, lakes and uneven ground (A7)', async () => {
   await rejects(bp => { bp.houses.list[0] = ['koya', 100, 124.5, 180]; }, /houses\.list\[0\].*overlaps road "lane"/);
   await rejects(bp => { bp.houses.list[0] = ['koya', 158, 60, 0]; }, /houses\.list\[0\].*channel of river "creek"/);

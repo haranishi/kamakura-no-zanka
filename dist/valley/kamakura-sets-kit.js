@@ -73,7 +73,8 @@ function resolveColor(role, type, tint, debug, logWood = true) {
 }
 
 function makeBuilder(withWind = false, withMeta = true) {
-  const pos = [], nor = [], col = [], cen = [], wnd = [];
+  const pos = [], nor = [], col = [], cen = [], wnd = [], lif = [];
+  let lift = 0; // cloth only: the lift of SETS_CLOTH_LIGHT in kamakura-sets-view.js (the nobori of &clothband, W2c-42)
   function pushVert(p, n, c, center, wind) {
     pos.push(p[0], p[1], p[2]);
     nor.push(n[0], n[1], n[2]);
@@ -82,8 +83,10 @@ function makeBuilder(withWind = false, withMeta = true) {
     if (withWind) {
       if (wind) wnd.push(wind[0], wind[1], wind[2], wind[3]);
       else wnd.push(0, 0, 0, 0);
+      lif.push(lift);
     }
   }
+  const setLift = v => { lift = v; };
   function tri(a, b, c, color, center, wa = null, wb = null, wc = null, na = null, nb = null, nc = null) {
     const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2];
     const vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2];
@@ -177,12 +180,15 @@ function makeBuilder(withWind = false, withMeta = true) {
     if (withMeta) {
       g.setAttribute('aSetsCenter', new THREE.Float32BufferAttribute(cen, 3));
     }
-    if (withWind) g.setAttribute('aSetsWind', new THREE.Float32BufferAttribute(wnd, 4));
+    if (withWind) {
+      g.setAttribute('aSetsWind', new THREE.Float32BufferAttribute(wnd, 4));
+      g.setAttribute('aSetsLift', new THREE.Float32BufferAttribute(lif, 1));
+    }
     g.computeBoundingBox();
     g.computeBoundingSphere();
     return g;
   }
-  return { tri, quad, box, pole, wheel, pot, finish };
+  return { tri, quad, box, pole, wheel, pot, finish, setLift };
 }
 
 // Unit pointed log along +Y (y in 0..1, diameter 1). Bark shaft + shaved paler pointed tip.
@@ -217,6 +223,7 @@ export function setsMergedGeometry(records, { debug = false, wind = false, logWo
   for (const r of records) {
     const center = [r.cx, r.cy, r.cz];
     const color = resolveColor(r.role, r.type, r.tint ?? 1, debug, logWood);
+    if (wind) b.setLift(r.lift ?? 0);
     if (r.op === 'box') {
       b.box(r.x, r.y, r.z, r.w, r.h, r.d, r.rotY ?? 0, color, center);
     } else if (r.op === 'pole') {

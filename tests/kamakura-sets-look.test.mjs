@@ -1,6 +1,8 @@
 // W2c-41: looks added to the set pieces after main, each behind its own flag: thatched sheds in straw (&shedthatch),
-// bale stacks built as walls (&balewall, only where a map asks for `stack: 'wall'`), a dark band on banners and
-// awnings (&clothband), and carts and bale stacks built up to 1.3 times larger (&setsize, where a map gives `size`).
+// bale stacks built as walls (&balewall, only where a map asks for `stack: 'wall'`), banners built as nobori and a dark
+// valance on awnings (&clothband; W2c-42 made the banners nobori, W2c-41 gave them a dark head band), and carts and bale
+// stacks built up to 1.3 times larger (&setsize, where a map gives `size`).
+// W2c-42: torii members in proportion to the width (&toriibold).
 // With every flag at 0 the plan is the one main made.
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -9,7 +11,7 @@ import { SETS as S, SETS_LOOK, decodeSets, footprintOf, prepareSets, setsLook, s
 import { SETS_ART, buildSetsGeometries } from '../dist/valley/kamakura-sets-kit.js';
 
 const flat = { bounds: { minX: -2000, maxX: 2000, minZ: -2000, maxZ: 2000 }, heightAt: () => 5, waterAt: () => 0, slopeAt: () => 0, walkable: () => true };
-const OFF = Object.freeze({ thatch: false, baleWall: false, cloth: false, size: false });
+const OFF = Object.freeze({ thatch: false, baleWall: false, cloth: false, size: false, toriiBold: false });
 const source = (extra = []) => ({
   schema: 'kz-sets/0.1',
   items: [
@@ -29,9 +31,10 @@ const digest = plan => createHash('sha256')
 const ofItem = (plan, list, index) => plan[list].filter(r => r.cx === plan.items[index].x && r.cz === plan.items[index].z);
 
 test('each look is on unless its flag is 0', () => {
-  const ON = { thatch: true, baleWall: true, cloth: true, size: true };
+  const ON = { thatch: true, baleWall: true, cloth: true, size: true, toriiBold: true };
   assert.deepEqual(setsLook(''), ON);
-  assert.deepEqual(setsLook('?shedthatch=0&balewall=0&clothband=0&setsize=0'), OFF);
+  assert.deepEqual(setsLook('?shedthatch=0&balewall=0&clothband=0&setsize=0&toriibold=0'), OFF);
+  assert.deepEqual(setsLook('?toriibold=0'), { ...ON, toriiBold: false });
   assert.deepEqual(setsLook('?balewall=0'), { ...ON, baleWall: false });
   assert.deepEqual(setsLook('?setsize=0'), { ...ON, size: false });
   assert.deepEqual({ ...SETS_LOOK }, ON);
@@ -156,24 +159,60 @@ test('the stack keys stay off pyramids and are checked', () => {
   }
 });
 
-test('banners get a dark head band and a stouter pole; awnings a dark valance', () => {
+test('banners are built as nobori: the cloth beside a pole and crossbar the overlooks can see, a sixth of the height wide and lit as thin cloth; awnings get a dark valance', () => {
   const on = prepareSets(source(), flat), off = prepareSets(source(), flat, OFF);
-  const banner = 4, awning = 5, ridge = 6;
-  const bandOn = ofItem(on, 'cloth', banner).filter(r => r.role === 'clothBand');
-  assert.equal(bandOn.length, 2, 'the top row of the cloth, both columns');
-  assert(bandOn.every(r => Math.min(...r.pts.map(p => p.y)) > 5 + 5 * (1 - S.bannerDrop / 2)), 'the band is at the head');
-  assert.equal(ofItem(on, 'cloth', banner).length, ofItem(off, 'cloth', banner).length);
-  assert.deepEqual(ofItem(on, 'farSolids', banner), ofItem(off, 'farSolids', banner), 'the far banner is unchanged');
-  const pole = plan => ofItem(plan, 'solids', banner).find(r => r.op === 'pole' && r.role === 'woodDark');
-  assert(pole(on).r0 > pole(off).r0 && pole(on).r0 / pole(off).r0 <= 1.3);
+  const banner = 4, awning = 5, ridge = 6, height = 5, top = 5 + height - .06, drop = height * S.noboriDrop;
+  const width = Math.max(S.bannerCloth, height * S.noboriWidth), x0 = S.noboriPole + .01; // the cloth begins at the pole's face
+  const cloth = ofItem(on, 'cloth', banner);
+  assert.equal(cloth.length, 18, 'six rows of three');
+  assert(cloth.every(r => r.role === 'cloth' && r.lift === S.noboriLift), 'plain cloth, with a lift');
+  assert(ofItem(off, 'cloth', banner).every(r => r.role === 'cloth' && r.lift === undefined), 'main\'s cloth has no lift');
+  // Beside the pole, not across it: every point lies on one side of the pole's axis, in one vertical plane, from the
+  // pole's face to one width beyond it.
+  const { x: cx, z: cz } = on.items[banner];
+  const pts = cloth.flatMap(r => r.pts);
+  const far = pts.reduce((a, p) => (Math.hypot(p.x - cx, p.z - cz) > Math.hypot(a.x - cx, a.z - cz) ? p : a));
+  const dir = [(far.x - cx) / Math.hypot(far.x - cx, far.z - cz), (far.z - cz) / Math.hypot(far.x - cx, far.z - cz)];
+  for (const p of pts) {
+    const along = (p.x - cx) * dir[0] + (p.z - cz) * dir[1], across = (p.x - cx) * dir[1] - (p.z - cz) * dir[0];
+    assert(along > x0 - .001 && along < x0 + width + 1e-9 && Math.abs(across) < 1e-9, `point ${p.x},${p.z} off the cloth's plane`);
+  }
+  assert(Math.abs(Math.hypot(far.x - cx, far.z - cz) - (x0 + width)) < 1e-9);
+  const ys = pts.map(p => p.y);
+  assert(Math.abs(Math.max(...ys) - top) < 1e-9 && Math.abs(Math.min(...ys) - (top - drop)) < 1e-9);
+  // Held at the head and along the pole: only points below the head and away from the pole move in the wind.
+  for (const p of pts) {
+    const along = (p.x - cx) * dir[0] + (p.z - cz) * dir[1];
+    if (Math.abs(p.y - top) < 1e-9 || along < x0 + .001) assert.equal(p.w[0], 0);
+  }
+  assert(pts.some(p => p.w[0] > .29), 'the free corner moves');
+  // A pole the overlooks can see: 2.5 times main's thickness at the foot (18 cm across; main's 7 cm and the first nobori's 9 cm
+  // were under a pixel from 100 m, and the cloth read as a board hanging in the air), rising above the cloth, with a dark
+  // crossbar at the head that overhangs both sides; the cloth hanging lower, so that less of the pole stands bare under it;
+  // and the far banner the same cloth as the near one.
+  const poles = plan => ofItem(plan, 'solids', banner).filter(r => r.op === 'pole' && r.role === 'woodDark');
+  const upright = plan => poles(plan).find(r => r.ax === r.bx && r.az === r.bz);
+  assert(upright(on).r0 === S.noboriPole && upright(on).r0 / upright(off).r0 > 2.2 && upright(on).r0 / upright(off).r0 < 3);
+  assert(Math.abs(upright(on).by - (5 + height + S.noboriTop)) < 1e-9, 'the pole rises above the cloth');
+  const crossbar = poles(on).find(r => r.ay === r.by && (r.ax !== r.bx || r.az !== r.bz));
+  assert(crossbar && crossbar.r0 === S.noboriBar && Math.abs(crossbar.ay - (5 + height - .04)) < 1e-9, 'a dark crossbar at the head');
+  const farCloth = ofItem(on, 'farSolids', banner).find(r => r.op === 'quad');
+  const span = q => q.pts.map(p => Math.hypot(p.x - cx, p.z - cz));
+  assert(Math.abs(Math.min(...span(farCloth)) - x0) < 1e-9 && Math.abs(Math.max(...span(farCloth)) - (x0 + width)) < 1e-9);
+  assert(Math.abs(Math.max(...farCloth.pts.map(p => p.y)) - top) < 1e-9);
+  // The lift reaches the cloth's vertices: the banner's only; nothing else's, and nothing with the flag at 0.
+  const lifts = plan => Array.from(buildSetsGeometries(plan).clothNear.attributes.aSetsLift.array);
+  assert.equal(lifts(on).filter(v => v === S.noboriLift).length, 18 * 6);
+  assert(lifts(on).every(v => v === 0 || v === S.noboriLift));
+  assert(lifts(off).every(v => v === 0));
+  // Awnings: the dark valance (W2c-41) stays.
   const valance = plan => ofItem(plan, 'cloth', awning).filter(r => r.role === 'clothBand').length;
   assert.equal(valance(on), 2);
   assert.equal(valance(off), 0);
   assert.deepEqual(ofItem(on, 'cloth', ridge), ofItem(off, 'cloth', ridge));
-  // The palette has the band colour, and it is dark against the cloth.
+  // The palette has the valance colour, and it is dark against the cloth.
   const sum = c => c[0] + c[1] + c[2];
   assert(sum(SETS_ART.palette.clothBand) * 3 < sum(SETS_ART.palette.cloth));
-  assert(buildSetsGeometries(on).clothNear);
 });
 
 test('a larger piece is seated by the ground under its own corners: the size is applied once, not twice', () => {
@@ -211,4 +250,23 @@ test('a short top row of a wall stack keeps the columns of the rows below it: no
     }
   }
   assert(shortRows >= 1, 'the stack has a short row to test');
+});
+
+test('toriibold: thicker posts and beams in proportion to the width; at 0 the torii are the ones main made', () => {
+  const torii = { schema: 'kz-sets/0.1', items: [
+    { type: 'torii', x: 0, y: 0, yaw: 140, width: 5, color: 'vermilion' },
+    { type: 'torii', x: 20, y: 0, yaw: 0, width: 3 },
+    { type: 'torii', x: 40, y: 0, yaw: 90, width: 2 },
+  ] };
+  // The digest of these three torii on dist/valley/kamakura-sets.js before W2c-42.
+  assert.equal(digest(prepareSets(torii, flat, OFF)), 'cf407780d21658dd');
+  const radii = plan => plan.circles.map(c => Math.round(c.r * 1000) / 1000);
+  assert.deepEqual(radii(prepareSets(torii, flat, OFF)), [0.19, 0.19, 0.156, 0.156, 0.14, 0.14]);
+  // On: a 5 m torii has 0.5 m posts (0.32 m before); the smallest keeps its size.
+  assert.deepEqual(radii(prepareSets(torii, flat)), [0.28, 0.28, 0.18, 0.18, 0.14, 0.14]);
+  // The beams keep to the posts: on, a 5 m torii's top lintel is 0.35 m deep and its tie beam 0.225 m (0.16 m and 0.11 m before).
+  const beams = plan => ofItem(plan, 'solids', 0).filter(r => r.op === 'box').map(r => [Math.round(r.w * 100) / 100, Math.round(r.h * 1000) / 1000]);
+  assert.deepEqual(beams(prepareSets(torii, flat, OFF)), [[7.8, 0.16], [6.2, 0.11]]);
+  assert.deepEqual(beams(prepareSets(torii, flat)), [[7.8, 0.35], [6.2, 0.225]]);
+  assert.notEqual(digest(prepareSets(torii, flat)), digest(prepareSets(torii, flat, OFF)));
 });

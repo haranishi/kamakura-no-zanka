@@ -6,7 +6,7 @@ import path from 'node:path';
 import * as THREE from '../dist/vendor/three.module.min.js';
 import { SETS as S, SET_ITEM_TYPES, SET_WALL_TYPES, decodeSets, setsEnabled, setsPolicy, setsWorld, prepareSets, setsPlacementBatches } from '../dist/valley/kamakura-sets.js';
 import { SETS_ART, buildSetsGeometries } from '../dist/valley/kamakura-sets-kit.js';
-import { createKamakuraSets, addSetsBoxes, installSetsShader, SETS_ATTRIBUTE_SLOTS, SETS_SHADER_PARS, SETS_BEGIN_VERTEX, SETS_EMBER_FRAGMENT } from '../dist/valley/kamakura-sets-view.js';
+import { createKamakuraSets, addSetsBoxes, installSetsShader, SETS_ATTRIBUTE_SLOTS, SETS_SHADER_PARS, SETS_BEGIN_VERTEX, SETS_EMBER_FRAGMENT, SETS_CLOTH_FRAGMENT_PARS, SETS_CLOTH_LIGHT } from '../dist/valley/kamakura-sets-view.js';
 import { loadKamakura } from '../dist/valley/kamakura-data.js';
 import { addColliderCircles, buildColliders, moveActor, segmentBlocked } from '../dist/valley/collision.js';
 import { fixture } from './helpers/kamakura-fixture.mjs';
@@ -586,7 +586,7 @@ function balanced(s) {
 }
 
 test('GLSL: attribute slots <=12, valid Three.js shader hooks, balanced brackets, no reserved words', () => {
-  const chunks = [SETS_SHADER_PARS, SETS_BEGIN_VERTEX, SETS_EMBER_FRAGMENT].join('\n');
+  const chunks = [SETS_SHADER_PARS, SETS_BEGIN_VERTEX, SETS_EMBER_FRAGMENT, SETS_CLOTH_FRAGMENT_PARS, SETS_CLOTH_LIGHT].join('\n');
   balanced(chunks);
   const broken = new THREE.MeshLambertMaterial();
   installSetsShader(broken, {}, 'merged');
@@ -600,7 +600,7 @@ test('GLSL: attribute slots <=12, valid Three.js shader hooks, balanced brackets
   const slotsOf = {
     instanced: 1 + 1 + 1 + 4 + 1 + 1, // position, normal, color, instanceMatrix(4), instanceColor, aSetsCenter = 9
     merged: 1 + 1 + 1 + 1,            // position, normal, color, aSetsCenter = 4
-    cloth: 1 + 1 + 1 + 1 + 1,         // position, normal, color, aSetsCenter, aSetsWind = 5
+    cloth: 1 + 1 + 1 + 1 + 1 + 1,     // position, normal, color, aSetsCenter, aSetsWind, aSetsLift = 6
     ember: 1 + 1 + 1,                 // position, color, aSetsCenter = 3
   };
   for (const [mode, slots] of Object.entries(slotsOf)) assert(slots <= SETS_ATTRIBUTE_SLOTS, `${mode} uses ${slots} slots`);
@@ -617,6 +617,14 @@ test('GLSL: attribute slots <=12, valid Three.js shader hooks, balanced brackets
         m.onBeforeCompile(shader);
         balanced(expand(shader.vertexShader));
         balanced(expand(shader.fragmentShader));
+        // The lit cloth (W2c-42 nobori) takes the light through thin cloth after the lights, and declares its varying.
+        const lit = mode === 'cloth' && key === 'lambert';
+        assert.equal(shader.fragmentShader.includes(SETS_CLOTH_LIGHT), lit, `${mode} ${key}`);
+        if (lit) {
+          assert(shader.fragmentShader.indexOf('#include <lights_fragment_end>') < shader.fragmentShader.indexOf(SETS_CLOTH_LIGHT));
+          assert(shader.fragmentShader.indexOf('varying float vSetsLift;') < shader.fragmentShader.indexOf('void main'));
+          assert(shader.vertexShader.includes('vSetsLift = aSetsLift;'));
+        }
         m.dispose();
       }
     }

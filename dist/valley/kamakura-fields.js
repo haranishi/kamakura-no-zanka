@@ -39,7 +39,10 @@ export function fieldOptions(search='') {
 // A map may thin or thicken its wild flowers (density) and opt into water-edge reeds (reeds) or roadside/edge shrubs (shrubs).
 // `&fields=` in the address still wins for density (for tuning and captures).
 export const FIELD_MAP_DENSITY = Object.freeze({ min: .1, max: 3 }); // multipliers a map may ask for
-const FIELD_MAP_KEYS = new Set(['density', 'reeds', 'shrubs']);
+const FIELD_MAP_KEYS = new Set(['density', 'reeds', 'shrubs', 'shrubs_at']);
+// (W2c-42) `shrubs_at`: white-flowering shrubs set by hand, [{ x, y, scale }] in game east/north metres (the map tool
+// moves them from the blueprint's frame), at most 64, scale 0.75 to 1.6. They stand whatever the shrub patches say.
+export const FIELD_SHRUBS_AT = Object.freeze({ max: 64, scale: [.75, 1.6] });
 export function fieldMapConfig(meta) {
   const f = meta?.fields;
   if (f === undefined) return { density: 1, reeds: false, shrubs: false };
@@ -62,6 +65,19 @@ export function fieldMapConfig(meta) {
   if ('shrubs' in f) {
     if (typeof f.shrubs !== 'boolean') throw new RangeError('Invalid meta.fields');
     shrubs = f.shrubs;
+  }
+  // Only a map that sets `shrubs_at` gets `shrubsAt`: every other map's config, and so its fields, stay as they were.
+  if ('shrubs_at' in f) {
+    const v = f.shrubs_at;
+    if (!Array.isArray(v) || v.length > FIELD_SHRUBS_AT.max) throw new RangeError('Invalid meta.fields');
+    const shrubsAt = v.map(p => {
+      if (!p || typeof p !== 'object' || Array.isArray(p) || Object.keys(p).some(k => k !== 'x' && k !== 'y' && k !== 'scale')
+        || !Number.isFinite(p.x) || !Number.isFinite(p.y)) throw new RangeError('Invalid meta.fields');
+      const scale = p.scale ?? 1;
+      if (!Number.isFinite(scale) || scale < FIELD_SHRUBS_AT.scale[0] || scale > FIELD_SHRUBS_AT.scale[1]) throw new RangeError('Invalid meta.fields');
+      return { x: p.x, z: -p.y, scale };
+    });
+    return { density, reeds, shrubs, shrubsAt };
   }
   return { density, reeds, shrubs };
 }
@@ -346,7 +362,14 @@ export function createFieldMap({terrain,habitat,data={},colliders,seed=FIELDS.se
     if(shrubsOn&&shrubPatchStrength(mx,mz,12)>0)return true;
     return false;
   }
-  return {fieldAt, mayIntersect};
+  // Hand-set shrubs (meta.fields.shrubs_at), by ten-metre cell.
+  const handShrubs=new Map();
+  if (shrubsOn) {
+    let at=[];try{at=fieldMapConfig(data?.meta).shrubsAt??[];}catch{at=[];}
+    for(const p of at){const key=`${Math.floor(p.x/10)},${Math.floor(p.z/10)}`;if(!handShrubs.has(key))handShrubs.set(key,[]);handShrubs.get(key).push(p);}
+  }
+  const handAt=(cx,cz)=>handShrubs.get(`${cx},${cz}`)??[];
+  return {fieldAt, mayIntersect:(cx,cz)=>handAt(cx,cz).length>0||mayIntersect(cx,cz), handAt};
 }
 // Half-open ten-metre cells; candidate positions remain identical under density changes.
 export function createFieldCell(map,cx,cz,{seed=FIELDS.seed,density=1}={}) {
@@ -363,6 +386,8 @@ export function stepFieldCell(map,job,work=FIELDS.work) {
     job.records.push({x,z,kind,scale,yaw:fieldHash(job.cx,job.cz,s+11)*Math.PI*2,
       tint:.88+.24*fieldHash(job.cx,job.cz,s+13),hue:(fieldHash(job.cx,job.cz,s+17)-.5)*.035,variant:fieldHash(job.cx,job.cz,s+19)});
   }
+  if(job.cursor===job.total&&!job.hand){job.hand=true;const kind=FIELD_KINDS.indexOf('utsugi');
+    for(const [i,p] of (map.handAt?.(job.cx,job.cz)??[]).entries())job.records.push({x:p.x,z:p.z,kind,scale:p.scale,yaw:fieldHash(job.cx,job.cz,job.seed+i*7+23)*Math.PI*2,tint:1,hue:0,variant:fieldHash(job.cx,job.cz,job.seed+i*7+29)});}
   job.done=job.cursor===job.total;return job.done;
 }
 export function fieldLodScale(distance,radius=FIELDS.radius) {
