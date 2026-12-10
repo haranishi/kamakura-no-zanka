@@ -174,6 +174,11 @@ test('factory returns null without meta.paddy or with &paddy=0 / &layers=0; view
   assert(ws.fragmentShader.includes('kzCalmRipple(vPaddyWorld.xz'));
   assert(ws.fragmentShader.includes('kzCalmGlitter(paddyEye'));
   assert(ws.fragmentShader.includes('diffuseColor.rgb = vec3(0.10, 0.13, 0.075)'));
+  // W2c-39: far water hides the mud, and a share of the low sky is laid on before the mirror and the bund's reflection.
+  assert(PADDY.waterFarAlpha >= 0.8 && PADDY.waterFarAlpha <= 0.94 && PADDY.skyLift > 0 && PADDY.skyLift < 0.5);
+  assert(ws.fragmentShader.includes(`mix(mix(${PADDY.waterFarAlpha.toFixed(2)}, 0.36, paddyNear), 0.94, paddyFresnel)`));
+  const lift = `mix(uPaddySkyHorizon, uPaddySkyCool, 0.65), ${PADDY.skyLift.toFixed(2)})`;
+  assert(ws.fragmentShader.includes(lift) && ws.fragmentShader.indexOf(lift) < ws.fragmentShader.indexOf('kzCalmShade(outgoingLight, paddyEye'));
   assert(ws.vertexShader.includes('vPaddyWorld = (modelMatrix * vec4(transformed, 1.0)).xyz'));
   assert.equal(ws.uniforms.uPaddyRowM.value, 0.35);
   // The far rows take their share from the tufts' own shape at this map's row spacing, and the shader spends it.

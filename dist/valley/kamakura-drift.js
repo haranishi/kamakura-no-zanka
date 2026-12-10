@@ -17,6 +17,10 @@ export const DRIFT = Object.freeze({
   cameraNear: 2, cameraFull: 3, minPixels: 1.2, fullPixels: 2.2, glowPixels: 2.4,
   flutterRate: 1.3, liftRate: .8, liftScale: .45, rotationRate: 1.4,
   windFloor: .65, windGain: .35, windMax: 2,
+  // W2c-39: the box rides with the camera, so over a flying camera high above the land the leaves, petals and motes hung
+  // in the sky (from the 30 m overlook a petal 5 m from the eye was a flat pink oval 25 px across). The whole drift thins
+  // out with the flying camera's height above the ground: all of it up to 6 m, none above 14 m (the box is 12 m tall).
+  flyLowM: 6, flyHighM: 14,
 });
 export const DRIFT_KINDS = Object.freeze(['leaf', 'petal', 'dust', 'firefly']);
 export const DRIFT_SHARE = Object.freeze([.33, .28, .31, .08]);
@@ -28,6 +32,11 @@ export const DRIFT_SIZE = Object.freeze([[.10, .18], [.07, .12], [.05, .10], [.0
 const clamp = x => Math.max(0, Math.min(1, x));
 const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
 const wrap = (x, low, span) => x - Math.floor((x - low) / span) * span;
+
+// Share of every kind kept around a flying camera this many metres above the ground (1 near the ground, 0 high above it).
+export function driftFlyShare(aboveGround) {
+  return Number.isFinite(aboveGround) ? 1 - smooth(DRIFT.flyLowM, DRIFT.flyHighM, aboveGround) : 1;
+}
 
 export function driftAmounts(habitat, timeOfDay, out = {}) {
   const forest = clamp(habitat.forest || 0), meadow = clamp(habitat.meadow || 0);

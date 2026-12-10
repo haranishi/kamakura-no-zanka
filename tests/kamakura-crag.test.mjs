@@ -9,6 +9,7 @@ import * as THREE from '../dist/vendor/three.module.min.js';
 import { CRAG as C, CRAG_LOOK, CRAG_VERTEX_PARS, CRAG_VERTEX, CRAG_FRAGMENT_PARS, CRAG_FRAGMENT, CRAG_NORMAL, cragRockTone, CRAG_LARGE_JOINT, cragHash3, cragLargeJoint, cragFine, cragGrass, decodeCrags, cragArea, partitionCrag, buildCrags, cragLayerTone, cragOffset, cragStrong, cragNaturalOffset, naturalPoint } from '../dist/valley/kamakura-crag.js';
 import { decodeWorks } from '../dist/valley/kamakura-works.js';
 import { createKamakuraCrag, cragShader } from '../dist/valley/kamakura-crag-view.js';
+import { HOUSE_AMBIENT } from '../dist/valley/kamakura-house-texture.js';
 import { createKamakuraLayers } from '../dist/valley/kamakura-layers.js';
 import { createKamakuraTerrain } from '../dist/valley/kamakura-terrain.js';
 import { loadKamakura } from '../dist/valley/kamakura-data.js';
@@ -155,6 +156,16 @@ function context(search='?debug=1',crags=[rect()]) {
   const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera();camera.position.set(12,55,95);
   return {search,data:{works:source(crags)},terrain,scene,camera,quality:'standard'};
 }
+
+test('W2c-39: the rock takes the sky light map at the houses\' share, and none of it with &henv=0 or without a map',()=>{
+  const map=new THREE.Texture();
+  for(const [search,want] of [['?debug=1',map],['?debug=1&henv=0',null]]){
+    const c=context(search);c.scene.environment=map;const layer=createKamakuraCrag(c),m=layer.mesh.material;
+    assert.equal(m.envMap,want,search);assert.equal(m.envMapIntensity,want?HOUSE_AMBIENT.envIntensity:1,search);layer.dispose();
+  }
+  const c=context(),layer=createKamakuraCrag(c);assert.equal(layer.mesh.material.envMap,null);layer.dispose();
+  assert(HOUSE_AMBIENT.envIntensity<=0.25,'about the houses\' and the hero\'s share, far under the scene\'s 0.7');
+});
 
 test('view: flags and absent data add nothing; four attributes, one material, shadows, one named surface shader',()=>{
   for(const search of ['?crag=0','?layers=0','?works=0']){const c=context(search);assert.equal(createKamakuraCrag(c),null);assert.equal(c.scene.children.length,0);}

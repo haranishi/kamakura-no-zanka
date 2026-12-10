@@ -10,6 +10,10 @@ export const PADDY = Object.freeze({
   fill: 0.9, reachSpeedM: 16, // share of the pool a plan may count on / metres per second the reach moves when that changes
   edge: 0.75, // a cell whose centre lies this share of a cell past the reach can still hold a seedling inside it (half a diagonal)
   bankM: 4, dipMin: 0.03, // metres of water that mirror the bund / the flattest look (sine of its dip) the far rows are worked out for
+  // W2c-39: the water seen from a hill. Far from the viewer it hides the mud (at 0.62 a third of the green ground showed
+  // through, and with the rows on it the plots read as green glass), and it holds this share of the low sky at every
+  // angle: the paintings' flooded plots shine, and the mirror alone gave them 0.14 to 0.28 of the sky from the overlooks.
+  waterFarAlpha: 0.86, skyLift: 0.35,
   work: 384, budgetMs: 1.5, cellsPerFrame: 4, tuftsPerCommit: 24,
   // step 0 full, 1 and 2 thinner, 3 stripes only (the water shader keeps the rows)
   steps: Object.freeze([

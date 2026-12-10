@@ -1,6 +1,8 @@
 // W2c-33f: meta.water_look (river sky and white water, rock-wake cards, coarse paddy rows). A map without it must hand the
 // GPU what main does: the fingerprints below were recorded on main (6a2c094 and 423d23c alike, Node 22 and 24 alike) by
 // running tests/helpers/kamakura-water-fingerprint.mjs in a checkout of main.
+// W2c-39 changed the paddy water for every map (PADDY.waterFarAlpha and skyLift): its shader print (8f4f2b61b0cb6c6c on
+// main before it) was recorded again on that branch; its uniforms and attributes did not change.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
@@ -9,7 +11,7 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import {
   validateWaterLook, waterLookOf, riverLookOn, foamLookOn, rowsLookOn, riverBedSlope,
-  paddyStripe, paddyRowsPlain, paddyRowsCoarse, PADDY_ROWS_PLAIN_GLSL, PADDY_ROWS_COARSE_GLSL, applyWaterLookSwaps,
+  paddyStripe, paddyRowsPlain, paddyRowsCoarse, PADDY_ROWS_PLAIN_GLSL, PADDY_ROWS_COARSE_GLSL, applyWaterLookSwaps, WATER_LOOK,
 } from '../dist/valley/kamakura-water-look.js';
 import { validateMeta } from '../dist/valley/kamakura-data.js';
 import { prepareRivers } from '../dist/valley/kamakura-rivers.js';
@@ -29,7 +31,7 @@ const PADDY_UNIFORMS = [
   ['uPaddyTime', 'uPaddyWind', 'uPaddyWindDir', 'uPaddyRange', 'uPaddyViewer', 'uPaddyDebug'],
 ];
 const water = (key, shader, uniforms) => ({ meshes: 2, key, shader, uniformNames: WATER_UNIFORMS, uniforms, attributes: 'db910306df64a2a3' });
-const paddy = uniforms => ({ meshes: 2, keys: ['kamakura-paddy-water-v2', 'kamakura-paddy-rice-v1'], shaders: ['8f4f2b61b0cb6c6c', '998479a8b58c857f'],
+const paddy = uniforms => ({ meshes: 2, keys: ['kamakura-paddy-water-v2', 'kamakura-paddy-rice-v1'], shaders: ['fcad7dd444ebc79a', '998479a8b58c857f'],
   uniformNames: PADDY_UNIFORMS, uniforms, attributes: 'fcda47e6b89c3312' });
 const riverlife = print => ({ meshes: 6, names: ['deck', 'rail', 'pier', 'far', 'rocks', 'foam'],
   keys: ['riverlife-solid-1', 'riverlife-solid-1', 'riverlife-solid-1', 'riverlife-solid-1', 'riverlife-solid-1', 'riverlife-foam-1'], print });
@@ -199,6 +201,7 @@ test('a river with the look: three uniforms, a slope attribute, every swap once 
     'if(lookSteep>0.0)',
     'float lookFar=smoothstep(.35,1.0,riverPixel6),lookFleck=0.35;',
     'if(lookFar<1.0)',
+    'lookFleckP+=(vec2(shoreNoise(lookFleckP/4.0+vec2(3.1,7.7)),shoreNoise(lookFleckP/4.0+vec2(9.4,1.3)))-.5)*1.6;',
     'lookWhite=lookSteep*lookFleck;',
     'vec3(0.86,0.9,0.88)*mix(0.55,1.0,uWaterLookDay)',
   ]) assert(f.includes(part), part);
@@ -436,4 +439,36 @@ test('the look\'s river and paddy shaders compile (glslc, when installed)', asyn
   t.diagnostic(stages === null ? 'glslc not installed; text checks only' : `glslc compiled ${stages} stages`);
   if (stages !== null) assert.equal(stages, 6);
   river.dispose(); both.dispose(); rows.dispose();
+});
+
+test('W2c-39: the white flecks are bent before they are cut, and keep the far mean', () => {
+  // The GLSL twin of shoreNoise (the same sin hash and smooth lattice), read where the shader reads it.
+  const fract = x => x - Math.floor(x), h = (x, y) => fract(Math.sin(x * 127.1 + y * 311.7) * 43758.5453);
+  const sm = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+  const noise = (x, y) => {
+    const ix = Math.floor(x), iy = Math.floor(y), fx = sm(0, 1, x - ix), fy = sm(0, 1, y - iy);
+    const a = h(ix, iy), b = h(ix + 1, iy), c = h(ix, iy + 1), d = h(ix + 1, iy + 1);
+    return (a + (b - a) * fx) * (1 - fy) + (c + (d - c) * fx) * fy;
+  };
+  const fleck = (x, y) => sm(0.35, 0.7, noise(x, y)) * (0.55 + 0.45 * noise(x * 2.3 + 5.3, y * 2.3 + 1.7));
+  const k = 1 / WATER_LOOK.whiteBendCells, s = WATER_LOOK.whiteBendShift;
+  let sum = 0, n = 0, straight = 0;
+  for (let i = 0; i < 400; i++) for (let j = 0; j < 400; j++) {
+    const x = i * 0.1373 + 0.05, y = j * 0.1291 + 0.07;
+    const bx = x + (noise(x * k + 3.1, y * k + 7.7) - 0.5) * s, by = y + (noise(x * k + 9.4, y * k + 1.3) - 0.5) * s;
+    sum += fleck(bx, by); n++;
+    // An edge of the cut along a lattice line: the pattern is cut on one side of x = whole and not along it.
+    if (j % 4 === 0) straight += Math.abs((fleck(bx, by) > 0.2) - (fleck(bx, by + 0.12) > 0.2));
+  }
+  assert(Math.abs(sum / n - WATER_LOOK.whiteFarMean) < 0.01, `bent mean ${sum / n} for ${WATER_LOOK.whiteFarMean}`);
+  // The bend moves a point by up to half the shift each way, and smoothly: neighbours a tenth of a fleck apart move by
+  // much less than that (no tearing of the pattern).
+  for (let i = 0; i < 2000; i++) {
+    const x = i * 0.731, y = i * 0.377, d = 0.1;
+    const w = (px, py) => [(noise(px * k + 3.1, py * k + 7.7) - 0.5) * s, (noise(px * k + 9.4, py * k + 1.3) - 0.5) * s];
+    const [ax, ay] = w(x, y), [cx, cy] = w(x + d, y);
+    assert(Math.abs(ax) <= s / 2 && Math.abs(ay) <= s / 2);
+    assert(Math.hypot(cx - ax, cy - ay) < d * s * k * 2, 'the bend is smooth');
+  }
+  assert(straight > 0);
 });

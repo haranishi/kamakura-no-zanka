@@ -2,7 +2,7 @@
 // Same vendored module as the browser import map; also keeps the layer list importable in Node.
 import * as THREE from '../vendor/three.module.min.js';
 import { atmosphereOptions } from './kamakura-atmosphere.js';
-import { DRIFT, DRIFT_KINDS, DRIFT_GLSL, driftSeeds, driftAmounts } from './kamakura-drift.js';
+import { DRIFT, DRIFT_KINDS, DRIFT_GLSL, driftSeeds, driftAmounts, driftFlyShare } from './kamakura-drift.js';
 
 const vertexPars = `
 uniform float uDriftTime, uDriftMotion, uDriftWind, uDriftHeight;
@@ -177,7 +177,11 @@ export function createKamakuraDrift(context, options = {}) {
         context.habitat.at(frame.pos.x, frame.pos.z, habitat);
         driftAmounts(habitat, timeOfDay, target);
         // From the flying camera a leaf two metres away is a hand-sized card across the view (confetti over the overlook).
-        if (frame.flying) { target.leaf *= DRIFT.flyKeep; target.petal *= DRIFT.flyKeep; }
+        // High above the ground the air near it is out of sight, and all of the drift thins out (W2c-39).
+        if (frame.flying) {
+          const share = driftFlyShare(frame.pos.y - context.terrain?.heightAt?.(frame.pos.x, frame.pos.z));
+          target.leaf *= DRIFT.flyKeep * share; target.petal *= DRIFT.flyKeep * share; target.dust *= share; target.firefly *= share;
+        }
       }
       const blend = 1 - Math.exp(-frame.dt / DRIFT.smoothSeconds);
       amounts.leaf += (target.leaf - amounts.leaf) * blend;

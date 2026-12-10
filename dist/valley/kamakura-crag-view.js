@@ -1,5 +1,6 @@
 import * as THREE from '../vendor/three.module.min.js';
 import { CRAG as C, CRAG_LOOK, cragEnabled, buildCrags, CRAG_VERTEX_PARS, CRAG_VERTEX, CRAG_FRAGMENT_PARS, CRAG_FRAGMENT, CRAG_NORMAL } from './kamakura-crag.js';
+import { HOUSE_AMBIENT, houseAmbientEnabled } from './kamakura-house-texture.js';
 
 // The close-up rock surface is added to the standard material at its named anchors; a missing anchor is an error, not a silent skip.
 export function cragShader(shader) {
@@ -36,6 +37,10 @@ export function createKamakuraCrag(context) {
   } catch(error) {for(const lod of lods)lod.geometry.dispose();throw error;}
   const material=new THREE.MeshStandardMaterial({vertexColors:true,roughness:C.roughness,metalness:C.metalness});
   material.userData.cragGrass=q.get('craggrass')!=='0';
+  // W2c-39: the sky's light map at the houses' share (&henv=0 as for them). Through the scene's own map, at full strength,
+  // the faces in shade took about 2.5 times the sky light of the Lambert ground and boulders round them: blue-white, and
+  // from the overlook the rock read as stacked glass.
+  if(context.scene.environment&&houseAmbientEnabled(context.search)){material.envMap=context.scene.environment;material.envMapIntensity=HOUSE_AMBIENT.envIntensity;}
   if(!debug&&q.get('craglook')!=='0'){material.onBeforeCompile=cragShader;material.customProgramCacheKey=()=>'kamakura-crag-look';}
   const mesh=new THREE.Mesh(lods[0].geometry,material);mesh.name='kamakura-crag';mesh.castShadow=true;mesh.receiveShadow=true;
   mesh.frustumCulled=false;context.scene.add(mesh);
