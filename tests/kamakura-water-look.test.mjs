@@ -10,7 +10,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import {
-  validateWaterLook, waterLookOf, riverLookOn, foamLookOn, rowsLookOn, riverBedSlope,
+  validateWaterLook, waterLookOf, riverLookOn, foamLookOn, rowsLookOn, riverBedSlope, riverWhiteSlope,
   paddyStripe, paddyRowsPlain, paddyRowsCoarse, PADDY_ROWS_PLAIN_GLSL, PADDY_ROWS_COARSE_GLSL, applyWaterLookSwaps, WATER_LOOK,
 } from '../dist/valley/kamakura-water-look.js';
 import { validateMeta } from '../dist/valley/kamakura-data.js';
@@ -31,7 +31,7 @@ const PADDY_UNIFORMS = [
   ['uPaddyTime', 'uPaddyWind', 'uPaddyWindDir', 'uPaddyRange', 'uPaddyViewer', 'uPaddyDebug'],
 ];
 const water = (key, shader, uniforms) => ({ meshes: 2, key, shader, uniformNames: WATER_UNIFORMS, uniforms, attributes: 'db910306df64a2a3' });
-const paddy = uniforms => ({ meshes: 2, keys: ['kamakura-paddy-water-v2', 'kamakura-paddy-rice-v1'], shaders: ['fcad7dd444ebc79a', '998479a8b58c857f'],
+const paddy = uniforms => ({ meshes: 2, keys: ['kamakura-paddy-water-v2', 'kamakura-paddy-rice-v1'], shaders: ['a6f03eb7e8589fc0', '998479a8b58c857f'],
   uniformNames: PADDY_UNIFORMS, uniforms, attributes: 'fcda47e6b89c3312' });
 const riverlife = print => ({ meshes: 6, names: ['deck', 'rail', 'pier', 'far', 'rocks', 'foam'],
   keys: ['riverlife-solid-1', 'riverlife-solid-1', 'riverlife-solid-1', 'riverlife-solid-1', 'riverlife-solid-1', 'riverlife-foam-1'], print });
@@ -197,7 +197,13 @@ test('a river with the look: three uniforms, a slope attribute, every swap once 
     'smoothstep(40.0,80.0,waterDistance)*(1.0-smoothstep(300.0,600.0,waterDistance))*smoothstep(3.0,6.0,.5*lookGap/flowPixel6)',
     '*0.08*uWaterLookSky*uShore4*lookFade',
     'if(lookFade*uWaterLookSky*uShore4>0.0)',
-    'float lookSteep=uShore4*uWaterLookWhite*smoothstep(0.025,0.06,vWSlope)*(1.0-smoothstep(.9,1.0,edge));',
+    'float lookSteep=uShore4*uWaterLookWhite*step(0.025,vWSlope)*(1.0-smoothstep(.9,1.0,edge));',
+    'float lookPatch=mix(0.2,0.8,shoreNoise(vec2(vWUv.x*vWHalf/3.5,vWUv.y/6.0)+vec2(6.7,2.9)));',
+    'float lookReach=clamp((vWSlope-0.025)/0.035,0.0,1.0)*(1.0-0.5*smoothstep(.5,1.0,edge));',
+    'lookSteep*=smoothstep(lookPatch-0.2,lookPatch+0.2,lookReach);',
+    'lookFleckP=mat2(0.8253,0.5646,-0.5646,0.8253)*lookFleckP;',
+    'float lookCut=.65*shoreNoise(lookFleckP)+.35*shoreNoise(lookFleckP*2.3+vec2(5.3,1.7));',
+    'smoothstep(0.368,0.668,lookCut)*(.55+.45*shoreNoise(lookFleckP*1.7+vec2(8.1,4.4)))',
     'if(lookSteep>0.0)',
     'float lookFar=smoothstep(.35,1.0,riverPixel6),lookFleck=0.35;',
     'if(lookFar<1.0)',
@@ -251,6 +257,33 @@ test('the slope attribute is the bed slope of the ribbon, with the vertical scal
   }
   assert(ownFlat > 50 && ownSteep > 50);
   view.dispose(); own.dispose();
+});
+
+test('W2c-39b: riverWhiteSlope carries the white of a step 14 m downstream and 10 m upstream, fading, never past full', () => {
+  const [start, top] = WATER_LOOK.whiteSlope;
+  assert.equal(WATER_LOOK.whiteTailM, 14);
+  assert.equal(WATER_LOOK.whiteLeadM, 10);
+  // Points 1 m apart; the water falls toward the end (index grows downstream). A steep stretch from 40 to 46 m.
+  const along = Array.from({ length: 101 }, (_, i) => i), height = along.map(s => 10 - s * 0.001);
+  const slope = along.map(s => (s >= 40 && s <= 46 ? 0.1 : 0.001));
+  const out = riverWhiteSlope(along, height, slope);
+  // On the step: its own slope (the carried value never passes `top`, the step's own value stays).
+  for (let s = 40; s <= 46; s++) assert(Math.abs(out[s] - 0.1) < 1e-6, `on the step at ${s}: ${out[s]}`);
+  // Below it: the white part (top - start) falls linearly to 0 over 14 m from the step's last point.
+  for (const d of [1, 7, 13]) assert(Math.abs(out[46 + d] - (start + (top - start) * (1 - d / 14))) < 1e-6, `${d} m below`);
+  // Above it: over 10 m from its first point.
+  for (const d of [1, 5, 9]) assert(Math.abs(out[40 - d] - (start + (top - start) * (1 - d / 10))) < 1e-6, `${d} m above`);
+  // Out of reach, the bed's own slope.
+  assert(Math.abs(out[46 + 15] - 0.001) < 1e-9 && Math.abs(out[40 - 11] - 0.001) < 1e-9);
+  // Monotone fade below and above: no second edge inside the reach.
+  for (let s = 47; s < 60; s++) assert(out[s + 1] <= out[s] + 1e-9);
+  for (let s = 30; s < 39; s++) assert(out[s] <= out[s + 1] + 1e-9);
+  // Flowing the other way (the water falls toward the start), the tail is on the other side.
+  const back = riverWhiteSlope(along, height.map(h => 20 - h), slope);
+  assert(back[40 - 13] > start && back[46 + 13] <= 0.001 + 1e-9);
+  // A level river stays level; too few points.
+  assert(Array.from(riverWhiteSlope(along, along.map(() => 3), along.map(() => 0))).every(v => v === 0));
+  assert.deepEqual(Array.from(riverWhiteSlope([], [], [])), []);
 });
 
 test('riverBedSlope measures the fall 4 m up- and downstream, shortened at the ends', () => {
@@ -441,7 +474,7 @@ test('the look\'s river and paddy shaders compile (glslc, when installed)', asyn
   river.dispose(); both.dispose(); rows.dispose();
 });
 
-test('W2c-39: the white flecks are bent before they are cut, and keep the far mean', () => {
+test('W2c-39 and 39b: the white flecks are bent, turned and cut from two octaves, and keep the far mean', () => {
   // The GLSL twin of shoreNoise (the same sin hash and smooth lattice), read where the shader reads it.
   const fract = x => x - Math.floor(x), h = (x, y) => fract(Math.sin(x * 127.1 + y * 311.7) * 43758.5453);
   const sm = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
@@ -450,7 +483,13 @@ test('W2c-39: the white flecks are bent before they are cut, and keep the far me
     const a = h(ix, iy), b = h(ix + 1, iy), c = h(ix, iy + 1), d = h(ix + 1, iy + 1);
     return (a + (b - a) * fx) * (1 - fy) + (c + (d - c) * fx) * fy;
   };
-  const fleck = (x, y) => sm(0.35, 0.7, noise(x, y)) * (0.55 + 0.45 * noise(x * 2.3 + 5.3, y * 2.3 + 1.7));
+  // W2c-39b: the lattice is turned off the flow and two octaves are cut (one octave on the flow's axes kept straight
+  // sides at the overlook's grazing angle); whiteCut is where the cut keeps the mean.
+  const c = Math.cos(WATER_LOOK.whiteTurn), sn = Math.sin(WATER_LOOK.whiteTurn), cut = WATER_LOOK.whiteCut;
+  const fleck = (x0, y0) => {
+    const x = c * x0 - sn * y0, y = sn * x0 + c * y0;
+    return sm(cut, cut + 0.3, 0.65 * noise(x, y) + 0.35 * noise(x * 2.3 + 5.3, y * 2.3 + 1.7)) * (0.55 + 0.45 * noise(x * 1.7 + 8.1, y * 1.7 + 4.4));
+  };
   const k = 1 / WATER_LOOK.whiteBendCells, s = WATER_LOOK.whiteBendShift;
   let sum = 0, n = 0, straight = 0;
   for (let i = 0; i < 400; i++) for (let j = 0; j < 400; j++) {

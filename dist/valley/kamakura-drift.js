@@ -21,6 +21,12 @@ export const DRIFT = Object.freeze({
   // in the sky (from the 30 m overlook a petal 5 m from the eye was a flat pink oval 25 px across). The whole drift thins
   // out with the flying camera's height above the ground: all of it up to 6 m, none above 14 m (the box is 12 m tall).
   flyLowM: 6, flyHighM: 14,
+  // W2c-39, second round: the height rule left the Kotesashi overlook, 7.2 m over its hill, with 94 % of the drift, and a 10 cm
+  // mote 4 m from the eye was a soft white disc 20 px across. From a flying camera a particle that would cover more than
+  // flyBigFrom of the screen height is drawn thinner, and none above flyBigTo: a speck far off is air, a big one beside the eye
+  // is confetti. The share of the screen is the same at any resolution. Walking is unchanged, and so is a camera flying close
+  // over the ground (the wind in the grass stays): the rule comes in between flyBigLowM and flyBigHighM above the ground.
+  flyBigFrom: .004, flyBigTo: .008, flyBigLowM: 3, flyBigHighM: 6,
 });
 export const DRIFT_KINDS = Object.freeze(['leaf', 'petal', 'dust', 'firefly']);
 export const DRIFT_SHARE = Object.freeze([.33, .28, .31, .08]);
@@ -36,6 +42,16 @@ const wrap = (x, low, span) => x - Math.floor((x - low) / span) * span;
 // Share of every kind kept around a flying camera this many metres above the ground (1 near the ground, 0 high above it).
 export function driftFlyShare(aboveGround) {
   return Number.isFinite(aboveGround) ? 1 - smooth(DRIFT.flyLowM, DRIFT.flyHighM, aboveGround) : 1;
+}
+
+// How much of that size rule a flying camera this many metres above the ground gets: none low over it, all from flyBigHighM up.
+export function driftFlyBigShare(aboveGround) {
+  return Number.isFinite(aboveGround) ? smooth(DRIFT.flyBigLowM, DRIFT.flyBigHighM, aboveGround) : 1;
+}
+
+// Share of a particle a flying camera keeps when it would cover this fraction of the screen height (the vertex shader's twin).
+export function driftFlyBigKeep(screenShare) {
+  return 1 - smooth(DRIFT.flyBigFrom, DRIFT.flyBigTo, screenShare);
 }
 
 export function driftAmounts(habitat, timeOfDay, out = {}) {

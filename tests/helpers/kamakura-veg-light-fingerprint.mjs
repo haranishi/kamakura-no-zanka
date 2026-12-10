@@ -59,12 +59,15 @@ export async function standPrint({ look = null, search = '', quality = 'standard
 }
 export const LOOKS = Object.freeze({ none: null, forms: Object.freeze({ forms: true, spread: 0.7 }), spread: Object.freeze({ forms: false, spread: 0.5 }) });
 export const SEARCHES = Object.freeze(['', '?veg6=0', '?stands2=0&canopy=0']);
-export async function vegLightPrint() {
+// extra: flags added to every address, keyed as without them (main ignores flags it does not know). W2c-39b compares main
+// with '&vfold=0&vcov=0&vgap=0': the band fold, the quarter coverage and the closed rim gaps off.
+export const withFlags = (search, extra) => !extra ? search : search ? `${search}${extra}` : `?${extra.replace(/^&/, '')}`;
+export async function vegLightPrint(extra = '') {
   const out = {};
   for (const [name, look] of Object.entries(LOOKS)) for (const quality of ['standard', 'light']) for (const search of SEARCHES) {
-    const id = `${name}/${quality}/${search || 'default'}`;
-    out[`veg:${id}`] = await vegPrint({ look, search, quality });
-    out[`stand:${id}`] = await standPrint({ look, search, quality });
+    const id = `${name}/${quality}/${search || 'default'}`, address = withFlags(search, extra);
+    out[`veg:${id}`] = await vegPrint({ look, search: address, quality });
+    out[`stand:${id}`] = await standPrint({ look, search: address, quality });
   }
   return out;
 }

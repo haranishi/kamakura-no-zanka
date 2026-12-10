@@ -12,8 +12,12 @@ const NOISE_GLSL = `float kzCrownNoise(vec3 p) {
     mix(mix(kzCardHash(b+vec3(0,0,1),0.0),kzCardHash(b+vec3(1,0,1),0.0),f.x),
     mix(kzCardHash(b+vec3(0,1,1),0.0),kzCardHash(b+vec3(1,1,1),0.0),f.x),f.y),f.z);
 }`;
-export function applyCrownLook(material, { geometry, light = false, distant = false, impostor = false }) {
+// gapAbove (W2c-39b): a rim gap opens onto the sky when the crown is seen from below; seen from above (the overlooks) it opens
+// onto the ground, and near crowns read as see-through leaves. The gap closes as the view ray turns downward (5° to 17°).
+export const CROWN_GAP_ABOVE = Object.freeze([-.3, -.08]);
+export function applyCrownLook(material, { geometry, light = false, distant = false, impostor = false, gapAbove = false }) {
   const compile = material.onBeforeCompile, key = material.customProgramCacheKey();
+  const gapFade = gapAbove && !light && !distant && !impostor;
   geometry.computeBoundingBox(); const b = geometry.boundingBox;
   const cy = (b.min.y + b.max.y) / 2, ry = Math.max(.01, (b.max.y - b.min.y) / 2);
   const p = geometry.attributes.position;
@@ -71,7 +75,8 @@ export function applyCrownLook(material, { geometry, light = false, distant = fa
       // Derivatives are unconditional, before any discard/alpha-test or varying branch.
       float kzGapNoise = kzCrownNoise(vKzCrownWorld);
       float kzGapWidth = max(.005,fwidth(kzGapNoise));
-      float kzGap = smoothstep(.65,.8,length(vKzCrown))*(1.0-smoothstep(60.0,150.0,distance(vKzCrownWorld,cameraPosition)));
+      float kzGap = smoothstep(.65,.8,length(vKzCrown))*(1.0-smoothstep(60.0,150.0,distance(vKzCrownWorld,cameraPosition)));${gapFade ? `
+      kzGap *= smoothstep(${CROWN_GAP_ABOVE[0].toFixed(2)},${CROWN_GAP_ABOVE[1].toFixed(2)},normalize(vKzCrownWorld-cameraPosition).y);` : ''}
       diffuseColor.a *= 1.0-kzGap*smoothstep(.68-kzGapWidth,.68+kzGapWidth,kzGapNoise)*uKzVeg*uKzCrownPhoto;
       #include <alphatest_fragment>`);
     // Preserve veg5 verbatim at the A/B boundary. Light only changes card colour.
@@ -79,5 +84,5 @@ export function applyCrownLook(material, { geometry, light = false, distant = fa
       vec3 kzThroughColor = mix(vec3(1.0,1.0,.48),vec3(1.0,.55,.20),1.0-smoothstep(.15,.55,uKzSun.y));
       reflectedLight.directDiffuse += min(vec3(.08),diffuseColor.rgb*kzThroughColor*kzRim*kzBack*2.5)*kzFacing*kzVisible*kzLook*uKzCrownPhoto;`);
   };
-  material.customProgramCacheKey = () => `${key}-veg6-${light}-${distant}-${impostor}`;
+  material.customProgramCacheKey = () => `${key}-veg6-${light}-${distant}-${impostor}${gapFade ? '-above' : ''}`;
 }

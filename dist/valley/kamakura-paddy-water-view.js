@@ -64,6 +64,8 @@ export const PADDY_WATER_LIGHT = `
   float paddyStripeRaw = smoothstep(0.32, 0.86, paddyWave);
   float paddyPatch = 0.82 + 0.36 * shoreNoise(vPaddyWorld.xz / 9.0);
   float paddyRows = mix(paddyStripeRaw, 0.36, smoothstep(0.35, 1.10, paddyRowPx));
+  // Rows too fine to tell apart from a hill close to their mean (PADDY.rowsCalmPx), after either rows line.
+  paddyRows = mix(paddyRows, 0.36, smoothstep(${PADDY.rowsCalmPx[0].toFixed(4)}, ${PADDY.rowsCalmPx[1].toFixed(4)}, paddyRowPx));
   // The tufts hide the water by their own shape (uPaddyCover: leaf area per square metre from the side and from above; the
   // sum is paddyHidden's): thin rows from straight above, green fields from a hill, a green haze along the surface.
   float paddyDip = clamp(abs(paddyEye.y), ${PADDY.dipMin.toFixed(2)}, 1.0);
@@ -71,10 +73,12 @@ export const PADDY_WATER_LIGHT = `
   float paddyTop = uPaddyCover.y * paddyDip * 0.6366198;
   float paddyLeaf = paddyTop >= paddySide ? paddyTop * 1.5707963 : sqrt(paddySide * paddySide - paddyTop * paddyTop) + paddyTop * asin(paddyTop / paddySide);
   float paddyCover = 1.0 - exp(-paddyLeaf / paddyDip);
+  paddyCover *= ${PADDY.farCoverShare.toFixed(2)};
   // The rows carry the whole share while they can be told apart (0.36 is their mean) and close up as it grows.
   float paddyStripeAmt = clamp(paddyStripeFade * paddyPatch * paddyCover * mix(paddyRows / 0.36, 1.0, paddyCover), 0.0, 0.8);
   outgoingLight = mix(outgoingLight, vec3(0.18, 0.33, 0.055) * uPaddyDay, paddyStripeAmt);
   diffuseColor.a = max(diffuseColor.a, paddyStripeAmt * 0.85);
+  diffuseColor.a = max(diffuseColor.a, paddyStripeFade * ${PADDY.hillAlpha.toFixed(2)});
   if (uPaddyDebug > 0.5) {
     outgoingLight = vec3(1.0, 0.0, 1.0);
     diffuseColor.a = 0.85;

@@ -8,7 +8,7 @@ import { WATER_ALPHA } from './kamakura-fx.js';
 import { shore4Enabled, riverFlow, FOAM_LINEAR_MAX5, SHORE_R4_GLSL } from './kamakura-shore-r4.js';
 import { atmosphereOptions, kamakuraAtmosphere, eveningEnabled, visualSun, sunPlace } from './kamakura-atmosphere.js';
 import { LEGACY_ATMOS as ATMOS } from './atmosphere.js';
-import { waterLookOf, riverLookOn, riverBedSlope, applyWaterLookSwaps, WATER_LOOK as WL } from './kamakura-water-look.js';
+import { waterLookOf, riverLookOn, riverBedSlope, riverWhiteSlope, applyWaterLookSwaps, WATER_LOOK as WL } from './kamakura-water-look.js';
 const g33 = v => Number.isInteger(v) ? v.toFixed(1) : String(v);
 // W2c-33f: what meta.water_look adds to the river surface (sky: reflection, coarse streaks, dark rim; white: white water on
 // steep beds). Every target is checked first and either all are applied or none (applyWaterLookSwaps).
@@ -40,14 +40,22 @@ export function riverLookSwaps() {
     [F, foamCap, `${foamCap}
         // W2c-33f look: white water where the bed falls 2.5 to 6 in 100, in flecks that run with the flow.
         float lookWhite=0.0;
-        float lookSteep=uShore4*uWaterLookWhite*smoothstep(${g33(WL.whiteSlope[0])},${g33(WL.whiteSlope[1])},vWSlope)*(1.0-smoothstep(.9,1.0,edge));
+        float lookSteep=uShore4*uWaterLookWhite*step(${g33(WL.whiteSlope[0])},vWSlope)*(1.0-smoothstep(.9,1.0,edge));
         if(lookSteep>0.0){
+          // W2c-39b: the white's outline is a slow noise patch, not the ribbon's cross-sections: where the carried slope
+          // fades out (and toward the banks) the noise decides, so the ends are ragged; where it is whole the white stays.
+          // The noise is held to [soft, 1 - soft]: no white where the reach is 0, all of it where the reach is whole.
+          float lookPatch=mix(${g33(WL.whitePatchSoft)},${g33(1 - WL.whitePatchSoft)},shoreNoise(vec2(vWUv.x*vWHalf/${g33(WL.whitePatchM[0])},vWUv.y/${g33(WL.whitePatchM[1])})+vec2(6.7,2.9)));
+          float lookReach=clamp((vWSlope-${g33(WL.whiteSlope[0])})/${g33(+(WL.whiteSlope[1] - WL.whiteSlope[0]).toFixed(4))},0.0,1.0)*(1.0-${g33(WL.whiteBankCut)}*smoothstep(.5,1.0,edge));
+          lookSteep*=smoothstep(lookPatch-${g33(WL.whitePatchSoft)},lookPatch+${g33(WL.whitePatchSoft)},lookReach);
           // A fleck under a pixel is only its mean: the two noises are read only nearer than that.
           float lookFar=smoothstep(.35,1.0,riverPixel6),lookFleck=${g33(WL.whiteFarMean)};
           if(lookFar<1.0){
             vec2 lookFleckP=vec2(vWUv.x*vWHalf/${g33(WL.whiteFleckM[0])},(vWUv.y-uTime*vWFlow.z*${g33(WL.whiteFleckSpeed)})/${g33(WL.whiteFleckM[1])});
             lookFleckP+=(vec2(shoreNoise(lookFleckP/${g33(WL.whiteBendCells)}+vec2(3.1,7.7)),shoreNoise(lookFleckP/${g33(WL.whiteBendCells)}+vec2(9.4,1.3)))-.5)*${g33(WL.whiteBendShift)};
-            lookFleck=mix(smoothstep(.35,.7,shoreNoise(lookFleckP))*(.55+.45*shoreNoise(lookFleckP*2.3+vec2(5.3,1.7))),lookFleck,lookFar);
+            lookFleckP=mat2(${g33(+Math.cos(WL.whiteTurn).toFixed(4))},${g33(+Math.sin(WL.whiteTurn).toFixed(4))},${g33(-Math.sin(WL.whiteTurn).toFixed(4))},${g33(+Math.cos(WL.whiteTurn).toFixed(4))})*lookFleckP;
+            float lookCut=.65*shoreNoise(lookFleckP)+.35*shoreNoise(lookFleckP*2.3+vec2(5.3,1.7));
+            lookFleck=mix(smoothstep(${g33(WL.whiteCut)},${g33(+(WL.whiteCut + 0.3).toFixed(3))},lookCut)*(.55+.45*shoreNoise(lookFleckP*1.7+vec2(8.1,4.4))),lookFleck,lookFar);
           }
           lookWhite=lookSteep*lookFleck;
           outgoingLight=mix(outgoingLight,vec3(${WL.whiteColor.map(g33).join(',')})*mix(${g33(WL.whiteNight)},1.0,uWaterLookDay),lookWhite);
@@ -63,7 +71,7 @@ function riverSlopes(prepared, vscale) {
   for (const r of prepared.ribbons || []) {
     const n = Math.floor(r.positions.length / 6), along = new Float64Array(n), height = new Float64Array(n);
     for (let i = 0; i < n; i++) { along[i] = r.uvs[i * 4 + 1]; height[i] = r.positions[i * 6 + 1] / vscale; }
-    lines.set(r.id, riverBedSlope(along, height));
+    lines.set(r.id, riverWhiteSlope(along, height, riverBedSlope(along, height)));
   }
   return { lines, vscale };
 }
@@ -76,7 +84,7 @@ function chunkSlopes(chunk, { lines, vscale }) {
   }
   const n = count >> 1, along = new Float64Array(n), height = new Float64Array(n);
   for (let i = 0; i < n; i++) { along[i] = chunk.uvs[i * 4 + 1]; height[i] = chunk.positions[i * 6 + 1] / vscale; }
-  const own = riverBedSlope(along, height);
+  const own = riverWhiteSlope(along, height, riverBedSlope(along, height));
   for (let v = 0; v < count; v++) out[v] = own[Math.min(n - 1, v >> 1)] ?? 0;
   return out;
 }

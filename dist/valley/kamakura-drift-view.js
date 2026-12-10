@@ -2,10 +2,10 @@
 // Same vendored module as the browser import map; also keeps the layer list importable in Node.
 import * as THREE from '../vendor/three.module.min.js';
 import { atmosphereOptions } from './kamakura-atmosphere.js';
-import { DRIFT, DRIFT_KINDS, DRIFT_GLSL, driftSeeds, driftAmounts, driftFlyShare } from './kamakura-drift.js';
+import { DRIFT, DRIFT_KINDS, DRIFT_GLSL, driftSeeds, driftAmounts, driftFlyShare, driftFlyBigShare } from './kamakura-drift.js';
 
 const vertexPars = `
-uniform float uDriftTime, uDriftMotion, uDriftWind, uDriftHeight;
+uniform float uDriftTime, uDriftMotion, uDriftWind, uDriftHeight, uDriftFly;
 uniform vec2 uDriftDir;
 uniform vec3 uDriftViewer, uDriftSun;
 uniform vec4 uDriftAmounts;
@@ -29,6 +29,8 @@ vec3 driftCenter = kzDriftPosition(aDriftBase, driftKind, aDriftShape.z, driftFa
 vec3 driftView = (viewMatrix * vec4(driftCenter, 1.0)).xyz;
 float driftPixels = aDriftShape.x * uDriftHeight * 0.5 * projectionMatrix[1][1] / max(0.1, -driftView.z);
 float driftNear = smoothstep(${DRIFT.cameraNear.toFixed(2)}, ${DRIFT.cameraFull.toFixed(2)}, distance(driftCenter, cameraPosition));
+// From a flying camera a particle that would cover more than a few pixels of a 900-pixel screen is confetti, not air (W2c-39).
+driftNear *= 1.0 - uDriftFly * smoothstep(${DRIFT.flyBigFrom.toFixed(4)}, ${DRIFT.flyBigTo.toFixed(4)}, driftPixels / uDriftHeight);
 float driftSizeFade = smoothstep(${DRIFT.minPixels.toFixed(2)}, ${DRIFT.fullPixels.toFixed(2)}, driftPixels) * driftNear;
 float driftBand = kzGustBand(driftCenter.xz, uDriftTime, uDriftDir);
 float driftAmount = clamp(uDriftAmounts[driftKind] * (${DRIFT.calm.toFixed(2)} + ${(1 - DRIFT.calm).toFixed(2)} * driftBand), 0.0, 1.0);
@@ -138,11 +140,12 @@ export function createKamakuraDrift(context, options = {}) {
   const parsed = Number(requested), multiplier = requested === null || requested.trim() === '' || !Number.isFinite(parsed) ? 1 : Math.max(.25, Math.min(4, parsed));
   const reduced = options.reducedMotion ?? globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
   const light = context.quality === 'light', debug = q.get('driftdebug') === '1', debugEnabled = q.get('debug') === '1';
+  const bigRule = q.get('driftbig') !== '0';   // &driftbig=0 brings back the flying camera's big particles (before W2c-39's second round)
   const seeds = driftSeeds(light ? DRIFT.light : DRIFT.standard);
   const amounts = { leaf: 0, petal: 0, dust: 0, firefly: 0 }, target = { ...amounts }, habitat = {};
   const uniforms = {
     uDriftTime: { value: 0 }, uDriftMotion: { value: reduced ? .5 : 1 }, uDriftWind: { value: 1 },
-    uDriftHeight: { value: 720 }, uDriftDir: { value: new THREE.Vector2(1, 0) },
+    uDriftHeight: { value: 720 }, uDriftFly: { value: 0 }, uDriftDir: { value: new THREE.Vector2(1, 0) },
     uDriftViewer: { value: new THREE.Vector3() }, uDriftSun: { value: new THREE.Vector3(0, 1, 0) },
     uDriftAmounts: { value: new THREE.Vector4() }, uDriftDebug: { value: debug ? 1 : 0 },
   };
@@ -156,7 +159,7 @@ export function createKamakuraDrift(context, options = {}) {
   context.scene.add(organic, glow);
   const counts = { leaf: 0, petal: 0, dust: 0, firefly: 0 };
   for (const s of seeds) counts[DRIFT_KINDS[s.kind]]++;
-  let disposed = false, paused = false, step = 0, sinceSample = DRIFT.sampleSeconds;
+  let disposed = false, paused = false, step = 0, sinceSample = DRIFT.sampleSeconds, bigTarget = 0;
   const timeOfDay = atmosphereOptions(context.search).time, viewport = new THREE.Vector2();
   const qualityScale = light ? .75 : 1;
   const applyAmounts = () => {
@@ -179,11 +182,13 @@ export function createKamakuraDrift(context, options = {}) {
         // From the flying camera a leaf two metres away is a hand-sized card across the view (confetti over the overlook).
         // High above the ground the air near it is out of sight, and all of the drift thins out (W2c-39).
         if (frame.flying) {
-          const share = driftFlyShare(frame.pos.y - context.terrain?.heightAt?.(frame.pos.x, frame.pos.z));
+          const above = frame.pos.y - context.terrain?.heightAt?.(frame.pos.x, frame.pos.z), share = driftFlyShare(above);
           target.leaf *= DRIFT.flyKeep * share; target.petal *= DRIFT.flyKeep * share; target.dust *= share; target.firefly *= share;
-        }
+          bigTarget = driftFlyBigShare(above);
+        } else bigTarget = 0;
       }
       const blend = 1 - Math.exp(-frame.dt / DRIFT.smoothSeconds);
+      uniforms.uDriftFly.value += ((bigRule ? bigTarget : 0) - uniforms.uDriftFly.value) * blend;
       amounts.leaf += (target.leaf - amounts.leaf) * blend;
       amounts.petal += (target.petal - amounts.petal) * blend;
       amounts.dust += (target.dust - amounts.dust) * blend;

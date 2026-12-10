@@ -27,6 +27,22 @@ export const treesEnabled = search => new URLSearchParams(search).get('trees') !
 export const vegTrunkHandover = search => new URLSearchParams(search).get('vtrunk') !== '0';
 export const vegTrunkLod = ({ lod: [a, b], blend: w }) => [a, a + w / 4, b, b + 2 * w];
 const smooth = (a, b, d) => { const t = Math.max(0, Math.min(1, (d - a) / (b - a))); return t * t * (3 - 2 * t); };
+// W2c-39b: a tree crossing an LOD band (or the far edge of the range) folds in or out instead of dissolving. On this
+// GPU (Apple, ANGLE Metal) alpha-to-coverage turns every part alpha into a fixed 2x2 screen door; a static overlook kept
+// whole trees in it as dotted see-through patches. Each part now folds toward its own pivot (tufts, clusters, fans, limbs),
+// a trunk toward its axis and a far board toward its middle, so both levels stay opaque in the band (`&vfold=0`: dissolve).
+export const vegFoldEnabled = search => new URLSearchParams(search).get('vfold') !== '0';
+// The keep factor of a part: the dissolve weight it replaces (the uLod window times the fade past the range).
+export function vegFoldKeep(distance, [x0, x1, z0, z1], range) {
+  return (x0 < 0 ? 1 : smooth(x0, x1, distance)) * (z0 < 0 ? 1 : 1 - smooth(z0, z1, distance)) * (1 - smooth(range, range + 5, distance));
+}
+// W2c-39b: alpha-to-coverage with 4 samples dithers any alpha between the quarter steps over a 2x2 pixel pattern; at leaf
+// edges that left rows of dots. Rounding the coverage alpha to quarters keeps the 5 edge levels and drops the pattern
+// (`&vcov=0` keeps the dither). Measured in headless Chrome: a quarter step +-1/32 resolves to one sample count.
+export const vegCoverageStepsEnabled = search => new URLSearchParams(search).get('vcov') !== '0';
+export const VEG_COVERAGE_STEPS = 4;
+// W2c-39b: the crown's rim gaps close when seen from above (kamakura-crown-look.js CROWN_GAP_ABOVE; `&vgap=0` keeps them).
+export const vegGapAboveEnabled = search => new URLSearchParams(search).get('vgap') !== '0';
 // [near trunk, middle trunk] weights as the shader evaluates them (the near model leaves over a..a+2w).
 export function vegTrunkWeights(distance, policy, handover = true) {
   const [a, b] = policy.lod, w = policy.blend, [x0, x1, z0, z1] = handover ? vegTrunkLod(policy) : [a - 2 * w, a, b, b + 2 * w];
