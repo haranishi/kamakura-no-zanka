@@ -34,7 +34,7 @@ export const STOPS = freeze([
         L('elder', '浄智寺の門の前だ。火が、もうそこまで来とる。'), L('hero', '先に峠を越えろ。向こうまで、火は来ない。')] },
       { id: 'stragglers', place: '浄智寺', offset: [0, -6], r: 6, after: ['elder'], label: '浄智寺の前で、逃げ遅れた二人を探す',
         npcs: [{ id: 'woman', at: [1.5, 0] }, { id: 'porter', at: [-1.5, 0.5] }], joins: ['woman', 'porter'], lines: [
-          L('woman', '来てくださった……。足が、もう動かなくて。'), L('porter', 'わしが肩を貸す。だが、煙で道が見えん。'),
+          L('woman', '来てくださった……。足が、もう動かなくて。'), L('porter', 'わしが肩を貸す。けど、煙で道が見えん。'),
           L('hero', '峠へ出る。私の背中だけを見て歩け。'), L('woman', '……はい。')] },
     ],
     exit: { en: [-113, 163], r: 6, after: ['stragglers'], label: '二人を連れて、峠を越える', lines: [
@@ -71,9 +71,9 @@ export const STOPS = freeze([
         L('yajuro', 'その矢で追手を止めて、人を逃がす。'), L('genroku', '……車輪から打つ。矢じりは、そのあとだ。')] },
       { id: 'shrine', place: '丘の社', r: 6, after: ['chizuru', 'genroku'], label: '丘の社で、出陣の前に決める', lines: [
         L('doen', '出陣の前に、決めておくことがある。'), L('doen', '隠れ谷を、誰が守る。皆が出れば、帰る場所が空になる。'),
-        L('yajuro', 'つばき殿は、里に残ると言っていた。'), L('yajuro', 'だが、戦になれば、手当てのできる者が要る。')],
+        L('yajuro', 'つばき殿は、里に残ると言っていた。'), L('yajuro', '戦になれば、手当てのできる者も要る。')],
         choice: { id: 'home', options: [
-          { value: 'tsubaki', label: 'つばきに隠れ谷を任せる（帰る場所が守られる）', lines: [L('hero', '隠れ谷は、つばきに任せる。'), L('doen', 'よい。帰る場所があれば、兵は退くことができる。')] },
+          { value: 'tsubaki', label: 'つばきに隠れ谷を任せる（帰る場所が守られる）', lines: [L('hero', '隠れ谷は、つばきに任せる。'), L('doen', 'よい。帰る場所があれば、兵は迷わず退く。')] },
           { value: 'medic', label: 'つばきを救護に呼ぶ（傷を負った者を診られる）', lines: [L('hero', 'つばきを呼ぼう。傷を負う者が、必ず出る。'), L('yajuro', '里には久作殿が残る。……何とかなろう。')] }] } },
     ],
     exit: { en: [262, -535], r: 6, after: ['shrine'], label: '陣へ戻り、出陣する', lines: [
@@ -114,7 +114,7 @@ export const STOPS = freeze([
     arrival: [N('history', '武蔵に入った軍は、女影原で足利方の軍と戦った。'), N('fiction', '景継の隊は、味方が渡る道を守る役を任された。')],
     points: [
       { id: 'rock', place: '弓手の岩', r: 6, label: '弓手の岩から、丘と道を見る', lines: [
-        L('yajuro', 'ここからなら、丘も道も見える。'), L('yajuro', '丘の上を先に取れば、敵を見下ろせる。'), L('doen', 'だが、道を空ければ、退く味方が詰まる。')],
+        L('yajuro', 'ここからなら、丘も道も見える。'), L('yajuro', '丘の上を先に取れば、敵を見下ろせる。'), L('doen', '道を空ければ、退く味方が詰まるぞ。')],
         choice: { id: 'hill', options: [
           { value: 'high', label: '先に丘の上を押さえる（敵の動きが見える）', lines: [L('hero', '丘を取る。上から見れば、無駄に斬らずに済む。'), L('yajuro', '承知。矢で合図を送る。')] },
           { value: 'road', people: true, label: '退く道を守る（味方が詰まらない）', lines: [L('hero', '道を守る。退く者が、背中から斬られぬように。'), L('doen', '殿（しんがり）は任せよ。わしの薙刀は、そのためにある。')] }] } },
@@ -187,7 +187,7 @@ export const STOPS = freeze([
       { id: 'ford', place: '左岸の渡し口', r: 6, label: '左岸の渡し口へ', npcs: [{ id: 'genroku' }], lines: [
         L('genroku', '浅瀬に杭を打った。縄を伝えば、荷も渡れる。'), L('doen', 'わしは最後に渡る。殿には慣れておる。'), L('hero', '先に行く。皆、縄を離すな。')] },
       { id: 'shallows', place: '浅瀬の中', r: 6, after: ['ford'], label: '浅瀬を渡る', lines: [
-        L('yajuro', '流れが速い。足を取られるな。'), L('hero', '前の者の背だけを見ろ。……あの夜と、同じだ。')] },
+        L('yajuro', '流れが速い。足を取られるな。'), L('hero', '前の者の背だけを見ろ。足元は、縄が教える。')] },
       { id: 'camp', place: '宿営', r: 7, after: ['shallows'], label: '宿営で、夜を待つ', npcs: [{ id: 'chizuru' }, { id: 'tsubaki', at: [2, 0.5], when: { home: 'medic' } }], lines: [
         L('chizuru', '荷は全部渡った。一つも流さなかったよ。'), L('tsubaki', '怪我をした人は、みんな手当てを終えました。', { when: { home: 'medic' } }),
         L('doen', '鎌倉は、もう近い。'), L('yajuro', '景継殿。……眠れぬか。'), L('hero', '門を、思い出していた。'),
@@ -212,7 +212,7 @@ export const STOPS = freeze([
         L('yajuro', 'あの夜、貴殿が逃がした子も、どこかで生きておろう。'), L('hero', '……そうであれば、いい。')] },
       { id: 'temple', place: '東勝寺跡', r: 7, after: ['gate'], label: '東勝寺の跡へ', lines: [
         L('doen', '東勝寺の跡か。……経を上げてもよいか。'), L('hero', '頼む。私には、上げる経がない。'),
-        N('fiction', '道円の低い声が、焼け跡に流れた。'), L('doen', '経は死んだ者のためにある。だが、聞くのは生きている者だ。')] },
+        N('fiction', '道円の低い声が、焼け跡に流れた。'), L('doen', '経は死んだ者のためにある。聞くのは、生きている者だ。')] },
       { id: 'beach', place: '由比ヶ浜', r: 8, after: ['temple'], label: '由比ヶ浜へ戻る', ending: true,
         npcs: [{ id: 'chizuru' }, { id: 'genroku', at: [2, 1] }, { id: 'tsubaki', at: [-2, 1], when: { home: 'medic' } }], lines: [
           N('history', '鎌倉を取り戻した日々は、長くは続かなかった。'), N('history', '足利尊氏の軍が攻め下り、時行は、ふたたび鎌倉を逃れた。'),
