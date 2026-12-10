@@ -176,6 +176,17 @@ const STRAW = [
   [36, 424, 60, 14, 4], [-22, 484, 46, 12, -10], [70, 498, 34, 10, 10], [10, 566, 56, 14, 6], [-70, 610, 40, 12, -8],
   [90, 640, 44, 12, 10],
 ];
+// W2c-41: each of the near five as three narrow strips side by side (5 m wide, 9 to 12 m apart, each of its own length
+// and set off along the streak), with a hard edge. One broad soft patch read as a sunlit face of a swell; parallel
+// pale lines with grass between them read as streaks. (160 m out a metre of depth is a pixel and a half: a strip is
+// seven or eight pixels high, the grass between two six to ten.) The farther six stay broad: a strip there is a pixel.
+// One more such streak nearer, on the flat plain before the knolls (125 m out, a metre is two and a half pixels there).
+const STRAW_NEAR = [[6, 126, 26, 12, -4]];
+const STRIPS = [[-1, 0.8, -0.18], [0, 1, 0.08], [1, 0.7, 0.2]]; // [side, share of the length, shift along it]
+const strawStrips = ([x, y, len, wid, turn]) => {
+  const c = Math.cos((turn * Math.PI) / 180), s = Math.sin((turn * Math.PI) / 180), gap = Math.max(9, wid * 0.75);
+  return STRIPS.map(([side, share, shift]) => streak(x + shift * len * c - side * gap * s, y + shift * len * s + side * gap * c, len * share, 2.5, turn));
+};
 // Copses on the far plain: [x, y, half width, half depth, height of the swell it stands on].
 const COPSES = [
   [-42, 632, 34, 26, 5], [78, 770, 40, 28, 5], [-86, 1068, 50, 30, 4],
@@ -323,7 +334,8 @@ export const MAP = freeze({
   landuse: [
     // Streaks of pale pampas grass along the swells (before the road bands, which lie over them).
     // (W2c-40: a soft edge of 3.5 m; at 7 m a streak faded from its middle and read as light on a swell.)
-    ...STRAW.map(([x, y, len, wid, turn]) => ({ class: 'sand', poly: streak(x, y, len, wid, turn), feather: 3.5 })),
+    ...STRAW.slice(5).map(([x, y, len, wid, turn]) => ({ class: 'sand', poly: streak(x, y, len, wid, turn), feather: 3.5 })),
+    ...[...STRAW.slice(0, 5), ...STRAW_NEAR].flatMap(strawStrips).map(poly => ({ class: 'sand', poly, feather: 1 })),
     // Bare trodden earth round the sheds and the awning; the corners of the yard keep their grass (the whole yard as
     // bare earth was one pale brown slab in the overlook's corner). Grass grows on the class `soil`, not on `mud`.
     { class: 'mud', poly: [[13, 60], [26, 57], [40, 60], [44, 70], [43, 81], [33, 85], [20, 84], [13, 76]], feather: 4 },
@@ -665,7 +677,9 @@ export const MAP = freeze({
   // at [126, 138, 80] the middle of the plain measured 97 where the picture has 131.)
   // `sand` is the pale grass of the streaks (STRAW); the map has no beach. (W2c-40: paler and yellower, from
   // [184, 180, 104]: the streak 160 m out measured 163 of 255 on the picture beside 131 of the grass round it.)
-  ground: { grass: [144, 156, 86], mud: [186, 164, 122], sand: [208, 198, 126] },
+  // (W2c-41: paler, from [208, 198, 126], toward the gold of the heads: the narrow strips must stand off the grass by
+  // themselves. Paler and greyer, at [232, 224, 176], they lay on the plain as grey bands, like paths or haze.)
+  ground: { grass: [144, 156, 86], mud: [186, 164, 122], sand: [246, 220, 138] },
   meta: {
     title: '小手指原',
     time: 'noon',
