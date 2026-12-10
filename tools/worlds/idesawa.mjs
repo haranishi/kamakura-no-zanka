@@ -786,21 +786,33 @@ export const MAP = freeze({
     mist: { gain: 1.3, floor_m: 12, band: 1 },
     // Blue ranges behind the far hills.
     horizon: [
-      // Three ranges of different height and bearing overlapping behind the far hills and the wooded hill (the terrain's
+      // Ranges of different height and bearing overlapping behind the far hills and the wooded hill (the terrain's
       // skyline stands 1.8-2.9 degrees up; lower ranges were hidden behind it).
-      { bearing_deg: 334, width_deg: 42, height_deg: 3.6, kind: 'range', depth: 0.15 },
-      { bearing_deg: 4, width_deg: 48, height_deg: 4.4, kind: 'range', depth: 0.5 },
-      { bearing_deg: 30, width_deg: 40, height_deg: 5.6, kind: 'range', depth: 0.9 },
+      // W2c-42: the overlook shows them only between the land beyond the map (y 40 of 900) and the top of the frame
+      // (3.8 degrees up). The middle range (4.4 degrees) and the right one (5.6) rose past the top, so the top right was
+      // one pale blue with no ridge ("faintly at the top edge"). Now a dark range (depth 0) stands across the centre with
+      // its ridge 19-36 px down and sky above it, and the paler ranges show above it on both sides.
+      { bearing_deg: 334, width_deg: 42, height_deg: 3.6, kind: 'range', depth: 0.5 },
+      { bearing_deg: 354, width_deg: 45, height_deg: 3.6, kind: 'range', depth: 0 },
+      { bearing_deg: 4, width_deg: 48, height_deg: 3.7, kind: 'range', depth: 0.45 },
+      { bearing_deg: 30, width_deg: 40, height_deg: 4.3, kind: 'range', depth: 0.85 },
     ],
     // Mist on the water upstream of the ford and a band over the far valley and its hills.
+    // W2c-42: the band's three sheets stood 880-980 m out, but the overlook is drawn at quality step 1, where placed mist
+    // fades from 560 m and is gone at 700 m: the far hills had no band (two reviewers). They now lie 455-550 m out over
+    // the valley floor, clear of the west hills and the camp's hill (sheets that cut a slope left stepped lines across
+    // its wood), 17-19 m above it, each a little higher and farther than the one before: seen almost edge on, the three
+    // overlap into one band across the lower half of the far wooded hill and the river's gap (y 109-131).
+    // Thin sheets (height 1.5): with a wisp's two sheets 6 m apart, each sheet drew its own hard upper edge and the
+    // band read as stripes.
     wisps: [
       { x: -30, y: 172, radius_m: 22, height_m: 3, lift_m: 0.5, strength: 0.4 },
       { x: -40, y: 260, radius_m: 40, height_m: 4, lift_m: 1, strength: 0.6 },
       { x: -100, y: 450, radius_m: 80, height_m: 6, lift_m: 1.5, strength: 0.7 },
       { x: -140, y: 650, radius_m: 120, height_m: 8, lift_m: 2, strength: 0.8 },
-      { x: -60, y: 880, radius_m: 160, height_m: 10, lift_m: 14, strength: 0.8 },
-      { x: 200, y: 900, radius_m: 160, height_m: 10, lift_m: 18, strength: 0.7 },
-      { x: -380, y: 900, radius_m: 160, height_m: 10, lift_m: 14, strength: 0.7 },
+      { x: -70, y: 550, radius_m: 140, height_m: 1.5, lift_m: 19, strength: 1 },
+      { x: -75, y: 515, radius_m: 140, height_m: 1.5, lift_m: 18.2, strength: 1 },
+      { x: -95, y: 455, radius_m: 120, height_m: 1.5, lift_m: 17, strength: 1 },
     ],
     // Travellers on the bridge road: they cross the bridge (the game draws them only near the viewer).
     flight: { road: 'bridge_road', groups: 4, size: [1, 2], speed: 0.9 },
