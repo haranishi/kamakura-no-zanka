@@ -507,11 +507,15 @@ export const MAP = freeze({
     { species: 'deciduous', x: 3, y: 57, height: 8, crown: 4.2 }, { species: 'evergreen', x: 9, y: 88, height: 8, crown: 3.8 },
     { species: 'deciduous', x: 28, y: 103, height: 7, crown: 6.5 }, { species: 'evergreen', x: 34, y: 98, height: 6.5, crown: 5.6 },
     { species: 'deciduous', x: 48, y: 60, height: 11, crown: 5.5 },
-    { species: 'deciduous', x: 22, y: 42, height: 8, crown: 4.5 }, { species: 'deciduous', x: 38, y: 44, height: 9, crown: 4.8 },
+    // (W2c-41: the first 5 m high with a crown of 3.2, from 8 and 4.5. Only its top showed, cut by the frame's lower edge
+    // over the yard, and two critics read that rim as torn and see-through; now it stays below the frame.)
+    { species: 'deciduous', x: 22, y: 42, height: 5, crown: 3.2 }, { species: 'deciduous', x: 38, y: 44, height: 9, crown: 4.8 },
     // A clump before the base's west corner and one at its south-east corner: from the overlook the yard lies between
     // crowns, as in the picture, and not on open grass. (West of x 8, so that the hut and the awning stay in view; six
     // metres and more from the east road and from the west road, which crosses below the overlook.)
-    { species: 'deciduous', x: 5, y: 50, height: 11, crown: 6 }, { species: 'deciduous', x: 1, y: 53, height: 10, crown: 5.5 },
+    // (W2c-41: the first at (3.5, 49) with a crown of 5.4, from (5, 50) and 6: its crown lay over the hut's roof, and a
+    // critic read the roof through the crown's rim as see-through.)
+    { species: 'deciduous', x: 3.5, y: 49, height: 11, crown: 5.4 }, { species: 'deciduous', x: 1, y: 53, height: 10, crown: 5.5 },
     { species: 'evergreen', x: 7, y: 44, height: 9, crown: 4.8 }, { species: 'pine', x: -1, y: 59, height: 9, crown: 4 },
     { species: 'deciduous', x: 44, y: 49, height: 11, crown: 6 }, { species: 'evergreen', x: 45, y: 55, height: 8, crown: 4.6 },
     // Bushes at the feet of the trees beside the yard (their bare trunks stood on the grass like posts).
@@ -537,10 +541,12 @@ export const MAP = freeze({
   // The small thatched hut at the supply base's south-west corner, its front to the yard. A gable hut as in the picture
   // (W2c-36): the hip cottage (koya) has a ridge of under 3 m on an 8.4 m roof at 52 degrees, and two critics read its
   // grey roof from the overlook as a see-through triangle; with the gable the end wall shows and the hut reads as a hut.
+  // (W2c-41: turned to yaw 0, from 90. Side-on, the thatch slope was a thin pale sliver over the yard that two critics read
+  // as half see-through; now its broad slope faces the overlook. At 45 its pad met the bamboo fence west of it.)
   houses: {
     forms: true, // W2c-34: deep-eaved house shapes made in code (tools/lib/map-house-forms.mjs)
     roofs: { koya_c: 'thatch' },
-    list: [['koya_c', 14, 60, 90]],
+    list: [['koya_c', 14, 60, 0]],
   },
   sets: {
     schema: 'kz-sets/0.1',
@@ -710,7 +716,12 @@ export const MAP = freeze({
     // W2c-40: three times as dark (the most a map may ask; the core stops at CLOUD_MAP.shadeMax) and edges three times
     // narrower. With two and the default edge the half shade round each core spread over the plain and no critic could
     // tell a cloud's shadow from the shade of the swells; now the cores lie on the flat plain as dark patches with edges.
-    air: { haze: 6, cloud: 3, cloud_fine: 4, cloud_cover: 2, cloud_edge: 3, cloud_take: 3, ground_calm: 4 },
+    // W2c-41: patches 5.5 times smaller than the default (about 95 m), from four times. At four the core of one lay over
+    // the whole lower half of the plain at the overlook's time, the near copse with it: the copse lost its sunlit crown
+    // tops, and two critics read its crowns as a dull, dotted, see-through mass (in the sun one round earlier they had
+    // passed). At 5.5 a core lies on the flat plain before the overlook, west of the copse, and the copse, the base, the
+    // east road and the near pampas lie in the sun. (At 6 the core lay on the east road and the nearest pampas.)
+    air: { haze: 6, cloud: 3, cloud_fine: 5.5, cloud_cover: 2, cloud_edge: 3, cloud_take: 3, ground_calm: 4 },
     sky: { heap: 0.55, blue: 2, turn: 340 }, // low cumulus rows and deeper blue sky; turn: which part of the cloud pattern lies north
     // A thin band of haze lying on the far end of the plain, at the foot of the woods (noon: the band is faint).
     mist: { band: 0.5 },

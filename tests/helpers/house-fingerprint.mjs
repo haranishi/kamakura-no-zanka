@@ -56,14 +56,16 @@ export const MAIN_HOUSES = Object.freeze({
   kotesashi: { 0: ['koya', 14, 60, 90] },
 });
 // Houses W2c-36 built as another type at main's place and turn: the type each has in the shipped map.
-export const RETYPED_HOUSES = Object.freeze({
-  kotesashi: { 0: 'koya_c' }, // the supply base's hut, a gable cottage: the hip cottage read as a pyramid from the overlook
-});
+// (W2c-36 retyped kotesashi's hut, the hip cottage read as a pyramid from the overlook; W2c-41 also turned it, see RELOCATED_HOUSES.)
+export const RETYPED_HOUSES = Object.freeze({});
 // Houses W2c-39 moved to other ground as another type, with the row each has in the shipped map. Onakage's cottage stood on
 // the slope behind the farmhouse: its level pad cut 2 to 7 m into the slope and from the overlook the cut read as a grey
-// see-through slab. The smallest hut stands on the flat ground east of the farmhouse instead. MAIN_HOUSES keeps main's row.
+// see-through slab. The smallest hut stands on the flat ground east of the farmhouse instead. W2c-41 turned kotesashi's gable
+// cottage (W2c-36's type) on its place to face the overlook: side-on, its thin thatch slope read as a see-through roof.
+// MAIN_HOUSES keeps main's row.
 export const RELOCATED_HOUSES = Object.freeze({
   onakage: { 1: ['koya_d', -39, 95, 15] },
+  kotesashi: { 0: ['koya_c', 14, 60, 0] },
 });
 // houses.roofs on main, for the maps whose roofs changed with a retyped or relocated house (without forms it gives houses.json
 // roof keys).
