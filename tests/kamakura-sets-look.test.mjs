@@ -159,10 +159,10 @@ test('the stack keys stay off pyramids and are checked', () => {
   }
 });
 
-test('banners are built as nobori: the cloth beside a stouter pole, a sixth of the height wide and lit as thin cloth; awnings get a dark valance', () => {
+test('banners are built as nobori: the cloth beside a pole and crossbar the overlooks can see, a sixth of the height wide and lit as thin cloth; awnings get a dark valance', () => {
   const on = prepareSets(source(), flat), off = prepareSets(source(), flat, OFF);
-  const banner = 4, awning = 5, ridge = 6, height = 5, top = 5 + height - .06, drop = height * S.bannerDrop;
-  const width = Math.max(S.bannerCloth, height * S.noboriWidth);
+  const banner = 4, awning = 5, ridge = 6, height = 5, top = 5 + height - .06, drop = height * S.noboriDrop;
+  const width = Math.max(S.bannerCloth, height * S.noboriWidth), x0 = S.noboriPole + .01; // the cloth begins at the pole's face
   const cloth = ofItem(on, 'cloth', banner);
   assert.equal(cloth.length, 18, 'six rows of three');
   assert(cloth.every(r => r.role === 'cloth' && r.lift === S.noboriLift), 'plain cloth, with a lift');
@@ -175,23 +175,30 @@ test('banners are built as nobori: the cloth beside a stouter pole, a sixth of t
   const dir = [(far.x - cx) / Math.hypot(far.x - cx, far.z - cz), (far.z - cz) / Math.hypot(far.x - cx, far.z - cz)];
   for (const p of pts) {
     const along = (p.x - cx) * dir[0] + (p.z - cz) * dir[1], across = (p.x - cx) * dir[1] - (p.z - cz) * dir[0];
-    assert(along > .029 && along < .03 + width + 1e-9 && Math.abs(across) < 1e-9, `point ${p.x},${p.z} off the cloth's plane`);
+    assert(along > x0 - .001 && along < x0 + width + 1e-9 && Math.abs(across) < 1e-9, `point ${p.x},${p.z} off the cloth's plane`);
   }
-  assert(Math.abs(Math.hypot(far.x - cx, far.z - cz) - (.03 + width)) < 1e-9);
+  assert(Math.abs(Math.hypot(far.x - cx, far.z - cz) - (x0 + width)) < 1e-9);
   const ys = pts.map(p => p.y);
   assert(Math.abs(Math.max(...ys) - top) < 1e-9 && Math.abs(Math.min(...ys) - (top - drop)) < 1e-9);
   // Held at the head and along the pole: only points below the head and away from the pole move in the wind.
   for (const p of pts) {
     const along = (p.x - cx) * dir[0] + (p.z - cz) * dir[1];
-    if (Math.abs(p.y - top) < 1e-9 || along < .031) assert.equal(p.w[0], 0);
+    if (Math.abs(p.y - top) < 1e-9 || along < x0 + .001) assert.equal(p.w[0], 0);
   }
   assert(pts.some(p => p.w[0] > .29), 'the free corner moves');
-  // A stouter pole than main's, at most 1.3 times, and the far banner the same cloth as the near one.
-  const pole = plan => ofItem(plan, 'solids', banner).find(r => r.op === 'pole' && r.role === 'woodDark');
-  assert(pole(on).r0 > pole(off).r0 && pole(on).r0 / pole(off).r0 <= 1.3);
+  // A pole the overlooks can see: 2.5 times main's thickness at the foot (18 cm across; main's 7 cm and the first nobori's 9 cm
+  // were under a pixel from 100 m, and the cloth read as a board hanging in the air), rising above the cloth, with a dark
+  // crossbar at the head that overhangs both sides; the cloth hanging lower, so that less of the pole stands bare under it;
+  // and the far banner the same cloth as the near one.
+  const poles = plan => ofItem(plan, 'solids', banner).filter(r => r.op === 'pole' && r.role === 'woodDark');
+  const upright = plan => poles(plan).find(r => r.ax === r.bx && r.az === r.bz);
+  assert(upright(on).r0 === S.noboriPole && upright(on).r0 / upright(off).r0 > 2.2 && upright(on).r0 / upright(off).r0 < 3);
+  assert(Math.abs(upright(on).by - (5 + height + S.noboriTop)) < 1e-9, 'the pole rises above the cloth');
+  const crossbar = poles(on).find(r => r.ay === r.by && (r.ax !== r.bx || r.az !== r.bz));
+  assert(crossbar && crossbar.r0 === S.noboriBar && Math.abs(crossbar.ay - (5 + height - .04)) < 1e-9, 'a dark crossbar at the head');
   const farCloth = ofItem(on, 'farSolids', banner).find(r => r.op === 'quad');
   const span = q => q.pts.map(p => Math.hypot(p.x - cx, p.z - cz));
-  assert(Math.abs(Math.min(...span(farCloth)) - .03) < 1e-9 && Math.abs(Math.max(...span(farCloth)) - (.03 + width)) < 1e-9);
+  assert(Math.abs(Math.min(...span(farCloth)) - x0) < 1e-9 && Math.abs(Math.max(...span(farCloth)) - (x0 + width)) < 1e-9);
   assert(Math.abs(Math.max(...farCloth.pts.map(p => p.y)) - top) < 1e-9);
   // The lift reaches the cloth's vertices: the banner's only; nothing else's, and nothing with the flag at 0.
   const lifts = plan => Array.from(buildSetsGeometries(plan).clothNear.attributes.aSetsLift.array);

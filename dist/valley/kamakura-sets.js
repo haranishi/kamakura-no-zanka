@@ -29,6 +29,7 @@ export const SETS = Object.freeze({
   ridgeHeight: 2.4, awningHigh: 2.55, awningLow: 2.2, leanHeight: 2.35, clothSag: .15, // m: canvas tents.
   bannerCloth: .6, bannerDrop: .65, bannerRod: .72, // m / height fraction / m: nagare-bata war banner.
   noboriWidth: .18, noboriLift: 3, // height fraction / lean of the normal: the nobori of &clothband (W2c-42), its cloth's width and soft light.
+  noboriPole: .09, noboriBar: .06, noboriTop: .45, noboriDrop: .78, // m / m / m / height fraction: the nobori's pole radius (at its foot), crossbar radius, how far the pole rises above the cloth, and how much of the pole the cloth covers.
   gateHeight: 3.2, gatePost: .32, gateLeaf: 2.35, gateOpen: 82, // m / m / m / degrees inward: kabuki-mon.
   toriiRatio: 1.15, toriiLean: .06, // ratio / height fraction: shrine gate proportions (plain weathered or vermilion).
   shrineFloor: .7, shrineWall: 1.85, shrineRidge: 1.4, // m: raised village shrine hall.
@@ -365,7 +366,7 @@ function addShide(ctx, x, topY, z, phaseBase, facingAngle = 0) {
 function buildBanner(ctx) {
   const h = ctx.item.height, drop = h * S.bannerDrop;
   if (ctx.look.cloth) {
-    buildNobori(ctx, h, drop);
+    buildNobori(ctx, h);
     return;
   }
   addPole(ctx, 0, -S.embed * 2, 0, 0, h + .08, 0, .034, .022, 'woodDark', 'solids', 5, true);
@@ -391,10 +392,15 @@ function buildBanner(ctx) {
 // stouter pole read as a bare post. And where the sun stands beside the cloth or behind it, the side the overlook sees lay
 // in the cloth's own shadow and took only the blue sky light, and the cloth read as a pale blue board one sees through:
 // that side now takes some of the sun, as thin cloth does (`lift`, SETS_CLOTH_LIGHT in kamakura-sets-view.js).
-function buildNobori(ctx, h, drop) {
-  const w = Math.max(S.bannerCloth, h * S.noboriWidth), x0 = .03, top = h - .06;
-  addPole(ctx, 0, -S.embed * 2, 0, 0, h + .08, 0, .044, .03, 'woodDark', 'solids', 5, true);
-  addPole(ctx, 0, h - .04, 0, x0 + w + .04, h - .04, 0, .02, .02, 'wood', 'solids', 4, true, true);
+// (W2c-42, second pass) The pole and the crossbar are what the overlooks must see, too: at 100 m a pixel is 10 cm or more
+// (19 cm at 200 m), and the first nobori's pole (9 cm) and bar (4 cm, a pale wood) were under a pixel, so three maps' evaluators
+// saw the cloth hang in the air with no pole ("浮いて見える", "半透明の板"). The pole is now 18 cm across at its foot, dark, and
+// rises above the cloth; the crossbar is 12 cm, dark, and overhangs both sides; and the cloth hangs lower (`noboriDrop`), so
+// that less of the pole, which the far overlooks still cannot see, stands bare under it. The cloth begins at the pole's face.
+function buildNobori(ctx, h) {
+  const w = Math.max(S.bannerCloth, h * S.noboriWidth), x0 = S.noboriPole + .01, top = h - .06, drop = h * S.noboriDrop;
+  addPole(ctx, 0, -S.embed * 2, 0, 0, h + S.noboriTop, 0, S.noboriPole, S.noboriPole * .7, 'woodDark', 'solids', 5, true);
+  addPole(ctx, -.14, h - .04, 0, x0 + w + .1, h - .04, 0, S.noboriBar, S.noboriBar, 'woodDark', 'solids', 4, true, true);
   const rows = 6, cols = 3, grid = [];
   for (let j = 0; j <= rows; j++) {
     const t = j / rows, line = [];
@@ -410,7 +416,7 @@ function buildNobori(ctx, h, drop) {
   for (let i = first; i < ctx.out.cloth.length; i++) ctx.out.cloth[i].lift = S.noboriLift;
   const p = ctx.fr.world(0, 0, 0);
   ctx.out.circles.push({ x: p.x, z: p.z, r: .10, height: h });
-  addBox(ctx, 0, h * .5, 0, .08, h, .08, 'woodDark', 'farSolids');
+  addBox(ctx, 0, (h + S.noboriTop) * .5, 0, .14, h + S.noboriTop, .14, 'woodDark', 'farSolids');
   addQuad(ctx, [[x0 + w, top - drop, 0], [x0, top - drop, 0], [x0, top, 0], [x0 + w, top, 0]], 'cloth', 'farSolids');
 }
 
