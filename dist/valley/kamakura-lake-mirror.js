@@ -61,7 +61,7 @@ export function mirrorOver(v, reach = M.over) { return 1 - smooth(0, reach, Math
 export const MIRROR_SHIFTS = Object.freeze([0, M.shiftNear, -M.shiftNear, M.shiftFar, -M.shiftFar]);
 // W2c-41: `&mirrorfix=0` keeps the W2c-40 image (open sky mirrored up to the top of the frame and past it).
 export function mirrorFixEnabled(search = '') {
-  return typeof search !== 'string' || !search.includes('mirrorfix') || new URLSearchParams(search).get('mirrorfix') !== '0';
+  return typeof search !== 'string' || new URLSearchParams(search).get('mirrorfix') !== '0';
 }
 // The share of an open-sky image kept where it is read at height v of the frame (MIRROR.skyTop). The shader multiplies
 // the share mirrorTrace finds (its fade) by this for open sky; a shore keeps its share.

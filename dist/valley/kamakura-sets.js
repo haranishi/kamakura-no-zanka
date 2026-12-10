@@ -271,9 +271,11 @@ function seatItem(fr, item, terrain, out) {
   }
   const fp = footprintOf(item), span = Math.max(fp[0], fp[1]);
   if (span <= S.seatSpan) return { deck: centre, skirt: 0, lo: centre, hi: centre };
+  // The corners are local metres: fr.world scales them by the piece's size (the footprint is already in scaled metres).
+  const hx = fp[0] / 2 / fr.k, hz = fp[1] / 2 / fr.k;
   const corners = item.type === 'cart'
-    ? [[-.66, .15], [.66, .15], [-.38, -2.9], [.38, -2.9]].map(([x, z]) => [x * fr.k, z * fr.k])
-    : [[-fp[0] / 2, -fp[1] / 2], [fp[0] / 2, -fp[1] / 2], [-fp[0] / 2, fp[1] / 2], [fp[0] / 2, fp[1] / 2]];
+    ? [[-.66, .15], [.66, .15], [-.38, -2.9], [.38, -2.9]]
+    : [[-hx, -hz], [hx, -hz], [-hx, hz], [hx, hz]];
   let lo = centre, hi = centre;
   for (const [lx, lz] of corners) {
     const p = fr.world(lx, 0, lz);
@@ -663,7 +665,7 @@ function buildLookout(ctx) {
 }
 
 function buildBales(ctx) {
-  const layout = baleLayout(ctx.item.count, baleWallWidth(ctx.item));
+  const wallW = baleWallWidth(ctx.item), layout = baleLayout(ctx.item.count, wallW);
   const { ranks, perRank, w, d, maxRows, rise } = layout;
   // On a gentle slope, a low timber dunnage skirt seats the stack level without floating.
   if (ctx.skirt >= .04) {
@@ -675,7 +677,10 @@ function buildBales(ctx) {
     const rows = perRank[r];
     for (let row = 0; row < rows.length; row++) {
       const n = rows[row], y = S.baleDiameter / 2 + row * rise;
-      for (let k = 0; k < n; k++) addBale(ctx, (k - (n - 1) / 2) * S.balePitch, y, z);
+      // A pyramid row is centred (its rows nest in the grooves of the row below); a wall's rows stand straight up, so a short
+      // row keeps the columns of the full rows: shifted by whole columns, never by half one, which would leave it hanging.
+      const first = wallW ? Math.floor((wallW - n) / 2) - (wallW - 1) / 2 : -(n - 1) / 2;
+      for (let k = 0; k < n; k++) addBale(ctx, (first + k) * S.balePitch, y, z);
     }
   }
   const top = S.baleDiameter + (maxRows - 1) * rise;

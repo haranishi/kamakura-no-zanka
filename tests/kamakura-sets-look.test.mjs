@@ -80,8 +80,18 @@ test('size builds a cart or a bale stack larger about its own place, colliders a
     assert(near(fb[0], fa[0] * k) && near(fb[1], fa[1] * k));
   }
   // A larger wheel keeps its proportions: the rim and the tread grow with it.
-  const wheel = plan => buildSetsGeometries(plan).solidNear.attributes.position.count;
-  assert.equal(wheel(one({ type: 'cart', x: 0, y: 0, size: k })), wheel(one({ type: 'cart', x: 0, y: 0 })));
+  // Every vertex of the cart as the kit builds it lies k times as far from the piece's place as at size 1: the wheel's tread, rim
+  // and hub included (a tread left at its old thickness would put its vertices off this).
+  const verts = plan => Array.from(buildSetsGeometries(plan).solidNear.attributes.position.array);
+  const p1 = one({ type: 'cart', x: 0, y: 0 }), pk = one({ type: 'cart', x: 0, y: 0, size: k });
+  const [cx, cy, cz] = [p1.items[0].x, p1.items[0].deck, p1.items[0].z], v1 = verts(p1), vk = verts(pk);
+  assert.equal(vk.length, v1.length);
+  const off = [];
+  for (let i = 0; i < v1.length; i += 3) {
+    const ok = Math.abs(vk[i] - cx - (v1[i] - cx) * k) < 1e-4 && Math.abs(vk[i + 1] - cy - (v1[i + 1] - cy) * k) < 1e-4 && Math.abs(vk[i + 2] - cz - (v1[i + 2] - cz) * k) < 1e-4;
+    if (!ok) off.push(i / 3);
+  }
+  assert.deepEqual(off, [], 'every vertex scales about the piece\'s place');
 });
 
 test('size is checked and stays off the decoded item at 1', () => {
@@ -164,4 +174,41 @@ test('banners get a dark head band and a stouter pole; awnings a dark valance', 
   const sum = c => c[0] + c[1] + c[2];
   assert(sum(SETS_ART.palette.clothBand) * 3 < sum(SETS_ART.palette.cloth));
   assert(buildSetsGeometries(on).clothNear);
+});
+
+test('a larger piece is seated by the ground under its own corners: the size is applied once, not twice', () => {
+  const k = 1.3, lift = 1;
+  const deck = (item, outside) => prepareSets({ schema: 'kz-sets/0.1', items: [item] }, { ...flat, heightAt: (x, z) => 5 + (outside(x, z) ? lift : 0) }).items[0].deck;
+  // Ground a little past the piece's own extent is a metre higher; ground under it is level. The piece must not feel it.
+  const bales = { type: 'bales', x: 0, y: 0, yaw: 0, count: 66, stack: 'wall', width: 6, size: k };
+  const fp = footprintOf(decodeSets({ schema: 'kz-sets/0.1', items: [bales] }).items[0]);
+  assert.equal(deck(bales, (x, z) => Math.abs(x) > fp[0] / 2 + .05 || Math.abs(z) > fp[1] / 2 + .05), 5);
+  // The cart's farthest corner (the shaft's tip, 2.925 m from its place at size 1).
+  const cart = { type: 'cart', x: 0, y: 0, yaw: 0, load: 'bales', size: k };
+  assert.equal(deck(cart, (x, z) => Math.hypot(x, z) > 2.926 * k + .05), 5);
+  // And the ground under a corner still counts: a metre higher right at the corner lifts the piece.
+  assert(deck(cart, (x, z) => Math.hypot(x, z) > 2.926 * k - .3) > 5);
+});
+
+test('a short top row of a wall stack keeps the columns of the rows below it: no bale hangs half a column off', () => {
+  // 23 bales, 6 wide: the stack is laid in ranks, and a rank whose last row is short (5 over 6) would, centred, sit half a
+  // column off the row below it.
+  const plan = prepareSets({ schema: 'kz-sets/0.1', items: [{ type: 'bales', x: 0, y: 0, yaw: 0, count: 23, stack: 'wall', width: 6 }] }, flat);
+  assert.equal(plan.bales.length, 23);
+  const near = (a, b) => Math.abs(a - b) < 1e-6, round = v => Math.round(v * 1e4) / 1e4;
+  const ranks = new Map();
+  for (const b of plan.bales) {
+    const rank = ranks.get(round(b.z)) ?? new Map();
+    rank.set(round(b.y), [...(rank.get(round(b.y)) ?? []), b]);
+    ranks.set(round(b.z), rank);
+  }
+  let shortRows = 0;
+  for (const rank of ranks.values()) {
+    const rows = [...rank.entries()].sort((p, q) => p[0] - q[0]).map(([, row]) => row);
+    for (let i = 1; i < rows.length; i++) {
+      if (rows[i].length < rows[i - 1].length) shortRows++;
+      for (const b of rows[i]) assert(rows[i - 1].some(u => near(u.x, b.x)), `a bale of row ${i} rests on one of the row below`);
+    }
+  }
+  assert(shortRows >= 1, 'the stack has a short row to test');
 });
