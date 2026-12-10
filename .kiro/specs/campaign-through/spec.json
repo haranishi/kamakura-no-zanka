@@ -2,7 +2,7 @@
   "feature_name": "campaign-through",
   "created_at": "2026-12-10T19:00:00+09:00",
   "language": "ja",
-  "phase": "tasks-generated",
+  "phase": "partially-validated",
   "approvals": {
     "requirements": { "generated": true, "approved": true },
     "design": { "generated": true, "approved": true },
