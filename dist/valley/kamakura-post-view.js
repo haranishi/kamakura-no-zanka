@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { POST_DEFAULTS, postOptions, postRoute, bloomSizes, projectSun, bloomCap, neutralToneChunk, shadeSettings, SHADE_GLSL } from './kamakura-post.js';
 import { atmosphereOptions, isEveningLike, DUSK, DUSK_LEGACY, DUSK_AIR, duskAirEnabled } from './kamakura-atmosphere.js';
-import { lightSettings, shaftVisibility, advanceCloudTime, cloudHigh, cloudOfMap, lightFinalShader, SHAFT_SHADERS } from './kamakura-sky-fx.js';
+import { lightSettings, shaftVisibility, advanceCloudTime, cloudHigh, cloudOfMap, lightFinalShader, shaftDepthEnabled, SHAFT_SHADERS } from './kamakura-sky-fx.js';
 import { farShadowEnabled } from './kamakura-far-shadow.js';
 import { createFarShadowView } from './kamakura-far-shadow-view.js';
 import { MIST, MIST_GLSL, mistShader, mistSkyShader, createMistField, mistStrength } from './kamakura-mist.js';
@@ -63,6 +63,7 @@ const TONES = { none: THREE.NoToneMapping, aces: THREE.ACESFilmicToneMapping, ne
 export function createKamakuraPost({ renderer, quality = 'standard', search = '', params = {}, sunDir, disc = null, now = () => performance.now(), cloudDirection = [1, 0], terrain = null, farSources = null, mapCloud = undefined, cloudTake = 1 }) {
   const options = postOptions(search), savedTone = renderer.toneMapping, savedExposure = renderer.toneMappingExposure;
   options.farshadow = !!(terrain && farSources && sunDir) && farShadowEnabled(search);
+  options.shaftdepth = shaftDepthEnabled(search);
   const farMode=new URLSearchParams(search).get('postdebug');
   if(farMode==='farshadow'||farMode==='farshadowmap')options.postdebug=farMode;
   options.mist = options.mist && !!terrain;
