@@ -36,8 +36,13 @@ const along = ([x, y], bearing, d) => [
 // legs read as a thick brown band; round 2 swung the upper legs from side to side so that the camera sees them bend;
 // round 3 moved the first bend from (15, 38) to (14.5, 40), so that a roadside shrub of the wild-flower layer falls on
 // the road, where none grows, and not on its verge).
+// (W2c-42) The first point 1.3 m up its own line from (-10, -150), out of the frame. The game's villagers who walk the
+// roads (dist/valley/kamakura-people.js) take their stretches from a hash of the road's whole length, and at the old
+// length two of them walked the highway's foot within 50 m of the overlook: from 85 m up a pale grey figure on the bare
+// earth, which both critics saw as a see-through ghost. At this length no stretch of the highway is given a walker
+// (1.2 to 1.4 m all give none; 1.45, 2.6 and 3.2 m bring one back). Any change to the highway's length re-deals them.
 const KAIDO = [
-  [-10, -150], [-4, -80], [2, -20], [5, 12], [8, 30], [14.5, 40], [23, 44], [26, 55], [30, 66], [40, 73], [47, 84],
+  [-9.89, -148.7], [-4, -80], [2, -20], [5, 12], [8, 30], [14.5, 40], [23, 44], [26, 55], [30, 66], [40, 73], [47, 84],
   [44, 97], [50, 110], [60, 121], GATE, [80, 180], [90, 260], [95, 360],
 ];
 const KAIDO_BEARING = 27; // the highway's direction through the gate
@@ -319,6 +324,21 @@ export const MAP = freeze({
     { species: 'deciduous', x: -16, y: 108, height: 4.5, crown: 6 },
     { species: 'deciduous', x: -14, y: 118, height: 7, crown: 8 },
     { species: 'evergreen', x: -4, y: 116, height: 6, crown: 5.5 },
+    // (W2c-42) Low trees on the steep faces west of the knoll, where the ground drew long streaks of light and dark
+    // down the slope (one critic: "stripes on the hill's left slope"): the bank face above the footpath, and the slope
+    // from the farmyard up to the path below the camp. 2.5 m and more off the footpath, and low enough that the
+    // overlook still sees the camp over them. Trees of this list do not move the wood's shuffle (veg_f32 compared).
+    { species: 'deciduous', x: -15, y: 73, height: 4, crown: 5 },
+    { species: 'deciduous', x: -16.5, y: 78, height: 3.5, crown: 4.5 },
+    { species: 'evergreen', x: -16, y: 84, height: 4, crown: 4 },
+    { species: 'deciduous', x: -14.5, y: 88, height: 4.5, crown: 5 },
+    { species: 'deciduous', x: -11, y: 70, height: 3.5, crown: 4.5 },
+    { species: 'evergreen', x: -8.5, y: 64.5, height: 3, crown: 3.5 },
+    { species: 'deciduous', x: -28.5, y: 104, height: 3.5, crown: 4.5 },
+    { species: 'deciduous', x: -29, y: 112, height: 4, crown: 4.5 },
+    { species: 'deciduous', x: -25, y: 114, height: 3.5, crown: 4 },
+    { species: 'evergreen', x: -24.5, y: 121.5, height: 3, crown: 3.5 },
+    { species: 'deciduous', x: -32.5, y: 116, height: 3.5, crown: 4 },
     // Bushes on the slopes, most of them in twos.
     { species: 'deciduous', x: 20, y: 90, height: 2.5, crown: 3 },
     { species: 'deciduous', x: 21.5, y: 91.5, height: 2, crown: 2.5 },
@@ -343,6 +363,9 @@ export const MAP = freeze({
       [14, 93], [19.5, 98], [27.5, 96], [33, 100], [-0.5, 58], [4.5, 62], [1, 63.5], [18.5, 61.5], [22.5, 67.5],
       [0.5, 41], [6, 42.5], [10.5, 50.5], [15, 52.5],
     ].map(([x, y], i) => ({ species: 'deciduous', x, y, height: 1.6 + (i % 3) * 0.3, crown: 2.2 + (i % 4) * 0.3 })),
+    // (W2c-42) Three more at the feet of the front outcrop, which one critic saw sunk into the ground: its blocks met the
+    // grass in a hard line. (A pale gravel disc under it did not show, and moved some 750 trees of the wood.)
+    ...[[0.3, 38.1, 1.3, 1.8], [2.9, 37.9, 1.1, 1.6], [3.6, 42.1, 1.4, 1.8]].map(([x, y, height, crown]) => ({ species: 'deciduous', x, y, height, crown })),
     // Wind-bent pines and oaks of several sizes round the summit (W2c-35), with the summit tree and the maple: seven.
     { species: 'pine', x: 19, y: 101, height: 5, crown: 3.5 },
     { species: 'pine', x: 4, y: 99, height: 6.5, crown: 4 },
@@ -445,7 +468,10 @@ export const MAP = freeze({
       { type: 'bales', x: -47.5, y: 152.5, count: 20, yaw: 30 },
       { type: 'bales', x: -31.5, y: 151.5, count: 14, yaw: 70 },
       // The farm's board shed (the two thatched houses are in houses.list). There is no drying-rack piece.
-      { type: 'shed', x: -40, y: 107, yaw: 200, size: [6, 3.5], roof: 'board', wall: 'back' },
+      // (W2c-42: turned from 200 to 350 degrees, so that its back wall faces the overlook from outside. At 200 the overlook
+      // looked under the roof at the inside of that wall in shade, between the open posts, and both critics saw a grey-green
+      // see-through face; at 20 it was the same wall in shade, near black. At 350 it shows its brown planks.)
+      { type: 'shed', x: -40, y: 107, yaw: 350, size: [6, 3.5], roof: 'board', wall: 'back' },
     ],
     walls: [
       { type: 'palisade', xy_m: [along(GATE, KAIDO_BEARING + 90, 2.6), along(GATE, KAIDO_BEARING + 90, 14)] },
