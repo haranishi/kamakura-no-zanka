@@ -398,3 +398,36 @@ test('the far rows hide as much of the water as the tufts would: the share is th
   assert(Number.isFinite(paddyHidden(cover, 1)) && Number.isFinite(paddyHidden({ side: 0, top: 0 }, 0.5)));
   assert.equal(paddyHidden({ side: 0, top: 0 }, 0.5), 0);
 });
+
+// W2c-39b: from the overlooks the far rows (4 to 8 px apart) read as a ruled, see-through sheet over the grass.
+test('far paddies seen from a hill: rows finer than 8 px close to their mean, the water past the reach hides the ground', async () => {
+  const { paddyLayer, compile } = await import('./helpers/kamakura-water-fingerprint.mjs');
+  const { paddyRowsPlain, paddyRowsCoarse, PADDY_ROWS_PLAIN_GLSL, PADDY_ROWS_COARSE_GLSL } = await import('../dist/valley/kamakura-water-look.js');
+  const [calm0, calm1] = PADDY.rowsCalmPx;
+  assert(calm0 === 1 / 16 && calm1 === 1 / 8, 'whole at 16 px apart, closed at 8 px');
+  assert(PADDY.hillAlpha >= 0.95 && PADDY.hillAlpha <= 0.98 && PADDY.farCoverShare > 0 && PADDY.farCoverShare < 1);
+  const calmLine = `paddyRows = mix(paddyRows, 0.36, smoothstep(${calm0.toFixed(4)}, ${calm1.toFixed(4)}, paddyRowPx));`;
+  for (const options of [{}, { quality: 'light' }, { meta: { water_look: { rows: true } } }]) {
+    const layer = paddyLayer(options), fs = compile(layer.waterMesh.material, 'standard').fragmentShader;
+    const rowsLine = fs.includes(PADDY_ROWS_PLAIN_GLSL) ? PADDY_ROWS_PLAIN_GLSL : PADDY_ROWS_COARSE_GLSL;
+    // After either rows line, before the rows are spent.
+    assert(fs.indexOf(rowsLine) >= 0 && fs.indexOf(rowsLine) < fs.indexOf(calmLine) && fs.indexOf(calmLine) < fs.indexOf('float paddyStripeAmt'), JSON.stringify(options));
+    const share = `paddyCover *= ${PADDY.farCoverShare.toFixed(2)};`;
+    assert(fs.indexOf('float paddyCover = 1.0 - exp(-paddyLeaf / paddyDip);') < fs.indexOf(share) && fs.indexOf(share) < fs.indexOf('float paddyStripeAmt'));
+    const alpha = `diffuseColor.a = max(diffuseColor.a, paddyStripeFade * ${PADDY.hillAlpha.toFixed(2)});`;
+    assert(fs.indexOf('diffuseColor.a = max(diffuseColor.a, paddyStripeAmt * 0.85);') < fs.indexOf(alpha) && fs.indexOf(alpha) < fs.indexOf('if (uPaddyDebug > 0.5)'));
+    layer.dispose();
+  }
+  // The rows as the shader spends them (CPU twin of the two lines): their light and dark over one period.
+  const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+  const calm = rows => (phase, rowPx) => rows(phase, rowPx) + (0.36 - rows(phase, rowPx)) * smooth(calm0, calm1, rowPx);
+  const spread = (f, rowPx) => {
+    const v = Array.from({ length: 512 }, (_, i) => f((i + 0.5) / 512 * 16, rowPx)), m = v.reduce((a, x) => a + x, 0) / v.length;
+    return Math.sqrt(v.reduce((a, x) => a + (x - m) ** 2, 0) / v.length);
+  };
+  for (const rows of [paddyRowsPlain, paddyRowsCoarse]) {
+    for (const px of [2, 4.5, 8]) assert(spread(calm(rows), 1 / px) < 1e-9, `rows ${px} px apart are closed`);
+    for (const px of [16, 40]) assert.equal(spread(calm(rows), 1 / px), spread(rows, 1 / px), `rows ${px} px apart are untouched`);
+  }
+  assert(spread(paddyRowsPlain, 1 / 4.5) > 0.3, 'without the calm the rows 4.5 px apart were whole (the overlooks of W2c-39)');
+});

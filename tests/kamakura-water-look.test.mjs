@@ -31,7 +31,7 @@ const PADDY_UNIFORMS = [
   ['uPaddyTime', 'uPaddyWind', 'uPaddyWindDir', 'uPaddyRange', 'uPaddyViewer', 'uPaddyDebug'],
 ];
 const water = (key, shader, uniforms) => ({ meshes: 2, key, shader, uniformNames: WATER_UNIFORMS, uniforms, attributes: 'db910306df64a2a3' });
-const paddy = uniforms => ({ meshes: 2, keys: ['kamakura-paddy-water-v2', 'kamakura-paddy-rice-v1'], shaders: ['fcad7dd444ebc79a', '998479a8b58c857f'],
+const paddy = uniforms => ({ meshes: 2, keys: ['kamakura-paddy-water-v2', 'kamakura-paddy-rice-v1'], shaders: ['a6f03eb7e8589fc0', '998479a8b58c857f'],
   uniformNames: PADDY_UNIFORMS, uniforms, attributes: 'fcda47e6b89c3312' });
 const riverlife = print => ({ meshes: 6, names: ['deck', 'rail', 'pier', 'far', 'rocks', 'foam'],
   keys: ['riverlife-solid-1', 'riverlife-solid-1', 'riverlife-solid-1', 'riverlife-solid-1', 'riverlife-solid-1', 'riverlife-foam-1'], print });

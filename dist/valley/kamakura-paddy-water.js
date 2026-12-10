@@ -14,6 +14,13 @@ export const PADDY = Object.freeze({
   // through, and with the rows on it the plots read as green glass), and it holds this share of the low sky at every
   // angle: the paintings' flooded plots shine, and the mirror alone gave them 0.14 to 0.28 of the sky from the overlooks.
   waterFarAlpha: 0.86, skyLift: 0.35,
+  // W2c-39b: rows per pixel over which the far rows close to their mean. From a hill, rows 4 to 8 px apart drawn at full
+  // depth read as a ruled, see-through sheet (all three reviewers of the overlooks); they show whole only 16 px apart.
+  rowsCalmPx: Object.freeze([0.0625, 0.125]),
+  // Past the tufts' reach, where the rows stand in for them: the water hides the ground this much (at 0.86 the grass showed
+  // through and the plots read as see-through boards), and the rows take this share of the leaf-area sum (paddyHidden): from
+  // a hill the drawn tufts, leaves thinner than a pixel, hide less than their area says, and the whole sum made plots grass.
+  hillAlpha: 0.96, farCoverShare: 0.6,
   work: 384, budgetMs: 1.5, cellsPerFrame: 4, tuftsPerCommit: 24,
   // step 0 full, 1 and 2 thinner, 3 stripes only (the water shader keeps the rows)
   steps: Object.freeze([
@@ -42,7 +49,7 @@ export function paddyCover(rows_m = PADDY.rowsDefault) {
 // from a hill, all of it along the surface. A leaf shows |side' cos t + top'| of itself as the tuft turns by t (side' and top'
 // its heights across and along the look); the mean of that over the turn is the leaf area in the way of the look, and
 // tufts scattered over the water hide 1 - exp(-area / dip) of it. The far rows of the water are drawn with this share (the
-// shader holds the same sum), so a paddy is as green beyond the reach of its tufts as within it.
+// shader holds the same sum) times PADDY.farCoverShare.
 export function paddyHidden(cover, dip) {
   const s = Math.min(1, Math.max(Math.abs(dip), PADDY.dipMin));
   const side = cover.side * Math.sqrt(1 - s * s), top = cover.top * s * 2 / Math.PI;
