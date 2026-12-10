@@ -45,6 +45,7 @@ import { waterEnabled, prepareRivers } from './kamakura-rivers.js';
 import { buildKamakuraWater } from './kamakura-water-view.js';
 import { adaptOptions, createAdapt, stepAdapt, adaptPolicy, adaptPixelRatio } from './kamakura-adapt.js';
 import { createKamakuraFlight, bindKamakuraFlight } from './kamakura-fly-view.js';
+import { campaignActive } from './campaign.js';
 import { verticalScale } from './world-entry.js';
 import { startPhoto } from './kamakura-photo-tex.js';
 import { HOUSE_AMBIENT, houseAmbientEnabled } from './kamakura-house-texture.js';
@@ -202,7 +203,7 @@ export async function bootKamakura(data, search) {
     moves = createKamakuraHeroMoves({ game: g, hero, input, flight, search });
     hud.setMoves(!!moves);
     for (const [button, kind] of [[hud.cut, 'cut'], [hud.dodge, 'dodge']]) button.addEventListener('pointerdown', e => { e.preventDefault(); moves?.press(kind); }, { signal: events.signal });
-    bindKamakuraFlight({ flight, input, hud, element: renderer.domElement, paused: () => paused, signal: events.signal });
+    bindKamakuraFlight({ flight, input, hud, element: renderer.domElement, paused: () => paused, signal: events.signal, blocked: () => campaignActive(search) });
     // W2c-16: drift, wildlife, props, hero life and soundscape. A layer that fails is switched off inside; the walk never depends on one.
     layers = await createKamakuraLayers({ scene, camera, renderer, search, quality, data, terrain: t, game: g, colliders: g.col, hero, rig, input, keys: base,
       wind, sunDir: atmosphere.sunDir, disc, atmosphere, post, audioView, houses, facilities, trees, stands, water, sea, grass, fx, flight, hud,

@@ -36,6 +36,7 @@ import { createKamakuraTownDress } from './kamakura-town-dress-view.js';
 import { createKamakuraProps } from './kamakura-props-view.js';
 import { createKamakuraHeroLife } from './kamakura-hero-life-view.js';
 import { createKamakuraSoundscape } from './kamakura-soundscape-view.js';
+import { createKamakuraStory } from './kamakura-story-view.js';
 
 export const KAMAKURA_LAYERS = Object.freeze([
   ['backdrop', createKamakuraBackdrop],
@@ -62,6 +63,7 @@ export const KAMAKURA_LAYERS = Object.freeze([
   ['fire', createKamakuraFire],
   ['heroLife', createKamakuraHeroLife],
   ['soundscape', createKamakuraSoundscape],
+  ['story', createKamakuraStory],
 ]);
 
 export function layersEnabled(search = '') { return new URLSearchParams(search).get('layers') !== '0'; }
