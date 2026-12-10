@@ -155,7 +155,7 @@ test('&waterlook=0, and look parts that do not reach a view, give main\'s finger
 test('a river with the look: three uniforms, a slope attribute, every swap once and its own key; undone, it is main\'s', async () => {
   const { riverLookSwaps } = await load('kamakura-water-view.js');
   const view = await waterView({ meta: LOOK }), shader = compile(view.material, 'standard');
-  assert.equal(view.material.customProgramCacheKey(), 'kamakura-water-11-shore6-look-33f-wflow');
+  assert.equal(view.material.customProgramCacheKey(), 'kamakura-water-11-shore6-look-33f-wflow-wfar');
   assert.equal(view.group.children.length, MAIN.water.plain.meshes);
 
   const list = uniformList(shader.uniforms), own = list.filter(([n]) => n.startsWith('uWaterLook'));
@@ -225,19 +225,19 @@ test('a river with the look: three uniforms, a slope attribute, every swap once 
 
   // With the sun disc off as well, both keys stay apart.
   const both = await waterView({ meta: LOOK, disc: DISC_OFF });
-  assert.equal(both.material.customProgramCacheKey(), 'kamakura-water-11-shore6-disc-off-look-33f-wflow');
+  assert.equal(both.material.customProgramCacheKey(), 'kamakura-water-11-shore6-disc-off-look-33f-wflow-wfar');
   for (const v of [view, dusk, both]) v.dispose();
 });
 
-test('W2c-40: &wflow=0 gives the turned white flecks of W2c-39b (main), with main\'s key; only the two fleck lines differ', async () => {
+test('W2c-40: &wflow=0 (with &wfar=0) gives the turned white flecks of W2c-39b (main), with main\'s key; only the two fleck lines differ', async () => {
   const { riverLookSwaps } = await load('kamakura-water-view.js');
   const { whiteFlowEnabled } = await load('kamakura-water-look.js');
   assert.equal(whiteFlowEnabled(''), true);
   assert.equal(whiteFlowEnabled('?wflow=0'), false);
   assert.equal(whiteFlowEnabled('?wflow=1'), true);
-  const flow = await waterView({ meta: LOOK }), turned = await waterView({ meta: LOOK, search: '?wflow=0' });
+  const flow = await waterView({ meta: LOOK, search: '?wfar=0' }), turned = await waterView({ meta: LOOK, search: '?wflow=0&wfar=0' });
   assert.equal(turned.material.customProgramCacheKey(), 'kamakura-water-11-shore6-look-33f');
-  const off = await waterView({ meta: LOOK, search: '?wflow=0', disc: DISC_OFF });
+  const off = await waterView({ meta: LOOK, search: '?wflow=0&wfar=0', disc: DISC_OFF });
   assert.equal(off.material.customProgramCacheKey(), 'kamakura-water-11-shore6-disc-off-look-33f');
   const a = compile(flow.material, 'standard'), b = compile(turned.material, 'standard');
   // Main's fleck lines, as W2c-39b wrote them.
@@ -247,7 +247,7 @@ test('W2c-40: &wflow=0 gives the turned white flecks of W2c-39b (main), with mai
   ]) { assert(b.fragmentShader.includes(part), part); assert(!a.fragmentShader.includes(part), part); }
   // Undoing the turned swaps gives main's plain text, and the vertex shaders and uniforms are the same either way.
   let text = { vertexShader: b.vertexShader, fragmentShader: b.fragmentShader };
-  for (const [stage, from, to] of riverLookSwaps(false)) text = { ...text, [stage]: text[stage].replace(to, () => from) };
+  for (const [stage, from, to] of riverLookSwaps(false, false)) text = { ...text, [stage]: text[stage].replace(to, () => from) };
   assert.equal(digest(text.vertexShader + '\n@@\n' + text.fragmentShader), MAIN.water.plain.shader);
   assert.equal(a.vertexShader, b.vertexShader);
   assert.equal(digest(uniformList(a.uniforms)), digest(uniformList(b.uniforms)));
@@ -260,6 +260,63 @@ test('W2c-40: &wflow=0 gives the turned white flecks of W2c-39b (main), with mai
     'lookFleck=mix(smoothstep(0.369,0.669,lookCut)*(.55+.45*shoreNoise(lookFleckP*1.7+vec2(8.1,4.4))),lookFleck,lookFar);',
   ]);
   for (const v of [flow, turned, off]) v.dispose();
+});
+
+test('W2c-41: the flecks and fine ripples soften with distance; &wfar=0 gives W2c-40 (its key, and only the two added lines)', async () => {
+  const { riverLookSwaps } = await load('kamakura-water-view.js');
+  const { whiteFarEnabled } = await load('kamakura-water-look.js');
+  assert.equal(whiteFarEnabled(''), true);
+  assert.equal(whiteFarEnabled('?wfar=0'), false);
+  assert.equal(whiteFarEnabled('?wfar=1'), true);
+  const far = await waterView({ meta: LOOK }), near = await waterView({ meta: LOOK, search: '?wfar=0' });
+  assert.equal(near.material.customProgramCacheKey(), 'kamakura-water-11-shore6-look-33f-wflow');
+  const a = compile(far.material, 'standard'), b = compile(near.material, 'standard');
+  const added = [
+    'slope*=1.0-0.65*smoothstep(25.0,50.0,waterDistance);',
+    'lookFleck=mix(0.35,lookFleck,mix(1.0,0.3,smoothstep(20.0,45.0,waterDistance)*(1.0-smoothstep(0.07,0.12,vWSlope))));',
+  ];
+  // The W2c-40 text is the far text without the two lines; vertex shaders and uniforms are the same either way.
+  const la = a.fragmentShader.split('\n'), lb = b.fragmentShader.split('\n');
+  assert.deepEqual(la.filter(l => !lb.includes(l)).map(l => l.trim()), added);
+  assert.deepEqual(lb.filter(l => !la.includes(l)), []);
+  assert.equal(a.vertexShader, b.vertexShader);
+  assert.equal(digest(uniformList(a.uniforms)), digest(uniformList(b.uniforms)));
+  // Undoing the W2c-40 swaps gives main's plain text.
+  let text = { vertexShader: b.vertexShader, fragmentShader: b.fragmentShader };
+  for (const [stage, from, to] of riverLookSwaps(true, false)) text = { ...text, [stage]: text[stage].replace(to, () => from) };
+  assert.equal(digest(text.vertexShader + '\n@@\n' + text.fragmentShader), MAIN.water.plain.shader);
+  // The ripples are cut after their own distance fade and before the coarse streaks are added; the flecks are softened
+  // inside the near branch, after they are cut, and before the white is laid on.
+  const at = (f, s) => { const i = f.indexOf(s); assert(i >= 0, s); return i; }, f = a.fragmentShader;
+  assert(at(f, 'slope*=mix(1.0,1.0-smoothstep(.16,.9,flowPixel6),uShore6);') < at(f, added[0]));
+  assert(at(f, added[0]) < at(f, 'float lookGap='));
+  assert(at(f, 'if(lookFar<1.0)') < at(f, added[1]));
+  assert(at(f, added[1]) < at(f, 'lookWhite=lookSteep*lookFleck;'));
+  for (const [from, to] of riverLookSwaps(true, true).map(s => s.slice(1))) checkSwap(from, to);
+  // A map without the look gets neither line, flag or not.
+  const plain = await waterView({}), ps = compile(plain.material, 'standard');
+  for (const line of added) assert(!ps.fragmentShader.includes(line), line);
+  for (const v of [far, near, plain]) v.dispose();
+});
+
+test('W2c-41: the softened fleck keeps the far mean, and steep water and a walker\'s water keep their flecks', () => {
+  const L = WATER_LOOK, sm = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+  const contrast = (distance, slope) => 1 + (L.whiteFarContrast - 1) * sm(...L.whiteNearM, distance) * (1 - sm(...L.whiteFallSlope, slope));
+  const soften = (fleck, distance, slope) => L.whiteFarMean + (fleck - L.whiteFarMean) * contrast(distance, slope);
+  // Linear about the mean: a field whose mean is the far mean keeps it at every distance.
+  const field = [0, 0.1, 0.35, 0.6, 1, 0.35, 0.3, 0.1, 0.55, 0.55];
+  const mean = field.reduce((s, v) => s + v, 0) / field.length;
+  for (const d of [0, 30, 60]) {
+    const m = field.reduce((s, v) => s + soften(v, d, 0.04), 0) / field.length;
+    assert(Math.abs(m - L.whiteFarMean - contrast(d, 0.04) * (mean - L.whiteFarMean)) < 1e-12);
+  }
+  assert.equal(contrast(L.whiteNearM[0], 0.04), 1, 'a walker\'s water');
+  assert(Math.abs(contrast(60, 0.04) - L.whiteFarContrast) < 1e-12, 'the overlook\'s gentle steps');
+  assert.equal(contrast(60, L.whiteFallSlope[1]), 1, 'a fall');
+  // The bands sit where the maps put them: idesawa's white steps (0.025 to 0.055) are softened in full, toge's falls
+  // (0.1 and over) mostly not, and the slope at which white starts is below both.
+  assert(L.whiteFallSlope[0] > 0.055 && L.whiteFallSlope[1] <= 0.12 && L.whiteSlope[0] < L.whiteFallSlope[0]);
+  assert(L.rippleMidM[1] <= L.streakNearM[1] && L.rippleMidCut > 0 && L.rippleMidCut < 1);
 });
 
 test('the slope attribute is the bed slope of the ribbon, with the vertical scale taken out', async () => {
