@@ -173,15 +173,25 @@ export function selectVeg(grid, pos, policy = vegPolicy(), near3d = false) {
   const found = nearbyVeg(grid, pos, policy.range + 6), levels = [[], [], []], dropped = [0, 0, 0];
   const sorted = found.items.map(item => ({ item, distance: Math.hypot(item.x - pos.x, item.z - pos.z) }))
     .filter(v => v.distance <= policy.range + 6).sort((a, b) => a.distance - b.distance || a.item.rank - b.item.rank || a.item.id - b.item.id);
+  const spare = [];
   for (const { item, distance } of sorted) {
     const small = item.species === 5, cfg = TREES.shrub, range = policy.range === 300 ? cfg.lightDistance : cfg.distance;
     if (small && distance > range + 6) continue;
     const band = small ? { lod: [cfg.split, Infinity], blend: 0 } : policy;
-    const member = near3d ? vegMembership(distance, pos.y - item.y, band) : lodMembership(distance, band);
+    // With the near band on the straight-line distance: the levels drawn from the camera's height now first, then (below)
+    // the ones a camera rising or sinking within the slack would draw.
+    const member = near3d ? vegMembership(distance, pos.y - item.y, band, 6, 0) : lodMembership(distance, band);
     for (let level = 0; level < (small ? 2 : 3); level++) if (member[level]) {
       if (levels[level].length < policy.capacities[level]) levels[level].push(item); else dropped[level]++;
     }
+    if (near3d) {
+      const wide = vegMembership(distance, pos.y - item.y, band);
+      for (let level = 0; level < (small ? 2 : 3); level++) if (wide[level] && !member[level]) spare.push(level, item);
+    }
   }
+  // The levels held for a change of height take only what the levels drawn now left: reserving them never pushes out a
+  // tree that is drawn now (and is not counted as dropped when there is no room).
+  for (let k = 0; k < spare.length; k += 2) if (levels[spare[k]].length < policy.capacities[spare[k]]) levels[spare[k]].push(spare[k + 1]);
   return { levels, dropped, cells: found.cells, scanned: found.items.length };
 }
 export function vegCircles(prepared, heightOf) {

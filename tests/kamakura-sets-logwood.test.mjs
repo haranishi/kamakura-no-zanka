@@ -35,6 +35,14 @@ test('log parts use their own roles, and only log parts', () => {
   assert(SETS_ART.palette.logSide && SETS_ART.palette.logEnd);
 });
 
+// Pinned from main, so that neither the mapping nor the two colours it falls back to can move with the code under test.
+test('the roles logwood=0 falls back to, and their colours, are the ones main used', () => {
+  assert.deepEqual({ ...LOG_ROLES_PLAIN }, { logSide: 'woodPale', logEnd: 'clothShade' });
+  const near = (a, b) => a.length === 3 && a.every((v, i) => Math.abs(v - b[i]) < 1e-9);
+  assert(near(SETS_ART.palette.woodPale, [0.444271294082367, 0.3517353634037007, 0.21339864335049008]));
+  assert(near(SETS_ART.palette.clothShade, [0.5209955732043543, 0.4793201831008268, 0.38132601143253014]));
+});
+
 test('logwood=0 draws exactly the colours main drew', () => {
   const plan = prepareSets(source(), flatTerrain);
   const off = buildSetsGeometries(plan, { logWood: false }), main = buildSetsGeometries(asMain(plan));

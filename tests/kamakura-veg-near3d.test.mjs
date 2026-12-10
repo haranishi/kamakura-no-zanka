@@ -4,12 +4,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { THREE, load } from './helpers/tree-modules.mjs';
-import { wind } from './helpers/tree-field.mjs';
+import { wind, stubRenderer } from './helpers/tree-field.mjs';
+import { prepareStands } from '../dist/valley/kamakura-stands.js';
+import { buildColliders } from '../dist/valley/collision.js';
 import { TREES } from '../dist/valley/config.js';
 import { lodMembership, uLodFor } from '../dist/valley/tree-lod.js';
 import { vegPolicy, vegFoldKeep, vegNear3dEnabled, vegMembership, VEG_NEAR3D_SLACK, selectVeg, prepareVeg, decodeVeg, VEG_FIELDS } from '../dist/valley/kamakura-veg.js';
 
 const { buildKamakuraVeg } = await load('kamakura-veg-view.js');
+const { buildKamakuraStands } = await load('kamakura-stand-view.js');
 const SHRUB = { lod: [TREES.shrub.split, 1e9], blend: 0 }; // (1e9: the view's Infinity, kept finite for the mirrors)
 const info = n => ({ schema: 'kz-veg-web/0.1', file: 'veg_f32.bin', encoding: 'float32-le (N,16)', count: n, fields: VEG_FIELDS });
 const row = (over = {}) => Object.assign([10, 10, 9999, .7, 12, 3, 0, 0, 3, -.2, .25, .07, .4, 0, 0, 0], over);
@@ -65,4 +68,43 @@ test('the view selects again when the camera climbs 5 m, and only with the near 
     assert.deepEqual(after, climbs ? [1, 1, 0] : [1, 0, 0], search || 'default');
     v.dispose();
   }
+});
+
+test('the levels held for a change of height take only what the levels drawn now leave', () => {
+  // Light capacities: 600 middle trees. 600 trees stand where only the middle model is drawn; one shrub at the camera's foot
+  // is drawn as the near model now and would be the middle one for a camera higher by the slack.
+  const policy = vegPolicy('light'), mid = policy.capacities[1], band = SHRUB;
+  const shrubAt = r => { const now = vegMembership(2, r, band, 6, 0), held = vegMembership(2, r, band); return now[0] && !now[1] && held[0] && held[1]; };
+  let rise = 0; while (rise < 100 && !shrubAt(rise)) rise++;
+  assert(rise < 100, 'a height where the shrub only holds a middle place');
+  let radius = 20; while (radius < 300 && JSON.stringify(vegMembership(radius, rise, policy, 6, 0)) !== '[false,true,false]') radius++;
+  assert(radius < 300, 'a ring where the tree is the middle model alone');
+  const rows = Array.from({ length: mid }, (_, k) => row({ 0: radius * Math.cos(k * 2 * Math.PI / mid), 1: radius * Math.sin(k * 2 * Math.PI / mid) }));
+  rows.push(row({ 0: 2, 1: 0, 4: 1.2, 5: 1.1, 6: 4 })); // (source species 4 is the shrub, species 5)
+  const grid = prepareVeg(decodeVeg(info(rows.length), bin(rows)), terrain).grid, camera = { x: 0, y: ground + rise, z: 0 };
+  const on = selectVeg(grid, camera, policy, true), off = selectVeg(grid, camera, policy, false);
+  assert.equal(on.dropped[1], 0);
+  assert.equal(on.levels[1].filter(i => i.species !== 5).length, mid, 'every tree drawn now keeps its place');
+  assert.equal(on.levels[1].some(i => i.species === 5), false, 'the shrub gets none while there is no room');
+  assert.equal(on.levels[0].some(i => i.species === 5), true);
+  assert.equal(off.levels[1].length, mid);
+});
+
+test('a climb in place chooses the stand trees again; a few metres do not (the walk alone left the near ones folded away)', () => {
+  const stand = (over = {}) => ({ id: 1, x: 40, z: 40, height: 20, crown: 12, tier: 1, sourceSpecies: 0, tint: .2, rank: .1, ...over });
+  const bounds = { minX: -10000, maxX: 10000, minZ: -10000, maxZ: 10000 };
+  const flat = { bounds, heightAt: () => 10, insideA: () => true, waterAt: () => 0, slopeAt: () => 0, walkable: () => true };
+  const run = search => {
+    const view = buildKamakuraStands(prepareStands([stand(), stand({ id: 3, x: 280 }), stand({ id: 4, x: -280 })], flat),
+      { wind, sunDir: new THREE.Vector3(1, 1, 1), colliders: buildColliders({ bounds }), renderer: stubRenderer(), search });
+    const at = y => ({ position: { x: 0, y, z: 0 } });
+    let s = view.update(at(20)); while (s.pending) s = view.update(at(20));
+    let calls = 0; const update = view.children.update; view.children.update = (...a) => { calls++; return update(...a); };
+    view.update(at(20 + VEG_NEAR3D_SLACK / 4)); const few = calls;
+    view.update(at(20 + VEG_NEAR3D_SLACK)); const many = calls;
+    view.dispose();
+    return [few, many];
+  };
+  assert.deepEqual(run(''), [0, 1]);
+  assert.deepEqual(run('?vnear3d=0'), [0, 0]);
 });
