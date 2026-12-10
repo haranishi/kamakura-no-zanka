@@ -799,20 +799,30 @@ export const MAP = freeze({
     ],
     // Mist on the water upstream of the ford and a band over the far valley and its hills.
     // W2c-42: the band's three sheets stood 880-980 m out, but the overlook is drawn at quality step 1, where placed mist
-    // fades from 560 m and is gone at 700 m: the far hills had no band (two reviewers). They now lie 455-550 m out over
+    // fades from 560 m and is gone at 700 m: the far hills had no band (two reviewers). They now lie 515 m out over
     // the valley floor, clear of the west hills and the camp's hill (sheets that cut a slope left stepped lines across
-    // its wood), 17-19 m above it, each a little higher and farther than the one before: seen almost edge on, the three
-    // overlap into one band across the lower half of the far wooded hill and the river's gap (y 109-131).
+    // its wood), 17 m above it, in one row (the floor is flat at 14.3-14.9 m from x -240 to 90).
     // Thin sheets (height 1.5): with a wisp's two sheets 6 m apart, each sheet drew its own hard upper edge and the
     // band read as stripes.
+    // Second pass (a reviewer saw the river's far end "透けたように白っぽい", and the band's top as lines): the overlook is
+    // level with the sheets, so each sheet's feathered edge is one pixel from there and draws a hard line: the first three,
+    // at 35.5, 33.5 and 32.1 m, stacked six strong ones (strength 1). Three sheets in one row, at one height, drew a single
+    // thin straight strip, which read as a line of its own. Now eight faint sheets (strength 0.45) rise 0.7 m apart, from
+    // 31.0 to 35.9 m: their edges fall two pixels apart and each adds a little, so the band's edge grows and fades like
+    // fog's. (`lift_m` is the sheet's height less the wisp's own 1.5 m and the floor, 14.9 m, under its centre.)
     wisps: [
       { x: -30, y: 172, radius_m: 22, height_m: 3, lift_m: 0.5, strength: 0.4 },
       { x: -40, y: 260, radius_m: 40, height_m: 4, lift_m: 1, strength: 0.6 },
       { x: -100, y: 450, radius_m: 80, height_m: 6, lift_m: 1.5, strength: 0.7 },
       { x: -140, y: 650, radius_m: 120, height_m: 8, lift_m: 2, strength: 0.8 },
-      { x: -70, y: 550, radius_m: 140, height_m: 1.5, lift_m: 19, strength: 1 },
-      { x: -75, y: 515, radius_m: 140, height_m: 1.5, lift_m: 18.2, strength: 1 },
-      { x: -95, y: 455, radius_m: 120, height_m: 1.5, lift_m: 17, strength: 1 },
+      { x: -55, y: 515, radius_m: 160, height_m: 1.5, lift_m: 14.6, strength: 0.45 },
+      { x: -55, y: 515, radius_m: 160, height_m: 1.5, lift_m: 15.3, strength: 0.45 },
+      { x: -55, y: 515, radius_m: 160, height_m: 1.5, lift_m: 16.0, strength: 0.45 },
+      { x: -55, y: 515, radius_m: 160, height_m: 1.5, lift_m: 16.7, strength: 0.45 },
+      { x: -55, y: 515, radius_m: 160, height_m: 1.5, lift_m: 17.4, strength: 0.45 },
+      { x: -55, y: 515, radius_m: 160, height_m: 1.5, lift_m: 18.1, strength: 0.45 },
+      { x: -55, y: 515, radius_m: 160, height_m: 1.5, lift_m: 18.8, strength: 0.45 },
+      { x: -55, y: 515, radius_m: 160, height_m: 1.5, lift_m: 19.5, strength: 0.45 },
     ],
     // Travellers on the bridge road: they cross the bridge (the game draws them only near the viewer).
     flight: { road: 'bridge_road', groups: 4, size: [1, 2], speed: 0.9 },
