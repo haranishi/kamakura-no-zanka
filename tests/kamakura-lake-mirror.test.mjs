@@ -4,7 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { THREE, load } from './helpers/tree-modules.mjs';
 import { balanced } from './helpers/kamakura-glsl-lint.mjs';
-import { MIRROR, MIRROR_SHIFTS, MIRROR_GLSL, mirrorEnabled, mirrorStrength, mirrorWeight, mirrorPlaneTolerance, mirrorDepthStep, mirrorOver, mirrorTrace, mirrorGlsl, mirrorFixEnabled, mirrorSkyKeep } from '../dist/valley/kamakura-lake-mirror.js';
+import { MIRROR, MIRROR_SHIFTS, MIRROR_GLSL, mirrorEnabled, mirrorStrength, mirrorWeight, mirrorPlaneTolerance, mirrorDepthStep, mirrorOver, mirrorTrace, mirrorGlsl, mirrorFixEnabled, mirrorSkyKeep, mirrorEdgeEnabled, mirrorEdgeKeep } from '../dist/valley/kamakura-lake-mirror.js';
 import { postOptions } from '../dist/valley/kamakura-post.js';
 import { lightFinalShader } from '../dist/valley/kamakura-sky-fx.js';
 const { createKamakuraPost, POST_SHADERS } = await load('kamakura-post-view.js');
@@ -345,8 +345,8 @@ test('lake mirror: the shader carries the same numbers as the CPU copy', () => {
   // ...and it starts from the column the ray points at, taken before that is kept inside the frame: past the side of the
   // frame every ray shares the edge column, and a look-up from there would turn a whole row of the water at once.
   assert(MIRROR_GLSL.indexOf('across = hit.x;') < MIRROR_GLSL.indexOf('hit = clamp(hit,') && MIRROR_GLSL.split('hit = clamp(hit,').length === 2);
-  // W2c-40's return (&mirrorfix=0); W2c-41's is checked in its own test below.
-  assert.match(mirrorGlsl(false), /if \(found\) return vec4\(hit, weight \* fade, sawSky \? 1\.0 : 0\.0\);\n    if \(farFade <= 0\.0\) break;/);
+  // W2c-40's return (&mirrorfix=0&mirroredge=0); W2c-41's and W2c-42's are checked in their own tests below.
+  assert.match(mirrorGlsl(false, false), /if \(found\) return vec4\(hit, weight \* fade, sawSky \? 1\.0 : 0\.0\);\n    if \(farFade <= 0\.0\) break;/);
   // The weight's power never sees a negative base: looking straight down, rounding can leave dir.y a hair below -1.
   assert(!MIRROR_GLSL.includes('pow(1.0 + dir.y'));
   // A built-in is only ever called. A local of the same name hides it (a loop counter called `step` did): legal, yet a
@@ -356,7 +356,7 @@ test('lake mirror: the shader carries the same numbers as the CPU copy', () => {
   assert.match(MIRROR_GLSL, /if \(eye\.y <= 0\.0 \|\| range <= 0\.0\) return vec4\(0\.0\);/);
 });
 
-test('W2c-41: open sky read high in the frame fades out of the image; &mirrorfix=0 gives the W2c-40 text', () => {
+test('W2c-41 (&mirroredge=0): open sky read high in the frame fades out of the image; &mirrorfix=0 gives the W2c-40 text', () => {
   assert.equal(mirrorFixEnabled(''), true);
   assert.equal(mirrorFixEnabled('?mirrorfix=0'), false);
   assert.equal(mirrorFixEnabled('?a=1&mirrorfix=0'), false);
@@ -364,7 +364,7 @@ test('W2c-41: open sky read high in the frame fades out of the image; &mirrorfix
   assert.equal(mirrorFixEnabled('?mirror=0'), true);
   // Without a page address (Node) the chunk is the fixed one.
   assert.equal(MIRROR_GLSL, mirrorGlsl(true));
-  const f = (n, digits = 4) => n.toFixed(digits), fixed = mirrorGlsl(true), old = mirrorGlsl(false);
+  const f = (n, digits = 4) => n.toFixed(digits), fixed = mirrorGlsl(true, false), old = mirrorGlsl(false, false);
   const line = `if (found) return vec4(hit, weight * fade * (sawSky ? 1.0 - smoothstep(${f(MIRROR.skyTop[0])}, ${f(MIRROR.skyTop[1])}, hit.y) : 1.0), sawSky ? 1.0 : 0.0);`;
   assert.equal(fixed.split(line).length, 2);
   balanced(fixed); balanced(old);
@@ -382,6 +382,53 @@ test('W2c-41: open sky read high in the frame fades out of the image; &mirrorfix
   for (let v = 0; v < 1; v += 0.01) assert(mirrorSkyKeep(v + 0.01) <= mirrorSkyKeep(v));
   assert(MIRROR.skyTop[0] < MIRROR.skyTop[1] && MIRROR.skyTop[1] < 1);
   assert(!/sawSky \? 1\.0 - smoothstep[^:]*: 1\.0\)/.test(old));
+});
+
+test('W2c-42: a shore\'s image runs out over the rows before its far end clears the skyline; &mirroredge=0 gives the W2c-41 text', () => {
+  assert.equal(mirrorEdgeEnabled(''), true);
+  assert.equal(mirrorEdgeEnabled('?mirroredge=0'), false);
+  assert.equal(mirrorEdgeEnabled('?a=1&mirroredge=0'), false);
+  assert.equal(mirrorEdgeEnabled('?mirroredge=1'), true);
+  assert.equal(mirrorEdgeEnabled('?mirror=0&mirrorfix=0'), true);
+  // Without a page address (Node) the chunk is the new one, and the flag defaults to it.
+  assert.equal(MIRROR_GLSL, mirrorGlsl(true, true));
+  assert.equal(mirrorGlsl(true), mirrorGlsl(true, true));
+  const f = (n, digits = 4) => n.toFixed(digits), edge = mirrorGlsl(true, true), w41 = mirrorGlsl(true, false);
+  for (const text of [edge, w41, mirrorGlsl(false, true), mirrorGlsl(false, false)]) balanced(text);
+  const sky = `1.0 - smoothstep(${f(MIRROR.skyTop[0])}, ${f(MIRROR.skyTop[1])}, hit.y)`, n = MIRROR.edgePx;
+  // The new text is W2c-41's with the helper, the far end kept from the first read, and the shore's share multiplied by it.
+  const a = edge.split('\n'), b = w41.split('\n');
+  assert.deepEqual(a.filter(l => !b.includes(l)).map(l => l.trim()), [
+    'float kzMirrorEdge(vec2 first) {',
+    'float row = mirrorPixel / (2.0 * inverseProjection[1][1]);',
+    `for (int k = 1; k <= ${n}; k++) {`,
+    `if (kzSky(texture2D(depthTex, vec2(first.x, min(first.y + float(k) * row, ${f(1 - MIRROR.inset)}))).x)) return smoothstep(0.0, ${f(n, 1)}, float(k) - 0.5);`,
+    'return 1.0;',
+    'vec2 first = vec2(0.0);',
+    'if (i == 0) first = hit;',
+    `if (found) return vec4(hit, weight * fade * (sawSky ? ${sky} : kzMirrorEdge(first)), sawSky ? 1.0 : 0.0);`,
+  ]);
+  assert.deepEqual(b.filter(l => !a.includes(l)).map(l => l.trim()), [`if (found) return vec4(hit, weight * fade * (sawSky ? ${sky} : 1.0), sawSky ? 1.0 : 0.0);`]);
+  // The far end is the read of the first step, taken once it is kept inside the frame and before the depth there is read.
+  const at = s => { const i = edge.indexOf(s); assert(i >= 0, s); return i; };
+  assert(at('hit = clamp(hit,') < at('if (i == 0) first = hit;') && at('if (i == 0) first = hit;') < at('float depthThere = texture2D(depthTex, hit).x;'));
+  assert(at('float kzMirrorEdge(vec2 first)') < at('vec4 kzMirror(vec3 seen, vec3 eye)'));
+  // With &mirrorfix=0 the sky is kept whole and the shore still runs out.
+  assert(mirrorGlsl(false, true).includes('if (found) return vec4(hit, weight * fade * (sawSky ? 1.0 : kzMirrorEdge(first)), sawSky ? 1.0 : 0.0);'));
+  // One row of the frame in screen units, from the uniforms the pass already has: 1 / the height of the target.
+  const c = new THREE.PerspectiveCamera(44, 16 / 9, 1, 10000), h = 765;
+  const pixel = 2 / (Math.abs(c.projectionMatrix.elements[5]) * h);
+  assert(Math.abs(pixel / (2 * c.projectionMatrixInverse.elements[5]) - 1 / h) < 1e-12);
+  // CPU copy: nothing of the shore is kept with open sky one row above the far end, nearly all of it edgePx rows below,
+  // all of it farther; it never falls as the sky gets farther, and it is the shader's curve.
+  const sm = (lo, hi, x) => { const t = Math.min(1, Math.max(0, (x - lo) / (hi - lo))); return t * t * (3 - 2 * t); };
+  assert(mirrorEdgeKeep(1) < 0.05 && mirrorEdgeKeep(n) > 0.95);
+  assert.equal(mirrorEdgeKeep(n + 1), 1);
+  assert.equal(mirrorEdgeKeep(Infinity), 1);
+  for (let k = 1; k <= n; k++) {
+    assert(mirrorEdgeKeep(k + 1) >= mirrorEdgeKeep(k));
+    assert(Math.abs(mirrorEdgeKeep(k) - sm(0, n, k - 0.5)) < 1e-12);
+  }
 });
 
 const cloudAndMist = () => postOptions('?shafts=0');

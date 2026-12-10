@@ -27,6 +27,14 @@ export const MIRROR = Object.freeze({
   // white arcs across the lake, under a band of the top row drawn out past the frame, and two reviewers read it as the
   // image torn into stripes. The sky near the far shore stays, and a shore is never faded by it.
   skyTop: Object.freeze([0.78, 0.93]),
+  // W2c-42 (`&mirroredge=0`: W2c-41): a shore's image fades out over the last edgePx rows of the frame before the far end
+  // of its ray (the first read) clears the skyline. The image of the far hills ends where that far end comes out into open
+  // sky: from there on the read is open sky high in the frame (kept little, above), and at the next pixel the water's own
+  // pale grey (about 210 of 255 in the overlook of suwa) takes the place of the hills' slope (about 160). The cut is one
+  // depth read per pixel with nothing to smooth it, and it lay across the lake as a hard line of pixel steps: two reviewers
+  // read it as saw-toothed stripes. The far end climbs about a row of the frame for each row of water, so the image now
+  // runs out over that many rows of water instead.
+  edgePx: 8,
 });
 const M = MIRROR;
 const clamp01 = x => Math.max(0, Math.min(1, x));
@@ -66,6 +74,14 @@ export function mirrorFixEnabled(search = '') {
 // The share of an open-sky image kept where it is read at height v of the frame (MIRROR.skyTop). The shader multiplies
 // the share mirrorTrace finds (its fade) by this for open sky; a shore keeps its share.
 export function mirrorSkyKeep(v) { return 1 - smooth(M.skyTop[0], M.skyTop[1], v); }
+// W2c-42: `&mirroredge=0` keeps the W2c-41 image (a shore's image kept whole up to its skyline).
+export function mirrorEdgeEnabled(search = '') {
+  return typeof search !== 'string' || new URLSearchParams(search).get('mirroredge') !== '0';
+}
+// The share of a shore's image kept when the first open sky above the far end of its ray (where the first read was) is
+// `rows` rows up the frame (1, 2, ...; Infinity when there is none within MIRROR.edgePx). The shader multiplies the share
+// mirrorTrace finds by this for a shore.
+export function mirrorEdgeKeep(rows) { return rows > M.edgePx ? 1 : smooth(0, M.edgePx, rows - 0.5); }
 // CPU copy of the search in kzMirror, for tests. project(point) gives {u, v, w} on the screen (w <= 0 is behind the camera);
 // seen(u, v) gives the world point drawn there, or null for open sky. Returns {u, v, sky, shift, fade} or null when nothing usable is on screen.
 // The first read is where the mirrored ray points (its far end); each later read is where the ray is at the distance of what was just read.
@@ -106,10 +122,22 @@ export function mirrorTrace(surface, ray, project, seen) {
   return null;
 }
 const f = (n, digits = 4) => n.toFixed(digits);
-// The shader chunk; fix = false gives the W2c-40 text. The page's own address picks it (MIRROR_GLSL below), so the final
-// pass that includes it needs no option of its own.
-export function mirrorGlsl(fix = true) {
-  const share = fix ? `weight * fade * (sawSky ? 1.0 - smoothstep(${f(M.skyTop[0])}, ${f(M.skyTop[1])}, hit.y) : 1.0)` : 'weight * fade';
+// The shader chunk; fix = false gives the W2c-40 text, edge = false (with fix) the W2c-41 text. The page's own address
+// picks it (MIRROR_GLSL below), so the final pass that includes it needs no option of its own.
+export function mirrorGlsl(fix = true, edge = true) {
+  const sky = fix ? `1.0 - smoothstep(${f(M.skyTop[0])}, ${f(M.skyTop[1])}, hit.y)` : '1.0', land = edge ? 'kzMirrorEdge(first)' : '1.0';
+  const share = fix || edge ? `weight * fade * (sawSky ? ${sky} : ${land})` : 'weight * fade';
+  // One row of the frame, in screen units: mirrorPixel is the angle of a pixel, inverseProjection[1][1] the tangent of half
+  // the view angle. `first`: where the first read of the try was (the far end of the ray, kept inside the frame).
+  const edgeFn = edge ? `
+float kzMirrorEdge(vec2 first) {
+  float row = mirrorPixel / (2.0 * inverseProjection[1][1]);
+  for (int k = 1; k <= ${M.edgePx}; k++) {
+    if (kzSky(texture2D(depthTex, vec2(first.x, min(first.y + float(k) * row, ${f(1 - M.inset)}))).x)) return smoothstep(0.0, ${f(M.edgePx, 1)}, float(k) - 0.5);
+  }
+  return 1.0;
+}` : '';
+  const firstDeclared = edge ? '\n    vec2 first = vec2(0.0);' : '', firstKept = edge ? '\n      if (i == 0) first = hit;' : '';
   return `
 uniform mat4 mirrorViewProjection;
 uniform float mirrorStrength, mirrorTime, mirrorPixel, mirrorDepth;
@@ -119,7 +147,7 @@ float kzMirrorNoise(vec2 p) {
   u = u * u * (3.0 - 2.0 * u);
   return mix(mix(kzMirrorHash(cell), kzMirrorHash(cell + vec2(1.0, 0.0)), u.x),
     mix(kzMirrorHash(cell + vec2(0.0, 1.0)), kzMirrorHash(cell + vec2(1.0, 1.0)), u.x), u.y);
-}
+}${edgeFn}
 // xy: where the finished frame is read. z: share of the pixel that becomes the image. w: 1 when the image is open sky.
 vec4 kzMirror(vec3 seen, vec3 eye) {
   vec3 toSeen = seen - eye;
@@ -141,7 +169,7 @@ vec4 kzMirror(vec3 seen, vec3 eye) {
   for (int attempt = 0; attempt < 5; attempt++) {
     float shift = attempt == 0 ? 0.0 : (attempt == 1 ? ${f(M.shiftNear)} : (attempt == 2 ? -${f(M.shiftNear)} : (attempt == 3 ? ${f(M.shiftFar)} : -${f(M.shiftFar)})));
     float along = ${f(M.startM, 1)};
-    vec2 hit = vec2(0.0);
+    vec2 hit = vec2(0.0);${firstDeclared}
     float fade = 0.0, farFade = 0.0;
     bool found = false;
     bool sawSky = false;
@@ -154,7 +182,7 @@ vec4 kzMirror(vec3 seen, vec3 eye) {
       float past = max(hit.y - 1.0, 0.0), across = hit.x;
       fade = 1.0 - smoothstep(0.0, ${f(M.overLand)}, past);
       if (i == 0) farFade = 1.0 - smoothstep(0.0, ${f(M.over)}, past);
-      hit = clamp(hit, vec2(${f(M.inset)}), vec2(${f(1 - M.inset)}));
+      hit = clamp(hit, vec2(${f(M.inset)}), vec2(${f(1 - M.inset)}));${firstKept}
       float depthThere = texture2D(depthTex, hit).x;
       bool open = kzSky(depthThere);
       if (!open && past > 0.0 && i > 0) {
@@ -178,4 +206,4 @@ vec4 kzMirror(vec3 seen, vec3 eye) {
 }
 `;
 }
-export const MIRROR_GLSL = mirrorGlsl(mirrorFixEnabled(globalThis.location?.search ?? ''));
+export const MIRROR_GLSL = mirrorGlsl(mirrorFixEnabled(globalThis.location?.search ?? ''), mirrorEdgeEnabled(globalThis.location?.search ?? ''));
