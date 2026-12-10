@@ -418,15 +418,23 @@ export const MAP = freeze({
       // On the cleared front, east of the steps.
       { id: 'knoll_front', shape: 'disc', x: 42, y: 134, radius: 4, count: 6, size_m: [0.6, 1.8] },
     ],
+    // The highway's pier at (-60, 172) stands behind the hamlet's trees and roofs from the overlook (W2c-40). The landing
+    // east of the brook's mouth is in the one window the overlook has onto the near shore, between the crowns at
+    // (-44, 154) and (-24, 146) and over the roofs; it runs out at an angle so its length shows, with boats lying
+    // broadside beside it.
     piers: [
       { id: 'suwa_pier', xy_m: [[-60, 172], [-62, 196]], width_m: 2.4, deck_m: 0.6 },
+      { id: 'suwa_landing', xy_m: [[-36, 174], [-41, 188], [-52, 202]], width_m: 2.4, deck_m: 0.6 },
     ],
     moorings: [
       { x: -58, y: 190, yaw_deg: 20, kind: 'boat' },
       { x: -66, y: 186, yaw_deg: 200, kind: 'boat' },
-      { x: -35, y: 197, yaw_deg: 70, kind: 'boat' },
       { x: -100, y: 193, yaw_deg: 110, kind: 'boat' },
       { x: -84, y: 214, yaw_deg: 40, kind: 'boat' },
+      // By the landing.
+      { x: -42, y: 200, yaw_deg: 100, kind: 'boat' },
+      { x: -51, y: 211, yaw_deg: 75, kind: 'boat' },
+      { x: -40, y: 220, yaw_deg: 95, kind: 'boat' },
     ],
   },
   sets: {
@@ -454,7 +462,7 @@ export const MAP = freeze({
       { type: 'banner', x: 32, y: 76, height: 7.5 },
       { type: 'banner', x: 12, y: 100, height: 7.5 },
       { type: 'banner', x: 48, y: 118, height: 7.5 },
-      { type: 'banner', x: 16, y: 122, height: 7.5 },
+      { type: 'banner', x: 11, y: 122, height: 7.5 }, // 5 m west of (16, 122), where its pole stood on the torii's west post
       { type: 'banner', x: 44, y: 84, height: 7.5 },
       { type: 'bales', x: 14, y: 90, count: 18 },
       { type: 'bales', x: 18, y: 86, count: 10 },
@@ -469,7 +477,8 @@ export const MAP = freeze({
       { type: 'bales', x: 30.5, y: 44.5, count: 12 },
       { type: 'shed', x: 41, y: 54, yaw: 270, size: [6, 4], roof: 'board' },
       { type: 'lumber', x: 41, y: 54, yaw: 0 },
-      { type: 'torii', x: 19.5, y: 137.2, yaw: 227, width: 4.6 },
+      // Vermilion (W2c-40): the plain weathered torii was the colour of the knoll's grass from the overlook.
+      { type: 'torii', x: 19.5, y: 137.2, yaw: 227, width: 5, color: 'vermilion' },
       { type: 'shrine', x: 42, y: 158, yaw: 229, size: [7, 6.5] },
       { type: 'shimenawa', x: 34.5, y: 160.5, radius: 0.9 },
       { type: 'steps', xy_m: [[14, 132], [31, 148]], width: 2 },
