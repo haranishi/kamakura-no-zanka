@@ -72,11 +72,48 @@ export function paddyEnabled(search = '') {
 // whole it hides the ground to `alpha`. It keeps no edge of its own along the bund: a plot of 2 m cells lies mostly
 // within a cell of its bund, so a sheen fading in over the first 1.6 m left grey frames round a blue middle, and a thin
 // dark rim drew dark triangles in the corner cells (the distance is one number per corner, 0 on the outline).
+// W2c-41 (review of W2c-40): the grade is the dome's own formula, the map's blueness included (meta.sky.blue speeds the
+// dome's climb from the haze to the blue; the water climbed at its own pace and mirrored a paler sky than the one overhead),
+// and `nearM` is the straight distance from the eye (in plan, the water under an eye high over a plot had no sheen).
 // `&paddysheen=0` keeps W2c-39's water.
 export const PADDY_SHEEN = Object.freeze({
   nearM: Object.freeze([8, 20]), floor: 0.5, body: 0.6, patchM: 9, patch: 0.12, alpha: 0.96,
 });
 export const paddySheenEnabled = (search = '') => new URLSearchParams(search).get('paddysheen') !== '0';
+// W2c-41: from fuchu's overlook the sheen's plots still read as flat blue boards placed on the grass (two reviewers of three):
+// one colour edge to edge, nothing in them that a mirror shows, nothing to say the water lies below its bunds, and the
+// nearest plots full of dark tufts that read as stripes. With the sheen on, the water also shows
+// - the sky dome's thin high cloud through the mirror (the dome's own pattern, cover and colour; `cloud` 1 is the dome's share);
+// - the far bund mirrored along each plot's far waterline: `bankM` metres of bund and grass over the water, seen over the
+//   tangent of the look's dip and kept within `bandM`, mixed in by `shade` toward `bankColor` (linear), only where the look
+//   dips by more than `dip` (a walker's water stays as it was);
+// - the sky taking at least `floor` of the mirror (W2c-40's 0.5 left the plots half the water's own dark colour);
+// - from `highM` metres above the water, the rows the water draws instead of the tufts (from a hill the tufts, dark V's a few
+//   pixels apart, read as the grass seen through the water in stripes).
+// The waterline is where the ground between a cell's centre and the bund's rises through the water's level (paddyWaterline);
+// a side that meets more water of the plot is `openM` metres away. `&paddyshine=0` keeps W2c-40's sheen (as reviewed).
+export const PADDY_SHINE = Object.freeze({
+  cloud: 1, bankM: 0.3, bandM: Object.freeze([0.25, 1.5]), shade: 0.75, bankColor: Object.freeze([0.05, 0.085, 0.04]),
+  dip: Object.freeze([0.08, 0.16]), floor: 0.7, highM: Object.freeze([6, 10]), openM: 64,
+});
+export const paddyShineEnabled = (search = '') => paddySheenEnabled(search) && new URLSearchParams(search).get('paddyshine') !== '0';
+// Metres from each cell's centre to the waterline on its four sides (-x, +x, -z, +z), null where the next cell is water of the
+// same plot. The ground between the centre and the next cell's centre is one straight edge of the terrain, so the water meets
+// it where that edge passes the level; never past the cell's own edge, where the water's mesh ends (a next cell no higher than
+// the water), and 0 where the cell's own mud stands above the water. `heightAt(i, j)`: the ground at a cell's centre.
+export function paddyWaterline(group, heightAt) {
+  const half = group.cell / 2, inside = new Set(group.cells.map(c => c.i + ',' + c.j));
+  return group.cells.map(c => {
+    const own = heightAt(c.i, c.j);
+    return [[-1, 0], [1, 0], [0, -1], [0, 1]].map(([di, dj]) => {
+      if (inside.has((c.i + di) + ',' + (c.j + dj))) return null;
+      if (!Number.isFinite(own) || own >= group.level) return 0;
+      const next = heightAt(c.i + di, c.j + dj);
+      if (!Number.isFinite(next) || next <= group.level) return half;
+      return Math.min(half, (group.level - own) / (next - own) * group.cell);
+    });
+  });
+}
 export function paddyPolicy(quality = 'standard', step = 0) {
   const s = Math.max(0, Math.min(3, step | 0));
   const row = PADDY.steps[s];

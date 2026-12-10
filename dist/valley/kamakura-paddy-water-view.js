@@ -2,8 +2,9 @@
 import * as THREE from '../vendor/three.module.min.js';
 import { SHORE_GLSL } from './kamakura-shore.js';
 import { SEA_CALM, SEA_CALM_GLSL } from './kamakura-sea-calm.js';
-import { atmosphereOptions, KAMAKURA_TIMES } from './kamakura-atmosphere.js';
-import { PADDY, PADDY_SHEEN, paddyEnabled, paddySheenEnabled, paddySettings, paddyPolicy, paddyOrigin, paddyGroups, paddyTuftsInCell, paddyTuftsPerCell, paddyReach, paddyCover } from './kamakura-paddy-water.js';
+import { atmosphereOptions, isEveningLike, KAMAKURA_TIMES } from './kamakura-atmosphere.js';
+import { skyOf } from './kamakura-sky-heap.js';
+import { PADDY, PADDY_SHEEN, PADDY_SHINE, paddyEnabled, paddySheenEnabled, paddyShineEnabled, paddySettings, paddyPolicy, paddyOrigin, paddyGroups, paddyWaterline, paddyTuftsInCell, paddyTuftsPerCell, paddyReach, paddyCover } from './kamakura-paddy-water.js';
 import { waterLookOf, rowsLookOn, applyWaterLookSwaps, PADDY_ROWS_PLAIN_GLSL, PADDY_ROWS_COARSE_GLSL } from './kamakura-water-look.js';
 
 const BUCKET_M = 16; // spatial bucket width in metres for incremental seedling streaming
@@ -87,23 +88,89 @@ export const PADDY_WATER_LIGHT = `
 `;
 // W2c-40 (PADDY_SHEEN): spliced into PADDY_WATER_LIGHT before the debug colour when the sheen is on; main's text otherwise.
 export const PADDY_SHEEN_ANCHOR = '  if (uPaddyDebug > 0.5) {';
-export const PADDY_SHEEN_PARS = `uniform vec3 uPaddySkyMid, uPaddySkyZenith;
+export const PADDY_SHEEN_PARS = `uniform vec3 uPaddySkyMid, uPaddySkyZenith, uPaddyHazeSun;
+uniform float uPaddySkyBlue, uPaddyHazeExp;
 `;
 const SH = PADDY_SHEEN;
-export const PADDY_SHEEN_LIGHT = `  // The sky the ripple's reflection points at, graded as the sky dome grades it (low sky as kzCalmShade's, then mid, zenith).
-  float paddyRise = clamp(reflect(-paddyEye, paddyWorldN).y, 0.0, 1.0);
-  float paddyEyeXz = length(paddyEye.xz);
-  float paddySunXz = length(SUN_DIR_W.xz);
-  float paddySunward = paddyEyeXz > 0.0001 && paddySunXz > 0.0001 ? clamp(dot(-paddyEye.xz / paddyEyeXz, SUN_DIR_W.xz / paddySunXz) * 0.5 + 0.5, 0.0, 1.0) : 0.5;
-  vec3 paddySky = mix(uPaddySkyHorizon, mix(uPaddySkyCool, uPaddySkyWarm, pow(paddySunward, 2.2)), 0.65);
-  paddySky = mix(paddySky, uPaddySkyMid, smoothstep(0.0, 0.22, paddyRise));
-  paddySky = mix(paddySky, uPaddySkyZenith, smoothstep(0.12, 0.85, paddyRise));
-  float paddySchlick = 0.02 + 0.98 * pow(1.0 - clamp(abs(paddyEye.y), 0.0, 1.0), 5.0);
-  float paddyMirror = clamp(mix(${SH.floor.toFixed(2)}, 1.0, paddySchlick) * (1.0 + ${SH.patch.toFixed(2)} * (2.0 * shoreNoise(vPaddyWorld.xz / ${SH.patchM.toFixed(1)}) - 1.0)), 0.0, 1.0);
-  float paddySheen = smoothstep(${SH.nearM[0].toFixed(1)}, ${SH.nearM[1].toFixed(1)}, paddyRange);
+// The dome's grade (atmosphere.js, legacySkyMaterial: hazeColor by the atmosphere's own sun, then its three steps, which
+// kamakura-atmosphere-view.js's skyHeapMaterial scales by the map's blueness), with the reflected ray for the dome's direction.
+// Not mirrored: the glow round the sun (the glitter is the sun's) and the low heaped and layered clouds (below 9.4 degrees).
+export const PADDY_SHEEN_HAZE = '  paddySky = mix(paddySky, paddyHz, (1.0 - smoothstep(0.0, 0.09, paddyH)) * 0.7);\n';
+export const PADDY_SHEEN_SCHLICK = '  float paddySchlick = 0.02 + 0.98 * pow(1.0 - clamp(abs(paddyEye.y), 0.0, 1.0), 5.0);\n';
+export const PADDY_SHEEN_LIGHT = `  // The sky the ripple's reflection points at, graded as the sky dome grades it: its haze (warm toward the sun's bearing by
+  // the preset's own exponent), then mid and zenith at the dome's pace (the map's blueness included), the haze over the lowest.
+  vec3 paddyRay = reflect(-paddyEye, paddyWorldN);
+  float paddyRise = clamp(paddyRay.y, 0.0, 1.0);
+  float paddyHazeAt = dot(normalize(paddyRay.xz + 0.00001), normalize(uPaddyHazeSun.xz + 0.00001)) * 0.5 + 0.5;
+  vec3 paddyHz = mix(uPaddySkyCool, uPaddySkyWarm, pow(max(paddyHazeAt, 0.0), uPaddyHazeExp));
+  float paddyH = paddyRise * uPaddySkyBlue;
+  vec3 paddySky = mix(paddyHz, uPaddySkyMid, smoothstep(0.0, 0.22, paddyH));
+  paddySky = mix(paddySky, uPaddySkyZenith, smoothstep(0.12, 0.85, paddyH));
+${PADDY_SHEEN_HAZE}${PADDY_SHEEN_SCHLICK}  float paddyMirror = clamp(mix(${SH.floor.toFixed(2)}, 1.0, paddySchlick) * (1.0 + ${SH.patch.toFixed(2)} * (2.0 * shoreNoise(vPaddyWorld.xz / ${SH.patchM.toFixed(1)}) - 1.0)), 0.0, 1.0);
+  // From the eye in a straight line: high over a plot, the water under the eye is near in plan and far in fact.
+  float paddySheen = smoothstep(${SH.nearM[0].toFixed(1)}, ${SH.nearM[1].toFixed(1)}, length(vPaddyWorld - cameraPosition));
   outgoingLight = mix(outgoingLight, mix(outgoingLight * ${SH.body.toFixed(2)}, paddySky, paddyMirror), paddySheen);
   diffuseColor.a = max(diffuseColor.a, paddySheen * ${SH.alpha.toFixed(2)});
 `;
+// W2c-41 (PADDY_SHINE): spliced into the sheen when it is on and &paddyshine is not 0; the sheen's own text otherwise.
+const SN = PADDY_SHINE, glslVec = v => `vec3(${v.map(x => x.toFixed(3)).join(', ')})`;
+export const PADDY_SHINE_VERTEX_PARS = `attribute vec4 aPaddyBank;
+varying vec4 vPaddyBank;
+`;
+export const PADDY_SHINE_VERTEX_BODY = `vPaddyBank = aPaddyBank;
+`;
+// The dome's thin high cloud: its value noise and sum of four, renamed (atmosphere.js, legacySkyMaterial).
+export const PADDY_SHINE_PARS = `varying vec4 vPaddyBank;
+uniform vec3 uPaddyCloudSun;
+float kzPaddyHash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float kzPaddyNoise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f);
+  return mix(mix(kzPaddyHash(i), kzPaddyHash(i+vec2(1.,0.)), f.x), mix(kzPaddyHash(i+vec2(0.,1.)), kzPaddyHash(i+vec2(1.)), f.x), f.y); }
+float kzPaddyFbm(vec2 p){ return kzPaddyNoise(p)*0.5 + kzPaddyNoise(p*2.07+3.1)*0.28 + kzPaddyNoise(p*4.3-7.7)*0.16 + kzPaddyNoise(p*8.9+1.9)*0.06; }
+`;
+// Before the dome's last step (its haze over the lowest sky), as the dome lays it. At dusk with the sun's disc the dome's
+// cloud takes the sky's own colours (kamakuraSkyMaterial), and so does its mirror.
+export const paddyShineCloud = (dusk = false) => `  vec2 paddyCloudAt = paddyRay.xz / (max(paddyRise, 0.0) + 0.18) * 2.2 + vec2(uPaddyTime * 0.0035, 0.0);
+  float paddyCloudN = kzPaddyFbm(paddyCloudAt * 1.15);
+  float paddyCloud = smoothstep(0.50, 0.78, paddyCloudN) * smoothstep(0.02, 0.2, paddyRise) * (1.0 - smoothstep(0.7, 1.0, paddyRise));
+  float paddyCloudSd = max(dot(paddyRay, normalize(uPaddyHazeSun)), 0.0);
+  vec3 paddyCloudCol = mix(${dusk ? 'uPaddySkyMid, uPaddySkyHorizon' : 'vec3(0.78, 0.74, 0.74), uPaddyCloudSun * 1.15'}, pow(paddyCloudSd, 1.6) * 0.85 + 0.15);
+  paddySky = mix(paddySky, paddyCloudCol, paddyCloud * ${(0.55 * SN.cloud).toFixed(2)});
+`;
+// Before the mirror's share: the far bund in the mirror, along the waterline of each side that faces away from the eye.
+export const PADDY_SHINE_BANK = `  vec2 paddyAway = vPaddyWorld.xz - cameraPosition.xz;
+  paddyAway /= max(length(paddyAway), 0.001);
+  vec4 paddyFarSide = smoothstep(vec4(0.05), vec4(0.35), vec4(-paddyAway.x, paddyAway.x, -paddyAway.y, paddyAway.y));
+  float paddyDipTan = abs(paddyEye.y) / max(length(paddyEye.xz), 0.001);
+  float paddyBandM = clamp(${SN.bankM.toFixed(2)} / max(paddyDipTan, 0.001), ${SN.bandM[0].toFixed(2)}, ${SN.bandM[1].toFixed(2)});
+  vec4 paddyBankIn = (1.0 - smoothstep(vec4(0.0), vec4(paddyBandM), vPaddyBank)) * paddyFarSide;
+  float paddyBank = max(max(paddyBankIn.x, paddyBankIn.y), max(paddyBankIn.z, paddyBankIn.w)) * smoothstep(${SN.dip[0].toFixed(2)}, ${SN.dip[1].toFixed(2)}, abs(paddyEye.y));
+  paddySky = mix(paddySky, ${glslVec(SN.bankColor)}, paddyBank * ${SN.shade.toFixed(2)});
+`;
+export const PADDY_SHINE_FLOOR = [`mix(${SH.floor.toFixed(2)}, 1.0, paddySchlick)`, `mix(${SN.floor.toFixed(2)}, 1.0, paddySchlick)`];
+// From high over the water the seedlings give way to the rows the water draws (the rows' own share and the hill's alpha).
+export const PADDY_SHINE_ROWS_ANCHOR = '  float paddyStripeFade = smoothstep(uPaddyStripeStart, uPaddyStripeFull, paddyRange);\n';
+export const PADDY_SHINE_ROWS = `  paddyStripeFade = max(paddyStripeFade, smoothstep(${SN.highM[0].toFixed(1)}, ${SN.highM[1].toFixed(1)}, cameraPosition.y - vPaddyWorld.y));
+`;
+export const PADDY_SHINE_RICE_ANCHOR = 'vec3 transformed = position * paddyFade;';
+export const PADDY_SHINE_RICE = `paddyFade *= 1.0 - smoothstep(${SN.highM[0].toFixed(1)}, ${SN.highM[1].toFixed(1)}, cameraPosition.y - paddyRoot.y);
+`;
+// Puts `insert` in front of the one `anchor` (after it with `after`); `replace` puts it in the anchor's place.
+function spliceOnce(text, anchor, insert, how = 'before') {
+  if (text.split(anchor).length !== 2) throw new Error('paddy anchor missing or repeated');
+  return text.replace(anchor, () => (how === 'after' ? anchor + insert : how === 'replace' ? insert : insert + anchor));
+}
+// The water's light chunk with the sheen, and with the shine when it is on (the sheen's own text when it is off).
+export function paddyLightChunk({ sheen = true, shine = false, dusk = false } = {}) {
+  if (!sheen) return PADDY_WATER_LIGHT;
+  let sheenText = PADDY_SHEEN_LIGHT, light = PADDY_WATER_LIGHT;
+  if (shine) {
+    sheenText = spliceOnce(sheenText, PADDY_SHEEN_HAZE, paddyShineCloud(dusk));
+    sheenText = spliceOnce(sheenText, PADDY_SHEEN_SCHLICK, PADDY_SHINE_BANK);
+    sheenText = spliceOnce(sheenText, PADDY_SHINE_FLOOR[0], PADDY_SHINE_FLOOR[1], 'replace');
+    light = spliceOnce(light, PADDY_SHINE_ROWS_ANCHOR, PADDY_SHINE_ROWS, 'after');
+  }
+  return spliceOnce(light, PADDY_SHEEN_ANCHOR, sheenText);
+}
 
 export const PADDY_RICE_VERTEX_PARS = `
 uniform float uPaddyTime, uPaddyWind, uPaddyRange;
@@ -121,6 +188,7 @@ float paddySway = sin(paddyPhase) * 0.032 * clamp(uPaddyWind, 0.0, 1.5) * paddyB
 vec2 paddyLocalW = vec2(dot(uPaddyWindDir, normalize(instanceMatrix[0].xz + vec2(0.0001, 0.0))), dot(uPaddyWindDir, normalize(instanceMatrix[2].xz + vec2(0.0001, 0.0))));
 transformed.xz += paddyLocalW * paddySway;
 `;
+export const paddyRiceBody = (shine = false) => (shine ? spliceOnce(PADDY_RICE_VERTEX_BODY, PADDY_SHINE_RICE_ANCHOR, PADDY_SHINE_RICE) : PADDY_RICE_VERTEX_BODY);
 export const PADDY_RICE_FRAGMENT_PARS = `
 uniform float uPaddyDebug;
 `;
@@ -153,14 +221,23 @@ export function paddyTuftGeometry() {
   return geometry;
 }
 
-function buildWaterGeometry(groups) {
+// Per corner, metres to the waterline of each side (-x, +x, -z, +z) of the cell (paddyWaterline's), negative past it; a side
+// with more water of the plot beyond it is PADDY_SHINE.openM away. Linear across the cell, so exact along its axes.
+export function paddyBankCorner(lines, half, si, sj) {
+  const open = PADDY_SHINE.openM, at = (w, offset) => (w === null ? open : w + offset);
+  return [at(lines[0], si * half), at(lines[1], -si * half), at(lines[2], sj * half), at(lines[3], -sj * half)];
+}
+
+// `waterlines` (W2c-41, with the shine): per group, paddyWaterline's sides for each cell; adds aPaddyBank.
+export function buildWaterGeometry(groups, waterlines = null) {
   let totalCells = 0;
   for (const g of groups) totalCells += g.cells.length;
   const positions = new Float32Array(totalCells * 12), normals = new Float32Array(totalCells * 12);
   const across = new Float32Array(totalCells * 8), shore = new Float32Array(totalCells * 4);
+  const bank = waterlines ? new Float32Array(totalCells * 16) : null;
   const indices = totalCells * 4 > 65535 ? new Uint32Array(totalCells * 6) : new Uint16Array(totalCells * 6);
   let v = 0, idx = 0;
-  for (const g of groups) {
+  for (const [gi, g] of groups.entries()) {
     const half = g.cell * 0.5, [px, pz] = g.across;
     // Metres from the bund at each corner, the same number for every cell that meets there: the bank's reflection then has
     // no step from cell to cell. A corner that touches a cell outside the paddy is on the bund.
@@ -175,7 +252,7 @@ function buildWaterGeometry(groups) {
       }
       return least + half;
     };
-    for (const c of g.cells) {
+    for (const [ci, c] of g.cells.entries()) {
       const cx = g.x0 + c.i * g.cell, cz = g.z0 + c.j * g.cell, y = g.level;
       const base = v;
       // NW, SW, SE, NE -> counter-clockwise from above (+Y normal).
@@ -184,6 +261,7 @@ function buildWaterGeometry(groups) {
         normals[v * 3] = 0; normals[v * 3 + 1] = 1; normals[v * 3 + 2] = 0;
         across[v * 2] = px; across[v * 2 + 1] = pz;
         shore[v] = cornerShore(c.i, c.j, si, sj);
+        if (bank) bank.set(paddyBankCorner(waterlines[gi][ci], half, si, sj), v * 4);
         v++;
       }
       indices[idx++] = base; indices[idx++] = base + 1; indices[idx++] = base + 2;
@@ -195,6 +273,7 @@ function buildWaterGeometry(groups) {
   geometry.setAttribute('normal', new THREE.BufferAttribute(normals, 3));
   geometry.setAttribute('aPaddyAcross', new THREE.BufferAttribute(across, 2));
   geometry.setAttribute('aPaddyShore', new THREE.BufferAttribute(shore, 1));
+  if (bank) geometry.setAttribute('aPaddyBank', new THREE.BufferAttribute(bank, 4));
   geometry.setIndex(new THREE.BufferAttribute(indices, 1));
   geometry.computeBoundingSphere();
   return geometry;
@@ -213,18 +292,22 @@ export function createKamakuraPaddyWater(context, options = {}) {
   const q = new URLSearchParams(search), debug = q.get('debug') === '1', colorDebug = q.get('paddydebug') === '1';
   // W2c-33f: meta.water_look.rows keeps rows in the far paddies (&paddyrows=0 / &waterlook=0 restore the plain rows).
   const rowsLook = rowsLookOn(waterLookOf(meta, search));
-  const sheen = paddySheenEnabled(search);
+  const sheen = paddySheenEnabled(search), shine = paddyShineEnabled(search);
   const now = options.now ?? (() => performance.now());
   const [x0, z0] = paddyOrigin(grid.width, grid.height, grid.cell_m);
+  const heightAt = (i, j) => terrain.heightAt(x0 + i * grid.cell_m, z0 + j * grid.cell_m);
   const prep = paddyGroups({
-    width: grid.width, height: grid.height, cell: grid.cell_m, surface,
-    heightAt: (i, j) => terrain.heightAt(x0 + i * grid.cell_m, z0 + j * grid.cell_m),
+    width: grid.width, height: grid.height, cell: grid.cell_m, surface, heightAt,
     depth_m: settings.depth_m,
   });
 
-  const sky = context.atmosphere?.atmosphere?.params || KAMAKURA_TIMES[atmosphereOptions(search).time] || EVENING_FALLBACK;
+  const time = atmosphereOptions(search).time;
+  const sky = context.atmosphere?.atmosphere?.params || KAMAKURA_TIMES[time] || EVENING_FALLBACK;
   // The sun on the water is the sun in the sky: like the sea, a moved or hidden disc replaces the light's own direction.
   const disc = context.disc ?? null;
+  // The dome's blueness: the map's, outside the evening (createKamakuraAtmosphere), and only from 1 up (skyHeapMaterial).
+  const mapSky = skyOf(meta, search), skyBlue = mapSky && !isEveningLike(time) && mapSky.blue > 1 ? mapSky.blue : 1;
+  const dusk = !!disc && time === 'dusk';
   const sunDir = disc ? new THREE.Vector3().fromArray(disc.dir).normalize()
     : context.sunDir?.clone ? context.sunDir.clone().normalize() : new THREE.Vector3(0.5, 0.17, 0.85).normalize();
   const group = new THREE.Group(); group.name = 'kamakura-paddy-water';
@@ -250,7 +333,12 @@ export function createKamakuraPaddyWater(context, options = {}) {
   if (sheen) {
     waterUniforms.uPaddySkyMid = { value: new THREE.Color(sky.mid || sky.hazeCool || EVENING_FALLBACK.hazeCool) };
     waterUniforms.uPaddySkyZenith = { value: new THREE.Color(sky.zenith || sky.mid || sky.hazeCool || EVENING_FALLBACK.hazeCool) };
+    const hazeSun = sky.sunDir ? new THREE.Vector3().fromArray(Array.isArray(sky.sunDir) ? sky.sunDir : sky.sunDir.toArray()) : sunDir.clone();
+    waterUniforms.uPaddyHazeSun = { value: hazeSun };
+    waterUniforms.uPaddySkyBlue = { value: skyBlue };
+    waterUniforms.uPaddyHazeExp = { value: sky.hazeExp ?? 2.4 };
   }
+  if (shine) waterUniforms.uPaddyCloudSun = { value: new THREE.Color(sky.sunColor || EVENING_FALLBACK.sunColor) };
 
   let waterMesh = null, seedlingMesh = null;
   const riceUniforms = {
@@ -266,7 +354,7 @@ export function createKamakuraPaddyWater(context, options = {}) {
   const baseCapacity = quality === 'light' ? PADDY.lightCapacity : PADDY.capacity;
   const buckets = new Map(), allCells = [];
   if (prep.groups.length > 0) {
-    const waterGeo = buildWaterGeometry(prep.groups);
+    const waterGeo = buildWaterGeometry(prep.groups, shine ? prep.groups.map(g => paddyWaterline(g, heightAt)) : null);
     const waterMat = new THREE.MeshStandardMaterial({
       color: 0xffffff, roughness: 0.16, metalness: 0.0, transparent: true, opacity: 1,
       depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1, envMapIntensity: 0.5,
@@ -275,17 +363,17 @@ export function createKamakuraPaddyWater(context, options = {}) {
     waterMat.onBeforeCompile = shader => {
       Object.assign(shader.uniforms, waterUniforms);
       shader.vertexShader = shader.vertexShader
-        .replace('#include <common>', '#include <common>\n' + PADDY_WATER_VERTEX_PARS)
-        .replace('#include <begin_vertex>', '#include <begin_vertex>\n' + PADDY_WATER_VERTEX_BODY);
-      const light = sheen ? PADDY_WATER_LIGHT.replace(PADDY_SHEEN_ANCHOR, () => PADDY_SHEEN_LIGHT + PADDY_SHEEN_ANCHOR) : PADDY_WATER_LIGHT;
+        .replace('#include <common>', '#include <common>\n' + PADDY_WATER_VERTEX_PARS + (shine ? PADDY_SHINE_VERTEX_PARS : ''))
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\n' + PADDY_WATER_VERTEX_BODY + (shine ? PADDY_SHINE_VERTEX_BODY : ''));
+      const light = paddyLightChunk({ sheen, shine, dusk });
       shader.fragmentShader = shader.fragmentShader
-        .replace('#include <common>', '#include <common>\n' + PADDY_WATER_FRAGMENT_PARS + (sheen ? PADDY_SHEEN_PARS : ''))
+        .replace('#include <common>', '#include <common>\n' + PADDY_WATER_FRAGMENT_PARS + (sheen ? PADDY_SHEEN_PARS : '') + (shine ? PADDY_SHINE_PARS : ''))
         .replace('#include <color_fragment>', '#include <color_fragment>\n' + PADDY_WATER_COLOR)
         .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + PADDY_WATER_NORMAL)
         .replace('#include <opaque_fragment>', light + '\n#include <opaque_fragment>');
       if (rowsLook) applyWaterLookSwaps(shader, 'paddy', [['fragmentShader', PADDY_ROWS_PLAIN_GLSL, PADDY_ROWS_COARSE_GLSL]]);
     };
-    waterMat.customProgramCacheKey = () => 'kamakura-paddy-water-v2' + (rowsLook ? '-rows-33f' : '') + (sheen ? '-sheen-40' : '');
+    waterMat.customProgramCacheKey = () => 'kamakura-paddy-water-v2' + (rowsLook ? '-rows-33f' : '') + (sheen ? '-sheen-40' : '') + (shine ? (dusk ? '-shine-41-dusk' : '-shine-41') : '');
     waterMesh = new THREE.Mesh(waterGeo, waterMat);
     waterMesh.name = 'kamakura-paddy-water';
     waterMesh.renderOrder = 2;
@@ -301,12 +389,12 @@ export function createKamakuraPaddyWater(context, options = {}) {
       Object.assign(shader.uniforms, riceUniforms);
       shader.vertexShader = shader.vertexShader
         .replace('#include <common>', '#include <common>\n' + PADDY_RICE_VERTEX_PARS)
-        .replace('#include <begin_vertex>', PADDY_RICE_VERTEX_BODY);
+        .replace('#include <begin_vertex>', paddyRiceBody(shine));
       shader.fragmentShader = shader.fragmentShader
         .replace('#include <common>', '#include <common>\n' + PADDY_RICE_FRAGMENT_PARS)
         .replace('#include <opaque_fragment>', PADDY_RICE_FRAGMENT_LIGHT + '\n#include <opaque_fragment>');
     };
-    riceMat.customProgramCacheKey = () => 'kamakura-paddy-rice-v1';
+    riceMat.customProgramCacheKey = () => 'kamakura-paddy-rice-v1' + (shine ? '-shine-41' : '');
     seedlingMesh = new THREE.InstancedMesh(tuftGeo, riceMat, baseCapacity);
     seedlingMesh.name = 'kamakura-paddy-rice';
     seedlingMesh.count = 0;
