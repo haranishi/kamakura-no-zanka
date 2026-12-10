@@ -186,23 +186,30 @@ const plots = (poly, xs, ys) => {
   return { class: 'paddy', level: 'auto', poly, dikes: [...xs.map(x => [[x, s], [x, n]]), ...ys.map(y => [[w, y], [e, y]])] };
 };
 const FIELDS = [
-  // Beside the lane, below the plank bridge (the lower right corner of the overlook).
-  plots([[12, 20], [13.5, 31], [15.5, 33.5], [46, 33.5], [46, 20]], [22.5, 33], [27]),
-  // (A dike at x 35 carries the place 田の畦 (35, 42): in x3 it stood in the rice.)
-  plots([[19.5, 37.5], [20.5, 38.5], [29.5, 52], [46, 52], [46, 37.5]], [27.5, 35], []),
+  // Beside the lane, below the plank bridge (the lower right corner of the overlook). W2c-41: one block, where two lay either
+  // side of a footpath along y 35.5. With the path's grass and the two blocks' own bunds the plots stood 8 m apart, small
+  // and alone in the lawn, and two reviewers of three read flat blue boards placed on the grass. The block's edges run
+  // along the grid: on the 2 m grid a slanting edge is a staircase of bund cells, and with the water filled out to its
+  // bunds each step showed. It steps back from the lane at the dike along y 35, a plot's width at a time; the dike along
+  // x 35 runs its length (and carries the place 田の畦 (35, 42): in x3 it stood in the rice), the one along x 25 lines up
+  // with the northern half's west bund. No dike along y 27: two rows of 6 m plots on a 2 m grid were half bund.
+  {
+    class: 'paddy', level: 'auto',
+    poly: [[16, 20], [46, 20], [46, 48], [24, 48], [24, 36], [16, 36]],
+    dikes: [[[16, 35], [46, 35]], [[35, 20], [35, 48]], [[25, 20], [25, 36]]],
+  },
   // East of the brook beyond the plank bridge, kept 7 m from its line.
   plots([[38, 63], [66, 63], [68, 74], [48, 74]], [48, 57], []),
   plots([[52, 77], [79, 77], [81, 88], [62, 88]], [62, 71], []),
   plots([[73, 97], [96, 97], [100, 110], [83, 110]], [83, 91], []),
 ];
 const FOOTPATHS = [
-  [[14, 35.5], [46, 35.5]],
   beside([[27, 62], [42, 77], [68, 102], [90, 131]], 5),
   [[47, 75.5], [80, 75.5]],
   [[62, 92], [92, 92]],
 ];
 const FIELD_TREES = [
-  // Bushes and trees on the footpaths between the blocks.
+  // Bushes and trees on the footpaths between the blocks (the first three on the dike along y 35 since W2c-41).
   { species: 'deciduous', x: 24, y: 35.5, height: 2, crown: 2.2 },
   { species: 'pine', x: 33, y: 35.6, height: 6, crown: 3.5 },
   { species: 'deciduous', x: 41, y: 35.4, height: 2.4, crown: 2.6 },
@@ -922,8 +929,10 @@ export const MAP = freeze({
       { x: 300, y: 620, radius_m: 150, height_m: 8, lift_m: 2, strength: 1 },
     ],
     flight: { road: 'kaido', groups: 6, size: [1, 3], speed: 0.9 },
-    // Rows closer (0.5 in round 3) and shallower water: the plots read as pale rectangles.
-    paddy: { water: true, rows_m: 0.25, depth_m: 0.03 },
+    // Rows closer (0.5 in round 3) and shallower water: the plots read as pale rectangles. W2c-41: deeper again (0.03 ->
+    // 0.10). The water meets the bund's slope 8 depths from the last water cell's centre, 0.24 m at 0.03: with a bund of
+    // one 2 m cell, each dike showed some 3.5 m of grass and the water sat as small boards inside wide green frames.
+    paddy: { water: true, rows_m: 0.25, depth_m: 0.1 },
     // The brook holds more of the sky (W2c-33f). No white water: its bed falls 2 in 100 or less, and the one steeper
     // stretch is the drop into the plank bridge's level stretch, which white would only point at.
     water_look: { sky: 0.6 },
