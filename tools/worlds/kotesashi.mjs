@@ -111,8 +111,14 @@ const WEST_ROAD = [
 const NORTH_ROAD = [[-41, 254], [-30, 320], [-22, 420], [-30, 560], [-20, 760], [-10, 1000], [0, 1300]];
 // The east road: from the west road behind the overlook, past the supply base, through the east wood and north along
 // its edge.
-const EAST_ROAD = [[44, -30], [52, 20], [54, 66], [64, 100], [78, 130], [82, 170], [75, 216], [86, 320], [96, 420], [110, 600]];
-const BASE_LANE = [[64, 100], [46, 98], [30, 95], [24, 86]];
+// W2c-41: from the base it comes out of the wood at once, 112 to 170 m from the overlook (it ran in the wood as far as the
+// bay, 190 m out, where a rider was ten pixels wide), and winds: north-north-west along the wood's foot (seen a third
+// off the line of sight, a column parts into a slanting file), then east across the view at the bay's mouth (riders
+// side-on) and north into the bay. Every bend keeps the column off the line of sight, where its riders stack into one.
+const EAST_ROAD = [
+  [44, -30], [52, 20], [54, 66], [56, 96], [53, 120], [56, 140], [72, 150], [82, 170], [75, 216], [86, 320], [96, 420], [110, 600],
+];
+const BASE_LANE = [[55.5, 98], [46, 98], [30, 95], [24, 86]];
 const WEST_CURVE = curve(WEST_ROAD), NORTH_CURVE = curve(NORTH_ROAD), EAST_CURVE = curve(EAST_ROAD);
 
 // The band of low wooded hills across the far north, and the part of it farther than 1.3 km from the overlook.
@@ -306,11 +312,12 @@ export const MAP = freeze({
   roads: [
     { id: 'west_road', name: '西の道', kind: 'kaido', width: 3, xy: WEST_ROAD },
     { id: 'north_road', name: '北への道', kind: 'kaido', width: 3, xy: NORTH_ROAD },
-    // W2c-40: the east road in two, parted at the bay's south end, so that its riders ride only the northern 470 m (the
-    // engine spreads a road's columns over its whole length, and of the 640 m the overlook sees only the 70 m of the
-    // bay well). 2.8 m wide: from 3 m the engine sets riders two abreast. See horses.riders.
-    { id: 'east_road', name: '東の道', kind: 'kaido', width: 2.8, xy: EAST_ROAD.slice(0, 5) },
-    { id: 'east_road_north', name: '東の道', kind: 'kaido', width: 2.8, xy: EAST_ROAD.slice(4) },
+    // W2c-40: the east road in two, so that its riders ride only the northern part (the engine spreads a road's columns
+    // over its whole length). 2.8 m wide: from 3 m the engine sets riders two abreast. See horses.riders.
+    // W2c-41: parted at (54, 66), in the wood beside the base and out of the frame, where a column shrinks away at the end
+    // of its road (from the bay's south end, as before, the columns would miss the stretch that now leaves the wood).
+    { id: 'east_road', name: '東の道', kind: 'kaido', width: 2.8, xy: EAST_ROAD.slice(0, 3) },
+    { id: 'east_road_north', name: '東の道', kind: 'kaido', width: 2.8, xy: EAST_ROAD.slice(2) },
     { id: 'base_lane', name: '拠点の入り口', kind: 'trail', width: 2.5, xy: BASE_LANE },
   ],
   landuse: [
@@ -327,10 +334,11 @@ export const MAP = freeze({
     worn(cut(WEST_CURVE, [52.3, -127], [-33, 82]), 2.35, { salt: 1, base: 1, sway: 0.18, floor: 0.6, bitten: 0.6 }),
     worn(cut(WEST_CURVE, [-33, 82], [-41, 254]), 2.35, { salt: 2, base: 1, sway: 0.18, floor: 0.6, bitten: 0.6 }),
     worn(cut(NORTH_CURVE, [-41, 254], [-22, 420]), 2.3, { salt: 3, base: 1, sway: 0.18, floor: 0.6, bitten: 0.6 }),
-    // The east road: ragged in the wood by the supply base; from the bay in the east wood (see forest.clearings) to the
-    // north an even, wider strip of earth, so that it reads at 230 m and more (the reviewer could hardly see it).
-    worn(cut(EAST_CURVE, [44, -30], [78, 130]), 2, { bite: 0.1, salt: 4 }),
-    worn(cut(EAST_CURVE, [78, 130], [110, 600]), 2.8, { bite: 0, sway: 0.12, salt: 5 }),
+    // The east road: ragged in the wood by the supply base; from where it leaves the wood beside the base (W2c-41; the
+    // bay before) to the north an even, wider strip of earth, so that it reads at 230 m and more (the reviewer could
+    // hardly see it).
+    worn(cut(EAST_CURVE, [44, -30], [54, 66]), 2, { bite: 0.1, salt: 4 }),
+    worn(cut(EAST_CURVE, [54, 66], [110, 600]), 2.8, { bite: 0, sway: 0.12, salt: 5 }),
     // The lane into the yard, and the path its men have worn from the yard to the group in the field.
     trodden(BASE_LANE, 1.6),
     trodden([[24, 88], [21, 96], [18, 104]], 1.1),
@@ -444,7 +452,9 @@ export const MAP = freeze({
       // rather than one behind the other) and the foot of the bamboo at the back of the bay. Both critics saw one dot on
       // that road.
       // (Its north side overlaps the bay: a sliver left between the two grew a 13 m tree before the road.)
-      [[47, 82], [54, 82], [60, 92], [67, 104], [73, 114], [79.5, 124], [87, 138], [62, 136], [47, 132]],
+      // W2c-41: six metres further west, to the bushes before the wood's edge: the road now leaves the wood in the notch,
+      // and the low trees of the edge (4 to 12 m) stood on the overlook's lines to its foot.
+      [[41, 84], [54, 82], [60, 92], [67, 104], [73, 114], [79.5, 124], [87, 138], [62, 136], [44, 134], [41, 116], [40, 98]],
     ],
     margin: { road: 2.5, river: 2, house: 3, set: 3, water: 1.5 },
   },
@@ -500,12 +510,14 @@ export const MAP = freeze({
     // metres or more under the overlook's lines to the bay's road and bamboo: 7 to 8 m by the wood's edge, 5 to 6.5 m
     // in the middle, bushes of 2.2 to 2.4 m by the road where the lines come down. Cleared bare, the corner left a wide
     // open lawn at the lower right where the wood had stood beside the plain.
-    { species: 'deciduous', x: 48.5, y: 86, height: 7.5, crown: 3.2 }, { species: 'evergreen', x: 51, y: 95, height: 7, crown: 3 },
-    { species: 'deciduous', x: 48.5, y: 104, height: 8, crown: 3.4 }, { species: 'pine', x: 52, y: 113, height: 7.5, crown: 2.4 },
-    { species: 'deciduous', x: 49, y: 122, height: 8, crown: 3.4 }, { species: 'evergreen', x: 52.5, y: 129, height: 7, crown: 3 },
-    { species: 'deciduous', x: 55.5, y: 90, height: 6.5, crown: 2.8 }, { species: 'evergreen', x: 57, y: 101, height: 5.5, crown: 2.4 },
-    { species: 'deciduous', x: 57, y: 111, height: 5.5, crown: 2.4 }, { species: 'deciduous', x: 58, y: 121, height: 5, crown: 2.2 },
-    { species: 'evergreen', x: 59, y: 128, height: 5, crown: 2.2 }, { species: 'evergreen', x: 60, y: 108, height: 4.2, crown: 1.9 },
+    // W2c-41: the road leaves the wood here (see EAST_ROAD). West of it, on the lines to its foot, only bushes; east of it
+    // the low trees stay, a metre and a half under the lines to the bay.
+    { species: 'deciduous', x: 47.5, y: 86, height: 5, crown: 2.6 }, { species: 'evergreen', x: 50, y: 95, height: 2.4, crown: 1.4 },
+    { species: 'deciduous', x: 47.5, y: 104, height: 2.6, crown: 1.5 }, { species: 'evergreen', x: 44.5, y: 112, height: 2.6, crown: 1.5 },
+    { species: 'deciduous', x: 47, y: 121, height: 2.8, crown: 1.6 }, { species: 'evergreen', x: 43.5, y: 96, height: 3, crown: 1.7 },
+    { species: 'deciduous', x: 48.5, y: 129, height: 2.4, crown: 1.4 }, { species: 'deciduous', x: 42.5, y: 124, height: 3, crown: 1.7 },
+    { species: 'deciduous', x: 60.5, y: 112, height: 5.5, crown: 2.4 }, { species: 'deciduous', x: 58, y: 121, height: 5, crown: 2.2 },
+    { species: 'evergreen', x: 59.5, y: 128, height: 4.5, crown: 2 }, { species: 'evergreen', x: 60, y: 104, height: 4.2, crown: 1.9 },
     { species: 'deciduous', x: 65, y: 116, height: 2.4, crown: 1.3 }, { species: 'evergreen', x: 66, y: 121, height: 2.2, crown: 1.2 },
     { species: 'deciduous', x: 66, y: 126, height: 2.4, crown: 1.3 },
     ...PLAIN_BUSHES,
@@ -577,10 +589,12 @@ export const MAP = freeze({
       { road: 'west_road', count: 5, size: [7, 8], speed: 6.2 },
       { road: 'west_road', count: 3, size: [7, 8], speed: 6.2, reverse: true },
       // W2c-40: eight columns of three or four (four of five or six on the whole road before) on its northern part, riding
-      // single file (see roads): one every 59 m, so that a column is always in the bay, where the road runs across the
-      // overlook's view, and in single file its riders part on the picture. (Two abreast, riding at the overlook, a
-      // column showed as one dot; with seven on the whole road the bay stood empty now and then.)
-      { road: 'east_road_north', count: 8, size: [3, 4], speed: 6, reverse: true },
+      // single file (see roads), so that in single file its riders part on the picture. (Two abreast, riding at the
+      // overlook, a column showed as one dot.) W2c-41: the northern part starts beside the base (see roads), one column
+      // of four every 68 m: the 130 m from the base to the bay always carry four riders or more. At 7.5 m/s (6 before)
+      // one column rides the 40 m nearest the base, 112 to 125 m out, five to nine seconds after the map opens, when the
+      // overlook is taken (at 6 it was still 130 to 150 m out). Horses: 116 of 120.
+      { road: 'east_road_north', count: 8, size: [4, 4], speed: 7.5, reverse: true },
     ],
     standing: [
       // Mounted warriors on the knolls and in the field.
