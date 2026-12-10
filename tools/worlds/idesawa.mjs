@@ -642,8 +642,11 @@ export const MAP = freeze({
       // W2c-40: the near landing's pair 1.5 to 3 m further from the water (south; the downstream end most, where the
       // water's edge bends toward the bank). At the overlook their feet sat on the water's edge, among the rocks' white
       // wakes, and a reviewer read them as sunk into the water.
-      { type: 'stakes', xy_m: [[-3.4, 82.5], [2.3, 78.5]] },
-      { type: 'stakes', xy_m: [[5.4, 76.2], [11.7, 73.4]] },
+      // W2c-41: the upstream one of them 2.5 m further south again. From the overlook its stakes still stood against the
+      // water behind them, and a reviewer read it as standing in the shallows; now the bank shows above its feet.
+      { type: 'stakes', xy_m: [[-3.4, 80], [2.3, 76]] },
+      // (W2c-41: and the downstream one 2 m south: its stakes rose into the water behind and the rocks' white wakes.)
+      { type: 'stakes', xy_m: [[5.4, 74.2], [11.7, 71.4]] },
       { type: 'stakes', xy_m: [[18.4, 120.4], [14.1, 126]] },
       { type: 'stakes', xy_m: [[14.2, 126.6], [10.6, 131.4]] },
       { type: 'stakes', xy_m: [[23.6, 113.4], [25.9, 106.8]] },
