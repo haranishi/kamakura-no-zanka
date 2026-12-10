@@ -71,16 +71,20 @@ diffuseColor.rgb *= vSetsEmber;
 // Cloth with a lift (the nobori of &clothband, W2c-42), seen from the side away from the sun: that side faces away from
 // the sun and lies in the cloth's own shadow, and took only the sky's blue light, so that a banner with the sun beside or
 // behind it read as a pale blue board. It takes the sun as a cloth whose normal leans toward the sky by the lift would
-// (1 = 45 degrees), unshadowed, as light through thin cloth. The side toward the sun is lit as before. (The sun is the
-// first directional light: it casts the shadows, which three.js puts first, and it is added before the fill light.)
+// (1 = 45 degrees), unshadowed, as light through thin cloth. The side toward the sun is lit as before. The soft light
+// fades in over the first 0.1 (of the cosine) past edge-on, so that the cloth shows no line where the sun's direction
+// crosses its plane (a step there was found by the W2c-42 review). (The sun is the first directional light: it casts the
+// shadows, which three.js puts first, and it is added before the fill light.)
 export const SETS_CLOTH_FRAGMENT_PARS = `
 varying float vSetsLift;
 `;
 export const SETS_CLOTH_LIGHT = `
 #if NUM_DIR_LIGHTS > 0 && ! defined( SETS_MASK )
-if (vSetsLift > 0.0 && dot(normal, directionalLights[0].direction) < 0.0) {
+float setsFacing = dot(normal, directionalLights[0].direction);
+if (vSetsLift > 0.0 && setsFacing < 0.0) {
   vec3 setsSoft = normalize(normal + vSetsLift * normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz));
-  reflectedLight.directDiffuse += saturate(dot(setsSoft, directionalLights[0].direction)) * directionalLights[0].color * BRDF_Lambert(material.diffuseColor);
+  float setsBack = 1.0 - smoothstep(-0.1, 0.0, setsFacing);
+  reflectedLight.directDiffuse += setsBack * saturate(dot(setsSoft, directionalLights[0].direction)) * directionalLights[0].color * BRDF_Lambert(material.diffuseColor);
 }
 #endif
 `;

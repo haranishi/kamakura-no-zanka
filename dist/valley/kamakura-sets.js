@@ -254,6 +254,10 @@ function baleLayout(count, wallWidth = 0) {
 const baleWallWidth = item => (item.stack === 'wall' ? item.width : 0);
 // Exported so the map tool checks the same ground rectangle the game seats an item on.
 export function footprintOf(item) {
+  // The ground rectangle is centred on the pole, but a nobori's cloth (&clothband) hangs up to 1.45 m to one side of it
+  // (a sixth of the height, from the pole's face) and the crossbar a little past that. The map tool does not check that
+  // reach: keep a wall or a tent clear of a banner's cloth by hand. (Widening this changes every map's placement checks
+  // and where trees stand beside a banner, so it waits for a round that re-reads every overlook.)
   if (item.type === 'banner') return [.6, .2];
   if (item.type === 'campfire') return [1.1, 1.1];
   if (item.type === 'shimenawa') return [item.radius * 2, item.radius * 2];

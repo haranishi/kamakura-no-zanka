@@ -264,5 +264,9 @@ test('toriibold: thicker posts and beams in proportion to the width; at 0 the to
   assert.deepEqual(radii(prepareSets(torii, flat, OFF)), [0.19, 0.19, 0.156, 0.156, 0.14, 0.14]);
   // On: a 5 m torii has 0.5 m posts (0.32 m before); the smallest keeps its size.
   assert.deepEqual(radii(prepareSets(torii, flat)), [0.28, 0.28, 0.18, 0.18, 0.14, 0.14]);
+  // The beams keep to the posts: on, a 5 m torii's top lintel is 0.35 m deep and its tie beam 0.225 m (0.16 m and 0.11 m before).
+  const beams = plan => ofItem(plan, 'solids', 0).filter(r => r.op === 'box').map(r => [Math.round(r.w * 100) / 100, Math.round(r.h * 1000) / 1000]);
+  assert.deepEqual(beams(prepareSets(torii, flat, OFF)), [[7.8, 0.16], [6.2, 0.11]]);
+  assert.deepEqual(beams(prepareSets(torii, flat)), [[7.8, 0.35], [6.2, 0.225]]);
   assert.notEqual(digest(prepareSets(torii, flat)), digest(prepareSets(torii, flat, OFF)));
 });

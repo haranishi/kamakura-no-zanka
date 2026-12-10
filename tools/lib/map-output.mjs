@@ -165,7 +165,10 @@ export function buildFiles(blueprint, coords, built) {
     } else if (k === 'fires') {
       meta.fires = v.map(f => ({ ...f, x: coords.toGameEast(f.x), y: coords.toGameNorth(f.y) }));
     } else if (k === 'fields' && Array.isArray(v?.shrubs_at)) {
-      meta.fields = { ...structuredClone(v), shrubs_at: v.shrubs_at.map(p => ({ ...p, x: coords.toGameEast(p.x), y: coords.toGameNorth(p.y) })) };
+      // Only a real number is moved into the game frame. A null or a string would become a number in the subtraction and
+      // pass the game's check below; left as it is, it is rejected there.
+      const east = x => (typeof x === 'number' ? coords.toGameEast(x) : x), north = y => (typeof y === 'number' ? coords.toGameNorth(y) : y);
+      meta.fields = { ...structuredClone(v), shrubs_at: v.shrubs_at.map(p => (p !== null && typeof p === 'object' ? { ...p, x: east(p.x), y: north(p.y) } : p)) };
     } else if (k === 'title') {
       meta.title = v;
     } else {
