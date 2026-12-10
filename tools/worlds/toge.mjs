@@ -50,17 +50,20 @@ const onRock = (bearing, r) => [
 // under the overlook's buttons (the top lies 2 m below the eye, so all of it drew at the buttons' height).
 const LOOKOUT = onRock(122, 12.5);
 
-// The pass road in two parts: up to the bridge, and from the bridge along the cliff. In front of the overlook it winds
-// up from the lower left in an S (a bend to the left at y 38 to 45, then a sweep to the right along the camp's south
-// fence) to the bridge, below the camp (W2c-35: drawn straight, it read as a band laid across the grass).
-// South of the overlook's frame it climbs in short zigzags (W2c-35 round 2): their 31 m of extra length set the pack
-// trains' spacing, which the engine derives from the road's length, so that a train walks up the middle bend in view
-// when the overlook is taken (about 6 s after load) and another nears the bridge.
+// The pass road in two parts: up to the bridge, and from the bridge along the cliff. In front of the overlook it climbs
+// from the lower left corner to the bridge in one long diagonal, bending gently right at its top, as in the painting.
+// (W2c-42: it wound in an S, a bend to the left at y 38 to 45 and then a sweep to the right along the camp's south
+// fence. The sweep lay across the frame, so a train on it showed its horses side by side in one level row, read as
+// horses standing in the grass; on the diagonal they walk one behind the other, away up the road. W2c-35 had found a
+// road laid straight across the frame read as a band laid on the grass; the diagonal runs up the frame instead.)
+// South of the overlook's frame it climbs in short zigzags (W2c-35 round 2): their extra length sets the pack trains'
+// spacing, which the engine derives from the road's length. When the overlook is taken (7 to 8 s after load) one train
+// walks up the middle of the diagonal and the next comes up behind it from the frame's foot.
 const ROAD_SOUTH = [
   [-60, -200], [-42, -184], [-56, -164], [-38, -146], [-54, -126], [-38, -106], [-44, -84], [-31, -30], [-27, 5],
 ];
 const ROAD_BENDS = [
-  [-23, 20], [-17, 31], [-15, 38], [-19.5, 44.5], [-15, 49.5], [-9, 51.5], [-5.5, 55], [-1.5, 60], [1.5, 62], [4, 62],
+  [-23, 20], [-19, 30], [-16, 37], [-12.5, 43.5], [-9, 49], [-5.5, 54.5], [-2.5, 58.5], [0, 61], [1.5, 62], [4, 62],
 ];
 const ROAD_TO_BRIDGE = [...ROAD_SOUTH, ...ROAD_BENDS];
 const CLIFF_ROAD = [[13, 57], [17, 59], [22, 65], [25, 72], [32, 87], [38, 96], [42, 110], [45, 123], [49, 136]];
@@ -136,10 +139,10 @@ const FRAME_TREES = [
   // three at the foot of the west mountain beside the camp, at its left edge.
   ['cedar', 47, 78, 23, 4], ['cedar', 50, 90, 21, 3.8],
   ['cedar', -49, 88, 26, 4.4], ['cedar', -46, 97, 24, 4.2], ['cedar', -51, 104, 21, 3.8],
-  // Bushes of several sizes on the verges of the winding road, at the camp's fence and round the boulders.
-  // (Round 2: none on the inner side of a bend in view, so that each bend shows its full curve.)
+  // Bushes of several sizes on the verges of the road, at the camp's fence and round the boulders. (W2c-42: two of
+  // them stood on the verges of the old bends; moved clear of the diagonal's band.)
   ['deciduous', -8.5, 37.5, 2.2, 1.9], ['evergreen', -21.5, 47, 2, 1.7],
-  ['maple', -16.5, 55, 2.4, 1.8], ['deciduous', -3, 51, 1.6, 1.5], ['evergreen', -8, 57.5, 1.3, 1.2],
+  ['maple', -16.5, 55, 2.4, 1.8], ['deciduous', -1.2, 50.5, 1.6, 1.5], ['evergreen', -11.5, 58.6, 1.3, 1.2],
   ['deciduous', -30.5, 57, 1.6, 1.5], ['deciduous', -40, 57, 2.2, 1.8], ['evergreen', -44.5, 66, 1.8, 1.6],
   ['deciduous', 1, 38.5, 1.5, 1.4], ['deciduous', -9.5, 36, 1.9, 1.6],
   // Over the cascade.
@@ -332,16 +335,18 @@ export const MAP = freeze({
     // the gorge, and leaf litter under the young trees south of the camp.
     { class: 'soil', poly: [[-10, 33], [1, 33], [3, 42], [-2, 46], [-9, 43]], feather: 3 },
     { class: 'forest', poly: [[-33, 41], [-24, 40], [-22, 47], [-24, 55.5], [-34, 56.5]], feather: 4 },
-    // Grass to both sides of the road's bends below the camp, 3.5 m beyond the edges of its band (W2c-35 round 3): the
-    // band ran over the bare earth of the yard and round the boulders, of the same colour, and the S did not read.
+    // Grass to both sides of the road below the camp, beyond the edges of its band (W2c-35 round 3): the band ran over
+    // the bare earth of the yard and round the boulders, of the same colour, and the road did not read.
     // It cuts the yard's south-east corner back, and stops a metre short of the bridge's foot. The rims of the gorge are laid after it,
     // so that the rock by the bridge stays rock.
     { ...trodden([ROAD_SOUTH.at(-1), ...ROAD_BENDS.slice(0, -1), [3, 62]], 6.3), class: 'grass' },
     { class: 'rock', poly: [[0.5, 44], [5.5, 44], [3.5, 56], [-0.5, 56]], feather: 2 },
     { class: 'rock', poly: [[13, 45], [18, 45], [18, 56], [14, 56]], feather: 2 },
-    // (W2c-40) Bare mud, not `soil`: grass comes up on soil, and the bends read as grass with the pack trains walking
-    // on it.
-    { ...trodden([ROAD_SOUTH.at(-1), ...ROAD_BENDS], 2.8), class: 'mud' },
+    // (W2c-40) Bare ground, not `soil`: grass comes up on soil, and the bends read as grass with the pack trains walking
+    // on it. (W2c-42) Its own class and colour (`gravel`: no grass grows on it, and no other ground of this map uses
+    // it), 7 m wide and of one tone across. As 5.6 m of `mud` with a 1 m feather it was bright in its middle cell only,
+    // a soft ridge in the grass, and the road did not read.
+    { ...trodden([ROAD_SOUTH.at(-1), ...ROAD_BENDS], 3.5), class: 'gravel', feather: 0 },
     // The far range is wooded in colour only (see forest.clearings).
     { class: 'forest', poly: NORTH_FACE, feather: 10 },
     // The valley's paddies, a kilometre and more from the overlook.
@@ -556,12 +561,14 @@ export const MAP = freeze({
     { x: -32.5, y: 88.5, yaw: 60, kind: 'scout', count: 2, spread: 1.5 },
     { x: -13.5, y: 87, yaw: 40, kind: 'scout', count: 1 },
     { x: ROCK[0] + 3.6, y: ROCK[1] - 0.5, yaw: 110, kind: 'guard', count: 1 },
-    // (Beside the road, short of the bridge: a soldier stands on the ground, not on a deck.)
-    { x: -0.3, y: 58, yaw: 215, kind: 'guard', count: 1 },
-    // (W2c-35) Travellers in straw capes and hats, standing one by one on the outer verge of the three bends in view
-    // and facing up the road (the game has no walking soldiers: the people who walk are the trains' handlers). In round
-    // 1 four of them stood in one group inside the middle bend, where they hid its curve.
-    { x: -11.3, y: 40.2, yaw: 330, kind: 'scout', count: 1, cape: 1 },
+    // (Beside the road, short of the bridge: a soldier stands on the ground, not on a deck. W2c-42: on the gorge side,
+    // clear of the road's band.)
+    { x: 2.8, y: 57.2, yaw: 215, kind: 'guard', count: 1 },
+    // (W2c-35) Travellers in straw capes and hats, standing one by one and facing up the road (the game has no walking
+    // soldiers: the people who walk are the trains' handlers). In round 1 four of them stood in one group inside the
+    // middle bend, where they hid its curve. (W2c-42: the first stands on the east verge of the diagonal; the other two
+    // stood on the verges of the old bends and are left in the grass west of it, clear of the trains.)
+    { x: -5, y: 46.4, yaw: 33, kind: 'scout', count: 1, cape: 1 },
     { x: -23.2, y: 44, yaw: 20, kind: 'scout', count: 1, cape: 1 },
     { x: -16.5, y: 53.5, yaw: 70, kind: 'scout', count: 1, cape: 1 },
     // (W2c-35) More hands at work in the yard: two kneeling at the bales between the terraces and two at the log pile
@@ -579,8 +586,10 @@ export const MAP = freeze({
   spawn: { x: -25.3, y: 16, yaw: 12 },
   // Darker earth than the default: in the low sun the yard and the roads read as pale sand. (W2c-41) The painted roads
   // and the bare earth paler again: with the earth as dark as the grass in the low sun, the road the pack trains climb
-  // dissolved into the grass.
-  ground: { soil: [150, 126, 92], mud: [176, 150, 108], road: [216, 188, 140] },
+  // dissolved into the grass. (W2c-42) Greener, darker grass, and the band of that road (`gravel`) paler still: the low
+  // sun turned the default grass the same tan as the earth, so the road differed from it in brightness only, by about
+  // 30 of 255. A paler band alone gains little: the picture's highlights are compressed, the band stops near 155.
+  ground: { grass: [98, 122, 58], soil: [150, 126, 92], mud: [176, 150, 108], road: [216, 188, 140], gravel: [242, 208, 156] },
   meta: {
     title: '峠の宿営地',
     time: 'morning',
