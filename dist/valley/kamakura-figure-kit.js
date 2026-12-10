@@ -11,6 +11,7 @@ export const FIGURE_ART = Object.freeze({
   straw: 0xa9925c, // sRGB: dry straw rain cape (mino) and scout straw hat.
   strawShade: 0x826d42, // sRGB: shaded straw underside.
   wood: 0x4b3320, // sRGB: oak polearm shaft, bow stave and scout staff.
+  bowLacquer: 0x16120f, // sRGB: black-lacquered, rattan-bound bow (W2c-41: the foot archer's stave reads at a distance).
   bamboo: 0x8c7244, // sRGB: lacquered/natural bamboo bow and arrow shafts.
   steel: 0x9ea5ad, // sRGB: naginata blade and fittings.
   brass: 0xc8a248, // sRGB: kuwagata horn crests and sword fittings.
@@ -221,9 +222,9 @@ function addOSode(b, shY, shZ, mLace, mIron, far, withCaps = true) {
   }
 }
 
-function addAsymmetricBow(b, gx, gy, gz, mBow, mDetail, far, lower = .718) {
+function addAsymmetricBow(b, gx, gy, gz, mBow, mDetail, far, lower = .718, stave = A.wood) {
   // Traditional Japanese yumi (~2.1-2.2 m): the grip is about a third from the bottom (gy - lower to gy + 1.40).
-  const wood = rgb(A.wood), stringCol = rgb(A.clothWrap);
+  const wood = rgb(stave), stringCol = rgb(A.clothWrap);
   const pts = far
     ? [
         [gx, gy - lower, gz],
@@ -412,7 +413,8 @@ export function riderGeometry(far = false, extra = null) {
 //             3 2.6m polearm (spear/guard), 4 2.1m bow+quiver (archer), 5 armour skirt (spear/archer/guard),
 //             6 scout staff+short sword+robe hem (scout), 7 straw rain cape (when cape > 0.5).
 //   tintMask: 0 fixed colour, 1 armour lacing / scout robe tint, 2 conical hat tint (lacquer vs scout straw).
-export function soldierGeometry(far = false, filterKind = null, includeCape = true) {
+// lacquerBow: the archer's stave in black lacquer (W2c-41, `&soldierbow=0` keeps the oak colour of the riders' bows).
+export function soldierGeometry(far = false, filterKind = null, includeCape = true, lacquerBow = false) {
   const b = createFigureBuilder('aSoldierPart');
   const P = SOLDIER_RIG.pivots;
   const iron = rgb(A.iron), lace = [1, 1, 1], skin = rgb(A.skin), cloth = rgb(A.clothDark);
@@ -586,7 +588,7 @@ export function soldierGeometry(far = false, filterKind = null, includeCape = tr
   // 4. 2.12 m asymmetric bow (butt at EXACT y = 0.000, z = -0.15!) + hip quiver for archer (equipTag 4).
   if (want(4)) {
     // Lower tip on the ground; the grip sits at the hanging left hand (0.78 m), see SOLDIER_RIG.arms.archerStand.
-    addAsymmetricBow(b, -.26, .78, -.05, [10, 4, 0], [10, 4, 0], far, .78);
+    addAsymmetricBow(b, -.26, .78, -.05, [10, 4, 0], [10, 4, 0], far, .78, lacquerBow ? A.bowLacquer : A.wood);
     addQuiver(b, .19, .94, .12, [0, 4, 0], [0, 4, 0], far, 2);
   }
 

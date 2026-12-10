@@ -4,8 +4,8 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import * as THREE from '../dist/vendor/three.module.min.js';
 import { SOLDIERS as S, SOLDIER_RIG, SOLDIER_POSE_GLSL, validateSoldiers, soldiersEnabled, soldiersPolicy, prepareSoldiers, soldierPose,
-  applySoldierPosePoint, soldierShows, soldierCircles } from '../dist/valley/kamakura-soldiers.js';
-import { soldierGeometry, riderGeometry } from '../dist/valley/kamakura-figure-kit.js';
+  applySoldierPosePoint, soldierShows, soldierCircles, soldierBowLacquered } from '../dist/valley/kamakura-soldiers.js';
+import { soldierGeometry, riderGeometry, FIGURE_ART } from '../dist/valley/kamakura-figure-kit.js';
 import { createKamakuraSoldiers, installSoldiersShader, SOLDIERS_ATTRIBUTE_SLOTS, SOLDIERS_VERTEX_PARS, SOLDIERS_VERTEX_STATE,
   SOLDIERS_VERTEX_NORMAL, SOLDIERS_VERTEX_POSITION, SOLDIERS_VERTEX_COLOR } from '../dist/valley/kamakura-soldiers-view.js';
 import { buildColliders } from '../dist/valley/collision.js';
@@ -23,12 +23,12 @@ function context(soldiers = [entry()], { search = '?debug=1', terrain = ground()
 test('validation: every key, type, range and limit; defaults; one Japanese message', () => {
   assert.equal(validateSoldiers(undefined), null); assert.equal(validateSoldiers(null), null);
   const d = validateSoldiers([{ x: 0, y: 0, kind: 'scout' }])[0];
-  assert.deepEqual([d.yaw, d.count, d.spread, d.form, d.pose, d.cape], [0, 1, 0, 'cluster', 'stand', 0]);
+  assert.deepEqual([d.yaw, d.count, d.spread, d.form, d.pose, d.cape, d.size], [0, 1, 0, 'cluster', 'stand', 0, 1]);
   assert.equal(validateSoldiers([{ x: 0, y: 0, kind: 'guard', count: 3 }])[0].spread, 1.5);
   for (const kind of S.kinds) for (const pose of S.poses) for (const form of S.forms) validateSoldiers([{ ...entry(), kind, pose, form }]);
   const bad = [e => e.extra = 1, e => e.x = NaN, e => e.y = Infinity, e => e.x = '1', e => e.yaw = NaN, e => e.kind = 'cavalry', e => delete e.kind,
     e => e.count = 0, e => e.count = 13, e => e.count = 2.5, e => e.spread = -.1, e => e.spread = 10.1, e => e.form = 'square', e => e.pose = 'lie',
-    e => e.cape = -.1, e => e.cape = 1.1, e => e.cape = '0'];
+    e => e.cape = -.1, e => e.cape = 1.1, e => e.cape = '0', e => e.size = .99, e => e.size = 1.31, e => e.size = '1.2', e => e.size = NaN];
   for (const mutate of bad) { const e = entry(); mutate(e); assert.throws(() => validateSoldiers([e]), /兵の指定が不正です/, mutate.toString()); }
   for (const v of [{}, 'x', 3, [null], [[]]]) assert.throws(() => validateSoldiers(v), /兵の指定が不正です/);
   assert.throws(() => validateSoldiers(Array.from({ length: 49 }, () => ({ x: 0, y: 0, kind: 'spear' }))), /兵の指定が不正です/);
@@ -44,6 +44,43 @@ test('determinism', () => {
 });
 
 const angle = a => Math.atan2(Math.sin(a), Math.cos(a));
+// W2c-41: an entry's size multiplies its figures' scale (at most 1.3); `&soldiersize=0` drops it and nothing else moves.
+test('size: scales only its own entry, bounded, and switched off by soldiersize=0', () => {
+  const list = [{ ...entry(), size: 1.3 }, { ...entry(), x: -40 }];
+  const big = prepareSoldiers(context(list)).soldiers, off = prepareSoldiers(context(list, { search: '?debug=1&soldiersize=0' })).soldiers;
+  const plain = prepareSoldiers(context(list.map(({ size, ...e }) => e))).soldiers;
+  assert.equal(big.length, plain.length); assert.equal(off.length, plain.length);
+  big.forEach((s, i) => {
+    const p = plain[i];
+    assert.deepEqual([s.x, s.z, s.yaw, s.seed, s.cape, s.tintIndex], [p.x, p.z, p.yaw, p.seed, p.cape, p.tintIndex]);
+    assert(Math.abs(s.scale - p.scale * (s.entry === 0 ? 1.3 : 1)) < 1e-12);
+    assert(s.scale <= S.scaleMax * S.sizeMax + 1e-12);
+  });
+  assert.deepEqual(off.map(s => s.scale), plain.map(s => s.scale));
+  assert(Math.abs(soldierCircles(big)[0].height - S.standHeight * big[0].scale) < 1e-12);
+});
+
+// W2c-41: the foot archer's stave in black lacquer; `&soldierbow=0` and the default argument keep the oak geometry byte for byte.
+test('bow: lacquered stave only on the bow, switched off by soldierbow=0', () => {
+  assert(soldierBowLacquered('') && soldierBowLacquered('?debug=1') && !soldierBowLacquered('?soldierbow=0'));
+  for (const far of [false, true]) {
+    const oak = soldierGeometry(far), same = soldierGeometry(far, null, true, false), lac = soldierGeometry(far, null, true, true);
+    assert.deepEqual(Array.from(same.attributes.color.array), Array.from(oak.attributes.color.array));
+    assert.deepEqual(Array.from(lac.attributes.position.array), Array.from(oak.attributes.position.array));
+    const part = oak.attributes.aSoldierPart.array, a = oak.attributes.color.array, b = lac.attributes.color.array;
+    const wood = new THREE.Color(FIGURE_ART.wood), black = new THREE.Color(FIGURE_ART.bowLacquer);
+    let changed = 0;
+    for (let v = 0; v < part.length / 3; v++) {
+      const same3 = a[v * 3] === b[v * 3] && a[v * 3 + 1] === b[v * 3 + 1] && a[v * 3 + 2] === b[v * 3 + 2];
+      if (same3) continue;
+      changed++;
+      assert.deepEqual([part[v * 3], part[v * 3 + 1]], [10, 4], 'only bow vertices change');
+      assert(Math.abs(a[v * 3] - wood.r) < 1e-6 && Math.abs(b[v * 3] - black.r) < 1e-6);
+    }
+    assert(changed > 0);
+  }
+});
+
 test('forms keep the 0.8 m gap and the facing rule', () => {
   for (const spread of [0, .5, 1.5, 4, 10]) for (const count of [1, 2, 5, 12]) {
     const list = S.forms.map((form, i) => ({ x: i * 60, y: 0, yaw: 37, kind: 'spear', count, spread, form }));

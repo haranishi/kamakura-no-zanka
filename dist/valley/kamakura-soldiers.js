@@ -7,6 +7,7 @@ export const SOLDIERS = Object.freeze({
   minGap: .8, lineSpacing: 1.1, clusterYawDeg: 35, clusterAttempts: 16, // m / m / deg / tries: formation spacing rules.
   colliderRadius: .3, standHeight: 1.65, kneelHeight: 1.25, sitHeight: 1.05, // m: per-figure collider cylinder.
   scaleMin: .96, scaleMax: 1.04, // ratio: subtle height variation.
+  sizeMax: 1.3, // ratio: largest per-entry size (W2c-41: one figure a map's overlook must read, e.g. the archer's cape and bow).
   farDist: 160, farDistLight: 100, cullDist: 2000, // m: LOD switch and cull distances.
   nearTris: 800, farTris: 180, maxDraws: 3, maxAttributeSlots: 12, // rendering budgets.
   kinds: Object.freeze(['spear', 'archer', 'guard', 'scout']),
@@ -80,7 +81,7 @@ const S = SOLDIERS;
 const R = SOLDIER_RIG;
 const TAU = Math.PI * 2;
 const DEG = Math.PI / 180;
-const ENTRY_KEYS = new Set(['x', 'y', 'yaw', 'kind', 'count', 'spread', 'form', 'pose', 'cape']);
+const ENTRY_KEYS = new Set(['x', 'y', 'yaw', 'kind', 'count', 'spread', 'form', 'pose', 'cape', 'size']);
 const KINDS = new Set(S.kinds);
 const POSES = new Set(S.poses);
 const FORMS = new Set(S.forms);
@@ -143,8 +144,10 @@ export function validateSoldiers(value) {
     if (typeof pose !== 'string' || !POSES.has(pose)) fail();
     const cape = e.cape === undefined ? 0 : e.cape;
     if (!finite(cape, 0, 1)) fail();
+    const size = e.size === undefined ? 1 : e.size;
+    if (!finite(size, 1, S.sizeMax)) fail();
     total += count;
-    return { x: e.x, y: e.y, yaw, kind: e.kind, count, spread, form, pose, cape };
+    return { x: e.x, y: e.y, yaw, kind: e.kind, count, spread, form, pose, cape, size };
   });
   if (total > S.maxTotal) fail();
   return entries;
@@ -161,8 +164,19 @@ export function dryWalkable(terrain, x, z) {
   return Number.isFinite(y);
 }
 
+// `&soldierbow=0` draws the foot archer's bow in oak, as before W2c-41 (otherwise black lacquer, which reads against stone).
+export function soldierBowLacquered(search = '') {
+  return new URLSearchParams(search).get('soldierbow') !== '0';
+}
+
+// `&soldiersize=0` draws every figure at the entry-free size (as before W2c-41).
+export function soldierSizeEnabled(search = '') {
+  return new URLSearchParams(search).get('soldiersize') !== '0';
+}
+
 export function prepareSoldiers(context) {
   const entries = validateSoldiers(context?.data?.meta?.soldiers);
+  const sized = soldierSizeEnabled(context?.search);
   const byKind = { spear: 0, archer: 0, guard: 0, scout: 0 };
   const byPose = { stand: 0, sit: 0, kneel: 0 };
   if (!entries || !soldiersEnabled(context?.search)) {
@@ -233,7 +247,7 @@ export function prepareSoldiers(context) {
       const idx = soldiers.length;
       const y = terrain?.heightAt ? terrain.heightAt(px, pz) : 0;
       const seed = soldierHash(ei * 97 + m, idx, 37);
-      const scale = S.scaleMin + (S.scaleMax - S.scaleMin) * soldierHash(ei * 97 + m, idx, 41);
+      const scale = (S.scaleMin + (S.scaleMax - S.scaleMin) * soldierHash(ei * 97 + m, idx, 41)) * (sized ? e.size : 1);
       const cape = e.cape >= 1 ? true : e.cape > 0 && soldierHash(ei * 97 + m, idx, 43) < e.cape;
       const palette = e.kind === 'scout' ? S.scoutCloth : S.lacing;
       const tintIndex = Math.floor(soldierHash(ei * 97 + m, idx, 47) * palette.length);

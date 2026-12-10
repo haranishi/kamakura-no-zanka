@@ -2,7 +2,7 @@
 // poses the parts with SOLDIER_POSE_GLSL (generated from the same constants as soldierPose) and adds the idle life from the clock.
 // The figures never move, so the CPU only re-sorts them between the two levels when the viewer has moved.
 import * as THREE from '../vendor/three.module.min.js';
-import { SOLDIERS as S, SOLDIER_POSE_GLSL, soldiersEnabled, soldiersPolicy, prepareSoldiers, soldierCircles } from './kamakura-soldiers.js';
+import { SOLDIERS as S, SOLDIER_POSE_GLSL, soldiersEnabled, soldiersPolicy, prepareSoldiers, soldierCircles, soldierBowLacquered } from './kamakura-soldiers.js';
 import { soldierGeometry } from './kamakura-figure-kit.js';
 import { addColliderCircles } from './collision.js';
 
@@ -98,7 +98,8 @@ export function createKamakuraSoldiers(context) {
     const b = { name, mesh, state, look, triangles: tris(geometry), count: 0 };
     batches.push(b); return b;
   }
-  const near = batch('near', soldierGeometry(false), true), far = batch('far', soldierGeometry(true), false);
+  const lacquer = soldierBowLacquered(context.search);
+  const near = batch('near', soldierGeometry(false, null, true, lacquer), true), far = batch('far', soldierGeometry(true, null, true, lacquer), false);
   const release = context.colliders ? addColliderCircles(context.colliders, soldierCircles(soldiers)) : null;
   const viewer = { x: Infinity, y: Infinity, z: Infinity }, drawn = { near: 0, far: 0, triangles: 0, draws: 0 };
   let disposed = false, paused = false, refresh = true;
