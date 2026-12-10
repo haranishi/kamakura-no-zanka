@@ -9,7 +9,7 @@ import { treeMaterials } from './tree-materials.js';
 import { createTreeSet, createImpostorSet } from './tree-view.js';
 import { treeImpostors } from './tree-bake.js';
 import { uLodFor } from './tree-lod.js';
-import { selectVeg, vegPolicy, vegCircles, vegTrunkHandover, vegTrunkLod, vegFoldEnabled, vegCoverageStepsEnabled, VEG_COVERAGE_STEPS, vegGapAboveEnabled } from './kamakura-veg.js';
+import { selectVeg, vegPolicy, vegCircles, vegTrunkHandover, vegTrunkLod, vegFoldEnabled, vegCoverageStepsEnabled, VEG_COVERAGE_STEPS, vegGapAboveEnabled, vegNear3dEnabled } from './kamakura-veg.js';
 import { formOf, formVariants } from './kamakura-tree-forms.js';
 import { kamakuraTreeGeometry } from './kamakura-tree-forms-view.js';
 export const vegHeight = (species, shape = 0) => treeGeometry(species, 0, formOf(species, shape, TREES.variants).base).height;
@@ -18,6 +18,8 @@ export const vegHeight = (species, shape = 0) => treeGeometry(species, 0, formOf
 export function buildKamakuraVeg(prepared, { wind, sunDir, quality = 'standard', renderer = null, families = [], search = '', foliage = null, shadeAt = null, look: vegLook = null }) {
   const policy = vegPolicy(quality), group = new THREE.Group(), sets = new Map(), trunkHandover = vegTrunkHandover(search);
   const fold = vegFoldEnabled(search), steps = quality !== 'light' && vegCoverageStepsEnabled(search);
+  // W2c-40 (kamakura-veg.js vegNear3dEnabled): the near band on the straight-line distance, with the fold only.
+  const near3d = fold && vegNear3dEnabled(search);
   const useForms = !!vegLook?.forms;
   const materials = treeMaterials({ wind, sunDir, quality });
   // W2c-10b veg5: shared valley shaders stay untouched; this uniform controls only Kamakura.
@@ -64,8 +66,11 @@ export function buildKamakuraVeg(prepared, { wind, sunDir, quality = 'standard',
           const board = !!set.impostor, boardMid = { value: 0 };
           if (fold && board) { mesh.geometry.computeBoundingBox(); boardMid.value = (mesh.geometry.boundingBox.min.y + mesh.geometry.boundingBox.max.y) / 2; }
           const fade = `(1.0-smoothstep(${range.toFixed(1)},${(range + 5).toFixed(1)},`;
-          const keep = `float kzLodDist = distance(treeOrigin.xz,cameraPosition.xz);
-              float kzLodKeep = (uLod.x < 0.0 ? 1.0 : smoothstep(uLod.x,uLod.y,kzLodDist))*(uLod.z < 0.0 ? 1.0 : 1.0-smoothstep(uLod.z,uLod.w,kzLodDist))*${fade}kzLodDist));`;
+          // The near model leaves and the middle one enters on kzLodNear; the middle/far band and the range stay on the ground.
+          const nearBand = near3d && !board && level < 2, enter = nearBand && level === 1 ? 'kzLodNear' : 'kzLodDist', leave = nearBand && level === 0 ? 'kzLodNear' : 'kzLodDist';
+          const keep = `float kzLodDist = distance(treeOrigin.xz,cameraPosition.xz);${nearBand ? `
+              float kzLodNear = distance(treeOrigin,cameraPosition);` : ''}
+              float kzLodKeep = (uLod.x < 0.0 ? 1.0 : smoothstep(uLod.x,uLod.y,${enter}))*(uLod.z < 0.0 ? 1.0 : 1.0-smoothstep(uLod.z,uLod.w,${leave}))*${fade}kzLodDist));`;
           mesh.material.onBeforeCompile = shader => {
             original(shader);
             let vertex = 'attribute float aKzPhase;\n' + shader.vertexShader
@@ -89,7 +94,7 @@ export function buildKamakuraVeg(prepared, { wind, sunDir, quality = 'standard',
             if (steps) shader.fragmentShader = shader.fragmentShader.replace('diffuseColor.a *= vTreeWeight;',
               `diffuseColor.a = floor(diffuseColor.a*${fold ? '' : 'vTreeWeight*'}${VEG_COVERAGE_STEPS.toFixed(1)}+.5)/${VEG_COVERAGE_STEPS.toFixed(1)};`);
           };
-          mesh.material.customProgramCacheKey = () => `${originalKey}-kamakura-${range}${fold ? '-fold' : ''}${steps ? '-steps' : ''}`;
+          mesh.material.customProgramCacheKey = () => `${originalKey}-kamakura-${range}${fold ? '-fold' : ''}${nearBand ? '-near3d' : ''}${steps ? '-steps' : ''}`;
           if (mesh.customDepthMaterial) {
             const depth = mesh.customDepthMaterial, compileDepth = depth.onBeforeCompile, depthKey = depth.customProgramCacheKey();
             depth.onBeforeCompile = shader => {
@@ -119,9 +124,10 @@ export function buildKamakuraVeg(prepared, { wind, sunDir, quality = 'standard',
   function update(camera, force = false) {
     if (disposed) return;
     const pos = camera.position;
-    if (!force && last && Math.hypot(pos.x - last.x, pos.z - last.z) < 5) return stats;
-    last = { x: pos.x, z: pos.z };
-    const selection = selectVeg(prepared.grid, pos, policy); let triangles = 0;
+    // With the near band on the straight-line distance, rising or sinking 5 m moves the band too.
+    if (!force && last && Math.hypot(pos.x - last.x, pos.z - last.z, near3d && Number.isFinite(pos.y) ? pos.y - last.y : 0) < 5) return stats;
+    last = { x: pos.x, y: pos.y, z: pos.z };
+    const selection = selectVeg(prepared.grid, pos, policy, near3d); let triangles = 0;
     for (const set of sets.values()) for (const mesh of [set.leaf, set.wood]) if (mesh) mesh.count = 0;
     selection.levels.forEach((items, level) => {
       for (const item of items) {

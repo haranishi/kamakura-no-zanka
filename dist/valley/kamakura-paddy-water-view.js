@@ -3,7 +3,7 @@ import * as THREE from '../vendor/three.module.min.js';
 import { SHORE_GLSL } from './kamakura-shore.js';
 import { SEA_CALM, SEA_CALM_GLSL } from './kamakura-sea-calm.js';
 import { atmosphereOptions, KAMAKURA_TIMES } from './kamakura-atmosphere.js';
-import { PADDY, paddyEnabled, paddySettings, paddyPolicy, paddyOrigin, paddyGroups, paddyTuftsInCell, paddyTuftsPerCell, paddyReach, paddyCover } from './kamakura-paddy-water.js';
+import { PADDY, PADDY_SHEEN, paddyEnabled, paddySheenEnabled, paddySettings, paddyPolicy, paddyOrigin, paddyGroups, paddyTuftsInCell, paddyTuftsPerCell, paddyReach, paddyCover } from './kamakura-paddy-water.js';
 import { waterLookOf, rowsLookOn, applyWaterLookSwaps, PADDY_ROWS_PLAIN_GLSL, PADDY_ROWS_COARSE_GLSL } from './kamakura-water-look.js';
 
 const BUCKET_M = 16; // spatial bucket width in metres for incremental seedling streaming
@@ -84,6 +84,25 @@ export const PADDY_WATER_LIGHT = `
     diffuseColor.a = 0.85;
   }
 }
+`;
+// W2c-40 (PADDY_SHEEN): spliced into PADDY_WATER_LIGHT before the debug colour when the sheen is on; main's text otherwise.
+export const PADDY_SHEEN_ANCHOR = '  if (uPaddyDebug > 0.5) {';
+export const PADDY_SHEEN_PARS = `uniform vec3 uPaddySkyMid, uPaddySkyZenith;
+`;
+const SH = PADDY_SHEEN;
+export const PADDY_SHEEN_LIGHT = `  // The sky the ripple's reflection points at, graded as the sky dome grades it (low sky as kzCalmShade's, then mid, zenith).
+  float paddyRise = clamp(reflect(-paddyEye, paddyWorldN).y, 0.0, 1.0);
+  float paddyEyeXz = length(paddyEye.xz);
+  float paddySunXz = length(SUN_DIR_W.xz);
+  float paddySunward = paddyEyeXz > 0.0001 && paddySunXz > 0.0001 ? clamp(dot(-paddyEye.xz / paddyEyeXz, SUN_DIR_W.xz / paddySunXz) * 0.5 + 0.5, 0.0, 1.0) : 0.5;
+  vec3 paddySky = mix(uPaddySkyHorizon, mix(uPaddySkyCool, uPaddySkyWarm, pow(paddySunward, 2.2)), 0.65);
+  paddySky = mix(paddySky, uPaddySkyMid, smoothstep(0.0, 0.22, paddyRise));
+  paddySky = mix(paddySky, uPaddySkyZenith, smoothstep(0.12, 0.85, paddyRise));
+  float paddySchlick = 0.02 + 0.98 * pow(1.0 - clamp(abs(paddyEye.y), 0.0, 1.0), 5.0);
+  float paddyMirror = clamp(mix(${SH.floor.toFixed(2)}, 1.0, paddySchlick) * (1.0 + ${SH.patch.toFixed(2)} * (2.0 * shoreNoise(vPaddyWorld.xz / ${SH.patchM.toFixed(1)}) - 1.0)), 0.0, 1.0);
+  float paddySheen = smoothstep(${SH.nearM[0].toFixed(1)}, ${SH.nearM[1].toFixed(1)}, paddyRange);
+  outgoingLight = mix(outgoingLight, mix(outgoingLight * ${SH.body.toFixed(2)}, paddySky, paddyMirror), paddySheen);
+  diffuseColor.a = max(diffuseColor.a, paddySheen * ${SH.alpha.toFixed(2)});
 `;
 
 export const PADDY_RICE_VERTEX_PARS = `
@@ -194,6 +213,7 @@ export function createKamakuraPaddyWater(context, options = {}) {
   const q = new URLSearchParams(search), debug = q.get('debug') === '1', colorDebug = q.get('paddydebug') === '1';
   // W2c-33f: meta.water_look.rows keeps rows in the far paddies (&paddyrows=0 / &waterlook=0 restore the plain rows).
   const rowsLook = rowsLookOn(waterLookOf(meta, search));
+  const sheen = paddySheenEnabled(search);
   const now = options.now ?? (() => performance.now());
   const [x0, z0] = paddyOrigin(grid.width, grid.height, grid.cell_m);
   const prep = paddyGroups({
@@ -227,6 +247,10 @@ export function createKamakuraPaddyWater(context, options = {}) {
     uPaddySkyWarm: { value: new THREE.Color(sky.hazeWarm || sky.horizon || EVENING_FALLBACK.hazeWarm) },
     SUN_DIR_W: { value: sunDir },
   };
+  if (sheen) {
+    waterUniforms.uPaddySkyMid = { value: new THREE.Color(sky.mid || sky.hazeCool || EVENING_FALLBACK.hazeCool) };
+    waterUniforms.uPaddySkyZenith = { value: new THREE.Color(sky.zenith || sky.mid || sky.hazeCool || EVENING_FALLBACK.hazeCool) };
+  }
 
   let waterMesh = null, seedlingMesh = null;
   const riceUniforms = {
@@ -253,14 +277,15 @@ export function createKamakuraPaddyWater(context, options = {}) {
       shader.vertexShader = shader.vertexShader
         .replace('#include <common>', '#include <common>\n' + PADDY_WATER_VERTEX_PARS)
         .replace('#include <begin_vertex>', '#include <begin_vertex>\n' + PADDY_WATER_VERTEX_BODY);
+      const light = sheen ? PADDY_WATER_LIGHT.replace(PADDY_SHEEN_ANCHOR, () => PADDY_SHEEN_LIGHT + PADDY_SHEEN_ANCHOR) : PADDY_WATER_LIGHT;
       shader.fragmentShader = shader.fragmentShader
-        .replace('#include <common>', '#include <common>\n' + PADDY_WATER_FRAGMENT_PARS)
+        .replace('#include <common>', '#include <common>\n' + PADDY_WATER_FRAGMENT_PARS + (sheen ? PADDY_SHEEN_PARS : ''))
         .replace('#include <color_fragment>', '#include <color_fragment>\n' + PADDY_WATER_COLOR)
         .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + PADDY_WATER_NORMAL)
-        .replace('#include <opaque_fragment>', PADDY_WATER_LIGHT + '\n#include <opaque_fragment>');
+        .replace('#include <opaque_fragment>', light + '\n#include <opaque_fragment>');
       if (rowsLook) applyWaterLookSwaps(shader, 'paddy', [['fragmentShader', PADDY_ROWS_PLAIN_GLSL, PADDY_ROWS_COARSE_GLSL]]);
     };
-    waterMat.customProgramCacheKey = () => 'kamakura-paddy-water-v2' + (rowsLook ? '-rows-33f' : '');
+    waterMat.customProgramCacheKey = () => 'kamakura-paddy-water-v2' + (rowsLook ? '-rows-33f' : '') + (sheen ? '-sheen-40' : '');
     waterMesh = new THREE.Mesh(waterGeo, waterMat);
     waterMesh.name = 'kamakura-paddy-water';
     waterMesh.renderOrder = 2;

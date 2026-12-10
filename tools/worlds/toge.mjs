@@ -46,6 +46,10 @@ const onRock = (bearing, r) => [
   Math.round((ROCK[1] + r * Math.cos((bearing * Math.PI) / 180)) * 10) / 10,
 ];
 
+// (W2c-40) The lookout stands on a ledge of the knoll's face above the camp, 7.5 m below the top. On the top it fell
+// under the overlook's buttons (the top lies 2 m below the eye, so all of it drew at the buttons' height).
+const LOOKOUT = onRock(122, 12.5);
+
 // The pass road in two parts: up to the bridge, and from the bridge along the cliff. In front of the overlook it winds
 // up from the lower left in an S (a bend to the left at y 38 to 45, then a sweep to the right along the camp's south
 // fence) to the bridge, below the camp (W2c-35: drawn straight, it read as a band laid across the grass).
@@ -224,6 +228,8 @@ export const MAP = freeze({
     // climb (46 degrees), so the path can wind round it.
     { op: 'mound', at: ROCK, radius: [32, 32], rot: 0, height: 19, shape: 'cos' },
     { op: 'flat', circle: [...ROCK, 4.5], height: CAMP + 18, blend: 2.5 },
+    // (W2c-40) A ledge on the knoll's face above the camp, for the lookout (see LOOKOUT).
+    { op: 'flat', circle: [...LOOKOUT, 3.6], height: CAMP + 10.5, blend: 2 },
     // The camp yard, in three terraces with short steps between them (W2c-35: one flat plaza read as a parade ground):
     // the store shed and the large tent stand 1.2 m above the yard with the fire, and the yard's south-west corner with
     // the long log pile lies 0.9 m below it. (The upper terrace stood 2.4 m higher before, over a 5 m ramp.)
@@ -328,7 +334,9 @@ export const MAP = freeze({
     { ...trodden([ROAD_SOUTH.at(-1), ...ROAD_BENDS.slice(0, -1), [3, 62]], 6.3), class: 'grass' },
     { class: 'rock', poly: [[0.5, 44], [5.5, 44], [3.5, 56], [-0.5, 56]], feather: 2 },
     { class: 'rock', poly: [[13, 45], [18, 45], [18, 56], [14, 56]], feather: 2 },
-    trodden([ROAD_SOUTH.at(-1), ...ROAD_BENDS], 2.8),
+    // (W2c-40) Bare mud, not `soil`: grass comes up on soil, and the bends read as grass with the pack trains walking
+    // on it.
+    { ...trodden([ROAD_SOUTH.at(-1), ...ROAD_BENDS], 2.8), class: 'mud' },
     // The far range is wooded in colour only (see forest.clearings).
     { class: 'forest', poly: NORTH_FACE, feather: 10 },
     // The valley's paddies, a kilometre and more from the overlook.
@@ -407,30 +415,37 @@ export const MAP = freeze({
       { type: 'tent', style: 'ridge', x: -21.5, y: 108.5, yaw: 180, size: [5, 3.5] },
       { type: 'tent', style: 'ridge', x: -34, y: 81.5, yaw: 115, size: [5.5, 4] },
       { type: 'tent', style: 'ridge', x: -28.5, y: 74.5, yaw: 115, size: [5.5, 4] },
-      { type: 'bales', x: -27.5, y: 89.5, count: 24 },
-      { type: 'bales', x: -23, y: 90, count: 18, yaw: 90 },
-      { type: 'bales', x: -30, y: 101, count: 28, yaw: 150 },
-      { type: 'bales', x: -36, y: 87, count: 15, yaw: 20 },
-      { type: 'bales', x: -15.5, y: 105.5, count: 14, yaw: 110 },
-      { type: 'bales', x: -29, y: 80.5, count: 12, yaw: 115 },
-      { type: 'bales', x: -23.5, y: 72.5, count: 10, yaw: 115 },
-      { type: 'bales', x: -19.5, y: 76.5, count: 8, yaw: 60 },
+      // (W2c-40) Every stack turns its ends to the overlook (yaw = the bearing from the item to the overlook), and
+      // every log pile lies 40 degrees off that line, so that it shows its cut ends and its length: seen from the side,
+      // a stack of bales read as a cone of straw and a log pile as a grey slab; the round ends make them bales and
+      // logs. (Turned straight at the overlook, a log pile stood up in the picture as a brown wall.) The counts leave
+      // two or three bales on the top row: a stack that comes to a point read as a cone of straw.
+      { type: 'bales', x: -27.5, y: 89.5, count: 24, yaw: 163 },
+      { type: 'bales', x: -23, y: 90, count: 18, yaw: 166 },
+      { type: 'bales', x: -30, y: 101, count: 28, yaw: 163 },
+      { type: 'bales', x: -36, y: 87, count: 12, yaw: 158 },
+      { type: 'bales', x: -15.5, y: 105.5, count: 12, yaw: 172 },
+      { type: 'bales', x: -29, y: 80.5, count: 12, yaw: 160 },
+      { type: 'bales', x: -23.5, y: 72.5, count: 9, yaw: 162 },
+      { type: 'bales', x: -19.5, y: 76.5, count: 7, yaw: 166 },
       // (W2c-35) Two more stacks: on the upper terrace by the large tent, and on the lower terrace by the long logs.
-      { type: 'bales', x: -1.5, y: 107, count: 20, yaw: 200 },
-      { type: 'bales', x: -32, y: 62.5, count: 16, yaw: 80 },
-      { type: 'lumber', x: -9.5, y: 68, yaw: 40, length: 5, count: 9 },
+      { type: 'bales', x: -1.5, y: 107, count: 18, yaw: 179 },
+      { type: 'bales', x: -32, y: 62.5, count: 18, yaw: 153 },
+      { type: 'lumber', x: -9.5, y: 68, yaw: 132, length: 5, count: 9 },
       // (W2c-35) Two more log piles: short logs at the yard's west fence and more behind the large tent.
-      { type: 'lumber', x: -38, y: 76, yaw: 175, length: 4, count: 12 },
-      { type: 'lumber', x: -14, y: 111, yaw: 95, length: 5, count: 15 },
+      { type: 'lumber', x: -38, y: 76, yaw: 193, length: 4, count: 12 },
+      { type: 'lumber', x: -14, y: 111, yaw: 133, length: 5, count: 15 },
       { type: 'cart', x: -19, y: 72, yaw: 60, load: 'bales' },
       { type: 'cart', x: -5.5, y: 72, yaw: 290 },
       // (W2c-35) A loaded cart waiting on the upper terrace, and one being mended (empty) on the lower terrace.
       { type: 'cart', x: -19, y: 101, yaw: 250, load: 'bales' },
       { type: 'cart', x: -26, y: 64, yaw: 100 },
       { type: 'campfire', x: -16, y: 83 },
-      { type: 'lumber', x: -21, y: 62, yaw: 80, length: 7, count: 20 },
-      // On the north of the knoll's top; its open front and steps face south, to the end of the path.
-      { type: 'lookout', x: ROCK[0], y: ROCK[1] + 2.3, yaw: 180, height: 2.4, size: [5, 4] },
+      { type: 'lumber', x: -21, y: 62, yaw: 121, length: 7, count: 20 },
+      // On its ledge, a watchtower at the lowest height the kind allows, its ladder turned to the overlook. (W2c-40: an
+      // open platform 2.4 m high stood on the north of the knoll's top. On the ledge, the overlook sees such a
+      // platform level with the eye, edge-on: two posts and a bar, read as a gate. The roof makes it a lookout.)
+      { type: 'tower', x: LOOKOUT[0], y: LOOKOUT[1], yaw: 162, height: 4 },
     ],
   },
   works: {
@@ -443,6 +458,8 @@ export const MAP = freeze({
       { id: 'gorge_rail', kind: 'rail', height_m: 1.1, xy_m: [[3.5, 67.5], [5, 77], [10, 85], [17, 93], [20, 104]] },
       // The outer side of the path up the lookout knoll, where it climbs across the face the overlook sees.
       { id: 'lookout_rail', kind: 'rail', height_m: 0.9, xy_m: beside(LOOKOUT_PATH.slice(1, 5), -1.4) },
+      // (W2c-40) A hitching rail in the yard: the horses standing there were not seen to be tied.
+      { id: 'hitch_rail', kind: 'rail', height_m: 1.1, xy_m: [[-14, 91], [-7, 97]] },
       // The camp's south and west sides.
       { id: 'camp_south_rail', kind: 'rail', height_m: 1, xy_m: [[-42, 60], [-30, 57.5], [-18.5, 56.5]] },
       { id: 'camp_west_rail', kind: 'rail', height_m: 1, xy_m: [[-42, 60], [-43, 75], [-43, 93]] },
@@ -486,9 +503,11 @@ export const MAP = freeze({
     // Layered rock on the face of the lookout knoll above the camp (the height grid alone draws such a wall as saw
     // teeth). Small blocks in thin beds: at the default size the face read as stacked slabs from the overlook.
     crags: [
-      { id: 'lookout_face', xy_m: [onRock(115, 9), onRock(115, 16), onRock(155, 17), onRock(195, 16), onRock(195, 9)], rise_m: 1.5, cell_m: 1.5, step_m: 0.8 },
+      // (W2c-40: from 142 degrees, clear of the lookout's ledge; it began at 115.)
+      { id: 'lookout_face', xy_m: [onRock(142, 9), onRock(142, 16), onRock(168, 17), onRock(195, 16), onRock(195, 9)], rise_m: 1.5, cell_m: 1.5, step_m: 0.8 },
       // (W2c-35) Its east shoulder, above the end of the yard: outside the path's last turns (radius 8.5 m and less there).
-      { id: 'lookout_face_e', xy_m: [onRock(75, 11.5), onRock(75, 17), onRock(108, 17.5), onRock(108, 11.5)], rise_m: 1.2, cell_m: 1.5, step_m: 0.8 },
+      // (W2c-40: to 101 degrees, clear of the lookout's ledge; it reached 108.)
+      { id: 'lookout_face_e', xy_m: [onRock(75, 11.5), onRock(75, 17), onRock(101, 17.5), onRock(101, 11.5)], rise_m: 1.2, cell_m: 1.5, step_m: 0.8 },
       // (W2c-35) The east rim of the gorge where the brook leaves the shelf, south of the bridge and clear of its end.
       { id: 'gorge_rim_e', xy_m: [[15.5, 39], [20, 40], [20.5, 46], [16, 46.5]], rise_m: 1, cell_m: 1.2, step_m: 0.7 },
     ],
@@ -498,19 +517,21 @@ export const MAP = freeze({
   horses: {
     // (Four entries on one road, seven trains in all: the engine spreads each entry's trains along the road. Some of
     // them come up the foreground road one behind the other and one goes along the cliff road; the rest are on the
-    // road south of the overlook. Two horses to a train as in the painting (W2c-35: three, and the trains in view read
+    // road south of the overlook. Three horses to a train (W2c-40: with two, as in the painting, a train on the bends
+    // read as two horses grazing apart, not as a file coming up the road; W2c-35 had three, and the trains in view read
     // as one long caravan of nine).)
     trains: [
-      { road: 'pass_road', count: 3, size: [2, 2], speed: 0.8, load: 'bales', handler: true },
-      { road: 'pass_road', count: 2, size: [2, 2], speed: 0.8, load: 'bales', handler: true },
-      { road: 'pass_road', count: 1, size: [2, 2], speed: 0.8, load: 'bales', handler: true },
-      { road: 'pass_road', count: 1, size: [2, 2], speed: 0.8, load: 'bales', handler: true },
+      { road: 'pass_road', count: 3, size: [3, 3], speed: 0.8, load: 'bales', handler: true },
+      { road: 'pass_road', count: 2, size: [3, 3], speed: 0.8, load: 'bales', handler: true },
+      { road: 'pass_road', count: 1, size: [3, 3], speed: 0.8, load: 'bales', handler: true },
+      { road: 'pass_road', count: 1, size: [3, 3], speed: 0.8, load: 'bales', handler: true },
     ],
+    // (W2c-40) Side by side at the hitching rail, heads to it.
     standing: [
-      { x: -12.5, y: 90.5, yaw: 250, pose: 'stand', load: 'bales' },
-      { x: -9.5, y: 89, yaw: 240, pose: 'stand', load: 'bales' },
-      { x: -6, y: 86.5, yaw: 300, pose: 'graze' },
-      { x: -16, y: 89.5, yaw: 170, pose: 'stand', load: 'bales' },
+      { x: -12, y: 90.8, yaw: 319, pose: 'stand', load: 'bales' },
+      { x: -10.2, y: 92.3, yaw: 319, pose: 'stand', load: 'bales' },
+      { x: -8.5, y: 93.8, yaw: 319, pose: 'stand' },
+      { x: -6.7, y: 95.3, yaw: 319, pose: 'stand', load: 'bales' },
     ],
   },
   // The men of the camp.

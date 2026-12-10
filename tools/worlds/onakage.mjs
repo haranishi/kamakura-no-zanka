@@ -201,8 +201,10 @@ export const MAP = freeze({
     // (2 m to each side: at 2.6 m the band was half again as wide as the 3.5 m road, W2c-35.)
     trodden(KAIDO.slice(1), 2), // from just inside the grid's south edge
     trodden(EDGE_PATH, 1.2),
-    // Rock outcrops on the knoll, and the bare top of the archer's rock.
-    { class: 'rock', circle: [...ROCK, 4.5], feather: 1.5 },
+    // Rock outcrops on the knoll, and the bare top of the archer's rock. (W2c-40: the top in the pale stone of ground.gravel,
+    // which no other ground here uses. In the rock colour of the outcrops it lay in the shade of its own dome as dark earth,
+    // and both critics saw the archer standing on a bank of soil.)
+    { class: 'gravel', circle: [...ROCK, 5.5], feather: 1.5 },
     // (The east slope's outcrop moved from (19, 66) to (18, 67) in W2c-35 round 3, to keep 2 m clear of the highway's band.)
     ...[[16.75, 95.5, 3.8], [30, 98, 3], [2.2, 60.3, 4.5], [18, 67, 4.5], [2, 42, 3.8], [13.5, 49, 2.5]].map(([x, y, r]) => ({
       class: 'rock',
@@ -284,7 +286,10 @@ export const MAP = freeze({
   },
   // The bamboo grove behind the camp: a pale band between the tent and the dark wood.
   // (Its front moved up to the enlarged camp in W2c-35.)
-  bamboo: [{ where: [[-70, 156.5], [-36, 157.5], [-32, 174], [-44, 194], [-70, 192]], density: 600, height: [8, 14] }],
+  // W2c-40: at 600 clumps a hectare and 8 to 14 m it stood no higher than the broadleaves round it, and both critics read it
+  // as the dark wood. Now dense, taller than the wood's edge and in thicker clumps. (Its outline stays: a grove that grows
+  // or moves takes ground from the wood, and every tree of the map moves with the wood's shuffle.)
+  bamboo: [{ where: [[-70, 156.5], [-36, 157.5], [-32, 174], [-44, 194], [-70, 192]], density: 900, height: [13, 18], radius: [1.2, 2.4] }],
   trees: [
     // (W2c-35 round 3 moved the trees and bushes that stood within 2 m of the highway's band out from it: the tree at
     // (31, 80), the pine at (43, 69), and bushes at (52, 83.5), (30.5, 47.5), (32, 49), (26, 70), (19.5, 61.5) and
@@ -396,10 +401,12 @@ export const MAP = freeze({
       // Round 2: two low groups of small stones on the faces the moved overlook looks at.
       { id: 'face_stones_w', shape: 'disc', x: -8, y: 45.5, radius: 2.5, count: 5, size_m: [0.5, 1.2] },
       { id: 'face_stones_e', shape: 'disc', x: 29, y: 75.5, radius: 2.2, count: 4, size_m: [0.6, 1.2] },
-      // Boulders round the south and west foot of the archer's rock (its top stays free for the two men).
+      // Boulders round the archer's rock (its top stays free for the two men). On its north and east rim since W2c-40, where
+      // the overlook sees them behind and beside the archer: round the south and west foot they lay at the frame's lower
+      // edge, under the overlay text.
       {
-        id: 'archer_rock', shape: 'line', xy_m: [[-16, 36], [-15.5, 31.5], [-12.5, 29.5], [-8, 29.5]],
-        width: 2.5, count: 7, size_m: [1, 2.4],
+        id: 'archer_rock', shape: 'line', xy_m: [[-16.5, 36.5], [-14, 38.6], [-9.5, 38.8], [-6, 36.5], [-5.5, 32.5]],
+        width: 2, count: 9, size_m: [1, 2.4],
       },
     ],
   },
@@ -441,7 +448,9 @@ export const MAP = freeze({
   soldiers: [
     // (Under the summit tree's crown since W2c-35, 10 m in front of the top; at (12.5, 82) they stood 7 m from it.)
     { x: 7, y: 85.5, yaw: 20, kind: 'scout', count: 3, spread: 1.5, form: 'cluster' },
-    { x: -11, y: 34, yaw: 20, kind: 'archer', count: 1, cape: 1 },
+    // (W2c-40: turned from 20 to 250 degrees, to look out west over the farm, side on to the overlook. With his back to it
+    // the body hid the bow and the cape showed as a small patch; side on, the bow in his near hand and the cape show in outline.)
+    { x: -11, y: 34, yaw: 250, kind: 'archer', count: 1, cape: 1 },
     { x: -9.5, y: 33, yaw: 40, kind: 'scout', count: 1, pose: 'sit' },
     { x: 62, y: 128, yaw: 207, kind: 'guard', count: 1 },
     { x: 67.5, y: 127, yaw: 207, kind: 'guard', count: 1 },
@@ -469,7 +478,8 @@ export const MAP = freeze({
   // the default the sunlit knoll came out at 56 of 255 where the picture has 79 (now 75). The forest floor is lighter
   // too, so that it does not show as a dark band where the low wood on the knoll's flank lets the ground through. The
   // paddies are darker than the default, to stand out from that grass.
-  ground: { grass: [184, 202, 122], forest: [104, 114, 66], paddy: [88, 112, 60] },
+  // The gravel colour is the pale stone of the archer's rock (W2c-40; the only gravel here).
+  ground: { grass: [184, 202, 122], forest: [104, 114, 66], paddy: [88, 112, 60], gravel: [206, 202, 190] },
   meta: {
     title: '女影原',
     time: 'morning',
@@ -499,9 +509,16 @@ export const MAP = freeze({
       { bearing_deg: 8, width_deg: 36, height_deg: 2.8, kind: 'range', depth: 0.6 },
       { bearing_deg: 32, width_deg: 40, height_deg: 3.8, kind: 'range', depth: 0.3 },
     ],
-    // Mist over the crests of the first and second ridges. The overlook stands lower than their crowns and sees no valley
-    // floor behind them, so the sheets float at crown height: each veils the foot of the ridge behind it.
+    // W2c-40: mist in the low ground between the wooded moor and the first ridge, and in the ridge's gap where the highway goes
+    // through. The sheets below this list lie 590 to 990 m from the overlook: the game draws a sheet whole only to 560 m (700 m
+    // at the first lowered quality step, where the overlook is taken, and 900 m above it), so the critics saw no mist at all.
+    // These lie 470 to 540 m out, and float over the crowns of the wood below them.
     wisps: [
+      { x: -170, y: 350, radius_m: 110, height_m: 12, lift_m: 12, strength: 1 },
+      { x: 30, y: 510, radius_m: 120, height_m: 12, lift_m: 14, strength: 1 },
+      { x: 230, y: 370, radius_m: 110, height_m: 12, lift_m: 20, strength: 1 },
+      // Mist over the crests of the first and second ridges. The overlook stands lower than their crowns and sees no valley
+      // floor behind them, so the sheets float at crown height: each veils the foot of the ridge behind it.
       { x: -380, y: 735, radius_m: 150, height_m: 10, lift_m: 12, strength: 1 },
       { x: -60, y: 725, radius_m: 150, height_m: 10, lift_m: 12, strength: 1 },
       { x: 260, y: 745, radius_m: 150, height_m: 10, lift_m: 12, strength: 1 },

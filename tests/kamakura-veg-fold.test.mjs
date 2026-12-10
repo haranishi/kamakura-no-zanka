@@ -54,13 +54,17 @@ test('the keep factor is the dissolve weight it replaces: the uLod window times 
 });
 
 test('folding: every tree program folds by the band weight before the wind, and keeps no part alpha in the fragment', () => {
-  for (const quality of ['standard', 'light']) {
-    const v = view(quality), steps = quality !== 'light';
-    for (const { key, part, mesh, board, species } of v.meshes) {
+  // W2c-40: by default the near band (the near model leaving, the middle one entering) runs on the straight-line distance;
+  // ?vnear3d=0 keeps every band on the ground distance (W2c-39b's text).
+  for (const quality of ['standard', 'light']) for (const near3d of [true, false]) {
+    const v = view(quality, near3d ? '' : '?vnear3d=0'), steps = quality !== 'light';
+    for (const { key, part, mesh, board, species, level } of v.meshes) {
       const range = rangeOf(quality, species), s = compile(mesh.material, 'lambert'), vs = s.vertexShader, fs = s.fragmentShader;
       const fade = `(1.0-smoothstep(${range.toFixed(1)},${(range + 5).toFixed(1)},kzLodDist))`;
+      const nearBand = near3d && !board && level < 2, enter = nearBand && level === 1 ? 'kzLodNear' : 'kzLodDist', leave = nearBand && level === 0 ? 'kzLodNear' : 'kzLodDist';
       assert(vs.includes('float kzLodDist = distance(treeOrigin.xz,cameraPosition.xz);'), `${key}/${part}: keep distance`);
-      assert(vs.includes(`float kzLodKeep = (uLod.x < 0.0 ? 1.0 : smoothstep(uLod.x,uLod.y,kzLodDist))*(uLod.z < 0.0 ? 1.0 : 1.0-smoothstep(uLod.z,uLod.w,kzLodDist))*${fade};`), `${key}/${part}: keep factor`);
+      assert.equal(vs.includes('float kzLodNear = distance(treeOrigin,cameraPosition);'), nearBand, `${key}/${part}: near band distance`);
+      assert(vs.includes(`float kzLodKeep = (uLod.x < 0.0 ? 1.0 : smoothstep(uLod.x,uLod.y,${enter}))*(uLod.z < 0.0 ? 1.0 : 1.0-smoothstep(uLod.z,uLod.w,${leave}))*${fade};`), `${key}/${part}: keep factor`);
       assert(vs.includes('vTreeWeight = 1.0;') && !/vTreeWeight = enter\*leave/.test(vs), `${key}/${part}: the dissolve weight survived`);
       if (board) {
         const fold = vs.indexOf('transformed = vec3(0.0,uKzBoardMid,0.0) + (transformed - vec3(0.0,uKzBoardMid,0.0))*kzLodKeep;');
@@ -79,7 +83,7 @@ test('folding: every tree program folds by the band weight before the wind, and 
       assert.equal(quarter, steps, `${key}/${part}: quarter coverage only where coverage is used`);
       assert.equal(mesh.material.alphaToCoverage, steps, `${key}/${part}: coverage follows the quality`);
       // The look hooks append their own parts after this one (-veg5-…, -veg6-…).
-      assert(new RegExp(`-kamakura-${range}-fold${steps ? '-steps' : ''}(-veg|$)`).test(mesh.material.customProgramCacheKey()), `${key}/${part}: cache key`);
+      assert(new RegExp(`-kamakura-${range}-fold${nearBand ? '-near3d' : ''}${steps ? '-steps' : ''}(-veg|$)`).test(mesh.material.customProgramCacheKey()), `${key}/${part}: cache key`);
     }
     v.dispose();
   }
@@ -106,10 +110,12 @@ test('?vfold=0&vcov=0 gives the dissolve back exactly; each flag alone changes o
 });
 
 test('the quarter rounding keeps every coverage level and maps an alpha near a level onto it', () => {
-  const q = a => Math.floor(a * 4 + .5) / 4;
+  // The same expression the shader holds (the test above reads it out of the compiled program), on the same constant.
+  const steps = VEG_COVERAGE_STEPS, q = a => Math.floor(a * steps + .5) / steps;
+  const want = Array.from({ length: steps + 1 }, (_, k) => k / steps);
   const levels = new Set(); for (let a = 0; a <= 1; a += 1 / 512) levels.add(q(a));
-  assert.deepEqual([...levels].sort(), [0, .25, .5, .75, 1]);
-  for (const level of [0, .25, .5, .75, 1]) for (const e of [-1 / 32, 0, 1 / 32]) if (level + e >= 0 && level + e <= 1) assert.equal(q(level + e), level);
+  assert.deepEqual([...levels].sort((a, b) => a - b), want);
+  for (const level of want) for (const e of [-1 / (8 * steps), 0, 1 / (8 * steps)]) if (level + e >= 0 && level + e <= 1) assert.equal(q(level + e), level);
   // Monotone: a thicker leaf never covers fewer samples.
   let last = 0; for (let a = 0; a <= 1; a += 1 / 1024) { assert(q(a) >= last); last = q(a); }
 });

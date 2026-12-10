@@ -118,8 +118,12 @@ test('maps without water_look hand the GPU what main does: river, paddy and rock
   assert.deepEqual(await waterPrint({ quality: 'light' }), MAIN.water.light);
   assert.deepEqual(await waterPrint({ search: '?time=dusk' }), MAIN.water.dusk);
   assert.deepEqual(await waterPrint({ disc: DISC_OFF }), MAIN.water.discOff);
-  assert.deepEqual(paddyPrint(), MAIN.paddy.plain);
-  assert.deepEqual(paddyPrint({ quality: 'light' }), MAIN.paddy.light);
+  // W2c-40 lays the sky's sheen on the paddy water by default; with it off (?paddysheen=0) the paddy is main's to the byte
+  // (main ignores the flag, so its prints stand for that address too). The prints do see the sheen.
+  assert.deepEqual(paddyPrint({ search: '?paddysheen=0' }), MAIN.paddy.plain);
+  assert.deepEqual(paddyPrint({ search: '?paddysheen=0', quality: 'light' }), MAIN.paddy.light);
+  assert.notDeepEqual(paddyPrint(), MAIN.paddy.plain);
+  assert.notDeepEqual(paddyPrint({ quality: 'light' }), MAIN.paddy.light);
   assert.deepEqual(riverlifePrint(), MAIN.riverlife.plain);
   assert.deepEqual(riverlifePrint({ meta: {} }), MAIN.riverlife.plain);
   assert.deepEqual(riverlifePrint({ quality: 'light' }), MAIN.riverlife.light);
@@ -135,10 +139,10 @@ test('&waterlook=0, and look parts that do not reach a view, give main\'s finger
     [{ meta: LOOK, search: '?watersky=0&waterwhite=0' }, MAIN.water.plain],
   ]) assert.deepEqual(await waterPrint(options), want, 'river ' + JSON.stringify(options));
   for (const [options, want] of [
-    [{ meta: LOOK, search: '?waterlook=0' }, MAIN.paddy.plain],
-    [{ meta: LOOK, search: '?waterlook=0', quality: 'light' }, MAIN.paddy.light],
-    [{ meta: LOOK, search: '?paddyrows=0' }, MAIN.paddy.plain],
-    [{ meta: { water_look: { sky: 0.6, white: 0.7 } } }, MAIN.paddy.plain],
+    [{ meta: LOOK, search: '?waterlook=0&paddysheen=0' }, MAIN.paddy.plain],
+    [{ meta: LOOK, search: '?waterlook=0&paddysheen=0', quality: 'light' }, MAIN.paddy.light],
+    [{ meta: LOOK, search: '?paddyrows=0&paddysheen=0' }, MAIN.paddy.plain],
+    [{ meta: { water_look: { sky: 0.6, white: 0.7 } }, search: '?paddysheen=0' }, MAIN.paddy.plain],
   ]) assert.deepEqual(paddyPrint(options), want, 'paddy ' + JSON.stringify(options));
   for (const [options, want] of [
     [{ meta: LOOK, search: '?waterlook=0' }, MAIN.riverlife.plain],
@@ -151,7 +155,7 @@ test('&waterlook=0, and look parts that do not reach a view, give main\'s finger
 test('a river with the look: three uniforms, a slope attribute, every swap once and its own key; undone, it is main\'s', async () => {
   const { riverLookSwaps } = await load('kamakura-water-view.js');
   const view = await waterView({ meta: LOOK }), shader = compile(view.material, 'standard');
-  assert.equal(view.material.customProgramCacheKey(), 'kamakura-water-11-shore6-look-33f');
+  assert.equal(view.material.customProgramCacheKey(), 'kamakura-water-11-shore6-look-33f-wflow');
   assert.equal(view.group.children.length, MAIN.water.plain.meshes);
 
   const list = uniformList(shader.uniforms), own = list.filter(([n]) => n.startsWith('uWaterLook'));
@@ -201,9 +205,8 @@ test('a river with the look: three uniforms, a slope attribute, every swap once 
     'float lookPatch=mix(0.2,0.8,shoreNoise(vec2(vWUv.x*vWHalf/3.5,vWUv.y/6.0)+vec2(6.7,2.9)));',
     'float lookReach=clamp((vWSlope-0.025)/0.035,0.0,1.0)*(1.0-0.5*smoothstep(.5,1.0,edge));',
     'lookSteep*=smoothstep(lookPatch-0.2,lookPatch+0.2,lookReach);',
-    'lookFleckP=mat2(0.8253,0.5646,-0.5646,0.8253)*lookFleckP;',
     'float lookCut=.65*shoreNoise(lookFleckP)+.35*shoreNoise(lookFleckP*2.3+vec2(5.3,1.7));',
-    'smoothstep(0.368,0.668,lookCut)*(.55+.45*shoreNoise(lookFleckP*1.7+vec2(8.1,4.4)))',
+    'smoothstep(0.369,0.669,lookCut)*(.55+.45*shoreNoise(lookFleckP*1.7+vec2(8.1,4.4)))',
     'if(lookSteep>0.0)',
     'float lookFar=smoothstep(.35,1.0,riverPixel6),lookFleck=0.35;',
     'if(lookFar<1.0)',
@@ -211,6 +214,8 @@ test('a river with the look: three uniforms, a slope attribute, every swap once 
     'lookWhite=lookSteep*lookFleck;',
     'vec3(0.86,0.9,0.88)*mix(0.55,1.0,uWaterLookDay)',
   ]) assert(f.includes(part), part);
+  // W2c-40: the flecks are read on the flow's own axes (no turned lattice).
+  assert(!f.includes('lookFleckP=mat2('), 'no turn of the fleck lattice');
   // White comes after the foam's cap, and the last cap holds it at .85.
   const foamCap = swaps.find(s => s[1].startsWith('if(foam>.04)'))[1], lastCap = swaps.find(s => s[1].startsWith('if(uShore3>.5'))[1];
   const at = s => { const i = f.indexOf(s); assert(i >= 0, s); return i; };
@@ -220,8 +225,41 @@ test('a river with the look: three uniforms, a slope attribute, every swap once 
 
   // With the sun disc off as well, both keys stay apart.
   const both = await waterView({ meta: LOOK, disc: DISC_OFF });
-  assert.equal(both.material.customProgramCacheKey(), 'kamakura-water-11-shore6-disc-off-look-33f');
+  assert.equal(both.material.customProgramCacheKey(), 'kamakura-water-11-shore6-disc-off-look-33f-wflow');
   for (const v of [view, dusk, both]) v.dispose();
+});
+
+test('W2c-40: &wflow=0 gives the turned white flecks of W2c-39b (main), with main\'s key; only the two fleck lines differ', async () => {
+  const { riverLookSwaps } = await load('kamakura-water-view.js');
+  const { whiteFlowEnabled } = await load('kamakura-water-look.js');
+  assert.equal(whiteFlowEnabled(''), true);
+  assert.equal(whiteFlowEnabled('?wflow=0'), false);
+  assert.equal(whiteFlowEnabled('?wflow=1'), true);
+  const flow = await waterView({ meta: LOOK }), turned = await waterView({ meta: LOOK, search: '?wflow=0' });
+  assert.equal(turned.material.customProgramCacheKey(), 'kamakura-water-11-shore6-look-33f');
+  const off = await waterView({ meta: LOOK, search: '?wflow=0', disc: DISC_OFF });
+  assert.equal(off.material.customProgramCacheKey(), 'kamakura-water-11-shore6-disc-off-look-33f');
+  const a = compile(flow.material, 'standard'), b = compile(turned.material, 'standard');
+  // Main's fleck lines, as W2c-39b wrote them.
+  for (const part of [
+    'lookFleckP=mat2(0.8253,0.5646,-0.5646,0.8253)*lookFleckP;',
+    'smoothstep(0.368,0.668,lookCut)*(.55+.45*shoreNoise(lookFleckP*1.7+vec2(8.1,4.4)))',
+  ]) { assert(b.fragmentShader.includes(part), part); assert(!a.fragmentShader.includes(part), part); }
+  // Undoing the turned swaps gives main's plain text, and the vertex shaders and uniforms are the same either way.
+  let text = { vertexShader: b.vertexShader, fragmentShader: b.fragmentShader };
+  for (const [stage, from, to] of riverLookSwaps(false)) text = { ...text, [stage]: text[stage].replace(to, () => from) };
+  assert.equal(digest(text.vertexShader + '\n@@\n' + text.fragmentShader), MAIN.water.plain.shader);
+  assert.equal(a.vertexShader, b.vertexShader);
+  assert.equal(digest(uniformList(a.uniforms)), digest(uniformList(b.uniforms)));
+  const la = a.fragmentShader.split('\n'), lb = b.fragmentShader.split('\n');
+  assert.deepEqual(lb.filter(l => !la.includes(l)).map(l => l.trim()), [
+    'lookFleckP=mat2(0.8253,0.5646,-0.5646,0.8253)*lookFleckP;',
+    'lookFleck=mix(smoothstep(0.368,0.668,lookCut)*(.55+.45*shoreNoise(lookFleckP*1.7+vec2(8.1,4.4))),lookFleck,lookFar);',
+  ]);
+  assert.deepEqual(la.filter(l => !lb.includes(l)).map(l => l.trim()), [
+    'lookFleck=mix(smoothstep(0.369,0.669,lookCut)*(.55+.45*shoreNoise(lookFleckP*1.7+vec2(8.1,4.4))),lookFleck,lookFar);',
+  ]);
+  for (const v of [flow, turned, off]) v.dispose();
 });
 
 test('the slope attribute is the bed slope of the ribbon, with the vertical scale taken out', async () => {
@@ -365,7 +403,8 @@ test('rock-wake cards with white: colour toward [.82,.86,.84] under a .42 + .43 
 });
 
 test('paddy rows with the look: the rows line becomes the coarse rows, the rest and the rice stay main\'s', () => {
-  const plain = paddyLayer(), look = paddyLayer({ meta: { water_look: { rows: true } } });
+  // (Without W2c-40's sheen, so the key is main's; tests/kamakura-paddy-sheen.test.mjs takes the two together.)
+  const plain = paddyLayer({ search: '?paddysheen=0' }), look = paddyLayer({ meta: { water_look: { rows: true } }, search: '?paddysheen=0' });
   assert.equal(look.waterMesh.material.customProgramCacheKey(), 'kamakura-paddy-water-v2-rows-33f');
   assert.equal(look.seedlingMesh.material.customProgramCacheKey(), 'kamakura-paddy-rice-v1');
   assert.equal(look.group.children.length, plain.group.children.length);
@@ -474,7 +513,7 @@ test('the look\'s river and paddy shaders compile (glslc, when installed)', asyn
   river.dispose(); both.dispose(); rows.dispose();
 });
 
-test('W2c-39 and 39b: the white flecks are bent, turned and cut from two octaves, and keep the far mean', () => {
+test('W2c-39, 39b and 40: the white flecks are bent and cut from two octaves, turned (&wflow=0) or not, and keep the far mean', () => {
   // The GLSL twin of shoreNoise (the same sin hash and smooth lattice), read where the shader reads it.
   const fract = x => x - Math.floor(x), h = (x, y) => fract(Math.sin(x * 127.1 + y * 311.7) * 43758.5453);
   const sm = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
@@ -485,12 +524,14 @@ test('W2c-39 and 39b: the white flecks are bent, turned and cut from two octaves
   };
   // W2c-39b: the lattice is turned off the flow and two octaves are cut (one octave on the flow's axes kept straight
   // sides at the overlook's grazing angle); whiteCut is where the cut keeps the mean.
-  const c = Math.cos(WATER_LOOK.whiteTurn), sn = Math.sin(WATER_LOOK.whiteTurn), cut = WATER_LOOK.whiteCut;
+  // W2c-40: on the flow's axes (turn 0) whiteFlowCut is where the cut keeps the mean.
+  const k = 1 / WATER_LOOK.whiteBendCells, s = WATER_LOOK.whiteBendShift;
+  for (const [turn, cut] of [[WATER_LOOK.whiteTurn, WATER_LOOK.whiteCut], [0, WATER_LOOK.whiteFlowCut]]) {
+  const c = Math.cos(turn), sn = Math.sin(turn);
   const fleck = (x0, y0) => {
     const x = c * x0 - sn * y0, y = sn * x0 + c * y0;
     return sm(cut, cut + 0.3, 0.65 * noise(x, y) + 0.35 * noise(x * 2.3 + 5.3, y * 2.3 + 1.7)) * (0.55 + 0.45 * noise(x * 1.7 + 8.1, y * 1.7 + 4.4));
   };
-  const k = 1 / WATER_LOOK.whiteBendCells, s = WATER_LOOK.whiteBendShift;
   let sum = 0, n = 0, straight = 0;
   for (let i = 0; i < 400; i++) for (let j = 0; j < 400; j++) {
     const x = i * 0.1373 + 0.05, y = j * 0.1291 + 0.07;
@@ -499,7 +540,9 @@ test('W2c-39 and 39b: the white flecks are bent, turned and cut from two octaves
     // An edge of the cut along a lattice line: the pattern is cut on one side of x = whole and not along it.
     if (j % 4 === 0) straight += Math.abs((fleck(bx, by) > 0.2) - (fleck(bx, by + 0.12) > 0.2));
   }
-  assert(Math.abs(sum / n - WATER_LOOK.whiteFarMean) < 0.01, `bent mean ${sum / n} for ${WATER_LOOK.whiteFarMean}`);
+  assert(Math.abs(sum / n - WATER_LOOK.whiteFarMean) < 0.01, `turn ${turn}: bent mean ${sum / n} for ${WATER_LOOK.whiteFarMean}`);
+  assert(straight > 0);
+  }
   // The bend moves a point by up to half the shift each way, and smoothly: neighbours a tenth of a fleck apart move by
   // much less than that (no tearing of the pattern).
   for (let i = 0; i < 2000; i++) {
@@ -509,5 +552,4 @@ test('W2c-39 and 39b: the white flecks are bent, turned and cut from two octaves
     assert(Math.abs(ax) <= s / 2 && Math.abs(ay) <= s / 2);
     assert(Math.hypot(cx - ax, cy - ay) < d * s * k * 2, 'the bend is smooth');
   }
-  assert(straight > 0);
 });

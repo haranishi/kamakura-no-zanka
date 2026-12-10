@@ -8,7 +8,7 @@ import { TREES } from './config.js';
 import { treeMaterials } from './tree-materials.js';
 import { treeGeometry } from './tree-geometry.js';
 import { canopyHandoff, stands2Enabled, canopyEnabled } from './kamakura-canopy.js';
-import { TREE_NAMES, vegCircles, mapVeg } from './kamakura-veg.js';
+import { TREE_NAMES, vegCircles, mapVeg, vegFoldEnabled, vegNear3dEnabled, VEG_NEAR3D_SLACK } from './kamakura-veg.js';
 import { formVariants } from './kamakura-tree-forms.js';
 import { buildKamakuraVeg, vegHeight } from './kamakura-veg-view.js';
 import { planStandChunks, generateStandChunk, combineStandChunks, standColor } from './kamakura-stands.js';
@@ -211,7 +211,11 @@ export function buildKamakuraStands(prepared, { wind, sunDir, quality = 'standar
     const [x, z] = key.split(',').map(Number);
     childTiles.push({ key, x: x * 256, z: z * 256, active: false });
   }
-  let children, disposed = false, lastX = Infinity, lastZ = Infinity, rangeScale = 1, dirty = true;
+  // W2c-40 (kamakura-veg.js vegNear3dEnabled): with the near band on the straight-line distance a climb moves the band as a walk does,
+  // and a selection holds for VEG_NEAR3D_SLACK of height: choose again after half of it (the walk alone would leave the near
+  // trees folded away from a camera rising straight up, and no middle ones chosen).
+  const near3d = vegFoldEnabled(search) && vegNear3dEnabled(search);
+  let children, disposed = false, lastX = Infinity, lastZ = Infinity, lastY = Infinity, rangeScale = 1, dirty = true;
   const variants = vegLook?.forms ? formVariants(TREES.variants) : TREES.variants;
   const families = [];
   for (const species of [0, 1, 2]) for (let shape = 0; shape < variants[TREE_NAMES[species]]; shape++) families.push(`${species}/${shape}`);
@@ -359,9 +363,9 @@ export function buildKamakuraStands(prepared, { wind, sunDir, quality = 'standar
       }
     }
     if (changed) children.replacePrepared(combineStandChunks(resident));
-    if (changed || dirty || Math.hypot(pos.x - lastX, pos.z - lastZ) >= STANDS2.movement) {
+    if (changed || dirty || Math.hypot(pos.x - lastX, pos.z - lastZ) >= STANDS2.movement || near3d && Math.abs((pos.y ?? 0) - lastY) >= VEG_NEAR3D_SLACK / 2) {
       if (childTiles.length) stats.children = children.update(camera, changed || dirty);
-      lastX = pos.x; lastZ = pos.z; dirty = false;
+      lastX = pos.x; lastZ = pos.z; lastY = pos.y ?? 0; dirty = false;
     }
     stats.chunks = resident.size; stats.pending = pending; stats.distant = drawn.instances;
     return stats;

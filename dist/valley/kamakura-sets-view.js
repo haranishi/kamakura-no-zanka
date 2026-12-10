@@ -1,7 +1,7 @@
 // Optional camp and village sets layer: up to 8 fixed batches, shared wind cloth sway, shader LOD, colliders and debug reader.
 import * as THREE from '../vendor/three.module.min.js';
 import { SETS as S, setsEnabled, setsPlacementBatches, setsPolicy } from './kamakura-sets.js';
-import { buildSetsGeometries, setsInstanceColor } from './kamakura-sets-kit.js';
+import { buildSetsGeometries, setsInstanceColor, setsLogWood } from './kamakura-sets-kit.js';
 import { GUST_GLSL } from './kamakura-gust.js';
 import { addColliderCircles, buildColliders } from './collision.js';
 
@@ -188,7 +188,7 @@ export function createKamakuraSets(context) {
   }
 
   function build() {
-    const built = buildSetsGeometries(result, { debug });
+    const built = buildSetsGeometries(result, { debug, logWood: setsLogWood(context.search) });
     const dummy = new THREE.Object3D(), up = new THREE.Vector3(0, 1, 0), dir = new THREE.Vector3();
 
     addBatch('log', 'instanced', false, built.log, result.logs, (mesh, i, it) => {

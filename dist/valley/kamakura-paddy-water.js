@@ -64,6 +64,19 @@ export function paddyEnabled(search = '') {
   const q = new URLSearchParams(search);
   return q.get('paddy') !== '0' && q.get('layers') !== '0';
 }
+// W2c-40: the water mirrors the sky at the height it is seen at (the sky dome's own low, mid and zenith colours) instead of
+// one low-sky colour, by Schlick's share lifted to `floor`, over the water's own colour darkened by `body`, the share moved
+// +-`patch` by wind patches `patchM` across. In the golden light of fuchu the one low-sky colour was a warm grey: with the
+// rice's green over it the plots took the grass's own brightness and read as flat grey-green boards, half see-through
+// near the overlook. The sheen comes in past `nearM` from the eye (the water at a walker's feet stays as it was); where
+// whole it hides the ground to `alpha`. It keeps no edge of its own along the bund: a plot of 2 m cells lies mostly
+// within a cell of its bund, so a sheen fading in over the first 1.6 m left grey frames round a blue middle, and a thin
+// dark rim drew dark triangles in the corner cells (the distance is one number per corner, 0 on the outline).
+// `&paddysheen=0` keeps W2c-39's water.
+export const PADDY_SHEEN = Object.freeze({
+  nearM: Object.freeze([8, 20]), floor: 0.5, body: 0.6, patchM: 9, patch: 0.12, alpha: 0.96,
+});
+export const paddySheenEnabled = (search = '') => new URLSearchParams(search).get('paddysheen') !== '0';
 export function paddyPolicy(quality = 'standard', step = 0) {
   const s = Math.max(0, Math.min(3, step | 0));
   const row = PADDY.steps[s];

@@ -16,6 +16,11 @@ export const LIGHT_TIMES = Object.freeze({
 export const CLOUD = Object.freeze({ height: 700, scale: 520, speed: 10, low: .46, high: .80, gain: 1, octaves: Object.freeze([.62, .28, .10]) });
 // How strongly the shafts are added (linear light, before the tone map), their cap, and how wide they reach around the sun.
 export const SHAFT = Object.freeze({ gain: 1.05, cap: .6, reach: .45, sky: .4, source: .35 });
+// W2c-40 (&shaftdepth=0 turns it off): on a surface the shaft light is the air's glow in front of it, so it grows with the
+// surface's distance, 1 - exp(-d / SHAFT_DEPTH_M). In full, a crown on a ridge 400 m away against the sky near the sun
+// was washed pale down to the skyline and seemed to float, apart from its trunk.
+export const SHAFT_DEPTH_M = 1100;
+export const shaftDepthEnabled = (search = '') => new URLSearchParams(search).get('shaftdepth') !== '0';
 // High-altitude multiplier: metres above local terrain, smooth transition.
 export const CLOUD_HIGH = Object.freeze({ low:250, high:750, scale:3, strength:.45 });
 export function cloudHigh(height, enabled, out) {
@@ -204,7 +209,7 @@ export function lightFinalShader(legacy, options) {
     mist+(mode==='mist' ? `gl_FragColor=vec4(vec3(${options.mist ? 'mistAmount' : '0.'}),1.); return;` : '')+
     (options.mist ? 'if(mistAmount>0.) c=mix(c,kzMistColor(kzWorldPosition(pointView)),mistAmount);' : '')+
     (options.shafts ? `vec2 rayDelta=(vUv-sunUV)*vec2(aspect,1.);
-      if(shaftStrength>0.) c+=sunColor*min(${SHAFT.cap.toFixed(2)},texture2D(shaftTex,vUv).r*shaftStrength*${SHAFT.gain.toFixed(2)})*exp(-dot(rayDelta,rayDelta)/${SHAFT.reach.toFixed(2)})*(skyPixel?${SHAFT.sky.toFixed(2)}:1.);` : '');
+      if(shaftStrength>0.) c+=sunColor*min(${SHAFT.cap.toFixed(2)},texture2D(shaftTex,vUv).r*shaftStrength*${SHAFT.gain.toFixed(2)})*exp(-dot(rayDelta,rayDelta)/${SHAFT.reach.toFixed(2)})*(skyPixel?${SHAFT.sky.toFixed(2)}:${options.shaftdepth ? `1.-exp(-length(pointView)/${SHAFT_DEPTH_M.toFixed(1)})` : '1.'});` : '');
   return declarations+legacy.replace('void main(){','void main(){'+start)
     .replace('if(bloomStrength>0.)',effect+'\n      if(bloomStrength>0.)');
 }
