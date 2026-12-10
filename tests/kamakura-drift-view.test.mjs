@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import * as THREE from '../dist/vendor/three.module.min.js';
 import { createKamakuraDrift } from '../dist/valley/kamakura-drift-view.js';
-import { DRIFT, DRIFT_KINDS, driftAmounts, driftFlyShare } from '../dist/valley/kamakura-drift.js';
+import { DRIFT, DRIFT_KINDS, driftAmounts, driftFlyShare, driftFlyBigKeep, driftFlyBigShare } from '../dist/valley/kamakura-drift.js';
 import { load } from './helpers/tree-modules.mjs';
 const { installFog } = await load('atmosphere.js');
 
@@ -192,4 +192,52 @@ test('W2c-39: high above the ground a flying camera carries no drift; low over i
     assert(Math.abs(low[k] - base[k] * keep) < 1e-3, `${k} 3 m above the ground: ${low[k]} for ${base[k] * keep}`);
   }
   assert(base.petal > 0.5 && base.dust > 0.5 && base.firefly > 0.5, 'the meadow by the river holds every kind');
+});
+
+test('W2c-39 (second round): a flying camera draws no particle that is big on the screen; walking keeps every size', () => {
+  assert.equal(driftFlyBigKeep(0), 1); assert.equal(driftFlyBigKeep(DRIFT.flyBigFrom), 1); assert.equal(driftFlyBigKeep(DRIFT.flyBigTo), 0);
+  assert(DRIFT.flyBigFrom < DRIFT.flyBigTo);
+  for (let s = 0; s < .03; s += .0005) assert(driftFlyBigKeep(s + .0005) <= driftFlyBigKeep(s), `thins out as it grows (${s})`);
+  // The camera's field is 58 degrees, so a particle of size m at d metres covers m * 0.5 * 1.804 / d of the screen height.
+  // The Kotesashi overlook: a 10 cm mote 4 m from the eye was a disc 2.3 % of the screen high (20 px of 900) and goes; a 14 cm leaf
+  // 40 m away covers 0.3 % and stays.
+  const share = (sizeM, distM) => sizeM * .5 * 1.804 / distM;
+  assert.equal(driftFlyBigKeep(share(.10, 4)), 0);
+  assert.equal(driftFlyBigKeep(share(.14, 40)), 1);
+  const c = context('?debug=1'), view = createKamakuraDrift(c), meshes = [...c.scene.children], shaders = meshes.map(shader), f = frame();
+  try {
+    for (const s of shaders) {
+      assert(s.vertexShader.includes('uDriftHeight, uDriftFly;'));
+      assert(s.vertexShader.includes(`smoothstep(${DRIFT.flyBigFrom.toFixed(4)}, ${DRIFT.flyBigTo.toFixed(4)}, driftPixels / uDriftHeight)`));
+      assert.equal(s.uniforms.uDriftFly.value, 0, 'walking at the start');
+    }
+    f.flying = true; for (let i = 0; i < 900; i++) view.update(f);
+    for (const s of shaders) assert(s.uniforms.uDriftFly.value > .99, 'flying: the size rule is on');
+    f.flying = false; for (let i = 0; i < 900; i++) view.update(f);
+    for (const s of shaders) assert(s.uniforms.uDriftFly.value < .01, 'walking again: every size is kept');
+  } finally { view.dispose(); }
+});
+
+test('W2c-39 (second round): the size rule comes in with the flying camera\'s height, and is off for a camera low over the ground', () => {
+  assert.equal(driftFlyBigShare(0), 0); assert.equal(driftFlyBigShare(DRIFT.flyBigLowM), 0); assert.equal(driftFlyBigShare(DRIFT.flyBigHighM), 1);
+  assert.equal(driftFlyBigShare(NaN), 1, 'no ground under the camera: the rule applies');
+  for (let h = 0; h < 12; h += .25) assert(driftFlyBigShare(h + .25) >= driftFlyBigShare(h), `comes in with height (${h} m)`);
+  assert(DRIFT.flyBigHighM <= 7.2, 'the Kotesashi overlook, 7.2 m over its hill, gets the whole rule');
+  const run = (y, flying) => {
+    const c = context('?debug=1&time=evening'); c.terrain = { heightAt: () => 40 };
+    const view = createKamakuraDrift(c), shaders = [...c.scene.children].map(shader), f = frame(); f.flying = flying; f.pos = { x: 30, y, z: -40 };
+    try { for (let i = 0; i < 900; i++) view.update(f); return shaders.map(s => s.uniforms.uDriftFly.value); } finally { view.dispose(); }
+  };
+  for (const v of run(40 + 7.2, true)) assert(v > .99, `7.2 m over the ground, flying: ${v}`);
+  for (const v of run(40 + 30, true)) assert(v > .99, `30 m over the ground, flying: ${v}`);
+  for (const v of run(40 + 1.5, true)) assert(v < .01, `1.5 m over the ground, flying: ${v}`);
+  for (const v of run(40 + 30, false)) assert(v < .01, `walking: ${v}`);
+});
+
+test('W2c-39 (second round): &driftbig=0 keeps the big particles of a flying camera', () => {
+  const c = context('?debug=1&driftbig=0'), view = createKamakuraDrift(c), shaders = [...c.scene.children].map(shader), f = frame();
+  try {
+    f.flying = true; for (let i = 0; i < 900; i++) view.update(f);
+    for (const s of shaders) assert.equal(s.uniforms.uDriftFly.value, 0);
+  } finally { view.dispose(); }
 });
