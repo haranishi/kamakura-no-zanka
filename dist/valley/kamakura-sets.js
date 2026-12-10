@@ -35,6 +35,7 @@ export const SETS = Object.freeze({
   campRadius: .5, tripodHeight: 2.0, // m: campfire stone ring radius and tripod apex.
   wheelDiameter: 1.2, bedWidth: 1.1, bedLength: 2.2, shaftLength: 1.8, // m: two-wheeled cargo cart.
   shedEave: 2.2, shedRidge: 1.4, shedPostSpan: 2.5, // m: open-sided shed roof.
+  thatchRidge: 1.8, thatchThick: .34, // m: rise and eave thickness of a thatched shed roof (W2c-41; 1.4 and .26 with &shedthatch=0).
   towerFoot: 3.0, towerHead: 2.4, // m: watchtower footprint at ground and platform.
   colliderPole: .11, // m: default radius for a pole/post circle collider.
 });
@@ -94,13 +95,20 @@ function lineOf(value, limit) {
 
 const ITEM_EXTRAS = Object.freeze({
   banner: ['height'], tent: ['style', 'size'], tower: ['height'], lookout: ['height', 'size'],
-  bales: ['count'], lumber: ['count', 'length'], cart: ['load'], campfire: [],
+  bales: ['count', 'stack', 'width', 'size'], lumber: ['count', 'length'], cart: ['load', 'size'], campfire: [],
   shed: ['size', 'roof', 'wall'], gate: ['width'], torii: ['width', 'color'], shrine: ['size'], shimenawa: ['radius'],
 });
 const WALL_HEIGHTS = Object.freeze({
   palisade: [1.6, 3.2, 2.2], bamboo_fence: [.8, 1.6, 1.1], curtain: [1.4, 2.4, 1.8], stakes: [.9, 1.8, 1.3],
 });
 
+// (W2c-41) `size` on a cart or a bale stack: the whole piece built 1 to 1.3 times larger (the design's limit), for camps
+// seen from far off. Left off the decoded item at 1.
+function readScale(item, base) {
+  const size = optional(item, 'size', v => num(v, 1, 1.3), 1);
+  if (size !== 1) base.size = size;
+}
+const scaleOf = item => ((item.type === 'cart' || item.type === 'bales') && typeof item.size === 'number' ? item.size : 1);
 function decodeItem(item) {
   if (!item || typeof item !== 'object' || Array.isArray(item) || !SET_ITEM_TYPES.includes(item.type)) fail();
   if (item.type === 'steps') {
@@ -124,11 +132,22 @@ function decodeItem(item) {
   else if (item.type === 'lookout') {
     base.height = optional(item, 'height', v => num(v, .5, 3), 1.2);
     base.size = optional(item, 'size', v => pair(v, 2, 6, 2, 6), [3, 3]);
-  } else if (item.type === 'bales') base.count = optional(item, 'count', v => int(v, 1, 80), 12);
+  } else if (item.type === 'bales') {
+    base.count = optional(item, 'count', v => int(v, 1, 80), 12);
+    // (W2c-41) 'wall': rows of equal length stacked straight up, so the stack keeps square sides; 'pyramid' (the
+    // default) shortens each row by one. The keys stay off the decoded item unless the stack is a wall.
+    const stack = optional(item, 'stack', v => (v === 'pyramid' || v === 'wall' ? v : fail()), 'pyramid');
+    if (stack === 'wall') { base.stack = stack; base.width = optional(item, 'width', v => int(v, 2, 12), 6); }
+    else if (item.width !== undefined) fail();
+    readScale(item, base);
+  }
   else if (item.type === 'lumber') {
     base.count = optional(item, 'count', v => int(v, 3, 40), 9);
     base.length = optional(item, 'length', v => num(v, 2, 8), 5);
-  } else if (item.type === 'cart') base.load = optional(item, 'load', v => (v === 'none' || v === 'bales' ? v : fail()), 'none');
+  } else if (item.type === 'cart') {
+    base.load = optional(item, 'load', v => (v === 'none' || v === 'bales' ? v : fail()), 'none');
+    readScale(item, base);
+  }
   else if (item.type === 'shed') {
     base.size = optional(item, 'size', v => pair(v, 4, 16, 2.5, 7), [8, 4]);
     base.roof = optional(item, 'roof', v => (v === 'thatch' || v === 'board' ? v : fail()), 'thatch');
@@ -201,27 +220,36 @@ function sampleGround(terrain, x, z, out) {
   out.work.heightTests++;
   return h;
 }
-function makeFrame(x, north, yawDeg) {
+function makeFrame(x, north, yawDeg, k = 1) {
   const o = { x, y: 0, z: -north, yawDeg };
   return {
-    o,
-    world: (lx, ly, lz) => setsWorld(o.x, o.z, yawDeg, lx, o.y + ly, lz),
+    o, k,
+    world: (lx, ly, lz) => setsWorld(o.x, o.z, yawDeg, lx * k, o.y + ly * k, lz * k),
     rotY: (extra = 0) => -yawDeg * RAD + extra,
   };
 }
-function baleLayout(count) {
+// Rows of `width` bales, the last one shorter (a wall stack).
+export function setsWallRows(count, width) {
+  const rows = [];
+  for (let left = count; left > 0; left -= width) rows.push(Math.min(width, left));
+  return rows;
+}
+function baleLayout(count, wallWidth = 0) {
   const ranks = count <= 21 ? 1 : count <= 45 ? 2 : 3;
   const perRank = [];
   let rem = count;
   for (let r = 0; r < ranks; r++) {
     const share = Math.ceil(rem / (ranks - r));
-    perRank.push(setsPyramidRows(share));
+    perRank.push(wallWidth ? setsWallRows(share, wallWidth) : setsPyramidRows(share));
     rem -= share;
   }
   const maxCols = Math.max(...perRank.map(rows => rows[0]));
   const maxRows = Math.max(...perRank.map(rows => rows.length));
-  return { ranks, perRank, w: maxCols * S.balePitch, d: ranks * S.baleRankPitch, maxRows };
+  // A wall's rows stand straight on the row below (a full diameter up); a pyramid's rows sit in its grooves.
+  const rise = wallWidth ? S.baleDiameter : S.baleRise;
+  return { ranks, perRank, w: maxCols * S.balePitch, d: ranks * S.baleRankPitch, maxRows, rise };
 }
+const baleWallWidth = item => (item.stack === 'wall' ? item.width : 0);
 // Exported so the map tool checks the same ground rectangle the game seats an item on.
 export function footprintOf(item) {
   if (item.type === 'banner') return [.6, .2];
@@ -229,9 +257,9 @@ export function footprintOf(item) {
   if (item.type === 'shimenawa') return [item.radius * 2, item.radius * 2];
   if (item.type === 'tent' || item.type === 'lookout' || item.type === 'shed' || item.type === 'shrine') return item.size;
   if (item.type === 'tower') return [S.towerFoot, S.towerFoot];
-  if (item.type === 'bales') { const l = baleLayout(item.count); return [l.w, l.d]; }
+  if (item.type === 'bales') { const l = baleLayout(item.count, baleWallWidth(item)), k = scaleOf(item); return [l.w * k, l.d * k]; }
   if (item.type === 'lumber') return [setsPyramidRows(item.count)[0] * S.lumberPitch + .2, item.length];
-  if (item.type === 'cart') return [1.5, 4.0];
+  if (item.type === 'cart') return [1.5 * scaleOf(item), 4.0 * scaleOf(item)];
   if (item.type === 'gate') return [item.width + S.gatePost, 1.0];
   if (item.type === 'torii') return [item.width, .6];
   return [1, 1];
@@ -244,7 +272,7 @@ function seatItem(fr, item, terrain, out) {
   const fp = footprintOf(item), span = Math.max(fp[0], fp[1]);
   if (span <= S.seatSpan) return { deck: centre, skirt: 0, lo: centre, hi: centre };
   const corners = item.type === 'cart'
-    ? [[-.66, .15], [.66, .15], [-.38, -2.9], [.38, -2.9]]
+    ? [[-.66, .15], [.66, .15], [-.38, -2.9], [.38, -2.9]].map(([x, z]) => [x * fr.k, z * fr.k])
     : [[-fp[0] / 2, -fp[1] / 2], [fp[0] / 2, -fp[1] / 2], [-fp[0] / 2, fp[1] / 2], [fp[0] / 2, fp[1] / 2]];
   let lo = centre, hi = centre;
   for (const [lx, lz] of corners) {
@@ -259,6 +287,11 @@ function seatItem(fr, item, terrain, out) {
 }
 
 function pushPart(ctx, bucket, rec) {
+  const k = ctx.fr?.k ?? 1; // steps have no frame
+  if (k !== 1) {
+    for (const f of ['w', 'h', 'd', 'r0', 'r1', 'r']) if (rec[f] !== undefined) rec[f] *= k;
+    if (rec.op === 'wheel') rec.s = k;
+  }
   rec.type = ctx.type; rec.tint = rec.tint ?? ctx.tint;
   rec.cx = ctx.cx; rec.cy = ctx.cy; rec.cz = ctx.cz;
   ctx.out[bucket].push(rec);
@@ -281,7 +314,7 @@ function addTri(ctx, a, b, c, role, bucket = 'solids', wind = null, tone = 1) {
 }
 function groundLocal(ctx, lx, lz) {
   const p = ctx.fr.world(lx, 0, lz);
-  return sampleGround(ctx.terrain, p.x, p.z, ctx.out) - ctx.fr.o.y;
+  return (sampleGround(ctx.terrain, p.x, p.z, ctx.out) - ctx.fr.o.y) / ctx.fr.k;
 }
 function clampedDrop(ctx, lx, lz) {
   const gl = groundLocal(ctx, lx, lz);
@@ -310,7 +343,7 @@ function addClothGrid(ctx, grid, role = 'cloth', tone = 1) {
 function addBale(ctx, lx, ly, lz, rotX = 0, rotZ = 0) {
   const p = ctx.fr.world(lx, ly, lz);
   ctx.out.bales.push({
-    type: ctx.type, x: p.x, y: p.y, z: p.z, rotY: ctx.fr.rotY(), rotX, rotZ,
+    type: ctx.type, x: p.x, y: p.y, z: p.z, rotY: ctx.fr.rotY(), rotX, rotZ, ...(ctx.fr.k !== 1 ? { s: ctx.fr.k } : {}),
     tint: ctx.tint, cx: ctx.cx, cy: ctx.cy, cz: ctx.cz,
   });
 }
@@ -328,7 +361,10 @@ function addShide(ctx, x, topY, z, phaseBase, facingAngle = 0) {
 
 function buildBanner(ctx) {
   const h = ctx.item.height, drop = h * S.bannerDrop;
-  addPole(ctx, 0, -S.embed * 2, 0, 0, h + .08, 0, .034, .022, 'woodDark', 'solids', 5, true);
+  // (W2c-41) Unless &clothband=0: a dark band across the head of the cloth and a stouter pole. Plain pale cloth on a
+  // pole thinner than a pixel read from the overlooks as a see-through pale board floating in the air.
+  const band = ctx.look.cloth, poleR = band ? [.044, .03] : [.034, .022];
+  addPole(ctx, 0, -S.embed * 2, 0, 0, h + .08, 0, poleR[0], poleR[1], 'woodDark', 'solids', 5, true);
   addPole(ctx, -S.bannerRod / 2, h - .04, -.04, S.bannerRod / 2, h - .04, -.04, .018, .018, 'wood', 'solids', 4, true, true);
   const rows = 6, cols = 2, hw = S.bannerCloth / 2, z = -.046, grid = [];
   for (let j = 0; j <= rows; j++) {
@@ -338,7 +374,10 @@ function buildBanner(ctx) {
     for (let i = 0; i <= cols; i++) line.push([-hw + S.bannerCloth * i / cols, y, z, wind]);
     grid.push(line);
   }
-  addClothGrid(ctx, grid, 'cloth');
+  if (band) {
+    addClothGrid(ctx, grid.slice(0, 2), 'clothBand');
+    addClothGrid(ctx, grid.slice(1), 'cloth');
+  } else addClothGrid(ctx, grid, 'cloth');
   const p = ctx.fr.world(0, 0, 0);
   ctx.out.circles.push({ x: p.x, z: p.z, r: .10, height: h });
   addBox(ctx, 0, h * .5, 0, .08, h, .08, 'woodDark', 'farSolids');
@@ -444,7 +483,8 @@ function buildTent(ctx) {
       const topL = [-hw, y0, lz], topR = [hw, y0, lz], botL = [-hw, y0 - .22, lz], botR = [hw, y0 - .22, lz];
       const wTop = [0, 0, 0, 1], wBot = [.10, .035, 1.8, 1];
       const pts = flip ? [botL, botR, topR, topL] : [botR, botL, topL, topR];
-      addQuad(ctx, pts, 'clothShade', 'cloth', [wBot, wBot, wTop, wTop]);
+      // (W2c-41) A dark valance unless &clothband=0: the pale canopy alone read as a see-through sheet from afar.
+      addQuad(ctx, pts, ctx.look.cloth ? 'clothBand' : 'clothShade', 'cloth', [wBot, wBot, wTop, wTop]);
     }
     // Far awning: sloped canopy + 4 corner posts.
     addQuad(ctx, [[-hw, S.awningLow, hd], [hw, S.awningLow, hd], [hw, S.awningHigh, -hd], [-hw, S.awningHigh, -hd]], 'cloth', 'farSolids');
@@ -623,8 +663,8 @@ function buildLookout(ctx) {
 }
 
 function buildBales(ctx) {
-  const layout = baleLayout(ctx.item.count);
-  const { ranks, perRank, w, d, maxRows } = layout;
+  const layout = baleLayout(ctx.item.count, baleWallWidth(ctx.item));
+  const { ranks, perRank, w, d, maxRows, rise } = layout;
   // On a gentle slope, a low timber dunnage skirt seats the stack level without floating.
   if (ctx.skirt >= .04) {
     const skirtH = ctx.skirt + S.embed;
@@ -634,11 +674,11 @@ function buildBales(ctx) {
     const z = (r - (ranks - 1) / 2) * S.baleRankPitch;
     const rows = perRank[r];
     for (let row = 0; row < rows.length; row++) {
-      const n = rows[row], y = S.baleDiameter / 2 + row * S.baleRise;
+      const n = rows[row], y = S.baleDiameter / 2 + row * rise;
       for (let k = 0; k < n; k++) addBale(ctx, (k - (n - 1) / 2) * S.balePitch, y, z);
     }
   }
-  const top = S.baleDiameter + (maxRows - 1) * S.baleRise;
+  const top = S.baleDiameter + (maxRows - 1) * rise;
   addBoxCollider(ctx, 0, 0, w + .06, d + .04, top);
   // Far bale stack: one straw-coloured block.
   addBox(ctx, 0, top * .5, 0, w, top, d, 'straw', 'farSolids');
@@ -794,7 +834,10 @@ function buildCampfire(ctx) {
 function buildShed(ctx) {
   const [w, d] = ctx.item.size, alongX = w >= d;
   const span = alongX ? w : d, across = alongX ? d : w;
-  const eave = S.shedEave, ridge = eave + S.shedRidge;
+  // (W2c-41) A thatched roof, unless &shedthatch=0: steeper and thicker, in straw with pale cut ends along the eaves.
+  // Seen from the overlook, the thin grey-brown roof read as a dark flat board, not as thatch.
+  const straw = ctx.look.thatch && ctx.item.roof !== 'board';
+  const eave = S.shedEave, ridge = eave + (straw ? S.thatchRidge : S.shedRidge);
   const n = Math.max(1, Math.ceil(span / S.shedPostSpan));
   const halfSpan = span / 2, halfAcross = across / 2, inset = .12;
   const map = (u, v) => alongX ? [u, v] : [v, u];
@@ -865,9 +908,10 @@ function buildShed(ctx) {
     addPole(ctx, rx0, ridge + .06, rz0, rx1, ridge + .06, rz1, .06, .06, 'woodDark', 'solids', 4, true, true);
   } else {
     // Thick grey-brown thatched gable roof with soffit underside, fascia, gable fills, rounded ridge.
-    const thick = .26;
+    const thick = straw ? S.thatchThick : .26;
+    const slopeRole = straw ? 'thatchStraw' : 'thatch', cutRole = straw ? 'thatchCut' : 'thatchDark';
     for (const side of [-1, 1]) {
-      emitRoofSlope(side * oA, eave, ridge, 'thatch');
+      emitRoofSlope(side * oA, eave, ridge, slopeRole);
       // Underside soffit (reversed normal).
       const ua = pt3(-oS, eave - thick, side * oA), ub = pt3(-oS, ridge - thick, 0), uc = pt3(oS, ridge - thick, 0), ue = pt3(oS, eave - thick, side * oA);
       const uflip = (side < 0) !== !alongX;
@@ -875,7 +919,7 @@ function buildShed(ctx) {
       // Thick eave fascia.
       const fa = pt3(-oS, eave - thick, side * oA), fb = pt3(-oS, eave, side * oA), fc = pt3(oS, eave, side * oA), fe = pt3(oS, eave - thick, side * oA);
       const fflip = (side > 0) !== !alongX;
-      addQuad(ctx, fflip ? [fa, fe, fc, fb] : [fe, fa, fb, fc], 'thatchDark');
+      addQuad(ctx, fflip ? [fa, fe, fc, fb] : [fe, fa, fb, fc], cutRole);
     }
     // Gable end triangles (closed timber/thatch ends).
     for (const end of [-1, 1]) {
@@ -895,7 +939,7 @@ function buildShed(ctx) {
     addBoxCollider(ctx, wx, wz, alongX ? w : .20, alongX ? .20 : d, eave);
   }
   // Far shed: gable roof prism + 4 corner posts.
-  const roofRole = ctx.item.roof === 'board' ? 'woodPale' : 'thatch';
+  const roofRole = ctx.item.roof === 'board' ? 'woodPale' : straw ? 'thatchStraw' : 'thatch';
   emitRoofSlope(-oA, eave, ridge, roofRole, 'farSolids');
   emitRoofSlope(oA, eave, ridge, roofRole, 'farSolids');
   for (const end of [-1, 1]) {
@@ -1096,14 +1140,20 @@ const ITEM_BUILDERS = {
   shed: buildShed, gate: buildGate, torii: buildTorii, shrine: buildShrine, shimenawa: buildShimenawa,
 };
 
-function placeItem(item, index, terrain, out) {
+function placeItem(item, index, terrain, out, look) {
   if (item.type === 'steps') { buildSteps(item, index, terrain, out); out.work.placements++; return; }
-  const fr = makeFrame(item.x, item.y, item.yaw);
+  const fr = makeFrame(item.x, item.y, item.yaw, scaleOf(item));
   const seated = seatItem(fr, item, terrain, out);
+  const circles0 = out.circles.length, boxes0 = out.boxes.length;
   fr.o.y = seated.deck;
   const tint = .94 + setsHash(index, fr.o.x, fr.o.z, 9) * .12;
-  const ctx = { fr, item, index, terrain, out, type: item.type, tint, cx: fr.o.x, cy: seated.deck, cz: fr.o.z, skirt: seated.skirt };
+  const ctx = { fr, item, index, terrain, out, look, type: item.type, tint, cx: fr.o.x, cy: seated.deck, cz: fr.o.z, skirt: seated.skirt };
   ITEM_BUILDERS[item.type](ctx);
+  if (fr.k !== 1) {
+    // Colliders of a larger piece: positions come scaled from the frame, sizes here.
+    for (let i = circles0; i < out.circles.length; i++) { out.circles[i].r *= fr.k; out.circles[i].height *= fr.k; }
+    for (let i = boxes0; i < out.boxes.length; i++) { const b = out.boxes[i]; b.w *= fr.k; b.d *= fr.k; b.height *= fr.k; }
+  }
   out.counts[item.type]++;
   out.items.push({ type: item.type, index, x: fr.o.x, y: seated.deck, z: fr.o.z, yawDeg: item.yaw, skirt: seated.skirt, deck: seated.deck, lo: seated.lo, hi: seated.hi });
   out.anchors.push({ x: fr.o.x, y: seated.deck, z: fr.o.z, type: item.type, kind: 'item' });
@@ -1396,17 +1446,42 @@ function placeWall(wall, index, terrain, out) {
   out.work.placements++;
 }
 
-export function* setsPlacementBatches(source, terrain) {
+// Looks added after main, each with its flag (on unless the flag is 0): `thatch` (&shedthatch) draws thatched sheds
+// in straw with a steeper, thicker roof; `baleWall` (&balewall) builds bale stacks marked `stack: 'wall'` as walls;
+// `cloth` (&clothband) gives banners a dark head band and a stouter pole, and awnings a dark valance; `size`
+// (&setsize) builds carts and bale stacks at their `size` (at 1 when off).
+// With a look off, the plan is the one main made.
+export const SETS_LOOK = Object.freeze({ thatch: true, baleWall: true, cloth: true, size: true });
+export function setsLook(search = '') {
+  const q = new URLSearchParams(search);
+  return {
+    thatch: q.get('shedthatch') !== '0', baleWall: q.get('balewall') !== '0', cloth: q.get('clothband') !== '0',
+    size: q.get('setsize') !== '0',
+  };
+}
+const asPyramid = item => {
+  if (item.stack !== 'wall') return item;
+  const { stack, width, ...rest } = item;
+  return rest;
+};
+const atMainSize = item => {
+  if (scaleOf(item) === 1) return item;
+  const { size, ...rest } = item;
+  return rest;
+};
+export function* setsPlacementBatches(source, terrain, look = SETS_LOOK) {
   const data = decodeSets(source), out = emptyPlan();
+  let items = look.baleWall ? data.items : data.items.map(asPyramid);
+  if (!look.size) items = items.map(atMainSize);
   let pending = 0;
   const flush = () => { if (++pending >= S.batch) { pending = 0; out.work.batches++; return true; } return false; };
-  for (let i = 0; i < data.items.length; i++) { placeItem(data.items[i], i, terrain, out); if (flush()) yield out; }
+  for (let i = 0; i < items.length; i++) { placeItem(items[i], i, terrain, out, look); if (flush()) yield out; }
   for (let i = 0; i < data.walls.length; i++) { placeWall(data.walls[i], i, terrain, out); if (flush()) yield out; }
   out.work.batches++;
   return out;
 }
-export function prepareSets(source, terrain) {
-  const job = setsPlacementBatches(source, terrain);
+export function prepareSets(source, terrain, look = SETS_LOOK) {
+  const job = setsPlacementBatches(source, terrain, look);
   let next;
   do { next = job.next(); } while (!next.done);
   return next.value;

@@ -1,6 +1,6 @@
 // Optional camp and village sets layer: up to 8 fixed batches, shared wind cloth sway, shader LOD, colliders and debug reader.
 import * as THREE from '../vendor/three.module.min.js';
-import { SETS as S, setsEnabled, setsPlacementBatches, setsPolicy } from './kamakura-sets.js';
+import { SETS as S, setsEnabled, setsLook, setsPlacementBatches, setsPolicy } from './kamakura-sets.js';
 import { buildSetsGeometries, setsInstanceColor, setsLogWood } from './kamakura-sets-kit.js';
 import { GUST_GLSL } from './kamakura-gust.js';
 import { addColliderCircles, buildColliders } from './collision.js';
@@ -126,7 +126,7 @@ export function createKamakuraSets(context) {
   group.name = 'kamakura-sets';
   context.scene.add(group);
 
-  const job = setsPlacementBatches(context.data.sets, context.terrain);
+  const job = setsPlacementBatches(context.data.sets, context.terrain, setsLook(context.search));
   const batches = [], viewer = new THREE.Vector3();
   const sharedWind = !!(context.wind?.uTime && context.wind?.uWind && context.wind?.uWindDir);
   const windUniforms = sharedWind
@@ -202,7 +202,8 @@ export function createKamakuraSets(context) {
     addBatch('bale', 'instanced', false, built.bale, result.bales, (mesh, i, it) => {
       dummy.position.set(it.x, it.y, it.z);
       dummy.rotation.set(it.rotX || 0, it.rotY || 0, it.rotZ || 0, 'YXZ');
-      dummy.scale.set(1, 1, 1);
+      const k = it.s ?? 1; // bales of a cart or stack built larger (W2c-41)
+      dummy.scale.set(k, k, k);
       dummy.updateMatrix();
       mesh.setMatrixAt(i, dummy.matrix);
     });
