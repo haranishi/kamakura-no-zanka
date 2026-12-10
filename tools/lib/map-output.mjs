@@ -164,6 +164,8 @@ export function buildFiles(blueprint, coords, built) {
       meta.wisps = v.map(w => ({ ...w, x: coords.toGameEast(w.x), y: coords.toGameNorth(w.y) }));
     } else if (k === 'fires') {
       meta.fires = v.map(f => ({ ...f, x: coords.toGameEast(f.x), y: coords.toGameNorth(f.y) }));
+    } else if (k === 'fields' && Array.isArray(v?.shrubs_at)) {
+      meta.fields = { ...structuredClone(v), shrubs_at: v.shrubs_at.map(p => ({ ...p, x: coords.toGameEast(p.x), y: coords.toGameNorth(p.y) })) };
     } else if (k === 'title') {
       meta.title = v;
     } else {
