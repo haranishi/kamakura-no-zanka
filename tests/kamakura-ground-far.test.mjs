@@ -68,11 +68,13 @@ test('G1 exact walking mirror, monotone slant-distance fade and <=15% far patch 
 
 test('G1 gfar=0 shaders match pre-change HEAD byte for byte; no far resources, hooks or cache key',()=>{
   // Hash only fixed shader strings, not generated trigonometric tables or private data.
+  // W2c-41: with gmottle=0 the text is still the pre-change HEAD's; with the mottle (the default) it has its own fixed hash.
   const expected=['0897399f735433eec58f69ac860fc00ef9403736f23e3b2c389dafa2bb90ff15','edbf8ef9bcfae48fe36b81565358c58db532b94029325ed521bbaeb54e1caa36','8c28e006d6fa6aae069e3a548f19589e9b450b63875ce5fe06b997da620f43bc'];
-  for(const [i,flags] of ['', '&ground6=0&ground7=0','&slope7=0'].entries()){
+  const expectedMottle=['8cd8f8df4243e93757b3a719f75607f64129a42ffcaf5f4f0895dcbbe83b631a','3efd67ac8b2639990831984c879cf4763692edf3fddef1241659e592bde92b06','b845378ff6ef3415c4d089c63ea096b6319a60db33f9d0caf6a73218d8258516'];
+  for(const [mottle,hashes] of [['&gmottle=0',expected],['',expectedMottle]])for(const [i,flags] of ['', '&ground6=0&ground7=0','&slope7=0'].entries()){
     const d=fixture({width:9,height:9,cell:2});d.meta.surface={};d.ground=new Uint8Array(243).fill(140);d.surface=new Uint8Array(81).fill(4);
-    const h=setup('?gfar=0&cliff=0'+flags,'standard',d);try{
-      assert.equal(createHash('sha256').update(h.shader.vertexShader+'\n'+h.shader.fragmentShader).digest('hex'),expected[i]);
+    const h=setup('?gfar=0&cliff=0'+flags+mottle,'standard',d);try{
+      assert.equal(createHash('sha256').update(h.shader.vertexShader+'\n'+h.shader.fragmentShader).digest('hex'),hashes[i]);
       assert.equal(h.owner.far,undefined);assert(!h.shader.fragmentShader.includes('groundFar'));
       assert(!h.material.customProgramCacheKey().includes('ground-far'));
     }finally{h.dispose();}

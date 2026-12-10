@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { grassAmount,slopeAmount,detailAmplitude,boundaryWarp,groundPattern } from '../dist/valley/kamakura-ground-pattern.js';
-import { installGroundDetail } from '../dist/valley/kamakura-ground-detail.js';
+import { installGroundDetail,groundMottleEnabled } from '../dist/valley/kamakura-ground-detail.js';
 import { THREE,load } from './helpers/tree-modules.mjs';
 import { tilesAround } from '../dist/valley/grass-field.js';
 import { GRASS } from '../dist/valley/config.js';
@@ -55,4 +55,20 @@ test('9b chunk owner disposes material and both shared textures once',async()=>{
   const v=buildKamakuraChunks(createKamakuraTerrain(f),new THREE.Scene(),{x:0,z:0},true,'standard',{data:f});v.update({x:0,z:0});
   const material=v.chunks.find(c=>c.mesh).mesh.material,s={uniforms:{},vertexShader:THREE.ShaderLib.lambert.vertexShader,fragmentShader:THREE.ShaderLib.lambert.fragmentShader};material.onBeforeCompile(s);
   const resources=[material,s.uniforms.uGroundSurface.value,s.uniforms.uGroundPattern.value],counts=[0,0,0];resources.forEach((r,i)=>r.addEventListener('dispose',()=>counts[i]++));v.dispose();v.dispose();assert.deepEqual(counts,[1,1,1]);
+});
+// W2c-41 gmottle: two more turned samples join the single 9 m one; gmottle=0 leaves the shader text and cache key as before.
+test('W2c-41 gmottle: on by default; gmottle=0 gives the old text and key byte for byte',()=>{
+  assert(groundMottleEnabled('')&&groundMottleEnabled('?grass=0')&&!groundMottleEnabled('?gmottle=0'));
+  const compile=search=>{
+    const m=new THREE.MeshLambertMaterial({vertexColors:true}),d=installGroundDetail(THREE,m,data,{search});
+    const s={uniforms:{},vertexShader:THREE.ShaderLib.lambert.vertexShader,fragmentShader:THREE.ShaderLib.lambert.fragmentShader};m.onBeforeCompile(s);
+    const out={f:s.fragmentShader,v:s.vertexShader,key:m.customProgramCacheKey()};d.dispose();m.dispose();return out;
+  };
+  const on=compile('?grass=0'),off=compile('?grass=0&gmottle=0'),single='b=texture2D(uGroundPattern,mat2(.8,.6,-.6,.8)*p/9.0).rgb;';
+  assert(off.f.includes('if(uGroundSecond>.5) '+single)&&!off.f.includes('p/10.3')&&!off.f.includes('p/11.7'));
+  assert(on.f.includes(single)&&on.f.includes('mat2(-.92,.39,-.39,-.92)*p/10.3')&&on.f.includes('mat2(.12,-.99,.99,.12)*p/11.7'));
+  assert(on.f.indexOf('p/11.7')<on.f.indexOf('float blend='),'the three samples are mixed before the grain');
+  assert.equal(on.v,off.v);assert.equal(off.f,on.f.replace(/if\(uGroundSecond>\.5\)\{[^}]*\}/,'if(uGroundSecond>.5) '+single));
+  assert(on.key.includes('|mottle')&&!off.key.includes('mottle'));
+  assert.equal(on.key.replace('|mottle',''),off.key);
 });

@@ -144,6 +144,11 @@ const FRAME_TREES = [
   ['deciduous', 1, 38.5, 1.5, 1.4], ['deciduous', -9.5, 36, 1.9, 1.6],
   // Over the cascade.
   ['evergreen', 17, 98.5, 10, 4.6], ['deciduous', 19, 72.5, 8, 4],
+  // (W2c-41) Over the upper end of the cascade, where its steep sheet of water lies flat against the slope.
+  ['deciduous', 22, 104, 9, 4.5],
+  // (W2c-41) Undergrowth on the hill north-east of the camp, where a tall broadleaf stood on the overlook's skyline:
+  // seen against the sky, a gap in its crown showed as a white spot floating in the leaves.
+  ['evergreen', 46.6, 166, 3, 2],
 ];
 
 export const MAP = freeze({
@@ -407,7 +412,10 @@ export const MAP = freeze({
   sets: {
     schema: 'kz-sets/0.1',
     items: [
-      { type: 'shed', x: -31, y: 105, yaw: 150, size: [10, 5], roof: 'thatch', wall: 'back' },
+      // (W2c-41) Its ridge runs along the line of sight, so that the overlook sees the east slope of the roof, which the
+      // low sun lights. Ridge across the line (yaw 150), the slope it saw faced away from the sun and read as a dark
+      // flat board, not as thatch.
+      { type: 'shed', x: -31, y: 105, yaw: 100, size: [10, 5], roof: 'thatch', wall: 'back' },
       { type: 'tent', style: 'ridge', x: -8, y: 101, yaw: 200, size: [9, 5] },
       // Three more white tents of the same kind beside it: four in all. (Awnings over the stores stood here before
       // W2c-35: from the overlook their flat cloth read as grey table tops, not as tents.) The bales that were under
@@ -418,19 +426,21 @@ export const MAP = freeze({
       // (W2c-40) Every stack turns its ends to the overlook (yaw = the bearing from the item to the overlook), and
       // every log pile lies 40 degrees off that line, so that it shows its cut ends and its length: seen from the side,
       // a stack of bales read as a cone of straw and a log pile as a grey slab; the round ends make them bales and
-      // logs. (Turned straight at the overlook, a log pile stood up in the picture as a brown wall.) The counts leave
-      // two or three bales on the top row: a stack that comes to a point read as a cone of straw.
-      { type: 'bales', x: -27.5, y: 89.5, count: 24, yaw: 163 },
-      { type: 'bales', x: -23, y: 90, count: 18, yaw: 166 },
-      { type: 'bales', x: -30, y: 101, count: 28, yaw: 163 },
-      { type: 'bales', x: -36, y: 87, count: 12, yaw: 158 },
-      { type: 'bales', x: -15.5, y: 105.5, count: 12, yaw: 172 },
-      { type: 'bales', x: -29, y: 80.5, count: 12, yaw: 160 },
-      { type: 'bales', x: -23.5, y: 72.5, count: 9, yaw: 162 },
-      { type: 'bales', x: -19.5, y: 76.5, count: 7, yaw: 166 },
+      // logs. (Turned straight at the overlook, a log pile stood up in the picture as a brown wall.)
+      // (W2c-41) Stacked as walls, rows of five or six straight up: a pyramid of round ends still read as a cone of
+      // straw, even with a flat top. Turned side-on, the stacks showed their shaded straw sides and read as green
+      // blocks. The large stack on the upper terrace stands east of the turned shed (it stood at -30, 101).
+      { type: 'bales', x: -27.5, y: 89.5, count: 66, yaw: 163, stack: 'wall', width: 6 },
+      { type: 'bales', x: -23, y: 90, count: 36, yaw: 166, stack: 'wall', width: 5 },
+      { type: 'bales', x: -24.5, y: 102.5, count: 66, yaw: 166, stack: 'wall', width: 6 },
+      { type: 'bales', x: -36, y: 87, count: 26, yaw: 158, stack: 'wall', width: 5 },
+      { type: 'bales', x: -15.5, y: 105.5, count: 26, yaw: 172, stack: 'wall', width: 5 },
+      { type: 'bales', x: -29, y: 80.5, count: 36, yaw: 160, stack: 'wall', width: 5 },
+      { type: 'bales', x: -23.5, y: 72.5, count: 26, yaw: 162, stack: 'wall', width: 5 },
+      { type: 'bales', x: -19.5, y: 76.5, count: 26, yaw: 166, stack: 'wall', width: 5 },
       // (W2c-35) Two more stacks: on the upper terrace by the large tent, and on the lower terrace by the long logs.
-      { type: 'bales', x: -1.5, y: 107, count: 18, yaw: 179 },
-      { type: 'bales', x: -32, y: 62.5, count: 18, yaw: 153 },
+      { type: 'bales', x: -1.5, y: 107, count: 36, yaw: 179, stack: 'wall', width: 5 },
+      { type: 'bales', x: -32, y: 62.5, count: 36, yaw: 153, stack: 'wall', width: 5 },
       { type: 'lumber', x: -9.5, y: 68, yaw: 132, length: 5, count: 9 },
       // (W2c-35) Two more log piles: short logs at the yard's west fence and more behind the large tent.
       { type: 'lumber', x: -38, y: 76, yaw: 193, length: 4, count: 12 },
@@ -480,6 +490,10 @@ export const MAP = freeze({
       { id: 'foreground_boulders', shape: 'disc', x: -4.5, y: 38.5, radius: 5, count: 7, size_m: [1.5, 4] },
       // Boulders on the grass bank where the gorge opens to the south.
       { id: 'bank_boulders', shape: 'disc', x: 3.5, y: 50, radius: 4.5, count: 8, size_m: [1, 3] },
+      // (W2c-41) Boulders where layered rock stood on the east rim and the rib's edge south of the bridge: its thin beds
+      // drew pale lines across the rock, and a trunk's shadow ran across them as a dark stripe.
+      { id: 'gorge_rim_e', shape: 'disc', x: 18, y: 43, radius: 3.2, count: 6, size_m: [1.2, 2.8] },
+      { id: 'rib_edge_s', shape: 'disc', x: 20.5, y: 48.5, radius: 2.5, count: 7, size_m: [1.4, 3] },
       // Boulders heaped along the walls of the gorge, clear of the bridge's two ends. (Layered crags stood here first:
       // from the overlook they read as squared grey blocks.)
       // (W2c-35: more of them, and larger on the west side, now that the walls are cliffs.)
@@ -508,8 +522,7 @@ export const MAP = freeze({
       // (W2c-35) Its east shoulder, above the end of the yard: outside the path's last turns (radius 8.5 m and less there).
       // (W2c-40: to 101 degrees, clear of the lookout's ledge; it reached 108.)
       { id: 'lookout_face_e', xy_m: [onRock(75, 11.5), onRock(75, 17), onRock(101, 17.5), onRock(101, 11.5)], rise_m: 1.2, cell_m: 1.5, step_m: 0.8 },
-      // (W2c-35) The east rim of the gorge where the brook leaves the shelf, south of the bridge and clear of its end.
-      { id: 'gorge_rim_e', xy_m: [[15.5, 39], [20, 40], [20.5, 46], [16, 46.5]], rise_m: 1, cell_m: 1.2, step_m: 0.7 },
+      // (W2c-41: the layered rock on the east rim of the gorge south of the bridge is boulders now, see rocks.)
     ],
   },
   // Pack trains climb the road from the south, cross the bridge and go on along the cliff; four more horses stand
@@ -564,8 +577,10 @@ export const MAP = freeze({
     { id: 'village', name: '谷の村', x: 455, y: 1130 },
   ],
   spawn: { x: -25.3, y: 16, yaw: 12 },
-  // Darker earth than the default: in the low sun the yard and the roads read as pale sand.
-  ground: { soil: [150, 126, 92], mud: [158, 134, 98], road: [166, 138, 100] },
+  // Darker earth than the default: in the low sun the yard and the roads read as pale sand. (W2c-41) The painted roads
+  // and the bare earth paler again: with the earth as dark as the grass in the low sun, the road the pack trains climb
+  // dissolved into the grass.
+  ground: { soil: [150, 126, 92], mud: [176, 150, 108], road: [216, 188, 140] },
   meta: {
     title: '峠の宿営地',
     time: 'morning',
@@ -580,7 +595,9 @@ export const MAP = freeze({
     // The sun stands low behind the scene, right of the view, as in the painting the map is laid out after.
     sun: { turn_deg: -89, lift_deg: -10, disc_deg: 1.4 },
     air: { haze: 6, mist: 6 },
-    sky: { heap: 0.55, blue: 2, turn: 160 }, // low cumulus rows and deeper blue sky; turn: which part of the cloud pattern lies north
+    // Deeper blue sky. (W2c-41: no cumulus rows; at heap 0.55 their flat undersides drew a row of pale arcs over the
+    // valley, read as a see-through line in the sky.)
+    sky: { heap: 0, blue: 2, turn: 160 },
     mist: { gain: 1.4, floor_m: 15, band: 0.6 },
     // Far ranges behind the valley, one behind the other.
     horizon: [
@@ -595,7 +612,8 @@ export const MAP = freeze({
       // (Its top lies less than 3 m under the eyes of a walker on the bridge: the engine then hides the sheet near
       // the walker. Lower, it filled the gorge like a floor beside the bridge.)
       { x: 9, y: 58, radius_m: 15, height_m: 3.5, lift_m: 3.5, strength: 0.55 },
-      { x: 24, y: 96, radius_m: 15, height_m: 3, lift_m: 2, strength: 0.7 },
+      // (W2c-41: none over the cascade above the upper pool. That sheet laid a pale film on the slope beside the water,
+      // and the cascade read as a see-through sheet melting into the slope.)
       { x: 18, y: 30, radius_m: 28, height_m: 5, lift_m: 1, strength: 0.7 },
       { x: 60, y: 60, radius_m: 40, height_m: 7, lift_m: 2, strength: 0.8 },
       { x: 9, y: 45, radius_m: 15, height_m: 3.5, lift_m: 4, strength: 0.5 },

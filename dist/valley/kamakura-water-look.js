@@ -41,6 +41,16 @@ export const WATER_LOOK = Object.freeze({
   // (mean 0.3552 over 490,000 points, as above). Turned, the flecks lay in parallel streaks slanted across the flow, and
   // the overlook of idesawa read them as stripes; the bend alone keeps the lattice's straight sides away.
   whiteFlowCut: 0.369,
+  // W2c-41 (`&wfar=0`: W2c-40): the overlook sees the near threads 40-70 m off. There each fleck is 15-25 pixels, and
+  // two reviewers read the field of hard-cut flecks as slanted stripes across the water, in every fleck shape tried
+  // (longer along the flow made concentric bands round the bends). Over whiteNearM the flecks' light and dark close to
+  // whiteFarContrast of itself, about the far mean (so the mean, and the white seen from afar, stay); a walker's water
+  // keeps its flecks. Steep water keeps them too, over whiteFallSlope (the falls of toge, 0.1 to 0.55 against idesawa's
+  // 0.025 to 0.055): a fall is seen face on, its flecks did not line up, and softened it read as a pale see-through sheet.
+  whiteNearM: Object.freeze([20, 45]), whiteFarContrast: 0.3, whiteFallSlope: Object.freeze([0.07, 0.12]),
+  // and the fine ripples (shore6) lose rippleMidCut of their tilt over rippleMidM, before the coarse streaks come in:
+  // under the sky's reflection their crossed lattices drew fine parallel light lines across the near threads.
+  rippleMidM: Object.freeze([25, 50]), rippleMidCut: 0.65,
   whiteCap: 0.85, // the shown colour never passes this (the river foam's own last cap)
   foamColor: Object.freeze([0.82, 0.86, 0.84]), // the rock-wake card at white = 1 (0.32, 0.36, 0.33 without)
   foamOpacityGain: 0.2, // card opacity 0.7 -> 0.9 at white = 1
@@ -88,6 +98,8 @@ export function waterLookOf(meta, search = '') {
 }
 // W2c-40: the white flecks on the flow's axes (WATER_LOOK.whiteFlowCut); `&wflow=0` keeps the turned lattice of W2c-39b.
 export const whiteFlowEnabled = (search = '') => new URLSearchParams(search).get('wflow') !== '0';
+// W2c-41: the flecks and fine ripples soften with distance (WATER_LOOK.whiteNearM, rippleMidM); `&wfar=0` keeps W2c-40.
+export const whiteFarEnabled = (search = '') => new URLSearchParams(search).get('wfar') !== '0';
 // Which views the look reaches: the river surface (sky or white), the rock-wake cards (white) and the paddies (rows).
 export const riverLookOn = look => !!look && (look.sky > 0 || look.white > 0);
 export const foamLookOn = look => !!look && look.white > 0;

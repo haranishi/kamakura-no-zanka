@@ -8,25 +8,30 @@ import { WATER_ALPHA } from './kamakura-fx.js';
 import { shore4Enabled, riverFlow, FOAM_LINEAR_MAX5, SHORE_R4_GLSL } from './kamakura-shore-r4.js';
 import { atmosphereOptions, kamakuraAtmosphere, eveningEnabled, visualSun, sunPlace } from './kamakura-atmosphere.js';
 import { LEGACY_ATMOS as ATMOS } from './atmosphere.js';
-import { waterLookOf, riverLookOn, riverBedSlope, riverWhiteSlope, applyWaterLookSwaps, whiteFlowEnabled, WATER_LOOK as WL } from './kamakura-water-look.js';
+import { waterLookOf, riverLookOn, riverBedSlope, riverWhiteSlope, applyWaterLookSwaps, whiteFlowEnabled, whiteFarEnabled, WATER_LOOK as WL } from './kamakura-water-look.js';
 const g33 = v => Number.isInteger(v) ? v.toFixed(1) : String(v);
 // W2c-33f: what meta.water_look adds to the river surface (sky: reflection, coarse streaks, dark rim; white: white water on
 // steep beds). Every target is checked first and either all are applied or none (applyWaterLookSwaps).
 // `flow` (W2c-40): the white flecks on the flow's axes, unturned; false gives the turned lattice of W2c-39b.
-export function riverLookSwaps(flow = true) {
+// `far` (W2c-41): the flecks' contrast and the fine ripples' tilt fall off with distance; false gives W2c-40.
+export function riverLookSwaps(flow = true, far = true) {
   const F = 'fragmentShader', V = 'vertexShader';
   const cut = flow ? WL.whiteFlowCut : WL.whiteCut;
   const turn = flow ? '' : `
             lookFleckP=mat2(${g33(+Math.cos(WL.whiteTurn).toFixed(4))},${g33(+Math.sin(WL.whiteTurn).toFixed(4))},${g33(-Math.sin(WL.whiteTurn).toFixed(4))},${g33(+Math.cos(WL.whiteTurn).toFixed(4))})*lookFleckP;`;
   const foamCap = `if(foam>.04)outgoingLight=min(outgoingLight,vec3(uShore4>.0?${FOAM_LINEAR_MAX5}:${FOAM_LINEAR_MAX}));}`;
   const finalCap = 'if(uShore3>.5&&foam>.04)gl_FragColor.rgb=min(gl_FragColor.rgb,vec3(.85));';
+  const ripple = far ? `
+            slope*=1.0-${g33(WL.rippleMidCut)}*smoothstep(${g33(WL.rippleMidM[0])},${g33(WL.rippleMidM[1])},waterDistance);` : '';
+  const soften = far ? `
+            lookFleck=mix(${g33(WL.whiteFarMean)},lookFleck,mix(1.0,${g33(WL.whiteFarContrast)},smoothstep(${g33(WL.whiteNearM[0])},${g33(WL.whiteNearM[1])},waterDistance)*(1.0-smoothstep(${g33(WL.whiteFallSlope[0])},${g33(WL.whiteFallSlope[1])},vWSlope))));` : '';
   return [
     [V, 'attribute float waterDepth;', 'attribute float waterDepth; attribute float waterSlope; varying float vWSlope;'],
     [V, 'vWDepth = waterDepth;', 'vWDepth = waterDepth; vWSlope = waterSlope;'],
     [F, 'uniform vec3 SUN_DIR_W;', 'uniform vec3 SUN_DIR_W;\n        uniform float uWaterLookSky,uWaterLookWhite,uWaterLookDay;varying float vWSlope;'],
     // Coarse streaks 4-8 m apart, stretched along the flow: in at 40-80 m (the fine ripples go at 60-200 m), out at 300-600 m,
     // and gone where half a gap is under 3 pixels.
-    [F, 'slope*=mix(1.0,1.0-smoothstep(.16,.9,flowPixel6),uShore6);', `slope*=mix(1.0,1.0-smoothstep(.16,.9,flowPixel6),uShore6);
+    [F, 'slope*=mix(1.0,1.0-smoothstep(.16,.9,flowPixel6),uShore6);', `slope*=mix(1.0,1.0-smoothstep(.16,.9,flowPixel6),uShore6);${ripple}
             {
               float lookGap=${g33(WL.streakGapM[0])}+${g33(WL.streakGapM[1] - WL.streakGapM[0])}*broad5;
               float lookFade=smoothstep(${g33(WL.streakNearM[0])},${g33(WL.streakNearM[1])},waterDistance)*(1.0-smoothstep(${g33(WL.streakFarM[0])},${g33(WL.streakFarM[1])},waterDistance))*smoothstep(${g33(WL.streakMinPx)},${g33(WL.streakMinPx * 2)},.5*lookGap/flowPixel6);
@@ -58,7 +63,7 @@ export function riverLookSwaps(flow = true) {
             vec2 lookFleckP=vec2(vWUv.x*vWHalf/${g33(WL.whiteFleckM[0])},(vWUv.y-uTime*vWFlow.z*${g33(WL.whiteFleckSpeed)})/${g33(WL.whiteFleckM[1])});
             lookFleckP+=(vec2(shoreNoise(lookFleckP/${g33(WL.whiteBendCells)}+vec2(3.1,7.7)),shoreNoise(lookFleckP/${g33(WL.whiteBendCells)}+vec2(9.4,1.3)))-.5)*${g33(WL.whiteBendShift)};${turn}
             float lookCut=.65*shoreNoise(lookFleckP)+.35*shoreNoise(lookFleckP*2.3+vec2(5.3,1.7));
-            lookFleck=mix(smoothstep(${g33(cut)},${g33(+(cut + 0.3).toFixed(3))},lookCut)*(.55+.45*shoreNoise(lookFleckP*1.7+vec2(8.1,4.4))),lookFleck,lookFar);
+            lookFleck=mix(smoothstep(${g33(cut)},${g33(+(cut + 0.3).toFixed(3))},lookCut)*(.55+.45*shoreNoise(lookFleckP*1.7+vec2(8.1,4.4))),lookFleck,lookFar);${soften}
           }
           lookWhite=lookSteep*lookFleck;
           outgoingLight=mix(outgoingLight,vec3(${WL.whiteColor.map(g33).join(',')})*mix(${g33(WL.whiteNight)},1.0,uWaterLookDay),lookWhite);
@@ -100,7 +105,7 @@ export function buildKamakuraWater(prepared, { sunDir = new THREE.Vector3(.5, .1
   const visualDir = disc ? new THREE.Vector3(...disc.dir) : sunDir;
   const uniforms = { uRiverPebbles6:photoSampler('groundPebbles'),uPhotoBlend:photoBlendUniform, uShore6:{value:shore6?(quality==='light'?.5:1):0}, uShore4:{value:+shore4},uShore4Detail:{value:quality==='light'?0:1},uWaterSkyMid:{value:new THREE.Color(sky.mid)},uWaterSkyHorizon:{value:new THREE.Color(sky.horizon)},uWaterSun:{value:new THREE.Color(disc?.enabled === false ? '#000000' : sky.sunColor)}, uShore3:{value:+shore3},uShore2:{value:+shore2},uRiverBands:{value:quality==='light'?1:2}, uTime: { value: 0 } };
   // W2c-33f: only a map with meta.water_look (sky or white) gets the look's uniforms, attribute, shader text and cache key.
-  const look = waterLookOf(terrain?.meta, search), lookOn = riverLookOn(look), whiteFlow = whiteFlowEnabled(search);
+  const look = waterLookOf(terrain?.meta, search), lookOn = riverLookOn(look), whiteFlow = whiteFlowEnabled(search), whiteFar = whiteFarEnabled(search);
   // Daylight as the sea measures it (kamakura-sea-view.js): the white water dims toward dusk.
   if (lookOn) Object.assign(uniforms, { uWaterLookSky: { value: look.sky }, uWaterLookWhite: { value: look.white }, uWaterLookDay: { value: Math.max(.28, Math.min(1, sky.sunDir[1] / .7)) } });
   const slopes = lookOn ? riverSlopes(prepared, terrain?.vscale || 1) : null;
@@ -254,9 +259,9 @@ export function buildKamakuraWater(prepared, { sunDir = new THREE.Vector3(.5, .1
         if(uShore3>.5&&foam>.04)gl_FragColor.rgb=min(gl_FragColor.rgb,vec3(.85));
         #include <premultiplied_alpha_fragment>`);
     if(disc?.enabled === false) shader.fragmentShader = shader.fragmentShader.replace('(uShore4>.0?uWaterSun:vec3(1.0, 0.78, 0.55)) * glint', 'vec3(0.0) * glint');
-    if(lookOn) applyWaterLookSwaps(shader, 'river', riverLookSwaps(whiteFlow));
+    if(lookOn) applyWaterLookSwaps(shader, 'river', riverLookSwaps(whiteFlow, whiteFar));
   };
-  material.customProgramCacheKey = () => 'kamakura-water-11-shore6' + (disc?.enabled === false ? '-disc-off' : '') + (lookOn ? '-look-33f' + (whiteFlow ? '-wflow' : '') : '');
+  material.customProgramCacheKey = () => 'kamakura-water-11-shore6' + (disc?.enabled === false ? '-disc-off' : '') + (lookOn ? '-look-33f' + (whiteFlow ? '-wflow' : '') + (whiteFar ? '-wfar' : '') : '');
   let disposed = false,bankCursor=0,bankBudget=quality==='light'?.15:.35;
   const bankJobs=[];
   function dispose() {

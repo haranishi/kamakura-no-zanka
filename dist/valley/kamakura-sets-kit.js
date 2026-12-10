@@ -42,6 +42,10 @@ export const SETS_ART = Object.freeze({
     // as grey-blue slabs from the overlook; &logwood=0 draws them so again (LOG_ROLES_PLAIN).
     logSide: linear('#7e5634'),
     logEnd: linear('#d6b07a'),
+    // Thatched shed roof (W2c-41, &shedthatch=0 draws 'thatch' and 'thatchDark'): straw slopes and the paler cut ends
+    // of the thatch along the eaves.
+    thatchStraw: linear('#a08a5a'),
+    thatchCut: linear('#cdb784'),
   }),
   // Flat diagnostic colours for &setsdebug=1 (one distinct colour per item/wall type).
   debug: Object.freeze({
@@ -134,7 +138,8 @@ function makeBuilder(withWind = false, withMeta = true) {
   function wheel(rec, color, hubColor, center) {
     const cs = Math.cos(rec.rotY), sn = Math.sin(rec.rotY);
     const pt = (lx, ly, lz) => [rec.x + lx * cs + lz * sn, rec.y + ly, rec.z - lx * sn + lz * cs];
-    const rOut = rec.r, rIn = rec.r - A.wheelRim, hw = A.wheelWidth / 2, segs = A.wheelSegs;
+    const k = rec.s ?? 1; // a cart built larger (W2c-41) scales the rim, the tread and the hub with the wheel
+    const rOut = rec.r, rIn = rec.r - A.wheelRim * k, hw = A.wheelWidth * k / 2, segs = A.wheelSegs;
     for (let i = 0; i < segs; i++) {
       const a0 = i * Math.PI * 2 / segs, a1 = (i + 1) * Math.PI * 2 / segs;
       const c0 = Math.cos(a0), s0 = Math.sin(a0), c1 = Math.cos(a1), s1 = Math.sin(a1);
@@ -148,10 +153,10 @@ function makeBuilder(withWind = false, withMeta = true) {
       quad(oR0, iR0, iR1, oR1, color, center); // +X face
     }
     // Hub cylinder and wooden spokes.
-    pole(pt(-.075, 0, 0), pt(.075, 0, 0), .085, .085, 6, true, true, hubColor, center);
+    pole(pt(-.075 * k, 0, 0), pt(.075 * k, 0, 0), .085 * k, .085 * k, 6, true, true, hubColor, center);
     for (let i = 0; i < A.wheelSpokes; i++) {
       const a = i * Math.PI * 2 / A.wheelSpokes, ca = Math.cos(a), sa = Math.sin(a);
-      pole(pt(0, sa * .07, ca * .07), pt(0, sa * (rIn + .005), ca * (rIn + .005)), .024, .022, 4, false, false, color, center);
+      pole(pt(0, sa * .07 * k, ca * .07 * k), pt(0, sa * (rIn + .005 * k), ca * (rIn + .005 * k)), .024 * k, .022 * k, 4, false, false, color, center);
     }
   }
   function pot(rec, color, center) {

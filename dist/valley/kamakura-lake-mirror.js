@@ -22,6 +22,11 @@ export const MIRROR = Object.freeze({
   inset: 0.002, // reads stay this far inside the frame
   shiftNear: 0.012, shiftFar: 0.035, // sideways tries (share of the screen width) when something near hides the far shore
   tint: Object.freeze([0.90, 0.94, 0.95]), // water takes a little light away
+  // W2c-41 (`&mirrorfix=0`: W2c-40): open sky read this high in the frame (share of its height from the bottom) fades out
+  // of the image. The top of the overlook of suwa is cloud: mirrored, the clouds' scalloped lower edges lay as a row of
+  // white arcs across the lake, under a band of the top row drawn out past the frame, and two reviewers read it as the
+  // image torn into stripes. The sky near the far shore stays, and a shore is never faded by it.
+  skyTop: Object.freeze([0.78, 0.93]),
 });
 const M = MIRROR;
 const clamp01 = x => Math.max(0, Math.min(1, x));
@@ -54,6 +59,13 @@ export function mirrorDepthStep(projection14) {
 // over `reach` of the screen height, MIRROR.over for open sky and MIRROR.overLand for anything else.
 export function mirrorOver(v, reach = M.over) { return 1 - smooth(0, reach, Math.max(0, v - 1)); }
 export const MIRROR_SHIFTS = Object.freeze([0, M.shiftNear, -M.shiftNear, M.shiftFar, -M.shiftFar]);
+// W2c-41: `&mirrorfix=0` keeps the W2c-40 image (open sky mirrored up to the top of the frame and past it).
+export function mirrorFixEnabled(search = '') {
+  return typeof search !== 'string' || new URLSearchParams(search).get('mirrorfix') !== '0';
+}
+// The share of an open-sky image kept where it is read at height v of the frame (MIRROR.skyTop). The shader multiplies
+// the share mirrorTrace finds (its fade) by this for open sky; a shore keeps its share.
+export function mirrorSkyKeep(v) { return 1 - smooth(M.skyTop[0], M.skyTop[1], v); }
 // CPU copy of the search in kzMirror, for tests. project(point) gives {u, v, w} on the screen (w <= 0 is behind the camera);
 // seen(u, v) gives the world point drawn there, or null for open sky. Returns {u, v, sky, shift, fade} or null when nothing usable is on screen.
 // The first read is where the mirrored ray points (its far end); each later read is where the ray is at the distance of what was just read.
@@ -94,7 +106,11 @@ export function mirrorTrace(surface, ray, project, seen) {
   return null;
 }
 const f = (n, digits = 4) => n.toFixed(digits);
-export const MIRROR_GLSL = `
+// The shader chunk; fix = false gives the W2c-40 text. The page's own address picks it (MIRROR_GLSL below), so the final
+// pass that includes it needs no option of its own.
+export function mirrorGlsl(fix = true) {
+  const share = fix ? `weight * fade * (sawSky ? 1.0 - smoothstep(${f(M.skyTop[0])}, ${f(M.skyTop[1])}, hit.y) : 1.0)` : 'weight * fade';
+  return `
 uniform mat4 mirrorViewProjection;
 uniform float mirrorStrength, mirrorTime, mirrorPixel, mirrorDepth;
 float kzMirrorHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
@@ -155,9 +171,11 @@ vec4 kzMirror(vec3 seen, vec3 eye) {
       if (i == ${M.steps}) { found = abs(next - along) < along * ${f(M.agree)} + ${f(M.agreeM, 1)}; break; }
       along = next;
     }
-    if (found) return vec4(hit, weight * fade, sawSky ? 1.0 : 0.0);
+    if (found) return vec4(hit, ${share}, sawSky ? 1.0 : 0.0);
     if (farFade <= 0.0) break;
   }
   return vec4(0.0);
 }
 `;
+}
+export const MIRROR_GLSL = mirrorGlsl(mirrorFixEnabled(globalThis.location?.search ?? ''));

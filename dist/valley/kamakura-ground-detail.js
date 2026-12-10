@@ -4,10 +4,19 @@ import { SEA_CALM } from './kamakura-sea-calm.js';
 import { groundPattern } from './kamakura-ground-pattern.js';
 import { installGroundCliff } from './kamakura-ground-cliff.js';
 // W2c-9b: flat vertex color -> distance-filtered grass/soil, preserving Lambert/fog/shadows.
+// W2c-41 gmottle: the tile's low waves at 9 m lie in one direction and drew parallel diagonal streaks on open grass 60 to
+// 120 m off. Two more turns, 120 degrees apart at unequal scales, cancel the direction; 1.6 restores most of the contrast
+// the mean of three loses. `&gmottle=0` leaves the shader text exactly as before (the single sample and its streaks).
+export const groundMottleEnabled = search => new URLSearchParams(search).get('gmottle') !== '0';
+const GROUND_MOTTLE_GLSL=`
+          vec3 b2=texture2D(uGroundPattern,mat2(-.92,.39,-.39,-.92)*p/10.3+vec2(.31,.57)).rgb;
+          vec3 b3=texture2D(uGroundPattern,mat2(.12,-.99,.99,.12)*p/11.7+vec2(.73,.19)).rgb;
+          b=vec3(.5)+((b+b2+b3)/3.0-vec3(.5))*1.6;`;
 export function installGroundDetail(THREE, material, data, {quality='standard',search=''}={}) {
   const grid=data?.meta?.grid;
   const enabled=new URLSearchParams(search).get('gdetail')!=='0' && data?.meta?.surface && data.surface instanceof Uint8Array && data.surface.length===grid.width*grid.height;
   if(!enabled)return {setAdapt(){},dispose(){},textures:[]};
+  const mottle=groundMottleEnabled(search);
   const surface=new THREE.DataTexture(data.surface,grid.width,grid.height,THREE.RedFormat,THREE.UnsignedByteType);
   surface.minFilter=surface.magFilter=THREE.NearestFilter;surface.generateMipmaps=false;surface.unpackAlignment=1;surface.needsUpdate=true;
   const pattern=groundPattern(),texture=new THREE.DataTexture(pattern.data,pattern.size,pattern.size,THREE.RGBAFormat);
@@ -34,7 +43,9 @@ export function installGroundDetail(THREE, material, data, {quality='standard',s
         vec2 warp=vec2(sin(p.x*.13+sin(p.y*.09)),sin(p.y*.11+sin(p.x*.07)));
         vec3 a=texture2D(uGroundPattern,p/1.7).rgb;
         vec3 b=a;
-        if(uGroundSecond>.5) b=texture2D(uGroundPattern,mat2(.8,.6,-.6,.8)*p/9.0).rgb;
+        ${mottle?`if(uGroundSecond>.5){
+          b=texture2D(uGroundPattern,mat2(.8,.6,-.6,.8)*p/9.0).rgb;${GROUND_MOTTLE_GLSL}
+        }`:'if(uGroundSecond>.5) b=texture2D(uGroundPattern,mat2(.8,.6,-.6,.8)*p/9.0).rgb;'}
         float blend=.5+.25*sin(p.x*.023+sin(p.y*.031));
         float grain=mix(a.r,b.r,blend)*2.0-1.0;
         float amp=smoothstep(18.0,55.0,d)*(1.0-smoothstep(700.0,2500.0,d));
@@ -91,7 +102,8 @@ export function installGroundDetail(THREE, material, data, {quality='standard',s
         #include <opaque_fragment>`);
     };
   }
-  material.customProgramCacheKey=()=> shore?(shore.uSeaCalm?'kamakura-ground-9e3-v1-calm':'kamakura-ground-9e3-v1'):'kamakura-ground-9b-v1';
+  const baseKey=shore?(shore.uSeaCalm?'kamakura-ground-9e3-v1-calm':'kamakura-ground-9e3-v1'):'kamakura-ground-9b-v1';
+  material.customProgramCacheKey=()=>mottle?baseKey+'|mottle':baseKey;
   let disposed=false;
   const owner = {uniforms,textures:[surface,texture],setAdapt(policy){const step=typeof policy==='number'?policy:policy.step;uniforms.uGroundStrength.value=step>=3?0:quality==='light'?.7:1;uniforms.uGroundSecond.value=quality==='light'||step>=2?0:1;},dispose(){if(disposed)return;disposed=true;surface.dispose();texture.dispose();}};
   // W2c-9r1 ground: separate vertex/class bands -> continuous tone owner, gtone=0 keeps legacy.

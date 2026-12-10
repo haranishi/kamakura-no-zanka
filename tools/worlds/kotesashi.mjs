@@ -111,8 +111,14 @@ const WEST_ROAD = [
 const NORTH_ROAD = [[-41, 254], [-30, 320], [-22, 420], [-30, 560], [-20, 760], [-10, 1000], [0, 1300]];
 // The east road: from the west road behind the overlook, past the supply base, through the east wood and north along
 // its edge.
-const EAST_ROAD = [[44, -30], [52, 20], [54, 66], [64, 100], [78, 130], [82, 170], [75, 216], [86, 320], [96, 420], [110, 600]];
-const BASE_LANE = [[64, 100], [46, 98], [30, 95], [24, 86]];
+// W2c-41: from the base it comes out of the wood at once, 112 to 170 m from the overlook (it ran in the wood as far as the
+// bay, 190 m out, where a rider was ten pixels wide), and winds: north-north-west along the wood's foot (seen a third
+// off the line of sight, a column parts into a slanting file), then east across the view at the bay's mouth (riders
+// side-on) and north into the bay. Every bend keeps the column off the line of sight, where its riders stack into one.
+const EAST_ROAD = [
+  [44, -30], [52, 20], [54, 66], [56, 96], [53, 120], [56, 140], [72, 150], [82, 170], [75, 216], [86, 320], [96, 420], [110, 600],
+];
+const BASE_LANE = [[55.5, 98], [46, 98], [30, 95], [24, 86]];
 const WEST_CURVE = curve(WEST_ROAD), NORTH_CURVE = curve(NORTH_ROAD), EAST_CURVE = curve(EAST_ROAD);
 
 // The band of low wooded hills across the far north, and the part of it farther than 1.3 km from the overlook.
@@ -170,6 +176,17 @@ const STRAW = [
   [36, 424, 60, 14, 4], [-22, 484, 46, 12, -10], [70, 498, 34, 10, 10], [10, 566, 56, 14, 6], [-70, 610, 40, 12, -8],
   [90, 640, 44, 12, 10],
 ];
+// W2c-41: each of the near five as three narrow strips side by side (5 m wide, 9 to 12 m apart, each of its own length
+// and set off along the streak), with a hard edge. One broad soft patch read as a sunlit face of a swell; parallel
+// pale lines with grass between them read as streaks. (160 m out a metre of depth is a pixel and a half: a strip is
+// seven or eight pixels high, the grass between two six to ten.) The farther six stay broad: a strip there is a pixel.
+// One more such streak nearer, on the flat plain before the knolls (125 m out, a metre is two and a half pixels there).
+const STRAW_NEAR = [[6, 126, 26, 12, -4]];
+const STRIPS = [[-1, 0.8, -0.18], [0, 1, 0.08], [1, 0.7, 0.2]]; // [side, share of the length, shift along it]
+const strawStrips = ([x, y, len, wid, turn]) => {
+  const c = Math.cos((turn * Math.PI) / 180), s = Math.sin((turn * Math.PI) / 180), gap = Math.max(9, wid * 0.75);
+  return STRIPS.map(([side, share, shift]) => streak(x + shift * len * c - side * gap * s, y + shift * len * s + side * gap * c, len * share, 2.5, turn));
+};
 // Copses on the far plain: [x, y, half width, half depth, height of the swell it stands on].
 const COPSES = [
   [-42, 632, 34, 26, 5], [78, 770, 40, 28, 5], [-86, 1068, 50, 30, 4],
@@ -306,17 +323,19 @@ export const MAP = freeze({
   roads: [
     { id: 'west_road', name: '西の道', kind: 'kaido', width: 3, xy: WEST_ROAD },
     { id: 'north_road', name: '北への道', kind: 'kaido', width: 3, xy: NORTH_ROAD },
-    // W2c-40: the east road in two, parted at the bay's south end, so that its riders ride only the northern 470 m (the
-    // engine spreads a road's columns over its whole length, and of the 640 m the overlook sees only the 70 m of the
-    // bay well). 2.8 m wide: from 3 m the engine sets riders two abreast. See horses.riders.
-    { id: 'east_road', name: '東の道', kind: 'kaido', width: 2.8, xy: EAST_ROAD.slice(0, 5) },
-    { id: 'east_road_north', name: '東の道', kind: 'kaido', width: 2.8, xy: EAST_ROAD.slice(4) },
+    // W2c-40: the east road in two, so that its riders ride only the northern part (the engine spreads a road's columns
+    // over its whole length). 2.8 m wide: from 3 m the engine sets riders two abreast. See horses.riders.
+    // W2c-41: parted at (54, 66), in the wood beside the base and out of the frame, where a column shrinks away at the end
+    // of its road (from the bay's south end, as before, the columns would miss the stretch that now leaves the wood).
+    { id: 'east_road', name: '東の道', kind: 'kaido', width: 2.8, xy: EAST_ROAD.slice(0, 3) },
+    { id: 'east_road_north', name: '東の道', kind: 'kaido', width: 2.8, xy: EAST_ROAD.slice(2) },
     { id: 'base_lane', name: '拠点の入り口', kind: 'trail', width: 2.5, xy: BASE_LANE },
   ],
   landuse: [
     // Streaks of pale pampas grass along the swells (before the road bands, which lie over them).
     // (W2c-40: a soft edge of 3.5 m; at 7 m a streak faded from its middle and read as light on a swell.)
-    ...STRAW.map(([x, y, len, wid, turn]) => ({ class: 'sand', poly: streak(x, y, len, wid, turn), feather: 3.5 })),
+    ...STRAW.slice(5).map(([x, y, len, wid, turn]) => ({ class: 'sand', poly: streak(x, y, len, wid, turn), feather: 3.5 })),
+    ...[...STRAW.slice(0, 5), ...STRAW_NEAR].flatMap(strawStrips).map(poly => ({ class: 'sand', poly, feather: 1 })),
     // Bare trodden earth round the sheds and the awning; the corners of the yard keep their grass (the whole yard as
     // bare earth was one pale brown slab in the overlook's corner). Grass grows on the class `soil`, not on `mud`.
     { class: 'mud', poly: [[13, 60], [26, 57], [40, 60], [44, 70], [43, 81], [33, 85], [20, 84], [13, 76]], feather: 4 },
@@ -327,10 +346,11 @@ export const MAP = freeze({
     worn(cut(WEST_CURVE, [52.3, -127], [-33, 82]), 2.35, { salt: 1, base: 1, sway: 0.18, floor: 0.6, bitten: 0.6 }),
     worn(cut(WEST_CURVE, [-33, 82], [-41, 254]), 2.35, { salt: 2, base: 1, sway: 0.18, floor: 0.6, bitten: 0.6 }),
     worn(cut(NORTH_CURVE, [-41, 254], [-22, 420]), 2.3, { salt: 3, base: 1, sway: 0.18, floor: 0.6, bitten: 0.6 }),
-    // The east road: ragged in the wood by the supply base; from the bay in the east wood (see forest.clearings) to the
-    // north an even, wider strip of earth, so that it reads at 230 m and more (the reviewer could hardly see it).
-    worn(cut(EAST_CURVE, [44, -30], [78, 130]), 2, { bite: 0.1, salt: 4 }),
-    worn(cut(EAST_CURVE, [78, 130], [110, 600]), 2.8, { bite: 0, sway: 0.12, salt: 5 }),
+    // The east road: ragged in the wood by the supply base; from where it leaves the wood beside the base (W2c-41; the
+    // bay before) to the north an even, wider strip of earth, so that it reads at 230 m and more (the reviewer could
+    // hardly see it).
+    worn(cut(EAST_CURVE, [44, -30], [54, 66]), 2, { bite: 0.1, salt: 4 }),
+    worn(cut(EAST_CURVE, [54, 66], [110, 600]), 2.8, { bite: 0, sway: 0.12, salt: 5 }),
     // The lane into the yard, and the path its men have worn from the yard to the group in the field.
     trodden(BASE_LANE, 1.6),
     trodden([[24, 88], [21, 96], [18, 104]], 1.1),
@@ -444,7 +464,9 @@ export const MAP = freeze({
       // rather than one behind the other) and the foot of the bamboo at the back of the bay. Both critics saw one dot on
       // that road.
       // (Its north side overlaps the bay: a sliver left between the two grew a 13 m tree before the road.)
-      [[47, 82], [54, 82], [60, 92], [67, 104], [73, 114], [79.5, 124], [87, 138], [62, 136], [47, 132]],
+      // W2c-41: six metres further west, to the bushes before the wood's edge: the road now leaves the wood in the notch,
+      // and the low trees of the edge (4 to 12 m) stood on the overlook's lines to its foot.
+      [[41, 84], [54, 82], [60, 92], [67, 104], [73, 114], [79.5, 124], [87, 138], [62, 136], [44, 134], [41, 116], [40, 98]],
     ],
     margin: { road: 2.5, river: 2, house: 3, set: 3, water: 1.5 },
   },
@@ -485,11 +507,15 @@ export const MAP = freeze({
     { species: 'deciduous', x: 3, y: 57, height: 8, crown: 4.2 }, { species: 'evergreen', x: 9, y: 88, height: 8, crown: 3.8 },
     { species: 'deciduous', x: 28, y: 103, height: 7, crown: 6.5 }, { species: 'evergreen', x: 34, y: 98, height: 6.5, crown: 5.6 },
     { species: 'deciduous', x: 48, y: 60, height: 11, crown: 5.5 },
-    { species: 'deciduous', x: 22, y: 42, height: 8, crown: 4.5 }, { species: 'deciduous', x: 38, y: 44, height: 9, crown: 4.8 },
+    // (W2c-41: the first 5 m high with a crown of 3.2, from 8 and 4.5. Only its top showed, cut by the frame's lower edge
+    // over the yard, and two critics read that rim as torn and see-through; now it stays below the frame.)
+    { species: 'deciduous', x: 22, y: 42, height: 5, crown: 3.2 }, { species: 'deciduous', x: 38, y: 44, height: 9, crown: 4.8 },
     // A clump before the base's west corner and one at its south-east corner: from the overlook the yard lies between
     // crowns, as in the picture, and not on open grass. (West of x 8, so that the hut and the awning stay in view; six
     // metres and more from the east road and from the west road, which crosses below the overlook.)
-    { species: 'deciduous', x: 5, y: 50, height: 11, crown: 6 }, { species: 'deciduous', x: 1, y: 53, height: 10, crown: 5.5 },
+    // (W2c-41: the first at (3.5, 49) with a crown of 5.4, from (5, 50) and 6: its crown lay over the hut's roof, and a
+    // critic read the roof through the crown's rim as see-through.)
+    { species: 'deciduous', x: 3.5, y: 49, height: 11, crown: 5.4 }, { species: 'deciduous', x: 1, y: 53, height: 10, crown: 5.5 },
     { species: 'evergreen', x: 7, y: 44, height: 9, crown: 4.8 }, { species: 'pine', x: -1, y: 59, height: 9, crown: 4 },
     { species: 'deciduous', x: 44, y: 49, height: 11, crown: 6 }, { species: 'evergreen', x: 45, y: 55, height: 8, crown: 4.6 },
     // Bushes at the feet of the trees beside the yard (their bare trunks stood on the grass like posts).
@@ -500,12 +526,14 @@ export const MAP = freeze({
     // metres or more under the overlook's lines to the bay's road and bamboo: 7 to 8 m by the wood's edge, 5 to 6.5 m
     // in the middle, bushes of 2.2 to 2.4 m by the road where the lines come down. Cleared bare, the corner left a wide
     // open lawn at the lower right where the wood had stood beside the plain.
-    { species: 'deciduous', x: 48.5, y: 86, height: 7.5, crown: 3.2 }, { species: 'evergreen', x: 51, y: 95, height: 7, crown: 3 },
-    { species: 'deciduous', x: 48.5, y: 104, height: 8, crown: 3.4 }, { species: 'pine', x: 52, y: 113, height: 7.5, crown: 2.4 },
-    { species: 'deciduous', x: 49, y: 122, height: 8, crown: 3.4 }, { species: 'evergreen', x: 52.5, y: 129, height: 7, crown: 3 },
-    { species: 'deciduous', x: 55.5, y: 90, height: 6.5, crown: 2.8 }, { species: 'evergreen', x: 57, y: 101, height: 5.5, crown: 2.4 },
-    { species: 'deciduous', x: 57, y: 111, height: 5.5, crown: 2.4 }, { species: 'deciduous', x: 58, y: 121, height: 5, crown: 2.2 },
-    { species: 'evergreen', x: 59, y: 128, height: 5, crown: 2.2 }, { species: 'evergreen', x: 60, y: 108, height: 4.2, crown: 1.9 },
+    // W2c-41: the road leaves the wood here (see EAST_ROAD). West of it, on the lines to its foot, only bushes; east of it
+    // the low trees stay, a metre and a half under the lines to the bay.
+    { species: 'deciduous', x: 47.5, y: 86, height: 5, crown: 2.6 }, { species: 'evergreen', x: 50, y: 95, height: 2.4, crown: 1.4 },
+    { species: 'deciduous', x: 47.5, y: 104, height: 2.6, crown: 1.5 }, { species: 'evergreen', x: 44.5, y: 112, height: 2.6, crown: 1.5 },
+    { species: 'deciduous', x: 47, y: 121, height: 2.8, crown: 1.6 }, { species: 'evergreen', x: 43.5, y: 96, height: 3, crown: 1.7 },
+    { species: 'deciduous', x: 48.5, y: 129, height: 2.4, crown: 1.4 }, { species: 'deciduous', x: 42.5, y: 124, height: 3, crown: 1.7 },
+    { species: 'deciduous', x: 60.5, y: 112, height: 5.5, crown: 2.4 }, { species: 'deciduous', x: 58, y: 121, height: 5, crown: 2.2 },
+    { species: 'evergreen', x: 59.5, y: 128, height: 4.5, crown: 2 }, { species: 'evergreen', x: 60, y: 104, height: 4.2, crown: 1.9 },
     { species: 'deciduous', x: 65, y: 116, height: 2.4, crown: 1.3 }, { species: 'evergreen', x: 66, y: 121, height: 2.2, crown: 1.2 },
     { species: 'deciduous', x: 66, y: 126, height: 2.4, crown: 1.3 },
     ...PLAIN_BUSHES,
@@ -513,10 +541,12 @@ export const MAP = freeze({
   // The small thatched hut at the supply base's south-west corner, its front to the yard. A gable hut as in the picture
   // (W2c-36): the hip cottage (koya) has a ridge of under 3 m on an 8.4 m roof at 52 degrees, and two critics read its
   // grey roof from the overlook as a see-through triangle; with the gable the end wall shows and the hut reads as a hut.
+  // (W2c-41: turned to yaw 0, from 90. Side-on, the thatch slope was a thin pale sliver over the yard that two critics read
+  // as half see-through; now its broad slope faces the overlook. At 45 its pad met the bamboo fence west of it.)
   houses: {
     forms: true, // W2c-34: deep-eaved house shapes made in code (tools/lib/map-house-forms.mjs)
     roofs: { koya_c: 'thatch' },
-    list: [['koya_c', 14, 60, 90]],
+    list: [['koya_c', 14, 60, 0]],
   },
   sets: {
     schema: 'kz-sets/0.1',
@@ -577,10 +607,12 @@ export const MAP = freeze({
       { road: 'west_road', count: 5, size: [7, 8], speed: 6.2 },
       { road: 'west_road', count: 3, size: [7, 8], speed: 6.2, reverse: true },
       // W2c-40: eight columns of three or four (four of five or six on the whole road before) on its northern part, riding
-      // single file (see roads): one every 59 m, so that a column is always in the bay, where the road runs across the
-      // overlook's view, and in single file its riders part on the picture. (Two abreast, riding at the overlook, a
-      // column showed as one dot; with seven on the whole road the bay stood empty now and then.)
-      { road: 'east_road_north', count: 8, size: [3, 4], speed: 6, reverse: true },
+      // single file (see roads), so that in single file its riders part on the picture. (Two abreast, riding at the
+      // overlook, a column showed as one dot.) W2c-41: the northern part starts beside the base (see roads), one column
+      // of four every 68 m: the 130 m from the base to the bay always carry four riders or more. At 7.5 m/s (6 before)
+      // one column rides the 40 m nearest the base, 112 to 125 m out, five to nine seconds after the map opens, when the
+      // overlook is taken (at 6 it was still 130 to 150 m out). Horses: 116 of 120.
+      { road: 'east_road_north', count: 8, size: [4, 4], speed: 7.5, reverse: true },
     ],
     standing: [
       // Mounted warriors on the knolls and in the field.
@@ -651,7 +683,9 @@ export const MAP = freeze({
   // at [126, 138, 80] the middle of the plain measured 97 where the picture has 131.)
   // `sand` is the pale grass of the streaks (STRAW); the map has no beach. (W2c-40: paler and yellower, from
   // [184, 180, 104]: the streak 160 m out measured 163 of 255 on the picture beside 131 of the grass round it.)
-  ground: { grass: [144, 156, 86], mud: [186, 164, 122], sand: [208, 198, 126] },
+  // (W2c-41: paler, from [208, 198, 126], toward the gold of the heads: the narrow strips must stand off the grass by
+  // themselves. Paler and greyer, at [232, 224, 176], they lay on the plain as grey bands, like paths or haze.)
+  ground: { grass: [144, 156, 86], mud: [186, 164, 122], sand: [246, 220, 138] },
   meta: {
     title: '小手指原',
     time: 'noon',
@@ -682,7 +716,12 @@ export const MAP = freeze({
     // W2c-40: three times as dark (the most a map may ask; the core stops at CLOUD_MAP.shadeMax) and edges three times
     // narrower. With two and the default edge the half shade round each core spread over the plain and no critic could
     // tell a cloud's shadow from the shade of the swells; now the cores lie on the flat plain as dark patches with edges.
-    air: { haze: 6, cloud: 3, cloud_fine: 4, cloud_cover: 2, cloud_edge: 3, cloud_take: 3, ground_calm: 4 },
+    // W2c-41: patches 5.5 times smaller than the default (about 95 m), from four times. At four the core of one lay over
+    // the whole lower half of the plain at the overlook's time, the near copse with it: the copse lost its sunlit crown
+    // tops, and two critics read its crowns as a dull, dotted, see-through mass (in the sun one round earlier they had
+    // passed). At 5.5 a core lies on the flat plain before the overlook, west of the copse, and the copse, the base, the
+    // east road and the near pampas lie in the sun. (At 6 the core lay on the east road and the nearest pampas.)
+    air: { haze: 6, cloud: 3, cloud_fine: 5.5, cloud_cover: 2, cloud_edge: 3, cloud_take: 3, ground_calm: 4 },
     sky: { heap: 0.55, blue: 2, turn: 340 }, // low cumulus rows and deeper blue sky; turn: which part of the cloud pattern lies north
     // A thin band of haze lying on the far end of the plain, at the foot of the woods (noon: the band is faint).
     mist: { band: 0.5 },

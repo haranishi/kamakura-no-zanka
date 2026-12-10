@@ -420,8 +420,7 @@ export const MAP = freeze({
     ],
     // The highway's pier at (-60, 172) stands behind the hamlet's trees and roofs from the overlook (W2c-40). The landing
     // east of the brook's mouth is in the one window the overlook has onto the near shore, between the crowns at
-    // (-44, 154) and (-24, 146) and over the roofs; it runs out at an angle so its length shows, with boats lying
-    // broadside beside it.
+    // (-44, 154) and (-24, 146) and over the roofs; it runs out at an angle so its length shows.
     piers: [
       { id: 'suwa_pier', xy_m: [[-60, 172], [-62, 196]], width_m: 2.4, deck_m: 0.6 },
       { id: 'suwa_landing', xy_m: [[-36, 174], [-41, 188], [-52, 202]], width_m: 2.4, deck_m: 0.6 },
@@ -431,10 +430,15 @@ export const MAP = freeze({
       { x: -66, y: 186, yaw_deg: 200, kind: 'boat' },
       { x: -100, y: 193, yaw_deg: 110, kind: 'boat' },
       { x: -84, y: 214, yaw_deg: 40, kind: 'boat' },
-      // By the landing.
-      { x: -42, y: 200, yaw_deg: 100, kind: 'boat' },
-      { x: -51, y: 211, yaw_deg: 75, kind: 'boat' },
-      { x: -40, y: 220, yaw_deg: 95, kind: 'boat' },
+      // By the landing, in the window (W2c-41). The overlook sees this water 200-235 m off and 8-9 degrees down: a hull
+      // lying broadside drew as a 40 x 4 pixel bar, the colour of the pier's planks, and read as more planks. Turned to
+      // about 30 degrees off the line of sight, each shows its pointed ends and its pale rim, and the three nearer ones
+      // are 22-25 pixels long (at 22 degrees 18-20; at 45 degrees they read as slanted planks again). Staggered in three
+      // rows so that no two touch in the picture, and clear of the pier and of the crowns that frame the window.
+      { x: -55, y: 220, yaw_deg: 318, kind: 'boat' },
+      { x: -46, y: 220, yaw_deg: 318, kind: 'boat' },
+      { x: -52, y: 236, yaw_deg: 318, kind: 'boat' },
+      { x: -40, y: 201, yaw_deg: 318, kind: 'boat' },
     ],
   },
   sets: {
@@ -491,15 +495,19 @@ export const MAP = freeze({
       { type: 'cart', x: 34, y: 72, yaw: 40, load: 'bales' },
     ],
   },
-  // Pack trains and riders follow the highway (the last train starts in the hamlet). A pack train of three waits on the
+  // Pack trains and riders follow the highway (the last train starts in the hamlet). A pack train of five waits on the
   // road's east verge below the bridge, with two men, as in the painting's lower right. The rest stand in the camp.
+  // W2c-41: nose to tail, 3.4 m apart along the verge. With three horses 6 m apart they stood 120 pixels apart in the
+  // overlook and read as loose horses, not a train; the moving trains are outside the frame when the overlook is taken.
   horses: {
     trains: [{ road: 'kaido', count: 3, size: [3, 4], speed: 0.9, load: 'bales', handler: true }],
     riders: [{ road: 'kaido', count: 1, size: [2, 3], speed: 6.5, reverse: true }],
     standing: [
       { x: 27.8, y: 46.2, yaw: 337, pose: 'stand', load: 'bales' },
-      { x: 25.4, y: 51.7, yaw: 337, pose: 'stand', load: 'bales' },
-      { x: 21.2, y: 58.3, yaw: 318, pose: 'stand', load: 'bales' },
+      { x: 26.5, y: 49.4, yaw: 337, pose: 'stand', load: 'bales' },
+      { x: 25.1, y: 52.5, yaw: 337, pose: 'stand', load: 'bales' },
+      { x: 23.9, y: 55.3, yaw: 330, pose: 'stand', load: 'bales' },
+      { x: 21.4, y: 58.4, yaw: 318, pose: 'stand', load: 'bales' },
       { x: 14, y: 86, yaw: 100, pose: 'graze' },
       { x: 18, y: 106, yaw: 60, pose: 'stand', load: 'none' },
       { x: 46, y: 88, yaw: 250, pose: 'stand', load: 'saddle' },
@@ -529,6 +537,10 @@ export const MAP = freeze({
     { id: 'bridge', name: '小川の橋', x: -2.5, y: 69, reach: true },
   ],
   spawn: { x: -5, y: -32, yaw: 10 },
+  // W2c-41: the forest floor is a darker green than the default brown, so that where the overlook sees it between the
+  // tall pines at the east slope's foot it reads as undergrowth, not as bare earth. The roads are paler than the default,
+  // so that the highway under the waiting pack train reads as a road from the overlook. Neither moves a tree.
+  ground: { forest: [54, 66, 38], road: [212, 190, 150] },
   meta: {
     title: '諏訪',
     time: 'morning',
@@ -558,16 +570,29 @@ export const MAP = freeze({
       { bearing_deg: 150, width_deg: 70, height_deg: 4.0, kind: 'range', depth: 0.45 },
       { bearing_deg: 215, width_deg: 60, height_deg: 4.6, kind: 'range', depth: 0.65 },
     ],
-    // Morning mist lying on the lake in bands, and caught in the tree tops of the east slope.
+    // Morning mist lying on the lake in bands, and across the east slope (W2c-41). The first three come first because the
+    // lower quality steps draw only the first 12, 8 or 4.
+    //  - A sheet seen within a few metres of the overlook's eye (30.5 m) is edge-on and draws as a hard line (one 21 m
+    //    over the slope's foot drew as floating panes), so the slope's band floats 13 m above the eye and covers the
+    //    right mountain's middle, 85-135 pixels from the top, with dark forest above and below it. At lift 22-24 (51 and
+    //    81 m) it lay at the frame's top edge over the sky and the far ranges and read as haze there.
+    //  - The band's first disc has to lie this near, 145-365 m off: discs placed farther or to the west drew only one or
+    //    two thin lines across the mountain. Where the tall pines at the right edge stand in front of it, their crowns
+    //    show dark against it, as in morning fog.
+    //  - On the lake the water is drawn after the mist and covers it wherever the water lies behind the sheet, so the
+    //    lake's band is lifted to 18 m, where the overlook sees it against the far shore. Its disc stays off the line
+    //    from the overlook to the west headland (at the frame's left edge, 620 m off): where a disc lay across that
+    //    line, the sheets cut the headland's trees into stripes.
     wisps: [
+      { x: 110, y: 230, radius_m: 110, height_m: 10, lift_m: 13.5, strength: 1 },
+      { x: 90, y: 380, radius_m: 130, height_m: 10, lift_m: 17.5, strength: 1 },
+      { x: -110, y: 480, radius_m: 110, height_m: 14, lift_m: 10, strength: 1 },
       { x: -170, y: 330, radius_m: 150, height_m: 6, lift_m: 1.5, strength: 0.55 },
       { x: -380, y: 420, radius_m: 160, height_m: 7, lift_m: 2, strength: 0.6 },
       { x: -60, y: 520, radius_m: 150, height_m: 6, lift_m: 1.5, strength: 0.5 },
       { x: -280, y: 640, radius_m: 160, height_m: 8, lift_m: 2, strength: 0.6 },
       { x: -80, y: 760, radius_m: 160, height_m: 8, lift_m: 2, strength: 0.6 },
       { x: -440, y: 760, radius_m: 160, height_m: 8, lift_m: 3, strength: 0.6 },
-      { x: 110, y: 230, radius_m: 110, height_m: 10, lift_m: 22, strength: 0.5 },
-      { x: 140, y: 480, radius_m: 150, height_m: 12, lift_m: 24, strength: 0.5 },
     ],
     flight: { road: 'kaido', groups: 6, size: [2, 5], speed: 0.9 },
     // Rows half a metre apart: from the overlook half to two thirds of the water shows between the young rice and holds
