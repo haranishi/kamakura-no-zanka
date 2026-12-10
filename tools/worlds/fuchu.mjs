@@ -115,6 +115,11 @@ const verge = (y, d) => {
   const p = at(KAIDO, y), b = (p.bearing * Math.PI) / 180;
   return { x: r1(p.x + Math.cos(b) * d), y: r1(y - Math.sin(b) * d) };
 };
+// The same beside any line that runs north, with the line's bearing there.
+const alongside = (line, y, d) => {
+  const p = at(line, y), b = (p.bearing * Math.PI) / 180;
+  return { x: r1(p.x + Math.cos(b) * d), y: r1(y - Math.sin(b) * d), bearing: (Math.round(p.bearing) + 360) % 360 };
+};
 
 // The approach to the shrine: from the highway west to the torii, then the stone steps up the hill.
 const SANDO = [[48.5, 131], [30, 141], [12, 148], [4, 150]];
@@ -137,6 +142,13 @@ const MOUNTAIN_ROAD = [
 ];
 // A band of `cls` ground `half` metres either side of a line.
 const band = (cls, xy, half, feather = 1) => ({ class: cls, poly: [...beside(xy, half), ...beside(xy, -half).reverse()], feather });
+// W2c-40: one course of bank stones `d` metres right of a stretch of the brook (left when negative), `perM` stones a metre in
+// a strip 0.4 m wide. The stones were scattered over a 4.5 m band across the channel and read from the overlook as pebbles in
+// a ditch; laid in courses along the banks they read as a stone-lined brook (24.4).
+const course = (id, xy, d, perM, size) => {
+  const line = beside(xy, d), length = line.slice(1).reduce((s, q, i) => s + Math.hypot(q[0] - line[i][0], q[1] - line[i][1]), 0);
+  return { id, shape: 'line', xy_m: line, width: 0.4, count: Math.round(length * perM), size_m: size };
+};
 
 // Low bushes along the brook beyond the plank bridge, on both banks.
 // W2c-35: on to (124, 190), with grass tufts between them (the brook read as a straight ditch); those that would
@@ -497,8 +509,9 @@ export const MAP = freeze({
     // Dark grass banks along the brook (forest-floor colour), under the highway's band where they meet.
     band('forest', BROOK.slice(2, 12), 3, 0.5),
     trodden(EAST_LANE, 1.8),
-    // (W2c-35: 2.6 m each side, was 2: the riders' road must read as a strip from the overlook.)
-    trodden(MOUNTAIN_ROAD, 2.6),
+    // (W2c-35: 2.6 m each side, was 2: the riders' road must read as a strip from the overlook. W2c-40: 3.2, the strip
+    // still read too faint to be a road up the mountain.)
+    trodden(MOUNTAIN_ROAD, 3.2),
     // Footpaths of bare earth between the field blocks and along the brook (1.5 to 2 m).
     // (Hard-edged: with a 1 m feather they broke into scattered brown dots.)
     ...FOOTPATHS.map(xy => ({ ...trodden(xy, 1.1), feather: 0.2 })),
@@ -684,17 +697,18 @@ export const MAP = freeze({
       { id: 'lane_rail', kind: 'rail', height_m: 1, xy_m: beside([[8, 20], [8, 24], [10, 32], [16.5, 39.5]], -1.9) },
     ],
     rocks: [
-      // The brook's stone-lined banks in front of the overlook, clear of the plank bridge.
-      {
-        id: 'brook_stones_south', shape: 'line', xy_m: [[0.5, 14], [1, 24], [5, 33], [8, 38], [13.5, 46.5]], width: 4.5, count: 70,
-        size_m: [0.4, 1],
-      },
-      { id: 'brook_stones_north', shape: 'line', xy_m: [[22.5, 57.5], [27, 62], [42, 77]], width: 4.5, count: 40, size_m: [0.4, 1] },
-      // W2c-35: on along the town (the brook read as a straight ditch there).
-      {
-        id: 'brook_stones_town', shape: 'line', xy_m: [[42, 77], [68, 102], [96, 140], [124, 190]], width: 4.5, count: 90,
-        size_m: [0.3, 1.1],
-      },
+      // The brook's stone-lined banks in front of the overlook, clear of the plank bridge. W2c-40: in courses (see course).
+      // The right bank, whose face takes the low sun from the west, has one at the water's edge and one at the bank's top;
+      // the left bank one. The channel is 2.4 m wide and its banks 1.4 m (the water reaches about 2 m out from the line).
+      ...[['south', [[0.5, 14], [1, 24], [5, 33], [8, 38], [13.5, 46.5]]], ['north', [[22.5, 57.5], [27, 62], [42, 77]]]].flatMap(
+        ([name, xy]) => [
+          course(`brook_${name}_right_low`, xy, 1.6, 4, [0.5, 0.85]),
+          course(`brook_${name}_right_top`, xy, 2.25, 3.6, [0.4, 0.7]),
+          course(`brook_${name}_left`, xy, -1.8, 3, [0.4, 0.75]),
+        ]),
+      // W2c-35: on along the town (the brook read as a straight ditch there). W2c-40: one course on the right bank (most of it
+      // lies outside the overlook). 949 stones in all, against the works' 2,000.
+      course('brook_town_right', [[42, 77], [68, 102], [96, 140], [124, 190]], 1.8, 2, [0.45, 0.85]),
     ],
   },
   sets: {
@@ -723,7 +737,9 @@ export const MAP = freeze({
       { type: 'lumber', x: -16.5, y: 64, yaw: 100, length: 5, count: 9 },
       { type: 'bales', x: 3, y: 56, count: 12, yaw: 30 },
       // The cart stands on the road's verge: the centre line stays free for the pack trains.
-      { type: 'cart', x: 0.5, y: 45, yaw: 35, load: 'bales' },
+      // (W2c-40: turned broadside to the overlook, its shafts toward the road: at 35 degrees its wheels were seen edge on
+      // and it read as a heap of bales.)
+      { type: 'cart', x: 0.5, y: 45, yaw: 92, load: 'bales' },
       // Round 4: the two carts that stood far up the road brought into the foreground, on the west verge, with a bale
       // stack and short stakes marking the road's edge south of the camp.
       { type: 'cart', ...verge(24.5, -4.2), yaw: 186, load: 'bales' },
@@ -785,6 +801,14 @@ export const MAP = freeze({
       { ...verge(48, -4), yaw: 28, pose: 'graze', load: 'bundles' },
       // W2c-35: a second saddled horse in the camp, by the west palisade.
       { x: -29.5, y: 43, yaw: 0, pose: 'stand', load: 'saddle' },
+      // W2c-40: five riders halted in file on the riders' road where it leaves the valley floor for the west mountain, facing
+      // up it, on its west edge (the moving riders keep to its centre line). The moving parties are in the wood or out of the
+      // frame when the overlook is taken, and the road read without riders. Here, 90 to 110 m from the overlook, the road is
+      // clear of the trees behind the workshop (a 9 m cedar at (-27, 66) hides it from y 100 on).
+      ...[72, 77.5, 83, 88.5, 94].map(y => {
+        const p = alongside(MOUNTAIN_ROAD, y, -1.3);
+        return { x: p.x, y: p.y, yaw: p.bearing, pose: 'stand', load: 'saddle', rider: true };
+      }),
     ],
   },
   soldiers: [
@@ -800,7 +824,8 @@ export const MAP = freeze({
     // scout figure is the only one with such a hat).
     { x: -3.5, y: 37.5, yaw: 40, kind: 'spear', count: 1 },
     { x: 17.3, y: 71.3, yaw: 25, kind: 'spear', count: 2, spread: 1.4, form: 'line' },
-    { x: 1, y: 41.5, yaw: 210, kind: 'scout', count: 1 },
+    // (W2c-40: the carter at the loaded cart's shafts; at (1, 41.5) he stood in front of the cart from the overlook.)
+    { x: 3, y: 44, yaw: 250, kind: 'scout', count: 1 },
     { x: 7.5, y: 49.5, yaw: 30, kind: 'scout', count: 1 },
     // Further up the highway, toward the market.
     { x: 22.5, y: 82, yaw: 205, kind: 'scout', count: 2, spread: 1.2, form: 'line' },
@@ -817,7 +842,11 @@ export const MAP = freeze({
     { ...verge(45.5, 1.7), yaw: 210, kind: 'spear', count: 5, spread: 1.3 },
     { ...verge(62, -3.2), yaw: 25, kind: 'scout', count: 5, spread: 1.3 },
     { ...verge(74, 3.4), yaw: 205, kind: 'spear', count: 4, spread: 1.2 },
-    { ...verge(30, 2), yaw: 200, kind: 'scout', count: 1 },
+    // W2c-40: a column of six spearmen, two abreast, coming down the east half of the highway in front of the camp gate,
+    // where the road is brightest and nearest the overlook (about 35 m). Single spearmen further up read as people with
+    // staffs: a shaft is a pixel wide there. (The man at (30, 2) moved to the west half for them.)
+    ...[27.6, 29.3, 31].map(y => ({ ...verge(y, 1.85), yaw: 204, kind: 'spear', count: 2, form: 'line' })),
+    { ...verge(29.5, -2.4), yaw: 200, kind: 'scout', count: 1 },
     { ...verge(33, -1.6), yaw: 230, kind: 'scout', count: 2, spread: 0.9, form: 'line' },
     { ...verge(50.5, -2.6), yaw: 200, kind: 'scout', count: 2, spread: 0.9, form: 'line' },
     // Through the town, on both edges of the highway (off its centre line and clear of the awnings and bales).
