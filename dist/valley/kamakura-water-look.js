@@ -26,6 +26,17 @@ export const WATER_LOOK = Object.freeze({
   // read as squares (also at twice the resolution: the shapes, not the pixels). Bent, the mean stays (0.3551 against
   // 0.3556 plain, over 490,000 points).
   whiteBendCells: 4, whiteBendShift: 1.6,
+  // W2c-39b: the bed slope is carried this far down- and upstream (fading to 0), so the white trails off below a step
+  // instead of ending on the cross-section where the step does. A step 6-9 m long had made a full-width white band with
+  // straight ends (the overlook of idesawa read it as white rectangles and stripes).
+  whiteTailM: 14, whiteLeadM: 10,
+  // and where it comes in and goes out is cut by a slow noise in patches this many metres across / along the flow, with
+  // the banks' side cut first: the outline of the white is a ragged patch, not the band of the ribbon's triangles.
+  whitePatchM: Object.freeze([3.5, 6]), whitePatchSoft: 0.2, whiteBankCut: 0.5,
+  // W2c-39b: the fleck is cut from two octaves (0.65 + 0.35 at 2.3 times) on a lattice turned whiteTurn radians off the
+  // flow, and cut at whiteCut + 0.3. One octave on the flow's own axes kept straight sides across and along the river at
+  // the overlook's grazing angle (dark and white blocks); whiteCut keeps the mean (0.3552 over 490,000 points).
+  whiteTurn: 0.6, whiteCut: 0.368,
   whiteCap: 0.85, // the shown colour never passes this (the river foam's own last cap)
   foamColor: Object.freeze([0.82, 0.86, 0.84]), // the rock-wake card at white = 1 (0.32, 0.36, 0.33 without)
   foamOpacityGain: 0.2, // card opacity 0.7 -> 0.9 at white = 1
@@ -92,6 +103,31 @@ export function riverBedSlope(along, height, reach = L.slopeReachM) {
     while (lo < n - 2 && along[lo + 1] <= s0) lo++;
     while (hi < n - 2 && along[hi + 1] < s1) hi++;
     out[i] = s1 > s0 ? Math.abs(value(s0, lo) - value(s1, hi)) / (s1 - s0) : 0;
+  }
+  return out;
+}
+
+// The bed slope as the white water reads it: each point takes the largest white within whiteTailM upstream and
+// whiteLeadM downstream of it (the slope over whiteSlope[0], capped at whiteSlope[1]), faded linearly with the distance, so the white begins a little above a step and trails
+// off below it. Downstream is the way the water surface falls between the two ends. Same arrays as riverBedSlope.
+export function riverWhiteSlope(along, height, slope, tail = L.whiteTailM, lead = L.whiteLeadM) {
+  const n = Math.min(along.length, height.length, slope.length), out = new Float32Array(n);
+  if (n === 0) return out;
+  const down = height[0] >= height[n - 1] ? 1 : -1, reach = Math.max(tail, lead), [start, top] = L.whiteSlope;
+  let lo = 0, hi = 0;
+  for (let i = 0; i < n; i++) {
+    while (lo < i && along[i] - along[lo] > reach) lo++;
+    while (hi < n - 1 && along[hi + 1] - along[i] <= reach) hi++;
+    let best = slope[i];
+    for (let j = lo; j <= hi; j++) {
+      // d > 0: point j lies upstream of point i.
+      // What fades is the part of the slope over the start of the white (capped at its full), so the white amount, not
+      // the slope, falls linearly over the reach.
+      const d = (along[i] - along[j]) * down, span = d > 0 ? tail : lead, fade = 1 - Math.abs(d) / span;
+      const over = Math.min(slope[j], top) - start;
+      if (fade > 0 && over > 0 && start + over * fade > best) best = start + over * fade;
+    }
+    out[i] = best;
   }
   return out;
 }
