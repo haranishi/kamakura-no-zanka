@@ -429,10 +429,14 @@ export const MAP = freeze({
       // (W2c-41: the carts broadside to the overlook, which sees both wheels' discs and the length of the bed, at the two
       // front corners of the floor clear of the awning; the main stack of bales half as large again. The one cart at 40
       // degrees stood three-quarter on under the awning's edge and two critics could not tell it, or the bales, apart.)
+      // (W2c-41, the integration: the carts and the main stack are 1.3 times their size, the largest a piece may be (the camp
+      // is 164 m off, a metre is 7.5 pixels), and the main stack is a wall of bales with square sides, which the overlook reads
+      // as bales where a pyramid read as a cone of straw. The two stacks behind stay pyramids: as walls their footprints are
+      // different, which moves some 420 trees of the wood.)
       { type: 'tent', style: 'awning', x: -43, y: 146, yaw: 160, size: [12, 6] },
-      { type: 'bales', x: -37, y: 141, count: 45 },
-      { type: 'cart', x: -47.5, y: 140, yaw: 72, load: 'bales' },
-      { type: 'cart', x: -31, y: 138.5, yaw: 252, load: 'bales' },
+      { type: 'bales', x: -37, y: 141, count: 45, stack: 'wall', width: 6, size: 1.3 },
+      { type: 'cart', x: -47.5, y: 140, yaw: 72, load: 'bales', size: 1.3 },
+      { type: 'cart', x: -31, y: 138.5, yaw: 252, load: 'bales', size: 1.3 },
       { type: 'banner', x: -35, y: 146, height: 8 },
       { type: 'banner', x: -50, y: 143, height: 8 },
       { type: 'tent', style: 'ridge', x: -37.5, y: 148.5, yaw: 160, size: [6, 4] },
