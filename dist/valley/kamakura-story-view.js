@@ -398,7 +398,7 @@ export function createKamakuraStory(context) {
     const scale = clip === 'Casual_Walk' ? Math.max(0.55, Math.min(1.8, speed / 0.65)) : 1;
     if (actor.ch.currentName !== clip) actor.ch.play(clip, { fade: 0.18, timeScale: scale });
     else if (actor.ch.current) actor.ch.current.timeScale = scale;
-    actor.ch.mixer.update(dt);
+    actor.ch.update(dt); // 会話と歩行でも、動作の再生後に腕を自然な位置へ下ろす。
     const y = terrain()?.heightAt?.(actor.x, actor.z);
     actor.ch.root.position.set(actor.x, Number.isFinite(y) ? y : 0, actor.z);
     actor.ch.root.rotation.y = actor.yaw + Math.PI;
