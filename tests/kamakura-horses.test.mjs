@@ -306,6 +306,18 @@ test('handlers: same road, speed and direction as their train, 3 m ahead; gone w
   assert.deepEqual(horseHandlerSpots({ ...ctx, data: { ...ctx.data, meta: { horses: { trains: 3 } } } }), [], 'malformed data never breaks the people');
 });
 
+test('a train can specify exactly one cloth colour per handler, including index zero', () => {
+  const train = { ...config().trains[0], handler_cloth: [4, 0, 2] };
+  const variants = (t, search = '') => prepareHorses(context({ trains: [t] }, { search })).handlers.map(p => p.variant);
+  assert.deepEqual(variants(train), [4, 0, 2]);
+  assert.deepEqual(variants(train, '?handlercloth=0'), [0, 1, 2]);
+  assert.deepEqual(variants(config().trains[0]), [0, 1, 2]);
+  for (const handler_cloth of [null, 0, '402', [0, 1], [0, 1, 2, 3], [0, , 2], [0, -1, 2], [0, 5, 2], [0, 1.5, 2], ['0', 1, 2]]) {
+    assert.throws(() => variants({ ...train, handler_cloth }), /馬の指定が不正です/);
+  }
+  assert.throws(() => variants({ ...train, handler: false }), /馬の指定が不正です/);
+});
+
 test('dust: bounded ring, deterministic, only fast horses on dry ground, smaller and paler at a trot', () => {
   const c = { riders: Array.from({ length: 4 }, () => ({ road: 'kaido', count: 8, size: [8, 8], speed: 9 })) };
   const ctx = context({ riders: c.riders.map(r => ({ ...r, count: 2, size: [8, 8] })) });

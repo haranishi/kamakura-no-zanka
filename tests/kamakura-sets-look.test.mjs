@@ -11,7 +11,7 @@ import { SETS as S, SETS_LOOK, decodeSets, footprintOf, prepareSets, setsLook, s
 import { SETS_ART, buildSetsGeometries } from '../dist/valley/kamakura-sets-kit.js';
 
 const flat = { bounds: { minX: -2000, maxX: 2000, minZ: -2000, maxZ: 2000 }, heightAt: () => 5, waterAt: () => 0, slopeAt: () => 0, walkable: () => true };
-const OFF = Object.freeze({ thatch: false, baleWall: false, cloth: false, size: false, toriiBold: false });
+const OFF = Object.freeze({ thatch: false, baleWall: false, cloth: false, awningStripes: false, size: false, toriiBold: false });
 const source = (extra = []) => ({
   schema: 'kz-sets/0.1',
   items: [
@@ -31,9 +31,10 @@ const digest = plan => createHash('sha256')
 const ofItem = (plan, list, index) => plan[list].filter(r => r.cx === plan.items[index].x && r.cz === plan.items[index].z);
 
 test('each look is on unless its flag is 0', () => {
-  const ON = { thatch: true, baleWall: true, cloth: true, size: true, toriiBold: true };
+  const ON = { thatch: true, baleWall: true, cloth: true, awningStripes: true, size: true, toriiBold: true };
   assert.deepEqual(setsLook(''), ON);
-  assert.deepEqual(setsLook('?shedthatch=0&balewall=0&clothband=0&setsize=0&toriibold=0'), OFF);
+  assert.deepEqual(setsLook('?shedthatch=0&balewall=0&clothband=0&awningstripes=0&setsize=0&toriibold=0'), OFF);
+  assert.deepEqual(setsLook('?awningstripes=0'), { ...ON, awningStripes: false });
   assert.deepEqual(setsLook('?toriibold=0'), { ...ON, toriiBold: false });
   assert.deepEqual(setsLook('?balewall=0'), { ...ON, baleWall: false });
   assert.deepEqual(setsLook('?setsize=0'), { ...ON, size: false });
@@ -213,6 +214,45 @@ test('banners are built as nobori: the cloth beside a pole and crossbar the over
   // The palette has the valance colour, and it is dark against the cloth.
   const sum = c => c[0] + c[1] + c[2];
   assert(sum(SETS_ART.palette.clothBand) * 3 < sum(SETS_ART.palette.cloth));
+});
+
+test('wide awnings retain their indigo panels at distance and stay pinned to the trim in wind', () => {
+  const awning = (width, query = '') => prepareSets({ schema: 'kz-sets/0.1', items: [
+    { type: 'tent', x: 0, y: 0, yaw: 25, style: 'awning', size: [width, 6] },
+  ] }, flat, setsLook(query));
+  const canopy = plan => plan.cloth.filter(r => r.role !== 'clothBand');
+  const far = plan => plan.farSolids.filter(r => r.op === 'quad');
+  const edge = p => [p.x, p.y, p.z];
+  for (const w of [5, 6.5, 7.99]) {
+    const plain = awning(w);
+    assert.equal(canopy(plain).length, 12);
+    assert(canopy(plain).every(q => q.role === 'cloth'));
+    assert.deepEqual(far(plain).map(q => q.role), ['cloth']);
+  }
+  for (const [w, n] of [[8, 6], [11, 8], [12, 8]]) {
+    const plan = awning(w), near = canopy(plan), distant = far(plan);
+    assert.equal(near.length, n * 3);
+    assert.equal(distant.length, n);
+    for (let i = 0; i < n; i++) {
+      const column = [near[i], near[n + i], near[2 * n + i]];
+      assert.equal(distant[i].role, i % 2 ? 'clothDye' : 'cloth');
+      assert(column.every(q => q.role === distant[i].role));
+      const seam = [...column[2].pts.slice(0, 2), ...column[0].pts.slice(2)];
+      assert(seam.every(p => p.w[0] === 0), 'the front and back edges meet the stationary trim');
+      assert.deepEqual(seam.map(edge), distant[i].pts.map(edge));
+      assert(column[1].pts.some(p => p.w[0] > 0), 'the canopy still moves');
+      if (i) assert.deepEqual(near[i - 1].pts[1], near[i].pts[0], 'adjacent panels share wind and position');
+    }
+    const off = awning(w, '?awningstripes=0');
+    assert.equal(off.cloth.filter(q => q.role === 'clothBand').length, 2);
+    assert.equal(canopy(off).length, 12);
+    assert(canopy(off).every(q => q.role === 'cloth'));
+    assert.deepEqual(far(off).map(q => q.role), ['cloth']);
+    assert.deepEqual(plan.circles, off.circles);
+    assert(!awning(w, '?clothband=0').cloth.some(q => q.role === 'clothDye'));
+  }
+  const sum = c => c[0] + c[1] + c[2];
+  assert(sum(SETS_ART.palette.clothDye) * 3 < sum(SETS_ART.palette.cloth));
 });
 
 test('a larger piece is seated by the ground under its own corners: the size is applied once, not twice', () => {

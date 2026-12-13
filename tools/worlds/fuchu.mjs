@@ -924,12 +924,15 @@ export const MAP = freeze({
       { bearing_deg: 46, width_deg: 40, height_deg: 4.6, kind: 'range', depth: 0.7 },
       { bearing_deg: 70, width_deg: 44, height_deg: 2.8, kind: 'range', depth: 0.5 },
     ],
-    // Mist in the hollows at the foot of the wooded range behind the town and over the open valley, all of it more
-    // than 10 m below the overlook's eyes (golden light draws wisps at 0.3 of their strength).
+    // At quality step 1, mist fades from 560 m and is gone at 700 m. The three distant hollows alone
+    // leave the hills clear. Stack faint wisps closer to the viewer to avoid a single hard edge.
     wisps: [
       { x: -60, y: 760, radius_m: 120, height_m: 8, lift_m: 4, strength: 1 },
       { x: 120, y: 800, radius_m: 140, height_m: 8, lift_m: 3, strength: 1 },
       { x: 300, y: 620, radius_m: 150, height_m: 8, lift_m: 2, strength: 1 },
+      ...Array.from({ length: 8 }, (_, i) => ({
+        x: 110, y: 520, radius_m: 160, height_m: 1.5, lift_m: (161 + i * 7) / 10, strength: 0.45,
+      })),
     ],
     flight: { road: 'kaido', groups: 6, size: [1, 3], speed: 0.9 },
     // Rows closer (0.5 in round 3) and shallower water: the plots read as pale rectangles. W2c-41: deeper again (0.03 ->
