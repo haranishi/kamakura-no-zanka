@@ -539,8 +539,9 @@ export const MAP = freeze({
     // read as two horses grazing apart, not as a file coming up the road; W2c-35 had three, and the trains in view read
     // as one long caravan of nine).)
     trains: [
-      { road: 'pass_road', count: 3, size: [3, 3], speed: 0.8, load: 'bales', handler: true },
-      { road: 'pass_road', count: 2, size: [3, 3], speed: 0.8, load: 'bales', handler: true },
+      // On the sunlit bends, ecru and ochre blended into the road. Dress those two handlers in indigo and brown.
+      { road: 'pass_road', count: 3, size: [3, 3], speed: 0.8, load: 'bales', handler: true, handler_cloth: [0, 1, 0] },
+      { road: 'pass_road', count: 2, size: [3, 3], speed: 0.8, load: 'bales', handler: true, handler_cloth: [3, 1] },
       { road: 'pass_road', count: 1, size: [3, 3], speed: 0.8, load: 'bales', handler: true },
       { road: 'pass_road', count: 1, size: [3, 3], speed: 0.8, load: 'bales', handler: true },
     ],

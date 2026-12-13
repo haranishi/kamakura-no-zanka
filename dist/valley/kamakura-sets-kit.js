@@ -28,6 +28,7 @@ export const SETS_ART = Object.freeze({
     cloth: linear('#d8d2c2'),
     clothShade: linear('#bfb8a6'),
     clothBand: linear('#3c414a'),
+    clothDye: linear('#4a5568'), // Indigo panels on wide awnings.
     paper: linear('#e4dfd3'),
     straw: linear('#a8925a'),
     strawPale: linear('#c5b27c'),

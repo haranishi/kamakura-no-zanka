@@ -218,6 +218,43 @@ test('traveller instances retain their identity pack colour through motion and n
   assert.equal(u.uCrowdStraw.value.getHex(),CROWD.clothes[4]);layer.dispose();assert.equal(w.scene.children.length,0);
 });
 
+test('the pass changes only two handlers’ clothing, including across the distance switch', async () => {
+  const { MAP } = await import('../tools/worlds/toge.mjs');
+  const trains = MAP.horses.trains;
+  const road = { kind: 'kaido', width_m: 5, xyz_m: [[0, -145, 0], [0, 145, 0]] };
+  function colours(search) {
+    const w = { ...world(), scene: new THREE.Scene(), search };
+    w.data.roads.pass_road = road;
+    w.data.meta = { horses: { trains }, flight: { road: 'main', groups: 3, size: [2, 2], speed: .8 } };
+    const layer = createKamakuraCrowd(w, true), spots = prepareFlight(w);
+    const result = new Map();
+    for (const time of [7.5, 125]) {
+      layer.update({ time, dt: 1/60, pos: { x: 0, y: 15, z: 0 }, flying: true });
+      for (const p of spots) sampleFlight(p, time, w.terrain, p);
+      for (const mesh of w.scene.children.filter(m => /^kamakura-travellers(-far)?$/.test(m.name))) {
+        const { crowdAnchor, color } = mesh.geometry.attributes;
+        for (let i = 0; i < mesh.geometry.instanceCount; i++) {
+          const spot = spots.find(p => Math.hypot(p.x - crowdAnchor.getX(i), p.z - crowdAnchor.getZ(i)) < .001);
+          assert(spot);
+          result.set(time + '/' + mesh.name + '/' + spot.id, new THREE.Color().fromBufferAttribute(color, i).getHex());
+        }
+      }
+    }
+    layer.dispose();
+    return result;
+  }
+  const before = colours('?handlercloth=0'), after = colours('');
+  assert.deepEqual([...before.keys()], [...after.keys()]);
+  const changes = new Map();
+  for (const [key, rgb] of after) if (rgb !== before.get(key)) changes.set(key, [before.get(key), rgb]);
+  assert.deepEqual(changes, new Map([
+    ['7.5/kamakura-travellers/horse-handler-0-2', [0xd9cfb3, 0x55788c]],
+    ['7.5/kamakura-travellers/horse-handler-1-1', [0xb89f6c, 0x8d775a]],
+    ['125/kamakura-travellers-far/horse-handler-0-2', [0xd9cfb3, 0x55788c]],
+    ['125/kamakura-travellers-far/horse-handler-1-1', [0xb89f6c, 0x8d775a]],
+  ]));
+});
+
 function safety(code) {
   code=code.replace(/\/\/[^\n]*/g,'').replace(/\/\*[\s\S]*?\*\//g,'');const stack=[];
   for(const c of code){if('([{'.includes(c))stack.push(c);else if(')]}'.includes(c))assert.equal(stack.pop(),'([{'[')]}'.indexOf(c)]);}assert.equal(stack.length,0);

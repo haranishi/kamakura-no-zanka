@@ -97,7 +97,8 @@ const H = HORSES;
 const R = HORSE_RIG;
 const TAU = Math.PI * 2;
 const DEG = Math.PI / 180;
-const TRAIN_KEYS = new Set(['road', 'count', 'size', 'speed', 'load', 'handler', 'reverse']);
+const TRAIN_KEYS = new Set(['road', 'count', 'size', 'speed', 'load', 'handler', 'handler_cloth', 'reverse']);
+const HANDLER_COLOURS = 5; // Indices into the existing traveller palette. The crowd layer depends on this module.
 const RIDER_KEYS = new Set(['road', 'count', 'size', 'speed', 'reverse']);
 const STANDING_KEYS = new Set(['x', 'y', 'yaw', 'pose', 'load', 'rider']);
 const ROOT_KEYS = new Set(['trains', 'riders', 'standing']);
@@ -177,6 +178,11 @@ export function validateHorses(value) {
     if (typeof load !== 'string' || !TRAIN_LOADS.has(load)) fail();
     const handler = t.handler === undefined ? true : t.handler;
     if (typeof handler !== 'boolean') fail();
+    const cloth = t.handler_cloth;
+    if (cloth !== undefined) {
+      if (!handler || !Array.isArray(cloth) || cloth.length !== t.count) fail();
+      for (const index of cloth) if (!intRange(index, 0, HANDLER_COLOURS - 1)) fail();
+    }
     const reverse = t.reverse === undefined ? false : t.reverse;
     if (typeof reverse !== 'boolean') fail();
     const sizes = [];
@@ -184,7 +190,8 @@ export function validateHorses(value) {
       const sz = groupSize(101, ei, g, t.size[0], t.size[1]);
       sizes.push(sz); total += sz;
     }
-    return { road: t.road, count: t.count, size: [t.size[0], t.size[1]], speed: t.speed, load, handler, reverse, sizes };
+    return { road: t.road, count: t.count, size: [t.size[0], t.size[1]], speed: t.speed, load, handler, reverse, sizes,
+      ...(cloth === undefined ? {} : { handler_cloth: cloth.slice() }) };
   });
 
   const riders = rawRiders.map((r, ei) => {
@@ -301,6 +308,7 @@ export function prepareHorses(context) {
 
   const horses = [];
   const handlers = [];
+  const useCloth = new URLSearchParams(context.search).get('handlercloth') !== '0';
   const terrain = context?.game?.terrain || context?.terrain;
   let switchedOff = 0, trainHorses = 0, riderHorses = 0, standingHorses = 0, trimmed = 0, standingDropped = 0;
   let serial = 0;
@@ -376,7 +384,7 @@ export function prepareHorses(context) {
           group: `horse-train-${ei}-${g}`,
           scale: .96 + .08 * horseHash(ei, g, 61),
           phase: horseHash(ei, g, 67) * 30,
-          variant: hIdx % 5,
+          variant: useCloth && t.handler_cloth ? t.handler_cloth[g] : hIdx % HANDLER_COLOURS,
           route, length, speed: t.speed, s0, side,
           flight: true, handler: true, alpha: probe.alpha,
           child: false, carry: 'staff', staff: true, pole: false,

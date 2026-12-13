@@ -29,6 +29,7 @@ export const SETS = Object.freeze({
   ridgeHeight: 2.4, awningHigh: 2.55, awningLow: 2.2, leanHeight: 2.35, clothSag: .15, // m: canvas tents.
   bannerCloth: .6, bannerDrop: .65, bannerRod: .72, // m / height fraction / m: nagare-bata war banner.
   noboriWidth: .18, noboriLift: 3, // height fraction / lean of the normal: the nobori of &clothband (W2c-42), its cloth's width and soft light.
+  awningStripeFrom: 8, // m: leave small market stalls and the white canopy at the supply base plain.
   noboriPole: .09, noboriBar: .06, noboriTop: .45, noboriDrop: .78, // m / m / m / height fraction: the nobori's pole radius (at its foot), crossbar radius, how far the pole rises above the cloth, and how much of the pole the cloth covers.
   gateHeight: 3.2, gatePost: .32, gateLeaf: 2.35, gateOpen: 82, // m / m / m / degrees inward: kabuki-mon.
   toriiRatio: 1.15, toriiLean: .06, // ratio / height fraction: shrine gate proportions (plain weathered or vermilion).
@@ -502,21 +503,25 @@ function buildTent(ctx) {
     addPole(ctx, -hw, S.awningLow, hd, hw, S.awningLow, hd, .036, .036, 'wood', 'solids', 4);
     addPole(ctx, -hw, S.awningHigh, -hd, -hw, S.awningLow, hd, .034, .034, 'wood', 'solids', 4);
     addPole(ctx, hw, S.awningHigh, -hd, hw, S.awningLow, hd, .034, .034, 'wood', 'solids', 4);
-    const cols = 4, rows = 3, grid = [];
+    // Paired indigo and linen strips, about 1.5 m each, distinguish camp canopies from banners in the overlook.
+    const striped = ctx.look.cloth && ctx.look.awningStripes && w >= S.awningStripeFrom;
+    const cols = striped ? 2 * Math.round(w / 3) : 4, rows = 3, grid = [];
+    const panel = i => striped && i % 2 === 0 ? 'clothDye' : 'cloth';
     for (let j = 0; j <= rows; j++) {
       const v = j / rows, z = -hd + d * v, line = [];
       for (let i = 0; i <= cols; i++) {
         const u = i / cols, x = -hw + w * u;
-        const corner = (i === 0 || i === cols || (mid && i === 2)) && (j === 0 || j === rows);
+        // Pin the entire seam to the valance. Its upper edge has no wind displacement.
+        const pinned = (j === 0 || j === rows) && (striped || i === 0 || i === cols || (mid && i === cols / 2));
         const sag = Math.sin(Math.PI * u) * Math.sin(Math.PI * v) * S.clothSag;
-        const amp = corner ? 0 : (i === 0 || i === cols || j === 0 || j === rows) ? .06 : .045;
+        const amp = pinned ? 0 : (i === 0 || i === cols || j === 0 || j === rows) ? .06 : .045;
         line.push([x, hAt(z) - sag, z, [amp, amp * .4, u * 3 + v * 2, 0]]);
       }
       grid.push(line);
     }
     for (let j = 1; j <= rows; j++) for (let i = 1; i <= cols; i++) {
       const a = grid[j - 1][i - 1], b = grid[j - 1][i], c = grid[j][i], e = grid[j][i - 1];
-      addQuad(ctx, [e, c, b, a], 'cloth', 'cloth', [e[3], c[3], b[3], a[3]]);
+      addQuad(ctx, [e, c, b, a], panel(i), 'cloth', [e[3], c[3], b[3], a[3]]);
     }
     // Short fluttering eave valance along front and back edges.
     for (const [lz, y0, flip] of [[-hd, S.awningHigh, false], [hd, S.awningLow, true]]) {
@@ -526,8 +531,12 @@ function buildTent(ctx) {
       // (W2c-41) A dark valance unless &clothband=0: the pale canopy alone read as a see-through sheet from afar.
       addQuad(ctx, pts, ctx.look.cloth ? 'clothBand' : 'clothShade', 'cloth', [wBot, wBot, wTop, wTop]);
     }
-    // Far awning: sloped canopy + 4 corner posts.
-    addQuad(ctx, [[-hw, S.awningLow, hd], [hw, S.awningLow, hd], [hw, S.awningHigh, -hd], [-hw, S.awningHigh, -hd]], 'cloth', 'farSolids');
+    // Keep the same stripe boundaries across the LOD switch, without the sag or wind grid.
+    const farCols = striped ? cols : 1;
+    for (let i = 1; i <= farCols; i++) {
+      const a = -hw + w * ((i - 1) / farCols), b = -hw + w * (i / farCols);
+      addQuad(ctx, [[a, S.awningLow, hd], [b, S.awningLow, hd], [b, S.awningHigh, -hd], [a, S.awningHigh, -hd]], panel(i), 'farSolids');
+    }
     for (const lx of [-hw, hw]) for (const lz of [-hd, hd]) addBox(ctx, lx, hAt(lz) * .5, lz, .12, hAt(lz), .12, 'woodDark', 'farSolids');
     return;
   }
@@ -1496,14 +1505,16 @@ function placeWall(wall, index, terrain, out) {
 // Looks added after main, each with its flag (on unless the flag is 0): `thatch` (&shedthatch) draws thatched sheds
 // in straw with a steeper, thicker roof; `baleWall` (&balewall) builds bale stacks marked `stack: 'wall'` as walls;
 // `cloth` (&clothband) builds banners as nobori (buildNobori: W2c-42; in W2c-41 it gave them a dark head band) and
-// gives awnings a dark valance; `size` (&setsize) builds carts and bale stacks at their `size` (at 1 when off);
+// gives awnings a dark valance. &awningstripes=0 clears just the new stripes, keeping that trim and the nobori.
+// `size` (&setsize) builds carts and bale stacks at their `size` (at 1 when off);
 // `toriiBold` (&toriibold) builds torii posts and beams in proportion to the width (W2c-42, see buildTorii).
 // With a look off, the plan is the one main made.
-export const SETS_LOOK = Object.freeze({ thatch: true, baleWall: true, cloth: true, size: true, toriiBold: true });
+export const SETS_LOOK = Object.freeze({ thatch: true, baleWall: true, cloth: true, awningStripes: true, size: true, toriiBold: true });
 export function setsLook(search = '') {
   const q = new URLSearchParams(search);
   return {
     thatch: q.get('shedthatch') !== '0', baleWall: q.get('balewall') !== '0', cloth: q.get('clothband') !== '0',
+    awningStripes: q.get('awningstripes') !== '0',
     size: q.get('setsize') !== '0', toriiBold: q.get('toriibold') !== '0',
   };
 }

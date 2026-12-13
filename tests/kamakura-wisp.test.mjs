@@ -43,6 +43,22 @@ test('approach fade, bounded opacity, shared flowing noise and all five time mul
   for(let x=-100;x<200;x+=2){const a=wispNoise(x,13,7,.6,.8);assert(a>=C.noiseBase&&a<=1);assert(Math.abs(a-wispNoise(x-C.noiseSpeedMps*7*.6,13-C.noiseSpeedMps*7*.8,0))<1e-12);}
   assert(C.opacityCap<=.34);assert(1-(1-C.opacityCap)**2<=.56);
 });
+test('Fuchu keeps a bank of thin mist in range from the overlook at adapt step 1', async () => {
+  const { MAP: { meta } } = await import('../tools/worlds/fuchu.mjs');
+  const { east, north, height } = meta.overlook;
+  for (const quality of ['standard', 'light']) {
+    const ctx = context({ quality, data: { meta }, search: '?time=' + meta.time, terrain: { heightAt: () => 0 } });
+    ctx.camera.position.set(east, height, -north);
+    const layer = createKamakuraWisp(ctx);
+    layer.setAdapt(1);
+    assert(layer.mesh.visible);
+    const { count } = layer.prepared.lods[1];
+    const fades = layer.uniforms.wispFades.value;
+    const bank = meta.wisps.slice(0, count).filter((w, i) => fades[i] === 1 && w.strength < .5);
+    assert(new Set(bank.map(w => w.lift_m)).size >= 8, 'keep the overlapping heights inside the full-strength range');
+    layer.dispose();
+  }
+});
 test('all quality/adapt budgets fit one draw and height is sampled once at preparation, never in update',t=>{
   const items=Array.from({length:16},(_,i)=>item({x:i*20}));
   for(const quality of ['standard','light']){
