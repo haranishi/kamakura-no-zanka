@@ -1,6 +1,6 @@
 // Up to seven fixed batches; static rock matrices, shader LOD, and one reused pose/matrix for each moored hull.
 import * as THREE from '../vendor/three.module.min.js';
-import { WORKS as W, worksEnabled, worksPlacementBatches, worksPolicy, worksMotion, worksCircles, fenceCircles } from './kamakura-works.js';
+import { WORKS as W, worksEnabled, worksMossEnabled, worksPlacementBatches, worksPolicy, worksMotion, worksCircles, fenceCircles } from './kamakura-works.js';
 import { WORKS_ART as A, worksRockGeometry, worksPierGeometry, worksBoatGeometry, worksFenceGeometry } from './kamakura-works-kit.js';
 import { addColliderCircles } from './collision.js';
 export const WORKS_SHADER_PARS = `
@@ -100,19 +100,19 @@ export function createKamakuraWorks(context) {
     dummy.position.set(at.x,boat?at.y:p.y+p.size*p.sy/2,at.z);dummy.rotation.set(at.tiltX||0,at.yaw,at.tiltZ||0,'YXZ');
     dummy.scale.set(boat?p.w:p.size*p.sx,boat?1:p.size*p.sy,boat?p.d:p.size*p.sz);dummy.updateMatrix();mesh.setMatrixAt(index,dummy.matrix);
   }
-  function add(kind,far,geometry,items) {
+  function add(kind,far,geometry,items,tag='') {
     if(!geometry.attributes.position.count||!items.length){geometry.dispose();return;}
     if(kind==='rock'&&debug) {const c=new THREE.Color(A.rockDebug),a=new Float32Array(geometry.attributes.position.count*3);for(let i=0;i<a.length;i+=3){a[i]=c.r;a[i+1]=c.g;a[i+2]=c.b;}geometry.setAttribute('color',new THREE.BufferAttribute(a,3));}
     const material=debug?new THREE.MeshBasicMaterial({vertexColors:true,fog:false,toneMapped:false,side:THREE.DoubleSide}):new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide});
     if(kind==='rock'&&!debug)material.flatShading=true;
     material.forceSinglePass=true;installWorksShader(material,uniforms,kind,far,debug);
     const mesh=(kind==='pier'||kind==='fence')?new THREE.Mesh(geometry,material):new THREE.InstancedMesh(geometry,material,items.length);
-    mesh.name=`works-${kind}-${far?'far':'near'}`;mesh.frustumCulled=false;mesh.visible=false;mesh.castShadow=!far;mesh.receiveShadow=!far;
+    mesh.name=`works-${kind}-${far?'far':'near'}${tag}`;mesh.frustumCulled=false;mesh.visible=false;mesh.castShadow=!far;mesh.receiveShadow=!far;
     if(!far) {mesh.customDepthMaterial=new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking,side:THREE.DoubleSide});installWorksShader(mesh.customDepthMaterial,uniforms,kind,far,debug);}
     if(kind!=='pier'&&kind!=='fence') {
       geometry.setAttribute('aWorksRank',new THREE.InstancedBufferAttribute(Float32Array.from(items,p=>p.rank),1));
       geometry.setAttribute('aWorksDetailed',new THREE.InstancedBufferAttribute(Float32Array.from(items,(p,i)=>kind==='rock'?+(i<nearLimit):1),1));
-      if(kind==='rock'&&!far)geometry.setAttribute('aWorksVariant',new THREE.InstancedBufferAttribute(Float32Array.from(items,p=>p.variant),1));
+      if(kind==='rock'&&!far)geometry.setAttribute('aWorksVariant',new THREE.InstancedBufferAttribute(Float32Array.from(items,p=>tag==='-moss'?0:p.variant),1));
       if(kind==='boat'){geometry.setAttribute('aWorksSail',new THREE.InstancedBufferAttribute(Float32Array.from(items,p=>+(p.kind==='sail')),1));mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);}
       for(let i=0;i<items.length;i++)setMatrix(mesh,i,items[i],kind==='boat');mesh.instanceMatrix.needsUpdate=true;
     }
@@ -131,7 +131,18 @@ export function createKamakuraWorks(context) {
     result.rocks.sort((a,b)=>a.rank-b.rank);
     result.moorings.sort((a,b)=>a.rank-b.rank);
     for(let i=0;i<result.rocks.length;i++)result.rocks[i].rank=i/result.rocks.length;
-    add('rock',false,worksRockGeometry(),result.rocks.slice(0,nearLimit));add('rock',true,worksRockGeometry(true),result.rocks.slice(0,farLimit));
+    // Mossy groups draw on their own near mesh (vertex colours already carry the cap). Bare rocks keep the original batch.
+    // The cap is painted on variant 0, so those instances stay on that shape; yaw and scale still differ, and a side does not wear the crown.
+    // `&moss=0`, or a rock with no moss, stays on that batch, so other maps do not gain a draw or a changed buffer.
+    const mossOn=worksMossEnabled(q);
+    const plainNear=[],mossBuckets=new Map();
+    for(let i=0;i<result.rocks.length&&i<nearLimit;i++){
+      const p=result.rocks[i];
+      if(mossOn&&p.moss>0){const list=mossBuckets.get(p.moss)??[];if(!list.length)mossBuckets.set(p.moss,list);list.push(p);}
+      else plainNear.push(p);
+    }
+    add('rock',false,worksRockGeometry(),plainNear);add('rock',true,worksRockGeometry(true),result.rocks.slice(0,farLimit));
+    for(const [strength,items] of mossBuckets)add('rock',false,worksRockGeometry(false,strength),items,'-moss');
     add('pier',false,pn,result.piers);add('pier',true,pf,result.piers);
     add('boat',false,bn,result.moorings);add('boat',true,bf,result.moorings);
     add('fence',false,fence,result.fences.flatMap(f=>f.posts));

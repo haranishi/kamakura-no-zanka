@@ -23,6 +23,9 @@ export const WORKS_ART = Object.freeze({
   boulderRough: .3, boulderCuts: 4, cutMin: .26, cutMax: .4, // radius fraction pushed in or out / flat faces / their distance from the centre.
   boulderTop: 1.14, boulderFoot: .76, boulderGrain: .16, // gains: sun-bleached crown, shaded foot, variation from point to point.
   toneMin: .8, toneRange: .36, // gain: each stone is a little lighter or darker than its neighbours.
+  // Linear moss on upward faces only. Morning light at the overlook lifts a vertex colour by about 2.3 before sRGB,
+  // so this range stays greener than the dry stone (sRGB G−R well above 15) without sinking into a shadow.
+  mossLow: Object.freeze([.070, .175, .030]), mossHigh: Object.freeze([.105, .235, .048]),
 });
 const A=WORKS_ART, W=WORKS;
 const tint = hex => new THREE.Color(hex);
@@ -50,7 +53,8 @@ function builder() {
   return {tri,quad,add,box,pole,finish,count:()=>positions.length/3};
 }
 // Original low-poly boulder. All four variants keep the sphere's vertex order, so an instance may take any of them.
-export function boulderGeometry(variant=0) {
+// moss 0 (the default) is the bare stone, byte for byte. Above 0, upward faces gain a patchy moss cap; sides stay bare.
+export function boulderGeometry(variant=0, moss=0) {
   const source=rockGeometry(0),sc=source.attributes.color,sp=source.attributes.position;let dry=0,best=Infinity;
   // One source of colour: the dry band of the existing river stone (no moss, no wet foot; the splash line is added in the shader).
   for(let i=0;i<sp.count;i++){const d=Math.abs(sp.getY(i)-.5);if(d<best){best=d;dry=i;}}
@@ -74,10 +78,30 @@ export function boulderGeometry(variant=0) {
     const gain=(A.boulderFoot+(A.boulderTop-A.boulderFoot)*y)*(1+A.boulderGrain*(hash(keys[i],127)-.5));
     colors.push(stone.r*gain,stone.g*gain,stone.b*gain);
   }
-  g.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));g.computeVertexNormals();return g;
+  g.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));g.computeVertexNormals();
+  if(!(moss>0))return g;
+  return paintBoulderMoss(g,variant,moss);
 }
-export function worksRockGeometry(far=false) {
-  const models=Array.from({length:4},(_,i)=>boulderGeometry(i));
+// Per-face moss. Unindexed so a side that shares a corner with the cap does not inherit its green.
+function paintBoulderMoss(g,variant,moss) {
+  const mesh=g.toNonIndexed();g.dispose();
+  const p=mesh.attributes.position,c=mesh.attributes.color,lo=A.mossLow,hi=A.mossHigh;
+  const ax=new THREE.Vector3(),bx=new THREE.Vector3(),cx=new THREE.Vector3(),ab=new THREE.Vector3(),ac=new THREE.Vector3();
+  for(let i=0;i<p.count;i+=3){
+    ax.fromBufferAttribute(p,i);bx.fromBufferAttribute(p,i+1);cx.fromBufferAttribute(p,i+2);
+    ab.subVectors(bx,ax);ac.subVectors(cx,ax);ab.cross(ac);
+    const len=ab.length();if(!(len>1e-8))continue;
+    const ny=ab.y/len,nse=hash(Math.round((ax.x+bx.x+cx.x)*40)+Math.round((ax.y+bx.y+cx.y)*30)*19+Math.round((ax.z+bx.z+cx.z)*40)*131+variant*17,901),nse2=hash(Math.round((ax.x+bx.x+cx.x)*40)+variant*29,977);
+    // Ragged edge (the threshold wanders) and a few bare flecks below the crown. The crown itself stays moss, or the cap shrinks under the overlook.
+    if(ny<0.34+nse*0.16)continue;
+    if(nse2<0.22&&ny<0.62)continue;
+    const shade=nse<0.45&&ny>0.5?0.78:1,mr=(lo[0]+(hi[0]-lo[0])*nse2)*shade,mg=(lo[1]+(hi[1]-lo[1])*nse2)*shade,mb=(lo[2]+(hi[2]-lo[2])*nse2)*shade,keep=1-moss;
+    for(let k=0;k<3;k++){const j=i+k;c.setXYZ(j,c.getX(j)*keep+mr*moss,c.getY(j)*keep+mg*moss,c.getZ(j)*keep+mb*moss);}
+  }
+  mesh.computeVertexNormals();return mesh;
+}
+export function worksRockGeometry(far=false, moss=0) {
+  const models=Array.from({length:4},(_,i)=>boulderGeometry(i,far?0:moss));
   // SphereGeometry retains unused seam-pole vertices; give those a finite unit normal as well.
   for(const g of models){const n=g.attributes.normal,p=g.attributes.position;for(let i=0;i<n.count;i++)if(Math.hypot(n.getX(i),n.getY(i),n.getZ(i))===0)n.setXYZ(i,0,p.getY(i)>.5?1:-1,0);}
   if(!far) {

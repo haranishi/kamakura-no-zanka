@@ -1,0 +1,125 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import * as THREE from '../dist/vendor/three.module.min.js';
+import { decodeWorks, prepareWorks, worksMossEnabled } from '../dist/valley/kamakura-works.js';
+import { boulderGeometry, worksRockGeometry } from '../dist/valley/kamakura-works-kit.js';
+import { createKamakuraWorks } from '../dist/valley/kamakura-works-view.js';
+import { convertWorks } from '../tools/lib/map-output.mjs';
+import { createCoords } from '../tools/lib/map-geometry.mjs';
+import suwa from '../tools/worlds/suwa.mjs';
+import toge from '../tools/worlds/toge.mjs';
+import onakage from '../tools/worlds/onakage.mjs';
+import kotesashi from '../tools/worlds/kotesashi.mjs';
+import fuchu from '../tools/worlds/fuchu.mjs';
+import idesawa from '../tools/worlds/idesawa.mjs';
+
+const terrain = { heightAt: () => 4 };
+const same = (a, b) => assert.deepEqual(Array.from(a.array), Array.from(b.array));
+function face(g, i, out) {
+  const p = g.attributes.position, c = g.attributes.color;
+  const ax = p.getX(i + 1) - p.getX(i), ay = p.getY(i + 1) - p.getY(i), az = p.getZ(i + 1) - p.getZ(i);
+  const bx = p.getX(i + 2) - p.getX(i), by = p.getY(i + 2) - p.getY(i), bz = p.getZ(i + 2) - p.getZ(i);
+  const nx = ay * bz - az * by, ny = az * bx - ax * bz, nz = ax * by - ay * bx;
+  const len = Math.hypot(nx, ny, nz);
+  out.ny = len > 1e-8 ? ny / len : 0;
+  out.gr = c.getY(i) - c.getX(i);
+  return out;
+}
+function settle(layer, camera) {
+  const frame = { dt: 1 / 60, pos: { x: 0, y: 20, z: 0 }, camera };
+  camera.position.set(0, 20, 0);
+  for (let i = 0; i < 8; i++) layer.update(frame);
+}
+function host(source, search) {
+  const camera = new THREE.PerspectiveCamera();
+  const context = { data: { works: source }, search, quality: 'standard', terrain, scene: new THREE.Scene(), camera };
+  return { context, layer: createKamakuraWorks(context), camera };
+}
+
+test('moss 0 keeps the bare boulder bytes; a raised moss greens only upward faces', () => {
+  for (let v = 0; v < 4; v++) {
+    const bare = boulderGeometry(v), off = boulderGeometry(v, 0);
+    assert.ok(bare.index); assert.ok(off.index);
+    same(bare.attributes.position, off.attributes.position);
+    same(bare.attributes.color, off.attributes.color);
+    bare.dispose(); off.dispose();
+  }
+  const bareNear = worksRockGeometry(), offNear = worksRockGeometry(false, 0);
+  same(bareNear.attributes.position, offNear.attributes.position);
+  same(bareNear.attributes.color, offNear.attributes.color);
+  bareNear.dispose(); offNear.dispose();
+  const farBare = worksRockGeometry(true), farMoss = worksRockGeometry(true, 1);
+  same(farBare.attributes.color, farMoss.attributes.color);
+  farBare.dispose(); farMoss.dispose();
+  const moss = worksRockGeometry(false, 1), slot = { ny: 0, gr: 0 };
+  let crown = 0, fleck = 0;
+  assert.equal(moss.index, null);
+  assert.equal(moss.attributes.position.count, moss.attributes.aWorksShape1.count);
+  for (let i = 0; i < moss.attributes.position.count; i += 3) {
+    face(moss, i, slot);
+    if (slot.ny < 0.30) assert.ok(slot.gr < 0.02, `side went green ny ${slot.ny}`);
+    if (slot.ny > 0.50 && slot.gr > 0.04) crown++;
+    if (slot.ny > 0.50 && slot.gr < 0.02) fleck++;
+  }
+  assert.ok(crown >= 4, `crown faces ${crown}`);
+  assert.ok(fleck >= 1, 'cap is a blotch, not a flat coat');
+  moss.dispose();
+});
+
+test('moss is opt-in on the rock, copied only when above 0, and &moss=0 draws the bare batch', () => {
+  assert.equal(worksMossEnabled(''), true);
+  assert.equal(worksMossEnabled('?moss=1'), true);
+  assert.equal(worksMossEnabled('?moss=0'), false);
+  assert.equal(worksMossEnabled(new URLSearchParams('moss=0')), false);
+  const source = { schema: 'kz-works/0.1', rocks: [
+    { id: 'bare', shape: 'disc', x: 0, y: 0, radius: 2, count: 2, size_m: [0.6, 1.2] },
+    { id: 'cap', shape: 'disc', x: 8, y: 0, radius: 2, count: 3, size_m: [0.8, 1.6], moss: 1 },
+  ] };
+  assert.equal(decodeWorks(source).rocks[1].moss, 1);
+  assert.equal(decodeWorks({ ...source, rocks: source.rocks.map(r => ({ ...r, moss: undefined })) }).rocks[0].moss, undefined);
+  for (const moss of [1.5, -0.1, NaN]) {
+    const bad = structuredClone(source); bad.rocks[1].moss = moss;
+    assert.throws(() => decodeWorks(bad));
+  }
+  const stripped = structuredClone(source); delete stripped.rocks[1].moss;
+  const zero = structuredClone(source); zero.rocks[1].moss = 0;
+  const withMoss = prepareWorks(source, terrain), without = prepareWorks(stripped, terrain), absent = prepareWorks(zero, terrain);
+  assert.deepEqual(absent.rocks, without.rocks);
+  for (let i = 0; i < withMoss.rocks.length; i++) {
+    const { moss, ...rest } = withMoss.rocks[i];
+    assert.deepEqual(rest, without.rocks[i]);
+    assert.equal(moss, withMoss.rocks[i].group === 1 ? 1 : undefined);
+  }
+  const on = host(source, '?works=1');
+  settle(on.layer, on.camera);
+  const mossMesh = on.context.scene.getObjectByName('works-rock-near-moss');
+  assert.ok(mossMesh);
+  assert.equal(mossMesh.count, 3);
+  assert.ok(Array.from(mossMesh.geometry.attributes.aWorksVariant.array).every(v => v === 0));
+  const painted = worksRockGeometry(false, 1);
+  same(mossMesh.geometry.attributes.color, painted.attributes.color);
+  painted.dispose();
+  on.layer.dispose();
+  const off = host(source, '?works=1&moss=0');
+  settle(off.layer, off.camera);
+  assert.equal(off.context.scene.getObjectByName('works-rock-near-moss'), undefined);
+  const bare = worksRockGeometry();
+  same(off.context.scene.getObjectByName('works-rock-near').geometry.attributes.color, bare.attributes.color);
+  assert.equal(off.context.scene.getObjectByName('works-rock-near').count, 5);
+  bare.dispose();
+  off.layer.dispose();
+});
+
+test('shipped maps other than idesawa gain no moss field', () => {
+  const mossy = ['lookout_boulders', 'slope_rocks', 'corner_rocks', 'corner_stones', 'slope_rocks_b'];
+  for (const bp of [suwa, toge, onakage, kotesashi, fuchu]) {
+    assert.ok(bp.works.rocks.every(r => r.moss === undefined));
+    assert.equal(JSON.stringify(convertWorks(bp.works, createCoords(bp.grid))).includes('"moss"'), false);
+  }
+  const rocks = idesawa.works.rocks;
+  for (const id of mossy) assert.equal(rocks.find(r => r.id === id).moss, 1);
+  assert.ok(rocks.filter(r => !mossy.includes(r.id)).every(r => r.moss === undefined));
+  const payload = convertWorks(idesawa.works, createCoords(idesawa.grid));
+  decodeWorks(payload);
+  assert.equal(payload.rocks.filter(r => r.moss === 1).length, mossy.length);
+});

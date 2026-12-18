@@ -686,14 +686,16 @@ export const MAP = freeze({
       // Mossy boulders on the lookout's slope, beside and behind him (not between him and the overlook): few and low,
       // at the edge of the rock patch (pale angular stones on flat grass read as props).
       // (Round 1 of W2c-35: wider size ranges here and below, a few more stones, so that big and small lie together.)
-      { id: 'lookout_boulders', shape: 'disc', x: LOOKOUT[0] - 9, y: LOOKOUT[1] + 2, radius: 5, count: 7, size_m: [0.5, 2.6] },
+      // W2c-44: the boulder copies only the dry river-stone colour, so a greyer ground never put moss on these faces.
+      // `moss` (0–1, default 0) is read by the boulder painter; `&moss=0` leaves the stone bare. Places and counts stay.
+      { id: 'lookout_boulders', shape: 'disc', x: LOOKOUT[0] - 9, y: LOOKOUT[1] + 2, radius: 5, count: 7, size_m: [0.5, 2.6], moss: 1 },
       { id: 'knoll_boulders', shape: 'disc', x: -28, y: 24, radius: 5, count: 5, size_m: [0.5, 2.4] },
-      { id: 'slope_rocks', shape: 'line', xy_m: [[-15, 40], [-9, 43.5], [-4, 39]], width: 2, count: 4, size_m: [0.6, 1.4] },
+      { id: 'slope_rocks', shape: 'line', xy_m: [[-15, 40], [-9, 43.5], [-4, 39]], width: 2, count: 4, size_m: [0.6, 1.4], moss: 1 },
       { id: 'knoll_face', shape: 'line', xy_m: [[-38, 44], [-28, 38], [-20, 36]], width: 5, count: 5, size_m: [0.8, 1.8] },
       // Round 4: large mossy rocks in the lower-left quarter of the overlook (the slope there read as flat grass).
-      { id: 'corner_rocks', shape: 'disc', x: -5, y: 25, radius: 3.5, count: 4, size_m: [0.9, 3.2] },
-      { id: 'corner_stones', shape: 'disc', x: -6, y: 21, radius: 3, count: 6, size_m: [0.3, 1.2] },
-      { id: 'slope_rocks_b', shape: 'disc', x: -3, y: 39, radius: 3, count: 4, size_m: [0.6, 2.8] },
+      { id: 'corner_rocks', shape: 'disc', x: -5, y: 25, radius: 3.5, count: 4, size_m: [0.9, 3.2], moss: 1 },
+      { id: 'corner_stones', shape: 'disc', x: -6, y: 21, radius: 3, count: 6, size_m: [0.3, 1.2], moss: 1 },
+      { id: 'slope_rocks_b', shape: 'disc', x: -3, y: 39, radius: 3, count: 4, size_m: [0.6, 2.8], moss: 1 },
     ],
   },
   soldiers: [
