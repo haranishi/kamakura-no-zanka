@@ -1,4 +1,4 @@
-// Up to seven fixed batches; static rock matrices, shader LOD, and one reused pose/matrix for each moored hull.
+// Up to eight fixed batches (the eighth is the mossy near rocks, only when a rock group sets `moss`); static rock matrices, shader LOD, and one reused pose/matrix for each moored hull.
 import * as THREE from '../vendor/three.module.min.js';
 import { WORKS as W, worksEnabled, worksMossEnabled, worksPlacementBatches, worksPolicy, worksMotion, worksCircles, fenceCircles } from './kamakura-works.js';
 import { WORKS_ART as A, worksRockGeometry, worksPierGeometry, worksBoatGeometry, worksFenceGeometry } from './kamakura-works-kit.js';
@@ -152,7 +152,7 @@ export function createKamakuraWorks(context) {
     text=`石 ${result.rocks.length}・桟 ${result.piers.length}・繋 ${result.moorings.length}・柵 ${result.fences.length}・杭 ${result.fences.reduce((n,f)=>n+f.posts.length,0)}`;
   }
   function visible(s,p,i) {
-    const at=s.kind==='boat'?p.pose:p,d=Math.hypot(at.x-viewer.x,(at.y+(s.kind==='rock'?p.size/2:0))-viewer.y,at.z-viewer.z);
+    const at=s.kind==='boat'?p.pose:p,d=Math.hypot(at.x-viewer.x,(at.y+(s.kind==='rock'?p.size*p.sy/2:0))-viewer.y,at.z-viewer.z);
     if(d>=uniforms.uWorksFar.value||(p.rank??0)>=uniforms.uWorksKeep.value)return false;
     if(s.kind==='fence')return true;
     const detailed=s.kind!=='rock'||i<nearLimit,near=d<uniforms.uWorksNear.value&&detailed;return s.far?!near:near;
@@ -160,7 +160,7 @@ export function createKamakuraWorks(context) {
   function inspect() {
     let nearest=null;
     for(const s of sets)for(let i=0;i<s.items.length;i++)if(visible(s,s.items[i],i)) {
-      const p=s.items[i],at=s.kind==='boat'?p.pose:p,d=Math.hypot(at.x-viewer.x,at.y+(s.kind==='rock'?p.size/2:0)-viewer.y,at.z-viewer.z);
+      const p=s.items[i],at=s.kind==='boat'?p.pose:p,d=Math.hypot(at.x-viewer.x,at.y+(s.kind==='rock'?p.size*p.sy/2:0)-viewer.y,at.z-viewer.z);
       if(!nearest||d<nearest.distance)nearest={kind:s.kind==='boat'?p.kind:s.kind,distance:d,bearing:(Math.atan2(at.x-viewer.x,viewer.z-at.z)*180/Math.PI+360)%360};
     }
     return {rocks:{groups:result?.groups??0,placed:result?.rocks.length??0,skipped:result?.skipped??0},piers:result?.piers.length??0,moorings:result?.moorings.length??0,

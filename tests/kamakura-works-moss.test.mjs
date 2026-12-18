@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import crypto from 'node:crypto';
 import * as THREE from '../dist/vendor/three.module.min.js';
 import { decodeWorks, prepareWorks, worksMossEnabled } from '../dist/valley/kamakura-works.js';
 import { boulderGeometry, worksRockGeometry } from '../dist/valley/kamakura-works-kit.js';
@@ -35,6 +36,29 @@ function host(source, search) {
   const context = { data: { works: source }, search, quality: 'standard', terrain, scene: new THREE.Scene(), camera };
   return { context, layer: createKamakuraWorks(context), camera };
 }
+
+// SHA-256 over every attribute and the index of the four near boulders, the near batch model and the far one, taken on
+// main at 5850ee5 (before moss existed). Moss 0, no moss argument and the shipped default must all reproduce it exactly.
+const BARE_ROCK_DIGEST = 'c140f3b1fbf59de45ed2b6f82743b57d8172e53ba2bad9fc748e79a3d6d535a4';
+function rockDigest(withMossArg) {
+  const h = crypto.createHash('sha256');
+  const feed = g => {
+    for (const name of Object.keys(g.attributes).sort()) {
+      const a = g.attributes[name].array;
+      h.update(name); h.update(Buffer.from(a.buffer, a.byteOffset, a.byteLength));
+    }
+    if (g.index) h.update(Buffer.from(g.index.array.buffer, g.index.array.byteOffset, g.index.array.byteLength));
+    g.dispose();
+  };
+  for (let v = 0; v < 4; v++) feed(withMossArg ? boulderGeometry(v, 0) : boulderGeometry(v));
+  feed(withMossArg ? worksRockGeometry(false, 0) : worksRockGeometry());
+  feed(withMossArg ? worksRockGeometry(true, 0) : worksRockGeometry(true));
+  return h.digest('hex');
+}
+test('bare rocks are byte-identical to main before moss (no argument, and moss 0)', () => {
+  assert.equal(rockDigest(false), BARE_ROCK_DIGEST);
+  assert.equal(rockDigest(true), BARE_ROCK_DIGEST);
+});
 
 test('moss 0 keeps the bare boulder bytes; a raised moss greens only upward faces', () => {
   for (let v = 0; v < 4; v++) {
@@ -77,7 +101,7 @@ test('moss is opt-in on the rock, copied only when above 0, and &moss=0 draws th
   ] };
   assert.equal(decodeWorks(source).rocks[1].moss, 1);
   assert.equal(decodeWorks({ ...source, rocks: source.rocks.map(r => ({ ...r, moss: undefined })) }).rocks[0].moss, undefined);
-  for (const moss of [1.5, -0.1, NaN]) {
+  for (const moss of [1.5, -0.1, NaN, 0.5, 2, '1', true, null]) { // on or off only: one extra mesh at most
     const bad = structuredClone(source); bad.rocks[1].moss = moss;
     assert.throws(() => decodeWorks(bad));
   }

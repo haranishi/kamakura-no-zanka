@@ -50,7 +50,7 @@ export function decodeWorks(source) {
       !Number.isInteger(r.count) || r.count < 1 || !Array.isArray(r.size_m) || r.size_m.length !== 2 ||
       !finite(r.size_m[0], W.sizeMin, W.sizeMax) || !finite(r.size_m[1], r.size_m[0], W.sizeMax)) fail();
     ids.add(r.id); total += r.count;
-    if (r.moss !== undefined && !finite(r.moss, 0, 1)) fail();
+    if (r.moss !== undefined && r.moss !== 0 && r.moss !== 1) fail(); // on or off: one extra mesh at most, inside the draw budget.
     if (r.shape === 'line') { line(r.xy_m, W.linePoints); if (!finite(r.width, W.sizeMin, W.extent)) fail(); }
     else {
       if (!finite(r.x,-W.coordinate,W.coordinate) || !finite(r.y,-W.coordinate,W.coordinate) || !finite(r.radius,W.sizeMin,W.extent)) fail();
@@ -74,7 +74,7 @@ export function decodeWorks(source) {
   return { schema: source.schema, rocks, piers, moorings, fences, ...(crags.length?{crags}: {}) };
 }
 export function worksEnabled(search = '') { const q = new URLSearchParams(search); return q.get('works') !== '0' && q.get('layers') !== '0'; }
-// Boulder moss is opt-in per rock (`moss` 0–1 on a works rock group). `&moss=0` keeps every rock the bare stone.
+// Boulder moss is opt-in per rock group (`moss`: 0 or 1). `&moss=0` keeps every rock the bare stone.
 export function worksMossEnabled(search = '') { return new URLSearchParams(search).get('moss') !== '0'; }
 export function worksPolicy(quality = 'standard', step = 0) {
   return { near: W.near * (1 - step * W.adaptDistance), far: (quality === 'light' ? W.farLight : W.far) * (1 - step * W.adaptDistance),
