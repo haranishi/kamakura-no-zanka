@@ -410,6 +410,10 @@ export const MAP = freeze({
   },
   works: {
     schema: 'kz-works/0.1',
+    // W2c-44: on the bright side of the yard, behind the south palisade but clear of its tips in the overlook.
+    fences: [
+      { id: 'hitch_rail', kind: 'rail', height_m: 1.1, xy_m: [[9.6, 85], [19.5, 88.6]] },
+    ],
     // Rocks on the shrine knoll's flanks, off the steps and off the flat summit.
     rocks: [
       { id: 'knoll_west', shape: 'disc', x: 18, y: 160, radius: 3, count: 6, size_m: [0.7, 2.0] },
@@ -468,8 +472,9 @@ export const MAP = freeze({
       { type: 'banner', x: 48, y: 118, height: 7.5 },
       { type: 'banner', x: 11, y: 122, height: 7.5 }, // 5 m west of (16, 122), where its pole stood on the torii's west post
       { type: 'banner', x: 44, y: 84, height: 7.5 },
-      { type: 'bales', x: 14, y: 90, count: 18 },
-      { type: 'bales', x: 18, y: 86, count: 10 },
+      // Clear the horses' backs and the line of the rail. Keep the stores between the groups of soldiers.
+      { type: 'bales', x: 24.5, y: 104.5, count: 18 },
+      { type: 'bales', x: 26, y: 93.5, count: 10 },
       { type: 'lumber', x: 46, y: 84, yaw: 90 },
       // Long open bale shed in the hamlet (no walls). The old short shed sat at (-4, 109), inside a new house.
       { type: 'shed', x: -38, y: 80, yaw: 80, size: [12, 4], roof: 'thatch', wall: 'none' },
@@ -508,10 +513,12 @@ export const MAP = freeze({
       { x: 25.1, y: 52.5, yaw: 337, pose: 'stand', load: 'bales' },
       { x: 23.9, y: 55.3, yaw: 330, pose: 'stand', load: 'bales' },
       { x: 21.4, y: 58.4, yaw: 318, pose: 'stand', load: 'bales' },
-      { x: 14, y: 86, yaw: 100, pose: 'graze' },
-      { x: 18, y: 106, yaw: 60, pose: 'stand', load: 'none' },
-      { x: 46, y: 88, yaw: 250, pose: 'stand', load: 'saddle' },
-      { x: 44, y: 84, yaw: 200, pose: 'stand', load: 'bales' },
+      // W2c-44: the two eastern horses projected onto the same spot by a banner. Stand all four side by
+      // side facing the rail at a slant, so the overlook sees their profiles and the timber below their muzzles.
+      { x: 10.85, y: 86.85, yaw: 132, pose: 'stand', load: 'saddle' },
+      { x: 13.27, y: 87.73, yaw: 132, pose: 'stand', load: 'bales' },
+      { x: 15.69, y: 88.61, yaw: 132, pose: 'stand', load: 'saddle' },
+      { x: 18.11, y: 89.49, yaw: 132, pose: 'stand', load: 'bales' },
     ],
   },
   // About forty men in several clusters across the camp yard, the two gate guards on the road side, and the two men

@@ -149,7 +149,10 @@ export async function buildKamakuraHouses(houses, terrain, scene, { search = '',
       }
       // Current kit uses one flat main color per kind. Weight by primitive triangle count for future kits.
       const main = [...near].sort((a, b) => (b.geometry.index?.count ?? b.geometry.attributes.position.count) - (a.geometry.index?.count ?? a.geometry.attributes.position.count))[0].material;
-      const mid = simplified(kind, main); for (const p of mid) {
+      // The valley cottages need the kit's ridge direction, steep pitch and overhang at mid distance.
+      // Reuse the small instanced kit and its attributes. HOUSE2 detail still belongs to the near range.
+      const mid = houseLook?.distant_thatch && kind.roof?.key === 'thatch' ? near : simplified(kind, main);
+      if (mid !== near) for (const p of mid) {
         if(parts && texture){
           p.geometry.setAttribute('houseWallSpan',new THREE.Float32BufferAttribute(houseWallSpans(p.geometry.attributes.position.array,p.geometry.index?.array),2));
           p.geometry.setAttribute('houseRoofHeight',new THREE.Float32BufferAttribute(houseRoofSpans(p.geometry.attributes.position.array,p.geometry.index?.array),2));
@@ -261,6 +264,7 @@ export async function buildKamakuraHouses(houses, terrain, scene, { search = '',
           wallOld[kind.index].set(colors.wall[1][0],colors.wall[1][1],colors.wall[1][2]);
         }
       }
+      if(houseLook.distant_thatch)geometry.setAttribute('houseFarThatch',new THREE.BufferAttribute(new Uint8Array(vertices),1));
       farLook={count,roofNew,roofOld,wallNew,wallOld};
       }else console.warn('House look: too many house kinds for the far batch, far houses keep their old colours');
     }
@@ -287,6 +291,7 @@ export async function buildKamakuraHouses(houses, terrain, scene, { search = '',
       const scale=[Math.hypot(m[0],m[2]),m[5],Math.hypot(m[8],m[10])];
       const brightness=houseLook?1+(seed[0]*2-1)*HOUSE_FAR.brightness*houseLook.vary:(parts&&texture?houseFarBrightness(item.id):1+(seed[0]*2-1)*HOUSE_FAR.brightness);
       const frame=[item.kind,t.main.userData.houseUniforms?.houseFoundation.value??0, t.main.userData.houseUniforms?.houseRoofBand.value.x??shape.eave,t.main.userData.houseUniforms?.houseRoofBand.value.y??shape.top];
+      const thatch=attrs.houseFarThatch && houses.kinds.get(item.kind).roof?.key==='thatch';
       const local=shape.positions,normals=shape.normals;
       const spans=houseWallSpans(local),heights=houseWallSpans(local,null,true),roofs=houseRoofSpans(local);
       farColor.copy(t.base.color);
@@ -299,6 +304,7 @@ export async function buildKamakuraHouses(houses, terrain, scene, { search = '',
         attrs.normal.setXYZ(v,wx/len,ny/len,wz/len);attrs.color.setXYZ(v,farColor.r,farColor.g,farColor.b);
         attrs.houseFarLocal.setXYZ(v,x,y,z);attrs.houseFarNormal.setXYZ(v,normals[i],normals[i+1],normals[i+2]);
         attrs.houseFarScale.setXYZ(v,...scale);attrs.houseFarSeed.setXYZW(v,...seed,brightness);attrs.houseFarFrame.setXYZW(v,...frame);
+        if(thatch)attrs.houseFarThatch.setX(v,1);
         attrs.houseFarChunk.setX(v,far.chunk);
         attrs.houseWallSpan.setXY(v,spans[j*2],spans[j*2+1]);attrs.houseWallHeight.setXY(v,heights[j*2],heights[j*2+1]);attrs.houseRoofHeight.setXY(v,roofs[j*2],roofs[j*2+1]);
       }

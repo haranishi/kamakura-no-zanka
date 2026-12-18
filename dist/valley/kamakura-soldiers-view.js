@@ -3,7 +3,7 @@
 // The figures never move, so the CPU only re-sorts them between the two levels when the viewer has moved.
 import * as THREE from '../vendor/three.module.min.js';
 import { SOLDIERS as S, SOLDIER_POSE_GLSL, soldiersEnabled, soldiersPolicy, prepareSoldiers, soldierCircles, soldierBowLacquered } from './kamakura-soldiers.js';
-import { soldierGeometry } from './kamakura-figure-kit.js';
+import { soldierGeometry, watchArcherGeometry } from './kamakura-figure-kit.js';
 import { addColliderCircles } from './collision.js';
 
 const gl = n => { const s = Number(n).toFixed(6); return s === '-0.000000' ? '0.000000' : s; };
@@ -100,6 +100,7 @@ export function createKamakuraSoldiers(context) {
   }
   const lacquer = soldierBowLacquered(context.search);
   const near = batch('near', soldierGeometry(false, null, true, lacquer), true), far = batch('far', soldierGeometry(true, null, true, lacquer), false);
+  const watch = soldiers.some(s => s.watch) ? batch('watch', watchArcherGeometry(lacquer), true) : null;
   const release = context.colliders ? addColliderCircles(context.colliders, soldierCircles(soldiers)) : null;
   const viewer = { x: Infinity, y: Infinity, z: Infinity }, drawn = { near: 0, far: 0, triangles: 0, draws: 0 };
   let disposed = false, paused = false, refresh = true;
@@ -113,12 +114,16 @@ export function createKamakuraSoldiers(context) {
   }
   function split() {
     near.count = 0; far.count = 0;
+    if (watch) watch.count = 0;
     for (let i = 0; i < soldiers.length; i++) {
       const s = soldiers[i], d = Math.hypot(s.x - viewer.x, s.y + .9 - viewer.y, s.z - viewer.z);
       if (d >= policy.cullDist) continue;
-      put(d < policy.farDist ? near : far, i);
+      // The watch figure (490 triangles, with shadow) is drawn only inside the near band; beyond it the default far figure
+      // takes over, so the far-field triangle budget does not change however many watch archers a map holds.
+      const nearBand = d < policy.farDist;
+      put(s.watch && watch && nearBand ? watch : nearBand ? near : far, i);
     }
-    drawn.near = near.count; drawn.far = far.count; drawn.triangles = 0; drawn.draws = 0;
+    drawn.near = near.count + (watch ? watch.count : 0); drawn.far = far.count; drawn.triangles = 0; drawn.draws = 0;
     for (const b of batches) {
       b.mesh.count = b.count; b.mesh.visible = b.count > 0;
       if (b.count) { b.mesh.instanceMatrix.needsUpdate = true; b.state.needsUpdate = true; b.look.needsUpdate = true; drawn.triangles += b.triangles * b.count; drawn.draws++; }

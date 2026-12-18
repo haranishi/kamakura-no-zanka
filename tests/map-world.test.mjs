@@ -1,5 +1,5 @@
-// Map-world generator tests. Behaviour is tested on a small fixture blueprint defined here, so the shipped
-// blueprints in tools/worlds/ can change freely: for those only "validates, builds, passes the hard checks" is asserted.
+// Map-world generator tests. Test generator behaviour on a small fixture and check shipped maps
+// against their requirements without pinning the exact layout of a blueprint.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
@@ -21,7 +21,8 @@ import { houseFrame } from '../dist/valley/kamakura-house-build.js';
 import { townBoxesOverlap } from '../dist/valley/kamakura-town-fill.js';
 import { kamakuraPaths } from '../dist/valley/kamakura-roads.js';
 import { decodeVeg, prepareVeg, VEG_FIELDS } from '../dist/valley/kamakura-veg.js';
-import { prepareHorses } from '../dist/valley/kamakura-horses.js';
+import { HORSE_RIG, prepareHorses } from '../dist/valley/kamakura-horses.js';
+import { prepareWorks } from '../dist/valley/kamakura-works.js';
 import { prepareSoldiers } from '../dist/valley/kamakura-soldiers.js';
 import { parseGlb, readAccessor } from '../tools/lib/glb.mjs';
 import { readPrivateHouses } from '../tools/lib/kamakura-house-validation.mjs';
@@ -831,6 +832,30 @@ test('map-world: every blueprint in tools/worlds validates, builds and passes th
     const out = await builtWorld(id, bp);
     assert.equal(out.report.id, bp.id, `${id} report id`);
   }
+});
+
+test('Suwa: horses stand abreast with their halters at the camp rail (WW20.4)', async () => {
+  const { MAP } = await import('../tools/worlds/suwa.mjs');
+  const { data, terrain } = await decode((await builtWorld(MAP.id, MAP)).files);
+  const rail = prepareWorks(data.works, terrain).fences.find(f => f.id === 'hitch_rail');
+  assert(rail?.rails.length, 'missing hitching rail');
+  for (const { a, b } of rail.rails) {
+    const ground = terrain.heightAt((a.x + b.x) / 2, (a.z + b.z) / 2);
+    assert((a.y + b.y) / 2 > ground, 'rail buried between posts');
+  }
+  const first = rail.posts[0], last = rail.posts.at(-1);
+  const along = (x, z) => distPointToSegment(x, z, first.x, first.z, last.x, last.z);
+  const { horses } = prepareHorses({ data, terrain, search: '' });
+  const row = horses.filter(h => h.kind === 'standing' && along(h.x, h.z).dist < 2);
+  assert(row.length >= 3, 'too few horses at the rail');
+  const ties = row.map(h => {
+    assert.equal(h.pose, 'stand');
+    const chinZ = HORSE_RIG.pivots.halterChin[2] * h.scale;
+    const chin = along(h.x + Math.sin(h.yaw) * chinZ, h.z + Math.cos(h.yaw) * chinZ);
+    assert(chin.dist < 0.5 && along(h.x, h.z).dist > 1, `${h.id} must face the rail without straddling it`);
+    return chin.t * Math.hypot(last.x - first.x, last.z - first.z);
+  }).sort((a, b) => a - b);
+  for (let i = 1; i < ties.length; i++) assert(ties[i] - ties[i - 1] > 1.5, 'horses crowd the same tie point');
 });
 
 // The generator has its own "stands on walkable land" check; the game decides again with its own rule when it

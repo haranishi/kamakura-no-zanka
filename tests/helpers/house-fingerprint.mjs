@@ -52,6 +52,12 @@ export const REPLACED_MAPS = Object.freeze(['suwa', 'fuchu']);
 // places and the new types only together with houses.forms. (W2c-34 also moved six houses of suwa and ten of fuchu; those rows
 // were laid out again in W2c-35, see REPLACED_MAPS.)
 export const MAIN_HOUSES = Object.freeze({
+  // W2c-44 moved the nine cottages together onto the banks between the paddies. The granary (8) stays put.
+  toge: {
+    0: ['koya', 430, 1110, 20], 1: ['koya_b', 452, 1128, 200], 2: ['koya_c', 474, 1108, 110],
+    3: ['koya', 446, 1152, 290], 4: ['koya_d', 492, 1138, 60], 5: ['koya_b', 410, 1140, 160],
+    6: ['koya_c', 500, 1166, 250], 7: ['koya', 468, 1176, 30], 9: ['koya_d', 520, 1120, 120],
+  },
   onakage: { 1: ['koya_b', -58, 114, 120] },
   kotesashi: { 0: ['koya', 14, 60, 90] },
 });
@@ -64,6 +70,11 @@ export const RETYPED_HOUSES = Object.freeze({});
 // cottage (W2c-36's type) on its place to face the overlook: side-on, its thin thatch slope read as a see-through roof.
 // MAIN_HOUSES keeps main's row.
 export const RELOCATED_HOUSES = Object.freeze({
+  toge: {
+    0: ['koya', 312, 936, 185], 1: ['koya_b', 328, 929, 214], 2: ['koya_c', 322, 905, 163],
+    3: ['koya', 362, 928, 195], 4: ['koya_d', 395, 932, 219], 5: ['koya_b', 349, 940, 205],
+    6: ['koya_c', 335, 908, 220], 7: ['koya', 382, 938, 192], 9: ['koya_d', 351, 905, 176],
+  },
   onakage: { 1: ['koya_d', -39, 95, 15] },
   kotesashi: { 0: ['koya_c', 14, 60, 0] },
 });

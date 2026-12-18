@@ -66,7 +66,7 @@ export const HOUSE_LOOK = Object.freeze({
   }),
 });
 
-const LOOK_KEYS = new Set(['roofs', 'vary', 'thatch', 'straw']);
+const LOOK_KEYS = new Set(['roofs', 'vary', 'thatch', 'straw', 'distant_thatch']);
 const inRange = (v, lo, hi) => typeof v === 'number' && Number.isFinite(v) && v >= lo && v <= hi;
 
 export function validateHouseLook(value) {
@@ -90,11 +90,15 @@ export function validateHouseLook(value) {
   if (value.straw !== undefined && !inRange(value.straw, 0, 1)) {
     throw new RangeError('Invalid meta.house_look.straw');
   }
+  if (value.distant_thatch !== undefined && typeof value.distant_thatch !== 'boolean') {
+    throw new RangeError('Invalid meta.house_look.distant_thatch');
+  }
   return value;
 }
 
 export function houseLookOf(meta, search = '') {
-  if (new URLSearchParams(search).get('houselook') === '0') return null;
+  const options = new URLSearchParams(search);
+  if (options.get('houselook') === '0') return null;
   const raw = meta?.house_look;
   if (raw === undefined) return null;
   validateHouseLook(raw);
@@ -102,6 +106,7 @@ export function houseLookOf(meta, search = '') {
   // W2c-34: thatch and straw only when the world sets them; without them every house is built and shaded as before.
   if (raw.thatch !== undefined) look.thatch = raw.thatch;
   if (raw.straw !== undefined) look.straw = raw.straw;
+  if (raw.distant_thatch && options.get('distantthatch') !== '0') look.distant_thatch = true;
   return Object.freeze(look);
 }
 
