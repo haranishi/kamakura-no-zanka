@@ -147,3 +147,24 @@ test('shipped maps other than idesawa gain no moss field', () => {
   decodeWorks(payload);
   assert.equal(payload.rocks.filter(r => r.moss === 1).length, mossy.length);
 });
+
+test('a bare map keeps its original near/far split and reported distance at the cutoff', () => {
+  const rock = { id: 'edge', shape: 'disc', x: 0, y: 0, radius: 2, count: 1, size_m: [2, 2] };
+  for (const [moss, search, enabled] of [
+    [undefined, '?debug=1', false], [0, '?debug=1', false],
+    [1, '?debug=1&moss=0', false], [1, '?debug=1', true],
+  ]) {
+    const source = { schema: 'kz-works/0.1', rocks: [{ ...rock, moss }] };
+    const [p] = prepareWorks(source, terrain).rocks;
+    const oldY = p.y + p.size / 2, matrixY = p.y + p.size * p.sy / 2;
+    const { layer, camera } = host(source, search);
+    try {
+      settle(layer, camera);
+      camera.position.set(p.x, (oldY + matrixY) / 2 + 400, p.z);
+      layer.update({ dt: 0, camera });
+      const { drawn, nearest } = globalThis.__kzWorks();
+      assert.deepEqual([drawn.near, drawn.far], enabled ? [0, 1] : [1, 0]);
+      assert.equal(nearest.distance, camera.position.y - (enabled ? matrixY : oldY));
+    } finally { layer.dispose(); }
+  }
+});

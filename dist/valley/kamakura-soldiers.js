@@ -256,7 +256,9 @@ export function prepareSoldiers(context) {
       const idx = soldiers.length;
       const y = terrain?.heightAt ? terrain.heightAt(px, pz) : 0;
       const seed = soldierHash(ei * 97 + m, idx, 37);
-      const scale = (S.scaleMin + (S.scaleMax - S.scaleMin) * soldierHash(ei * 97 + m, idx, 41)) * (sized ? e.size : 1);
+      // The watch model already uses the size allowance for its cape and bow.
+      const watch = watched && e.watch;
+      const scale = (S.scaleMin + (S.scaleMax - S.scaleMin) * soldierHash(ei * 97 + m, idx, 41)) * (sized && !watch ? e.size : 1);
       const cape = e.cape >= 1 ? true : e.cape > 0 && soldierHash(ei * 97 + m, idx, 43) < e.cape;
       const palette = e.kind === 'scout' ? S.scoutCloth : S.lacing;
       const tintIndex = Math.floor(soldierHash(ei * 97 + m, idx, 47) * palette.length);
@@ -265,7 +267,7 @@ export function prepareSoldiers(context) {
         index: idx, entry: ei, member: m,
         kind: e.kind, kindId, pose: e.pose, poseId, form: e.form,
         x: px, y: Number.isFinite(y) ? y : 0, z: pz, yaw, scale, seed, cape,
-        watch: watched && e.watch,
+        watch,
         tintIndex, tint: palette[tintIndex],
       });
       byKind[e.kind]++;

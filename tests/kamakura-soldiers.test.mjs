@@ -358,3 +358,36 @@ test('watch archer: drawn as the watch figure only inside the near band, the def
   assert.deepEqual([far.drawn.near, far.drawn.far, far.watchCount, far.triangles], [0, 1, 0, tris(soldierGeometry(true, null, true, soldierBowLacquered('?debug=1')))], 'beyond the near band: the default far figure');
   assert.deepEqual([off.drawn.near, off.watchCount, off.triangles], [1, 0, tris(soldierGeometry(false, null, true, soldierBowLacquered('?debug=1')))], '&archerwatch=0: the default near figure');
 });
+
+test('Onakage: the final watch cape and bow fit the ordinary archer at the same seed', async () => {
+  const { MAP } = await import('../tools/worlds/onakage.mjs');
+  const archer = MAP.soldiers.find(s => s.watch);
+  assert.ok(archer);
+  function measure(search, name) {
+    const ctx = context([archer], { search });
+    const layer = createKamakuraSoldiers(ctx);
+    try {
+      layer.update({ dt: 0, camera: ctx.camera });
+      const mesh = ctx.scene.getObjectByName(name);
+      assert.equal(mesh.count, 1);
+      const matrix = new THREE.Matrix4();
+      mesh.getMatrixAt(0, matrix);
+      // Undo just the facing direction. The tag for the regular bow also includes the hip quiver.
+      const scale = new THREE.Vector3().setFromMatrixScale(matrix);
+      const { position, aSoldierPart: part } = mesh.geometry.attributes;
+      const cape = new THREE.Box3(), bow = new THREE.Box3();
+      for (let i = 0; i < position.count; i++) {
+        const p = new THREE.Vector3().fromBufferAttribute(position, i).multiply(scale);
+        if (part.getY(i) === 7) cape.expandByPoint(p);
+        if (part.getY(i) === 4 && p.x < 0) bow.expandByPoint(p);
+      }
+      const c = cape.getSize(new THREE.Vector3()), b = bow.getSize(new THREE.Vector3());
+      return { width: c.x, length: c.y, depth: c.z, stave: b.x, height: b.y };
+    } finally { layer.dispose(); }
+  }
+  const original = measure('?archerwatch=0&soldiersize=0', 'soldiers-near');
+  const watch = measure('', 'soldiers-watch');
+  for (const k of Object.keys(watch)) {
+    assert.ok(watch[k] > 0 && watch[k] <= original[k] * S.sizeMax + 1e-6, k + ' x' + watch[k] / original[k]);
+  }
+});

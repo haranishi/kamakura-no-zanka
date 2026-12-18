@@ -578,3 +578,33 @@ test('the public valley game does not reach the house modules changed here', asy
   assert(seen.size > 20, `only ${seen.size} modules found`);
   for (const f of ['kamakura-house-build.js', 'kamakura-house-look.js', 'kamakura-house-materials.js', 'kamakura-house-view.js']) assert(!seen.has('dist/valley/' + f), f);
 });
+
+test('distant_thatch: a steep reed roof in the far batch keeps its full fog depth', async () => {
+  const { MAP } = await import('../tools/worlds/toge.mjs');
+  const bp = structuredClone(MAP);
+  bp.houses.roofs.koya_c = 'reed'; // Keeps the cottage pitch of 48 degrees.
+  const { files } = await mapWorld(bp);
+  const data = await loadKamakura(mapFetcher(files), ''), terrain = createKamakuraTerrain(data);
+  const { buildKamakuraHouses } = await loadHouseView();
+  const scene = new THREE.Scene(), view = await buildKamakuraHouses(data.houses, terrain, scene);
+  try {
+    scene.onAfterRender();
+    for (let i = 0; i < 24; i++) view.update({ x: -590, y: 160, z: 1140 });
+    const far = scene.getObjectByName('house-far');
+    assert.ok(far.visible);
+    const { houseFarFrame, houseFarNormal, houseFarThatch } = far.geometry.attributes;
+    assert.ok(houseFarThatch, 'far fog needs the roof material as well as the slope');
+    const steep = new Set();
+    for (let i = 0; i < houseFarFrame.count; i++) {
+      const key = data.houses.kinds.get(houseFarFrame.getX(i)).roof.key;
+      assert.equal(houseFarThatch.getX(i), Number(key === 'thatch'));
+      const ny = houseFarNormal.getY(i);
+      if (ny > .55 && ny < .72) steep.add(key);
+    }
+    assert.deepEqual(steep, new Set(['thatch', 'reed']));
+    const { vertexShader, fragmentShader } = THREE.ShaderLib.standard;
+    const shader = { vertexShader, fragmentShader, uniforms: {} };
+    far.material.onBeforeCompile(shader);
+    assert.match(shader.vertexShader, /hThatchSlope = houseFarThatch \*/);
+  } finally { view.dispose(); }
+});

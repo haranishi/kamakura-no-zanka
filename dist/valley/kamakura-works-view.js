@@ -95,6 +95,9 @@ export function createKamakuraWorks(context) {
   const policy=worksPolicy(context.quality),uniforms={uWorksViewer:{value:viewer},uWorksNear:{value:policy.near},uWorksFar:{value:policy.far},uWorksKeep:{value:policy.keep}};
   const drawn={near:0,far:0,triangles:0,draws:0},work={distanceTests:0,matrixWrites:0};
   let result=null,ready=false,started=false,disposed=false,paused=false,clock=0,release=null,nearLimit=0,text='石 配置中';
+  const mossOn=worksMossEnabled(q);
+  // Keep the original CPU cutoff for bare rocks, including the URL opt-out.
+  const rockCenterY=p=>p.y+p.size*(mossOn&&p.moss?p.sy:1)/2;
   function setMatrix(mesh,index,p,boat=false) {
     const at=boat?p.pose:p;
     dummy.position.set(at.x,boat?at.y:p.y+p.size*p.sy/2,at.z);dummy.rotation.set(at.tiltX||0,at.yaw,at.tiltZ||0,'YXZ');
@@ -134,7 +137,6 @@ export function createKamakuraWorks(context) {
     // Mossy groups draw on their own near mesh (vertex colours already carry the cap). Bare rocks keep the original batch.
     // The cap is painted on variant 0, so those instances stay on that shape; yaw and scale still differ, and a side does not wear the crown.
     // `&moss=0`, or a rock with no moss, stays on that batch, so other maps do not gain a draw or a changed buffer.
-    const mossOn=worksMossEnabled(q);
     const plainNear=[],mossBuckets=new Map();
     for(let i=0;i<result.rocks.length&&i<nearLimit;i++){
       const p=result.rocks[i];
@@ -152,7 +154,7 @@ export function createKamakuraWorks(context) {
     text=`石 ${result.rocks.length}・桟 ${result.piers.length}・繋 ${result.moorings.length}・柵 ${result.fences.length}・杭 ${result.fences.reduce((n,f)=>n+f.posts.length,0)}`;
   }
   function visible(s,p,i) {
-    const at=s.kind==='boat'?p.pose:p,d=Math.hypot(at.x-viewer.x,(at.y+(s.kind==='rock'?p.size*p.sy/2:0))-viewer.y,at.z-viewer.z);
+    const at=s.kind==='boat'?p.pose:p,d=Math.hypot(at.x-viewer.x,(s.kind==='rock'?rockCenterY(p):at.y)-viewer.y,at.z-viewer.z);
     if(d>=uniforms.uWorksFar.value||(p.rank??0)>=uniforms.uWorksKeep.value)return false;
     if(s.kind==='fence')return true;
     const detailed=s.kind!=='rock'||i<nearLimit,near=d<uniforms.uWorksNear.value&&detailed;return s.far?!near:near;
@@ -160,7 +162,7 @@ export function createKamakuraWorks(context) {
   function inspect() {
     let nearest=null;
     for(const s of sets)for(let i=0;i<s.items.length;i++)if(visible(s,s.items[i],i)) {
-      const p=s.items[i],at=s.kind==='boat'?p.pose:p,d=Math.hypot(at.x-viewer.x,at.y+(s.kind==='rock'?p.size*p.sy/2:0)-viewer.y,at.z-viewer.z);
+      const p=s.items[i],at=s.kind==='boat'?p.pose:p,d=Math.hypot(at.x-viewer.x,(s.kind==='rock'?rockCenterY(p):at.y)-viewer.y,at.z-viewer.z);
       if(!nearest||d<nearest.distance)nearest={kind:s.kind==='boat'?p.kind:s.kind,distance:d,bearing:(Math.atan2(at.x-viewer.x,viewer.z-at.z)*180/Math.PI+360)%360};
     }
     return {rocks:{groups:result?.groups??0,placed:result?.rocks.length??0,skipped:result?.skipped??0},piers:result?.piers.length??0,moorings:result?.moorings.length??0,

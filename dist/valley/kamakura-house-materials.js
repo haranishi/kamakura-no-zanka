@@ -769,11 +769,12 @@ export function createHouseMaterial(base, { texture, quality = 'standard', eave 
       // of a roof blends the wall with one roof colour, as it did before.
       applyLookSwaps(shader, useFarLook ? 'far' : 'near', [
         // At the valley crossing keep the steep thatch faces distinct from the wooded slope.
-        // The pitch band leaves walls and the granary's shallow planks in full haze even in the shared far batch.
+        // The far batch mixes materials. A reed roof can have exactly the same pitch as thatch.
         // Only the optical distance changes. The separate valley mist still follows the true world position.
+        ...(distantThatch && useFarLook ? [['vertexShader', '#include <common>', '#include <common>\nattribute float houseFarThatch;']] : []),
         ...(distantThatch ? [['vertexShader', '#include <fog_vertex>', `#include <fog_vertex>
 #if defined(USE_FOG) && defined(FOG_EXP2)
-  float hThatchSlope = smoothstep(0.4, 0.55, vHouseN.y) * (1.0 - smoothstep(0.72, 0.84, vHouseN.y));
+  float hThatchSlope = ${useFarLook ? 'houseFarThatch * ' : ''}smoothstep(0.4, 0.55, vHouseN.y) * (1.0 - smoothstep(0.72, 0.84, vHouseN.y));
   float hThatchRange = smoothstep(350.0, 850.0, vFogDepth) * (1.0 - smoothstep(1100.0, 1650.0, vFogDepth));
   vFogDepth *= 1.0 - 0.5 * hThatchSlope * hThatchRange;
 #endif`]] : []),

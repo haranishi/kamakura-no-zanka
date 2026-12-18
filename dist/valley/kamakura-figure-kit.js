@@ -742,9 +742,10 @@ export function watchArcherGeometry(lacquerBow = false) {
     const taper = (k === 0 || k === bowPts.length - 1) ? .62 : (k === 1 || k === bowPts.length - 2) ? .88 : 1;
     const rz = A.watchBowRadius * taper, rx = A.watchBowRadius * taper;
     const pts = [];
-    for (let s = 0; s < 4; s++) {
-      const ang = (s / 4) * Math.PI * 2;
-      const cx = Math.cos(ang) * rx, cn = Math.sin(ang) * rz;
+    // Match the regular stave's triangular section and outward winding. Its width is sqrt(3) times the radius.
+    for (let s = 0; s < 3; s++) {
+      const ang = (s / 3) * Math.PI * 2;
+      const cx = -Math.sin(ang) * rx, cn = -Math.cos(ang) * rz;
       pts.push([bowPts[k][0] + cx, bowPts[k][1] + ny * cn, bowPts[k][2] + nz * cn]);
     }
     bowRings.push({ pts, color: bowCol });
