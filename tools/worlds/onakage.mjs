@@ -499,6 +499,9 @@ export const MAP = freeze({
     // the pale stone in brightness. Now turned east (yaw 95) to watch the highway, 0.5 m nearer the rock's front so the
     // whole bow sits inside the pale top, with `watch: true` (`&archerwatch=0` reverts): a curved yumi held clear in front
     // of the body and a wide, dark-straw two-tier triangular mino with a fringed hem.)
+    // (W2c-45: the figure is built at the ordinary archer's own size and drawn at x1.3 by `size`, like every sized figure:
+    // body, hat and bow grow with it, while the mino and the stave keep the drawn size of W2c-44. Straw hat, pale
+    // shoulders and a dark hem tier over plain cloth, so that the straw reads as a mino from the overlook.)
     { x: -11, y: 32, yaw: 95, kind: 'archer', count: 1, cape: 1, size: 1.3, watch: true },
     { x: -8.5, y: 33.5, yaw: 40, kind: 'scout', count: 1, pose: 'sit' },
     { x: 62, y: 128, yaw: 207, kind: 'guard', count: 1 },
