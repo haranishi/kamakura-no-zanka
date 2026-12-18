@@ -81,7 +81,7 @@ const S = SOLDIERS;
 const R = SOLDIER_RIG;
 const TAU = Math.PI * 2;
 const DEG = Math.PI / 180;
-const ENTRY_KEYS = new Set(['x', 'y', 'yaw', 'kind', 'count', 'spread', 'form', 'pose', 'cape', 'size']);
+const ENTRY_KEYS = new Set(['x', 'y', 'yaw', 'kind', 'count', 'spread', 'form', 'pose', 'cape', 'size', 'watch']);
 const KINDS = new Set(S.kinds);
 const POSES = new Set(S.poses);
 const FORMS = new Set(S.forms);
@@ -146,8 +146,11 @@ export function validateSoldiers(value) {
     if (!finite(cape, 0, 1)) fail();
     const size = e.size === undefined ? 1 : e.size;
     if (!finite(size, 1, S.sizeMax)) fail();
+    const watch = e.watch === undefined ? false : e.watch;
+    if (typeof watch !== 'boolean') fail();
+    if (watch && (e.kind !== 'archer' || e.pose !== 'stand' && e.pose !== undefined)) fail();
     total += count;
-    return { x: e.x, y: e.y, yaw, kind: e.kind, count, spread, form, pose, cape, size };
+    return { x: e.x, y: e.y, yaw, kind: e.kind, count, spread, form, pose, cape, size, watch };
   });
   if (total > S.maxTotal) fail();
   return entries;
@@ -174,9 +177,15 @@ export function soldierSizeEnabled(search = '') {
   return new URLSearchParams(search).get('soldiersize') !== '0';
 }
 
+// `&archerwatch=0` draws watch-flagged archers with the default figure (as before W2c-44).
+export function soldierWatchEnabled(search = '') {
+  return new URLSearchParams(search).get('archerwatch') !== '0';
+}
+
 export function prepareSoldiers(context) {
   const entries = validateSoldiers(context?.data?.meta?.soldiers);
   const sized = soldierSizeEnabled(context?.search);
+  const watched = soldierWatchEnabled(context?.search);
   const byKind = { spear: 0, archer: 0, guard: 0, scout: 0 };
   const byPose = { stand: 0, sit: 0, kneel: 0 };
   if (!entries || !soldiersEnabled(context?.search)) {
@@ -256,6 +265,7 @@ export function prepareSoldiers(context) {
         index: idx, entry: ei, member: m,
         kind: e.kind, kindId, pose: e.pose, poseId, form: e.form,
         x: px, y: Number.isFinite(y) ? y : 0, z: pz, yaw, scale, seed, cape,
+        watch: watched && e.watch,
         tintIndex, tint: palette[tintIndex],
       });
       byKind[e.kind]++;

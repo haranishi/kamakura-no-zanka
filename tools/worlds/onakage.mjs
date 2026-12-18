@@ -495,7 +495,11 @@ export const MAP = freeze({
     // facing the overlook, watching the highway come up from the south, 1.5 m nearer the rock's front edge so that he
     // stands against its pale top, and the largest a figure may be drawn: the bow beside him, its lacquered stave dark on
     // the stone, rises half a metre over his hat.)
-    { x: -11, y: 32.5, yaw: 165, kind: 'archer', count: 1, cape: 1, size: 1.3 },
+    // (W2c-44: facing the overlook left the bow's YZ curve edge-on and <1 px wide, while the bright rounded cape matched
+    // the pale stone in brightness. Now turned east (yaw 95) to watch the highway, 0.5 m nearer the rock's front so the
+    // whole bow sits inside the pale top, with `watch: true` (`&archerwatch=0` reverts): a curved yumi held clear in front
+    // of the body and a wide, dark-straw two-tier triangular mino with a fringed hem.)
+    { x: -11, y: 32, yaw: 95, kind: 'archer', count: 1, cape: 1, size: 1.3, watch: true },
     { x: -8.5, y: 33.5, yaw: 40, kind: 'scout', count: 1, pose: 'sit' },
     { x: 62, y: 128, yaw: 207, kind: 'guard', count: 1 },
     { x: 67.5, y: 127, yaw: 207, kind: 'guard', count: 1 },

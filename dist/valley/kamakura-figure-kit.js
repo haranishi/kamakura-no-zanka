@@ -10,8 +10,12 @@ export const FIGURE_ART = Object.freeze({
   clothWrap: 0x6b6050, // sRGB: shin wraps (kyahan) and foot bindings.
   straw: 0xa9925c, // sRGB: dry straw rain cape (mino) and scout straw hat.
   strawShade: 0x826d42, // sRGB: shaded straw underside.
+  minoLight: 0x947438, // sRGB: sunlit aged-straw streaks on the watch-archer's wide mino (W2c-44).
+  minoMid: 0x6b4f24, // sRGB: weathered dark-straw body of the wide mino.
+  minoDark: 0x453014, // sRGB: shaded straw tier edge and fringe notches (reads against pale stone).
   wood: 0x4b3320, // sRGB: oak polearm shaft, bow stave and scout staff.
   bowLacquer: 0x16120f, // sRGB: black-lacquered, rattan-bound bow (W2c-41: the foot archer's stave reads at a distance).
+  bowString: 0x3b2f22, // sRGB: dark hemp bowstring on the watch-archer's raised bow (W2c-44).
   bamboo: 0x8c7244, // sRGB: lacquered/natural bamboo bow and arrow shafts.
   steel: 0x9ea5ad, // sRGB: naginata blade and fittings.
   brass: 0xc8a248, // sRGB: kuwagata horn crests and sword fittings.
@@ -598,6 +602,145 @@ export function soldierGeometry(far = false, filterKind = null, includeCape = tr
     b.tube([[.27, 0, -.15], [.27, 1.76, -.15]], [.018, .015], staffSides, wood, [10, 6, 0], { capStart: !far, capEnd: !far });
     addSword(b, -.18, .88, .02, .56, [0, 6, 0], [0, 6, 0], far, false);
   }
+
+  return b.finish();
+}
+
+// Opt-in watch-archer figure (W2c-44, `watch: true`, switched off by `&archerwatch=0`): holds a prominent curved yumi
+// clear in front of the body and wears a wide, tiered triangular straw mino with fringed hem, so both bow and mino
+// read in profile from an overlook while remaining natural at walking distance. Default soldiers keep soldierGeometry().
+export function watchArcherGeometry(lacquerBow = false) {
+  const b = createFigureBuilder('aSoldierPart');
+  const P = SOLDIER_RIG.pivots;
+  const iron = rgb(A.iron), lace = [1, 1, 1], skin = rgb(A.skin), cloth = rgb(A.clothDark);
+  const wrap = rgb(A.clothWrap), leather = rgb(A.darkLeather);
+  const bowCol = rgb(lacquerBow ? A.bowLacquer : A.wood), stringCol = rgb(A.bowString);
+  const minoLight = rgb(A.minoLight), minoMid = rgb(A.minoMid), minoDark = rgb(A.minoDark);
+  const sides = 7, limbSides = 5;
+
+  // 0. Torso (slimmed inside the cape so armour plates never poke through the straw tiers).
+  const mBodyTint = [0, 0, 1], mBodyDark = [0, 0, 0];
+  b.loft([
+    b.yRing(0, .74, 0, .14, .10, sides, cloth, mBodyDark),
+    b.yRing(0, .96, 0, .15, .105, sides, lace, mBodyTint),
+    b.yRing(0, 1.18, 0, .175, .11, sides, lace, mBodyTint),
+    b.yRing(0, 1.34, 0, .18, .10, sides, lace, mBodyTint),
+    b.yRing(0, 1.38, 0, .12, .08, sides, iron, mBodyDark),
+  ], mBodyTint, { capStart: true, capEnd: true });
+
+  // 1. Head, neck & conical jingasa hat (part 1 keeps the standard idle look-around animation).
+  const mHead = [1, 0, 0];
+  b.loft([
+    b.yRing(0, 1.35, 0, .052, .052, 5, skin, mHead),
+    b.yRing(0, 1.43, 0, .054, .056, 5, skin, mHead),
+  ], mHead, { capStart: false, capEnd: false });
+  b.loft([
+    b.yRing(0, 1.40, -.005, .052, .060, 6, skin, mHead),
+    b.yRing(0, 1.47, -.008, .084, .092, 6, skin, mHead),
+    b.yRing(0, 1.55, 0, .092, .098, 6, skin, mHead),
+    b.yRing(0, 1.61, 0, .066, .072, 6, leather, mHead),
+  ], mHead, { capStart: true, capEnd: true });
+  const mHat = [1, 1, 2];
+  const rBrim = .22;
+  b.loft([
+    b.yRing(0, 1.56, 0, rBrim, rBrim, 8, leather, mHat),
+    b.yRing(0, 1.62, 0, rBrim * .48, rBrim * .48, 8, leather, mHat),
+    b.yRing(0, 1.675, 0, .014, .014, 8, leather, mHat),
+  ], mHat, { capStart: false, capEnd: true });
+
+  // 2..5. Legs & feet (soles at exact y = 0.000).
+  for (const s of [-1, 1]) {
+    const x = s * .10;
+    const mThigh = [s < 0 ? 2 : 4, 0, 0];
+    const mShin = [s < 0 ? 3 : 5, 0, 0];
+    const hipY = P.hipL[1], kneeY = P.kneeL[1];
+    b.loft([
+      b.yRing(x, kneeY - .01, 0, .054, .058, limbSides, cloth, mThigh),
+      b.yRing(x, (hipY + kneeY) / 2, 0, .064, .068, limbSides, cloth, mThigh),
+      b.yRing(x, hipY + .04, 0, .068, .072, limbSides, cloth, mThigh),
+    ], mThigh, { capStart: true, capEnd: true });
+    b.loft([
+      b.yRing(x, .06, 0, .042, .046, limbSides, wrap, mShin),
+      b.yRing(x, .25, 0, .048, .052, limbSides, wrap, mShin),
+      b.yRing(x, kneeY + .01, 0, .052, .056, limbSides, wrap, mShin),
+    ], mShin, { capStart: false, capEnd: true });
+    b.box(x, .0325, -.04, .085, .065, .19, leather, mShin);
+  }
+
+  // Arms (part 0 so the grip stays locked to the bow during idle sway/breath):
+  // Left arm reaches forward with a slight outward elbow bend (clear of the bowstring at x = -0.12).
+  const lSh = [-.18, 1.28, -.06], lEl = [-.21, 1.07, -.28], grip = [-.12, 1.06, -.61];
+  b.tube([lSh, lEl], [.050, .042], limbSides, cloth, [0, 0, 0], { capStart: true, capEnd: false });
+  b.tube([lEl, grip], [.042, .034], limbSides, iron, [0, 0, 0], { capStart: false, capEnd: true });
+  // Right arm tucked naturally under the cape at the waist so the cape silhouette stays unbroken.
+  const rSh = [.15, 1.26, .02], rEl = [.16, 1.02, .05], rHand = [.14, .88, -.06];
+  b.tube([rSh, rEl], [.045, .038], limbSides, cloth, [0, 0, 0], { capStart: true, capEnd: false });
+  b.tube([rEl, rHand], [.038, .030], limbSides, iron, [0, 0, 0], { capStart: false, capEnd: true });
+
+  // 7. Wide triangular two-tier straw rain cape (mino) with notched fringe hem (part 0, equipTag 7).
+  const mCape = [0, 7, 0];
+  const capeN = 12;
+  const strawCol = (i, darkBias) => {
+    const k = i % 3;
+    if (darkBias) return k === 0 ? minoMid : minoDark;
+    return k === 0 ? minoLight : k === 1 ? minoMid : minoDark;
+  };
+  b.loft([
+    b.yRing(0, 1.02, .07, .32, .30, capeN, i => strawCol(i, true), mCape),
+    b.yRing(0, 1.24, .03, .24, .21, capeN, i => strawCol(i, false), mCape),
+    b.yRing(0, 1.41, 0, .135, .12, capeN, () => minoMid, mCape),
+  ], mCape, { capStart: false, capEnd: false });
+  const hemRing = b.yRing(0, .67, .12, .41, .37, capeN, i => strawCol(i, false), mCape);
+  b.loft([
+    hemRing,
+    b.yRing(0, .87, .09, .35, .32, capeN, i => strawCol(i, false), mCape),
+    b.yRing(0, 1.08, .05, .26, .24, capeN, i => strawCol(i, true), mCape),
+  ], mCape, { capStart: false, capEnd: false });
+  const hp = hemRing.pts;
+  for (let i = 0; i < capeN; i++) {
+    const a = hp[i], c = hp[(i + 1) % capeN];
+    const ang = ((i + .5) / capeN) * Math.PI * 2;
+    const len = i % 2 === 0 ? .15 : .10;
+    const tip = [Math.cos(ang) * .445, .67 - len, .125 - Math.sin(ang) * .405];
+    const mx = (a[0] + c[0]) * .5, mz = (a[2] + c[2]) * .5;
+    const p1 = [a[0] * .76 + mx * .24, .685, a[2] * .76 + mz * .24];
+    const p2 = [c[0] * .76 + mx * .24, .685, c[2] * .76 + mz * .24];
+    b.tri(p1, tip, p2, i % 2 === 0 ? minoDark : minoMid, mCape);
+  }
+
+  // 4. Asymmetric Japanese yumi (~2.02 m, ~1.2x body height) held forward clear of the cape (part 0, equipTag 4).
+  // Flattened oval stave (wider in the YZ bow plane so the curve reads >= 3 px in overlook, slimmer from the front).
+  const bx = grip[0];
+  const bowPts = [
+    [bx, .22, -.37],
+    [bx, .48, -.54],
+    [bx, .78, -.61],
+    [bx, 1.06, -.63],
+    [bx, 1.38, -.69],
+    [bx, 1.72, -.66],
+    [bx, 2.02, -.53],
+    [bx, 2.24, -.34],
+  ];
+  const mBow = [0, 4, 0];
+  const bowRings = [];
+  for (let k = 0; k < bowPts.length; k++) {
+    const prev = bowPts[Math.max(0, k - 1)], next = bowPts[Math.min(bowPts.length - 1, k + 1)];
+    let ty = next[1] - prev[1], tz = next[2] - prev[2];
+    const tl = Math.hypot(ty, tz) || 1;
+    ty /= tl; tz /= tl;
+    const ny = -tz, nz = ty;
+    const taper = (k === 0 || k === bowPts.length - 1) ? .62 : (k === 1 || k === bowPts.length - 2) ? .88 : 1;
+    const rz = .058 * taper, rx = .024 * taper;
+    const pts = [];
+    for (let s = 0; s < 4; s++) {
+      const ang = (s / 4) * Math.PI * 2;
+      const cx = Math.cos(ang) * rx, cn = Math.sin(ang) * rz;
+      pts.push([bowPts[k][0] + cx, bowPts[k][1] + ny * cn, bowPts[k][2] + nz * cn]);
+    }
+    bowRings.push({ pts, color: bowCol });
+  }
+  b.loft(bowRings, mBow, { capStart: true, capEnd: true });
+  b.tube([bowPts[0], bowPts[bowPts.length - 1]], [.013, .013], 3, stringCol, mBow, { capStart: false, capEnd: false });
 
   return b.finish();
 }
