@@ -268,15 +268,65 @@ test('watch archer: validation, opt-in batch, archerwatch=0 revert, silhouette g
     if (tag === 7) {
       grow(cape.x, x); grow(cape.y, y); grow(cape.z, z);
       if (y >= 1.38) grow(cape.topX, x);
-      if (y <= .90) grow(cape.hemX, x);
+      if (y <= .95) grow(cape.hemX, x); // the fringe tips: the hem hangs 0.92 m above the feet before the map's size scales it
     }
     if (tag === 4) { grow(bowX, x); grow(bowY, y); grow(bowZ, z); }
   }
   assert(bowChanged > 0);
+  // W2c-45: a straw hat like the scout's, plain dark cloth under the mino, and a mino pale on the shoulders and dark at the
+  // hem tier (what an overlook reads).
+  const wcol = gLac.attributes.color, wpos = gLac.attributes.position, wpart = gLac.attributes.aSoldierPart;
+  const sameColor = (i, hex) => { const c = new THREE.Color(hex); return Math.abs(wcol.getX(i) - c.r) < 1e-6 && Math.abs(wcol.getY(i) - c.g) < 1e-6 && Math.abs(wcol.getZ(i) - c.b) < 1e-6; };
+  const lumOf = i => .2126 * wcol.getX(i) + .7152 * wcol.getY(i) + .0722 * wcol.getZ(i);
+  const shoulder = [], hem = [], torso = {};
+  let hatN = 0;
+  for (let i = 0; i < wpos.count; i++) {
+    const id = wpart.getX(i), tag = wpart.getY(i), y = wpos.getY(i);
+    if (id === 1 && tag === 1) { hatN++; assert(sameColor(i, FIGURE_ART.straw), 'hat is straw'); }
+    if (id === 0 && tag === 0 && [.96, 1.18, 1.34].some(l => Math.abs(y - l) < 1e-6)) {
+      assert(sameColor(i, FIGURE_ART.clothDark) && wpart.getZ(i) === 0, `torso at ${y.toFixed(2)} m is plain dark cloth, not the soldier's tinted lacing`);
+      torso[y.toFixed(2)] = (torso[y.toFixed(2)] || 0) + 1;
+    }
+    if (tag !== 7) continue;
+    (y >= 1.25 ? shoulder : y <= 1.02 ? hem : []).push(lumOf(i));
+  }
+  assert(hatN > 0, 'watch archer has a hat');
+  assert.deepEqual(Object.keys(torso).sort(), ['0.96', '1.18', '1.34'], 'torso rings found');
+  const mean = a => a.reduce((x, y) => x + y, 0) / a.length;
+  assert(shoulder.length > 0 && hem.length > 0, 'cape has shoulder and hem vertices');
+  assert(mean(shoulder) > mean(hem) * 1.4, `pale shoulders (${mean(shoulder).toFixed(3)}) over a dark hem (${mean(hem).toFixed(3)})`);
+  // The body must stay inside the cape's upper tier, or its dark cloth shows through the pale shoulders (the map's size draws
+  // the body at x1.3 but the cape at its W2c-44 size, so the cape is relatively narrower than the ordinary archer's).
+  const outline = y => { // cape cross-section at height y: x and z extents of where its triangles cross that height
+    const r = { x: 0, zMin: Infinity, zMax: -Infinity }, idx = gLac.index, n = (idx ? idx.count : wpos.count) / 3, at = k => (idx ? idx.getX(k) : k);
+    for (let t = 0; t < n; t++) {
+      const v = [at(t * 3), at(t * 3 + 1), at(t * 3 + 2)];
+      if (v.some(i => wpart.getY(i) !== 7)) continue;
+      for (let e = 0; e < 3; e++) {
+        const i = v[e], j = v[(e + 1) % 3], yi = wpos.getY(i), yj = wpos.getY(j);
+        if (yi === yj || (yi - y) * (yj - y) > 0) continue;
+        const u = (y - yi) / (yj - yi), z = wpos.getZ(i) + (wpos.getZ(j) - wpos.getZ(i)) * u;
+        r.x = Math.max(r.x, Math.abs(wpos.getX(i) + (wpos.getX(j) - wpos.getX(i)) * u)); r.zMin = Math.min(r.zMin, z); r.zMax = Math.max(r.zMax, z);
+      }
+    }
+    return r;
+  };
+  for (const level of [1.34, 1.38]) {
+    const body = { x: 0, zMin: Infinity, zMax: -Infinity };
+    for (let i = 0; i < wpos.count; i++) {
+      if (wpart.getX(i) !== 0 || wpart.getY(i) !== 0 || Math.abs(wpos.getY(i) - level) > 1e-6) continue;
+      body.x = Math.max(body.x, Math.abs(wpos.getX(i))); body.zMin = Math.min(body.zMin, wpos.getZ(i)); body.zMax = Math.max(body.zMax, wpos.getZ(i));
+    }
+    const cape = outline(level);
+    assert(body.x > 0 && cape.x > 0, `body and cape found at ${level} m`);
+    assert(body.x + .004 <= cape.x && body.zMin - .004 >= cape.zMin && body.zMax + .004 <= cape.zMax,
+      `body inside the cape at ${level} m: half-width ${body.x.toFixed(3)} vs ${cape.x.toFixed(3)}, z ${body.zMin.toFixed(3)}..${body.zMax.toFixed(3)} vs ${cape.zMin.toFixed(3)}..${cape.zMax.toFixed(3)}`);
+  }
   assert(Math.abs(lowest(gLac, 'archer', 'stand', [3, 5])) < .02, 'watch feet grounded');
   assert(lowest(gLac, 'archer', 'stand') > -.02, 'watch nothing under ground');
 
-  // Size cap: the mino, the stave and the string stay within x1.3 of the default archer's (measured here, not typed in).
+  // Size cap: the mino, the stave and the string are built within the default archer's own dimensions, so that the map's
+  // size (at most x1.3) draws them at no more than x1.3 of it (measured here, not typed in).
   const base = soldierGeometry(false, null, true, true), bpos = base.attributes.position, bpart = base.attributes.aSoldierPart;
   const baseCape = { x: range(), y: range(), z: range() };
   for (let i = 0; i < bpos.count; i++) {
@@ -285,14 +335,14 @@ test('watch archer: validation, opt-in batch, archerwatch=0 revert, silhouette g
   }
   const ext = r => r[1] - r[0];
   for (const axis of ['x', 'y', 'z']) {
-    assert(ext(cape[axis]) <= ext(baseCape[axis]) * 1.3 + 1e-6, `watch mino ${axis} ${ext(cape[axis]).toFixed(3)} m vs default ${ext(baseCape[axis]).toFixed(3)} m (x1.3 cap)`);
+    assert(ext(cape[axis]) <= ext(baseCape[axis]) + 1e-6, `watch mino ${axis} ${ext(cape[axis]).toFixed(3)} m vs default ${ext(baseCape[axis]).toFixed(3)} m (built at x1, the map's size scales it)`);
   }
-  assert(ext(cape.x) > ext(baseCape.x) * 1.15, `watch mino is wider than the default (${ext(cape.x).toFixed(3)} vs ${ext(baseCape.x).toFixed(3)} m)`);
+  assert(ext(cape.x) * S.sizeMax > ext(baseCape.x) * 1.15, `watch mino is wider than the default once drawn at x${S.sizeMax} (${(ext(cape.x) * S.sizeMax).toFixed(3)} vs ${ext(baseCape.x).toFixed(3)} m)`);
   assert(ext(cape.hemX) > ext(cape.topX) * 2.5, `triangular mino flares: neck ${ext(cape.topX).toFixed(2)} -> hem ${ext(cape.hemX).toFixed(2)} m`);
-  assert(FIGURE_ART.watchBowRadius <= .013 * 1.3 + 1e-9 && FIGURE_ART.watchStringRadius <= .004 * 1.3 + 1e-9, 'bow stave and string radius within x1.3');
-  assert(ext(bowX) <= 2 * .013 * 1.3 + 1e-6, `bow stave width ${ext(bowX).toFixed(4)} m (x1.3 cap)`);
+  assert(FIGURE_ART.watchBowRadius <= .013 + 1e-9 && FIGURE_ART.watchStringRadius <= .004 + 1e-9, 'bow stave and string radius within the default (x1 before the map size)');
+  assert(ext(bowX) <= 2 * .013 + 1e-6, `bow stave width ${ext(bowX).toFixed(4)} m (x1 before the map size)`);
   assert(ext(bowY) >= S.standHeight, `bow taller than body (${ext(bowY).toFixed(2)} m)`);
-  assert(ext(bowY) <= 2.12 * 1.3, `bow not longer than x1.3 of the default (${ext(bowY).toFixed(2)} m)`);
+  assert(ext(bowY) <= 2.12, `bow not longer than the default before the map size (${ext(bowY).toFixed(2)} m)`);
   assert(ext(bowZ) >= .30, `bow has clear curve depth (${ext(bowZ).toFixed(2)} m)`);
   assert(bowZ[1] < cape.z[0], `bow stands clear in front of cape (${bowZ[1].toFixed(2)} vs ${cape.z[0].toFixed(2)})`);
 
@@ -363,8 +413,8 @@ test('Onakage: the final watch cape and bow fit the ordinary archer at the same 
   const { MAP } = await import('../tools/worlds/onakage.mjs');
   const archer = MAP.soldiers.find(s => s.watch);
   assert.ok(archer);
-  function measure(search, name) {
-    const ctx = context([archer], { search });
+  function measure(search, name, entry = archer) {
+    const ctx = context([entry], { search });
     const layer = createKamakuraSoldiers(ctx);
     try {
       layer.update({ dt: 0, camera: ctx.camera });
@@ -376,13 +426,24 @@ test('Onakage: the final watch cape and bow fit the ordinary archer at the same 
       const scale = new THREE.Vector3().setFromMatrixScale(matrix);
       const { position, aSoldierPart: part } = mesh.geometry.attributes;
       const cape = new THREE.Box3(), bow = new THREE.Box3();
+      const body = { head: new THREE.Box3(), hat: new THREE.Box3(), legs: new THREE.Box3() };
       for (let i = 0; i < position.count; i++) {
         const p = new THREE.Vector3().fromBufferAttribute(position, i).multiply(scale);
+        const id = part.getX(i), tag = part.getY(i);
+        // The shared mesh also carries the guard's helmet on part 1.
+        if (id === 1 && tag === 0) body.head.expandByPoint(p);
+        if (id === 1 && tag === 1) body.hat.expandByPoint(p);
+        if (id >= 2 && id <= 5) body.legs.expandByPoint(p);
         if (part.getY(i) === 7) cape.expandByPoint(p);
         if (part.getY(i) === 4 && p.x < 0) bow.expandByPoint(p);
       }
       const c = cape.getSize(new THREE.Vector3()), b = bow.getSize(new THREE.Vector3());
-      return { width: c.x, length: c.y, depth: c.z, stave: b.x, height: b.y };
+      const dimensions = { width: c.x, length: c.y, depth: c.z, stave: b.x, height: b.y };
+      for (const [name, box] of Object.entries(body)) {
+        const size = box.getSize(new THREE.Vector3());
+        for (const axis of ['x', 'y', 'z']) dimensions[name + '.' + axis] = size[axis];
+      }
+      return dimensions;
     } finally { layer.dispose(); }
   }
   const original = measure('?archerwatch=0&soldiersize=0', 'soldiers-near');
@@ -390,4 +451,25 @@ test('Onakage: the final watch cape and bow fit the ordinary archer at the same 
   for (const k of Object.keys(watch)) {
     assert.ok(watch[k] > 0 && watch[k] <= original[k] * S.sizeMax + 1e-6, k + ' x' + watch[k] / original[k]);
   }
+  const unit = measure('', 'soldiers-watch', { ...archer, size: 1 });
+  assert.deepEqual(measure('?soldiersize=0', 'soldiers-watch'), unit);
+  // The cape and the stave keep the dimensions they were drawn at in W2c-44 (metres, with this same entry and seed): the
+  // body now takes the rest of the size allowance, and these two must not shrink to make room for it.
+  const kept = { width: .791382005, length: .650887410, depth: .616210898, stave: .029940376 };
+  const differences = [];
+  for (const k of Object.keys(watch)) {
+    assert.ok(Math.abs(watch[k] - unit[k] * S.sizeMax) < 1e-6, k + ' must scale with size');
+    if (k in kept) {
+      if (Math.abs(watch[k] / kept[k] - 1) >= .01) differences.push(`${k}: ${kept[k]} -> ${watch[k]} m`);
+    } else if (k === 'height') {
+      // The bow keeps its curve and length, so it grows with the body: longer than before, still within the cap.
+      assert.ok(watch[k] >= 2.079 && watch[k] <= original[k] * S.sizeMax + 1e-6, `bow height ${watch[k]} m`);
+    } else {
+      assert.ok(Math.abs(watch[k] - original[k] * S.sizeMax) < 1e-6, k + ' must reach the cap');
+      assert.ok(Math.abs(unit[k] - original[k]) < 1e-6, `size 1 ${k}: ${unit[k]} vs ordinary ${original[k]} m`);
+    }
+    // Whatever the map's size, nothing is built larger than the ordinary archer's own dimension.
+    assert.ok(unit[k] <= original[k] + 1e-6, `size 1 ${k}: ${unit[k]} vs ordinary ${original[k]} m`);
+  }
+  assert.deepEqual(differences, []);
 });

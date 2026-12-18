@@ -10,14 +10,15 @@ export const FIGURE_ART = Object.freeze({
   clothWrap: 0x6b6050, // sRGB: shin wraps (kyahan) and foot bindings.
   straw: 0xa9925c, // sRGB: dry straw rain cape (mino) and scout straw hat.
   strawShade: 0x826d42, // sRGB: shaded straw underside.
-  minoLight: 0x947438, // sRGB: sunlit aged-straw streaks on the watch-archer's wide mino (W2c-44).
-  minoMid: 0x6b4f24, // sRGB: weathered dark-straw body of the wide mino.
-  minoDark: 0x453014, // sRGB: shaded straw tier edge and fringe notches (reads against pale stone).
+  minoLight: 0xbd9546, // sRGB: sunlit fresh straw on the watch-archer's shoulders (W2c-45: lighter than W2c-44's 0x947438, so the cape reads as straw from an overlook).
+  minoMid: 0x8e6c2e, // sRGB: straw body of the wide mino (W2c-45; was 0x6b4f24).
+  minoDark: 0x3c2a10, // sRGB: shaded straw hem tier and fringe notches, dark enough to edge the cape against the stone.
   wood: 0x4b3320, // sRGB: oak polearm shaft, bow stave and scout staff.
   bowLacquer: 0x16120f, // sRGB: black-lacquered, rattan-bound bow (W2c-41: the foot archer's stave reads at a distance).
   bowString: 0x3b2f22, // sRGB: dark hemp bowstring on the watch-archer's raised bow (W2c-44).
-  watchBowRadius: .0169, // m: stave radius of the watch archer's bow = x1.3 of the default stave (0.013 m); the size cap of W2c-44.
-  watchStringRadius: .0052, // m: its string = x1.3 of the default string (0.004 m).
+  // Match the ordinary archer's radii in metres. The map's size of 1.3 brings both to the cap.
+  watchBowRadius: .013,
+  watchStringRadius: .004,
   bamboo: 0x8c7244, // sRGB: lacquered/natural bamboo bow and arrow shafts.
   steel: 0x9ea5ad, // sRGB: naginata blade and fittings.
   brass: 0xc8a248, // sRGB: kuwagata horn crests and sword fittings.
@@ -610,28 +611,32 @@ export function soldierGeometry(far = false, filterKind = null, includeCape = tr
 
 // Opt-in watch-archer figure (W2c-44, `watch: true`, switched off by `&archerwatch=0`): holds the curved yumi out in
 // profile, clear in front of the body, and wears a tiered triangular straw mino with a fringed hem, so both read as shapes
-// from an overlook. Every part stays within x1.3 of the default archer (mino width/depth/length, stave and string radii),
-// so it also looks natural at walking distance. Default soldiers keep soldierGeometry().
+// from an overlook. Build at the ordinary archer's scale so the map can enlarge the whole figure once, up to x1.3.
+// (W2c-45) He also wears a straw hat like the scout's, the mino is pale straw on the shoulders and dark at the hem, and the
+// body under it is plain dark cloth: from an overlook the straw is what reads as a mino, not the soldier's tinted lacing.
 export function watchArcherGeometry(lacquerBow = false) {
   const b = createFigureBuilder('aSoldierPart');
   const P = SOLDIER_RIG.pivots;
-  const iron = rgb(A.iron), lace = [1, 1, 1], skin = rgb(A.skin), cloth = rgb(A.clothDark);
-  const wrap = rgb(A.clothWrap), leather = rgb(A.darkLeather);
+  const iron = rgb(A.iron), skin = rgb(A.skin), cloth = rgb(A.clothDark);
+  const wrap = rgb(A.clothWrap), leather = rgb(A.darkLeather), hatStraw = rgb(A.straw);
   const bowCol = rgb(lacquerBow ? A.bowLacquer : A.wood), stringCol = rgb(A.bowString);
   const minoLight = rgb(A.minoLight), minoMid = rgb(A.minoMid), minoDark = rgb(A.minoDark);
   const sides = 7, limbSides = 5;
 
-  // 0. Torso (slimmed inside the cape so armour plates never poke through the straw tiers).
+  // 0. Torso, slimmed inside the cape so that nothing dark pokes through the pale shoulders: the map's size draws the body at
+  // x1.3 but the cape (built at 1/1.3) at its W2c-44 drawn size, so from 1.3 m up the torso must be narrower than the cape's
+  // upper tier (0.148 m half-width at 1.34 m, 0.117 m at 1.38 m). Plain dark cloth: the mino hem ends near 1.0 m, so the
+  // torso below it shows, and the soldier's tinted lacing (red for some) would read as a coloured skirt.
   const mBodyTint = [0, 0, 1], mBodyDark = [0, 0, 0];
   b.loft([
     b.yRing(0, .74, 0, .14, .10, sides, cloth, mBodyDark),
-    b.yRing(0, .96, 0, .15, .105, sides, lace, mBodyTint),
-    b.yRing(0, 1.18, 0, .175, .11, sides, lace, mBodyTint),
-    b.yRing(0, 1.34, 0, .18, .10, sides, lace, mBodyTint),
-    b.yRing(0, 1.38, 0, .12, .08, sides, iron, mBodyDark),
+    b.yRing(0, .96, 0, .15, .105, sides, cloth, mBodyDark),
+    b.yRing(0, 1.18, 0, .175, .11, sides, cloth, mBodyDark),
+    b.yRing(0, 1.34, 0, .125, .085, sides, cloth, mBodyDark),
+    b.yRing(0, 1.38, 0, .105, .07, sides, iron, mBodyDark),
   ], mBodyTint, { capStart: true, capEnd: true });
 
-  // 1. Head, neck & conical jingasa hat (part 1 keeps the standard idle look-around animation).
+  // 1. Head, neck & straw hat (part 1 keeps the standard idle look-around animation).
   const mHead = [1, 0, 0];
   b.loft([
     b.yRing(0, 1.35, 0, .052, .052, 5, skin, mHead),
@@ -644,11 +649,11 @@ export function watchArcherGeometry(lacquerBow = false) {
     b.yRing(0, 1.61, 0, .066, .072, 6, leather, mHead),
   ], mHead, { capStart: true, capEnd: true });
   const mHat = [1, 1, 2];
-  const rBrim = .22;
+  const rBrim = .21;
   b.loft([
-    b.yRing(0, 1.56, 0, rBrim, rBrim, 8, leather, mHat),
-    b.yRing(0, 1.62, 0, rBrim * .48, rBrim * .48, 8, leather, mHat),
-    b.yRing(0, 1.675, 0, .014, .014, 8, leather, mHat),
+    b.yRing(0, 1.56, 0, rBrim, rBrim, 8, hatStraw, mHat),
+    b.yRing(0, 1.62, 0, rBrim * .48, rBrim * .48, 8, hatStraw, mHat),
+    b.yRing(0, 1.675, 0, .014, .014, 8, hatStraw, mHat),
   ], mHat, { capStart: false, capEnd: true });
 
   // 2..5. Legs & feet (soles at exact y = 0.000).
@@ -681,29 +686,25 @@ export function watchArcherGeometry(lacquerBow = false) {
   b.tube([rEl, rHand], [.038, .030], limbSides, iron, [0, 0, 0], { capStart: false, capEnd: true });
 
   // 7. Wide triangular two-tier straw rain cape (mino) with notched fringe hem (part 0, equipTag 7).
-  // Size cap (W2c-44 design: nothing is drawn more than x1.3 of the default archer): the default mino is 0.62 m wide,
-  // 0.48 m deep and 0.49 m from the neck to the hem, so this one is trimmed to x1.3 of each (the test measures both).
-  // The shape is drawn at its full proportions below and scaled about the neck: width x.9, depth x.77, length x.715.
+  // Built at the ordinary mino's own dimensions (0.62 m wide, 0.48 m deep, 0.49 m long), scaled about the neck. The map's
+  // size of 1.3 then draws it at the cap: the W2c-44 silhouette, fringe included, at the same drawn size as before.
   const mCape = [0, 7, 0];
   const capeN = 12;
-  const NECK = 1.41, CAPE_SX = .9, CAPE_SZ = .77, CAPE_SY = .715;
+  const NECK = 1.41, CAPE_SX = .9 / 1.3, CAPE_SZ = .77 / 1.3, CAPE_SY = .715 / 1.3;
   const capeY = y => NECK - (NECK - y) * CAPE_SY;
   const capeRing = (y, cz, rx, rz, color) => b.yRing(0, capeY(y), cz * CAPE_SZ, rx * CAPE_SX, rz * CAPE_SZ, capeN, color, mCape);
-  const strawCol = (i, darkBias) => {
-    const k = i % 3;
-    if (darkBias) return k === 0 ? minoMid : minoDark;
-    return k === 0 ? minoLight : k === 1 ? minoMid : minoDark;
-  };
+  // Pale straw on the shoulders (the top and the upper tier, which an overlook looks down on), darker at the hem tier.
+  const shoulderCol = i => (i % 3 === 1 ? minoMid : minoLight);
   b.loft([
-    capeRing(1.02, .07, .32, .30, i => strawCol(i, true)),
-    capeRing(1.24, .03, .24, .21, i => strawCol(i, false)),
-    capeRing(1.41, 0, .135, .12, () => minoMid),
+    capeRing(1.02, .07, .32, .30, shoulderCol),
+    capeRing(1.24, .03, .24, .21, shoulderCol),
+    capeRing(1.41, 0, .135, .12, () => minoLight),
   ], mCape, { capStart: false, capEnd: false });
-  const hemRing = capeRing(.67, .12, .41, .37, i => strawCol(i, false));
+  const hemRing = capeRing(.67, .12, .41, .37, i => (i % 2 ? minoDark : minoMid));
   b.loft([
     hemRing,
-    capeRing(.87, .09, .35, .32, i => strawCol(i, false)),
-    capeRing(1.08, .05, .26, .24, i => strawCol(i, true)),
+    capeRing(.87, .09, .35, .32, i => (i % 2 ? minoMid : minoDark)),
+    capeRing(1.08, .05, .26, .24, i => (i % 3 === 0 ? minoLight : minoMid)),
   ], mCape, { capStart: false, capEnd: false });
   const hp = hemRing.pts;
   for (let i = 0; i < capeN; i++) {
@@ -718,8 +719,7 @@ export function watchArcherGeometry(lacquerBow = false) {
   }
 
   // 4. Asymmetric Japanese yumi (~2.02 m, a little shorter than the default 2.12 m) held forward clear of the cape (part 0,
-  // equipTag 4). The stave and the string keep within x1.3 of the default's radii (0.013 m and 0.004 m): what lets the
-  // curve read from an overlook is the arc held out in profile, not a thicker stave.
+  // equipTag 4). The raised arc stands out in profile with the ordinary stave and string radii.
   const bx = grip[0];
   const bowPts = [
     [bx, .22, -.37],
