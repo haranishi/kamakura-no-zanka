@@ -16,6 +16,8 @@ export const FIGURE_ART = Object.freeze({
   wood: 0x4b3320, // sRGB: oak polearm shaft, bow stave and scout staff.
   bowLacquer: 0x16120f, // sRGB: black-lacquered, rattan-bound bow (W2c-41: the foot archer's stave reads at a distance).
   bowString: 0x3b2f22, // sRGB: dark hemp bowstring on the watch-archer's raised bow (W2c-44).
+  watchBowRadius: .0169, // m: stave radius of the watch archer's bow = x1.3 of the default stave (0.013 m); the size cap of W2c-44.
+  watchStringRadius: .0052, // m: its string = x1.3 of the default string (0.004 m).
   bamboo: 0x8c7244, // sRGB: lacquered/natural bamboo bow and arrow shafts.
   steel: 0x9ea5ad, // sRGB: naginata blade and fittings.
   brass: 0xc8a248, // sRGB: kuwagata horn crests and sword fittings.
@@ -606,9 +608,10 @@ export function soldierGeometry(far = false, filterKind = null, includeCape = tr
   return b.finish();
 }
 
-// Opt-in watch-archer figure (W2c-44, `watch: true`, switched off by `&archerwatch=0`): holds a prominent curved yumi
-// clear in front of the body and wears a wide, tiered triangular straw mino with fringed hem, so both bow and mino
-// read in profile from an overlook while remaining natural at walking distance. Default soldiers keep soldierGeometry().
+// Opt-in watch-archer figure (W2c-44, `watch: true`, switched off by `&archerwatch=0`): holds the curved yumi out in
+// profile, clear in front of the body, and wears a tiered triangular straw mino with a fringed hem, so both read as shapes
+// from an overlook. Every part stays within x1.3 of the default archer (mino width/depth/length, stave and string radii),
+// so it also looks natural at walking distance. Default soldiers keep soldierGeometry().
 export function watchArcherGeometry(lacquerBow = false) {
   const b = createFigureBuilder('aSoldierPart');
   const P = SOLDIER_RIG.pivots;
@@ -678,38 +681,45 @@ export function watchArcherGeometry(lacquerBow = false) {
   b.tube([rEl, rHand], [.038, .030], limbSides, iron, [0, 0, 0], { capStart: false, capEnd: true });
 
   // 7. Wide triangular two-tier straw rain cape (mino) with notched fringe hem (part 0, equipTag 7).
+  // Size cap (W2c-44 design: nothing is drawn more than x1.3 of the default archer): the default mino is 0.62 m wide,
+  // 0.48 m deep and 0.49 m from the neck to the hem, so this one is trimmed to x1.3 of each (the test measures both).
+  // The shape is drawn at its full proportions below and scaled about the neck: width x.9, depth x.77, length x.715.
   const mCape = [0, 7, 0];
   const capeN = 12;
+  const NECK = 1.41, CAPE_SX = .9, CAPE_SZ = .77, CAPE_SY = .715;
+  const capeY = y => NECK - (NECK - y) * CAPE_SY;
+  const capeRing = (y, cz, rx, rz, color) => b.yRing(0, capeY(y), cz * CAPE_SZ, rx * CAPE_SX, rz * CAPE_SZ, capeN, color, mCape);
   const strawCol = (i, darkBias) => {
     const k = i % 3;
     if (darkBias) return k === 0 ? minoMid : minoDark;
     return k === 0 ? minoLight : k === 1 ? minoMid : minoDark;
   };
   b.loft([
-    b.yRing(0, 1.02, .07, .32, .30, capeN, i => strawCol(i, true), mCape),
-    b.yRing(0, 1.24, .03, .24, .21, capeN, i => strawCol(i, false), mCape),
-    b.yRing(0, 1.41, 0, .135, .12, capeN, () => minoMid, mCape),
+    capeRing(1.02, .07, .32, .30, i => strawCol(i, true)),
+    capeRing(1.24, .03, .24, .21, i => strawCol(i, false)),
+    capeRing(1.41, 0, .135, .12, () => minoMid),
   ], mCape, { capStart: false, capEnd: false });
-  const hemRing = b.yRing(0, .67, .12, .41, .37, capeN, i => strawCol(i, false), mCape);
+  const hemRing = capeRing(.67, .12, .41, .37, i => strawCol(i, false));
   b.loft([
     hemRing,
-    b.yRing(0, .87, .09, .35, .32, capeN, i => strawCol(i, false), mCape),
-    b.yRing(0, 1.08, .05, .26, .24, capeN, i => strawCol(i, true), mCape),
+    capeRing(.87, .09, .35, .32, i => strawCol(i, false)),
+    capeRing(1.08, .05, .26, .24, i => strawCol(i, true)),
   ], mCape, { capStart: false, capEnd: false });
   const hp = hemRing.pts;
   for (let i = 0; i < capeN; i++) {
     const a = hp[i], c = hp[(i + 1) % capeN];
     const ang = ((i + .5) / capeN) * Math.PI * 2;
     const len = i % 2 === 0 ? .15 : .10;
-    const tip = [Math.cos(ang) * .445, .67 - len, .125 - Math.sin(ang) * .405];
-    const mx = (a[0] + c[0]) * .5, mz = (a[2] + c[2]) * .5;
-    const p1 = [a[0] * .76 + mx * .24, .685, a[2] * .76 + mz * .24];
-    const p2 = [c[0] * .76 + mx * .24, .685, c[2] * .76 + mz * .24];
+    const tip = [Math.cos(ang) * .445 * CAPE_SX, capeY(.67 - len), (.125 - Math.sin(ang) * .405) * CAPE_SZ];
+    const mx = (a[0] + c[0]) * .5, mz = (a[2] + c[2]) * .5, hemEdgeY = capeY(.685);
+    const p1 = [a[0] * .76 + mx * .24, hemEdgeY, a[2] * .76 + mz * .24];
+    const p2 = [c[0] * .76 + mx * .24, hemEdgeY, c[2] * .76 + mz * .24];
     b.tri(p1, tip, p2, i % 2 === 0 ? minoDark : minoMid, mCape);
   }
 
-  // 4. Asymmetric Japanese yumi (~2.02 m, ~1.2x body height) held forward clear of the cape (part 0, equipTag 4).
-  // Flattened oval stave (wider in the YZ bow plane so the curve reads >= 3 px in overlook, slimmer from the front).
+  // 4. Asymmetric Japanese yumi (~2.02 m, a little shorter than the default 2.12 m) held forward clear of the cape (part 0,
+  // equipTag 4). The stave and the string keep within x1.3 of the default's radii (0.013 m and 0.004 m): what lets the
+  // curve read from an overlook is the arc held out in profile, not a thicker stave.
   const bx = grip[0];
   const bowPts = [
     [bx, .22, -.37],
@@ -730,7 +740,7 @@ export function watchArcherGeometry(lacquerBow = false) {
     ty /= tl; tz /= tl;
     const ny = -tz, nz = ty;
     const taper = (k === 0 || k === bowPts.length - 1) ? .62 : (k === 1 || k === bowPts.length - 2) ? .88 : 1;
-    const rz = .058 * taper, rx = .024 * taper;
+    const rz = A.watchBowRadius * taper, rx = A.watchBowRadius * taper;
     const pts = [];
     for (let s = 0; s < 4; s++) {
       const ang = (s / 4) * Math.PI * 2;
@@ -740,7 +750,7 @@ export function watchArcherGeometry(lacquerBow = false) {
     bowRings.push({ pts, color: bowCol });
   }
   b.loft(bowRings, mBow, { capStart: true, capEnd: true });
-  b.tube([bowPts[0], bowPts[bowPts.length - 1]], [.013, .013], 3, stringCol, mBow, { capStart: false, capEnd: false });
+  b.tube([bowPts[0], bowPts[bowPts.length - 1]], [A.watchStringRadius, A.watchStringRadius], 3, stringCol, mBow, { capStart: false, capEnd: false });
 
   return b.finish();
 }

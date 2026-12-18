@@ -251,9 +251,10 @@ test('watch archer: validation, opt-in batch, archerwatch=0 revert, silhouette g
   const pos = gLac.attributes.position, part = gLac.attributes.aSoldierPart;
   const cOak = gOak.attributes.color.array, cLac = gLac.attributes.color.array;
   let bowChanged = 0;
-  let capeTopZ = [Infinity, -Infinity], capeHemZ = [Infinity, -Infinity], capeHemX = [Infinity, -Infinity];
-  let torsoZ = [Infinity, -Infinity];
-  let bowY = [Infinity, -Infinity], bowZ = [Infinity, -Infinity];
+  const range = () => [Infinity, -Infinity];
+  const grow = (r, v) => { r[0] = Math.min(r[0], v); r[1] = Math.max(r[1], v); };
+  const cape = { x: range(), y: range(), z: range(), topX: range(), hemX: range() };
+  let bowX = range(), bowY = range(), bowZ = range();
   for (let i = 0; i < pos.count; i++) {
     const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
     assert(Number.isFinite(x) && Number.isFinite(y) && Number.isFinite(z));
@@ -265,28 +266,35 @@ test('watch archer: validation, opt-in batch, archerwatch=0 revert, silhouette g
       bowChanged++;
     }
     if (tag === 7) {
-      if (y >= 1.38) { capeTopZ[0] = Math.min(capeTopZ[0], z); capeTopZ[1] = Math.max(capeTopZ[1], z); }
-      if (y <= .70) {
-        capeHemZ[0] = Math.min(capeHemZ[0], z); capeHemZ[1] = Math.max(capeHemZ[1], z);
-        capeHemX[0] = Math.min(capeHemX[0], x); capeHemX[1] = Math.max(capeHemX[1], x);
-      }
+      grow(cape.x, x); grow(cape.y, y); grow(cape.z, z);
+      if (y >= 1.38) grow(cape.topX, x);
+      if (y <= .90) grow(cape.hemX, x);
     }
-    if (tag === 0 && pid === 0 && y >= .75 && y <= 1.35) {
-      torsoZ[0] = Math.min(torsoZ[0], z); torsoZ[1] = Math.max(torsoZ[1], z);
-    }
-    if (tag === 4) {
-      bowY[0] = Math.min(bowY[0], y); bowY[1] = Math.max(bowY[1], y);
-      bowZ[0] = Math.min(bowZ[0], z); bowZ[1] = Math.max(bowZ[1], z);
-    }
+    if (tag === 4) { grow(bowX, x); grow(bowY, y); grow(bowZ, z); }
   }
   assert(bowChanged > 0);
   assert(Math.abs(lowest(gLac, 'archer', 'stand', [3, 5])) < .02, 'watch feet grounded');
   assert(lowest(gLac, 'archer', 'stand') > -.02, 'watch nothing under ground');
-  const capeTopW = capeTopZ[1] - capeTopZ[0], capeHemW = capeHemZ[1] - capeHemZ[0], capeHemXW = capeHemX[1] - capeHemX[0];
-  assert(capeHemW > capeTopW * 2.5 && capeHemXW > .8, `triangular mino flares wide: top ${capeTopW.toFixed(2)} -> hem ${capeHemW.toFixed(2)}`);
-  assert(bowY[1] - bowY[0] >= S.standHeight, `bow taller than body (${(bowY[1] - bowY[0]).toFixed(2)} m)`);
-  assert(bowZ[1] - bowZ[0] >= .30, `bow has clear curve depth (${(bowZ[1] - bowZ[0]).toFixed(2)} m)`);
-  assert(bowZ[1] < capeHemZ[0] + .02, `bow stands clear in front of cape (${bowZ[1].toFixed(2)} vs ${capeHemZ[0].toFixed(2)})`);
+
+  // Size cap: the mino, the stave and the string stay within x1.3 of the default archer's (measured here, not typed in).
+  const base = soldierGeometry(false, null, true, true), bpos = base.attributes.position, bpart = base.attributes.aSoldierPart;
+  const baseCape = { x: range(), y: range(), z: range() };
+  for (let i = 0; i < bpos.count; i++) {
+    if (bpart.getY(i) !== 7) continue;
+    grow(baseCape.x, bpos.getX(i)); grow(baseCape.y, bpos.getY(i)); grow(baseCape.z, bpos.getZ(i));
+  }
+  const ext = r => r[1] - r[0];
+  for (const axis of ['x', 'y', 'z']) {
+    assert(ext(cape[axis]) <= ext(baseCape[axis]) * 1.3 + 1e-6, `watch mino ${axis} ${ext(cape[axis]).toFixed(3)} m vs default ${ext(baseCape[axis]).toFixed(3)} m (x1.3 cap)`);
+  }
+  assert(ext(cape.x) > ext(baseCape.x) * 1.15, `watch mino is wider than the default (${ext(cape.x).toFixed(3)} vs ${ext(baseCape.x).toFixed(3)} m)`);
+  assert(ext(cape.hemX) > ext(cape.topX) * 2.5, `triangular mino flares: neck ${ext(cape.topX).toFixed(2)} -> hem ${ext(cape.hemX).toFixed(2)} m`);
+  assert(FIGURE_ART.watchBowRadius <= .013 * 1.3 + 1e-9 && FIGURE_ART.watchStringRadius <= .004 * 1.3 + 1e-9, 'bow stave and string radius within x1.3');
+  assert(ext(bowX) <= 2 * .013 * 1.3 + 1e-6, `bow stave width ${ext(bowX).toFixed(4)} m (x1.3 cap)`);
+  assert(ext(bowY) >= S.standHeight, `bow taller than body (${ext(bowY).toFixed(2)} m)`);
+  assert(ext(bowY) <= 2.12 * 1.3, `bow not longer than x1.3 of the default (${ext(bowY).toFixed(2)} m)`);
+  assert(ext(bowZ) >= .30, `bow has clear curve depth (${ext(bowZ).toFixed(2)} m)`);
+  assert(bowZ[1] < cape.z[0], `bow stands clear in front of cape (${bowZ[1].toFixed(2)} vs ${cape.z[0].toFixed(2)})`);
 
   // Opt-in view batch and `&archerwatch=0` exact revert.
   const list = [
@@ -327,4 +335,26 @@ test('watch archer: validation, opt-in batch, archerwatch=0 revert, silhouette g
   const pPlain = prepareSoldiers(context(plainList, { search: '' })).soldiers;
   assert.deepEqual(pOff, pPlain, 'archerwatch=0 matches default prepared soldiers identically');
   layerPlain.dispose();
+});
+
+// Review (W2c-44): the watch figure is for the near band only. Beyond farDist it falls back to the default far figure, so a
+// map with many watch archers cannot push the far-field triangle count past what the same map holds without `watch`.
+test('watch archer: drawn as the watch figure only inside the near band, the default far figure beyond it', () => {
+  const list = [{ x: 0, y: 0, yaw: 0, kind: 'archer', count: 1, watch: true }];
+  const gLac = watchArcherGeometry(soldierBowLacquered('?debug=1'));
+  const run = (cameraZ, search = '?debug=1') => {
+    const ctx = context(list, { search });
+    const layer = createKamakuraSoldiers(ctx);
+    ctx.camera.position.set(0, 20, cameraZ);
+    layer.update({ dt: .016, time: 0, camera: ctx.camera });
+    const r = globalThis.__kzSoldiers();
+    const watchMesh = ctx.scene.getObjectByName('soldiers-watch');
+    const out = { drawn: r.drawn, triangles: r.triangles, draws: r.draws, watchCount: watchMesh ? watchMesh.count : 0 };
+    layer.dispose();
+    return out;
+  };
+  const near = run(S.farDist - 30), far = run(S.farDist + 30), off = run(S.farDist - 30, '?debug=1&archerwatch=0');
+  assert.deepEqual([near.drawn.near, near.drawn.far, near.watchCount, near.triangles], [1, 0, 1, tris(gLac)], 'near band: the watch figure');
+  assert.deepEqual([far.drawn.near, far.drawn.far, far.watchCount, far.triangles], [0, 1, 0, tris(soldierGeometry(true, null, true, soldierBowLacquered('?debug=1')))], 'beyond the near band: the default far figure');
+  assert.deepEqual([off.drawn.near, off.watchCount, off.triangles], [1, 0, tris(soldierGeometry(false, null, true, soldierBowLacquered('?debug=1')))], '&archerwatch=0: the default near figure');
 });

@@ -118,7 +118,10 @@ export function createKamakuraSoldiers(context) {
     for (let i = 0; i < soldiers.length; i++) {
       const s = soldiers[i], d = Math.hypot(s.x - viewer.x, s.y + .9 - viewer.y, s.z - viewer.z);
       if (d >= policy.cullDist) continue;
-      put(s.watch && watch ? watch : d < policy.farDist ? near : far, i);
+      // The watch figure (506 triangles, with shadow) is drawn only inside the near band; beyond it the default far figure
+      // takes over, so the far-field triangle budget does not change however many watch archers a map holds.
+      const nearBand = d < policy.farDist;
+      put(s.watch && watch && nearBand ? watch : nearBand ? near : far, i);
     }
     drawn.near = near.count + (watch ? watch.count : 0); drawn.far = far.count; drawn.triangles = 0; drawn.draws = 0;
     for (const b of batches) {
