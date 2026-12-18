@@ -625,6 +625,7 @@ export function createHouseMaterial(base, { texture, quality = 'standard', eave 
   const hall7=facility7 && options.get('hall7')!=='0' && [1,2].includes(facilityRole) && !keepPigment && !facilityInterior([base.color.r,base.color.g,base.color.b],facilityRole);
   const lookOn = !!look && facilityRole === null;
   const useFarLook = lookOn && !!farLook;
+  const distantThatch = lookOn && look.distant_thatch && (useFarLook || lookKind?.roof?.key === 'thatch');
   // W2c-34: the straw pattern exists in the shader only when the world sets meta.house_look.straw.
   const strawOn = lookOn && look.straw !== undefined;
   const uniforms = { houseWeatherQuality:{value:quality==='light'?.45:1}, houseInteriorFrame:{value:new THREE.Vector4(...interiorFrame)}, houseRimQuality:{value:quality==='light'?.45:1}, houseOpenings:{value:options.get('hopen')==='0'?0:1}, houseGain:{value:ambient?(options.get('hgain')!==null&&Number.isFinite(+options.get('hgain'))?+options.get('hgain'):(facilityRole===null?HOUSE_AMBIENT.gain:HOUSE_AMBIENT.facilityGain)):1}, houseFoundation:{value:foundation}, houseKind:{value:kind}, housePhoto:{value:options.get('hphoto')==='0' || options.get('photo')==='0'?0:1}, housePhotoAdapt:{value:1}, houseDebug:{value:options.get('hdebug')==='1'?1:0},
@@ -767,6 +768,15 @@ export function createHouseMaterial(base, { texture, quality = 'standard', eave 
       // The look's roof colour takes the place of both old roof colours (the plain roof and the thatch over it), so the edge
       // of a roof blends the wall with one roof colour, as it did before.
       applyLookSwaps(shader, useFarLook ? 'far' : 'near', [
+        // At the valley crossing keep the steep thatch faces distinct from the wooded slope.
+        // The pitch band leaves walls and the granary's shallow planks in full haze even in the shared far batch.
+        // Only the optical distance changes. The separate valley mist still follows the true world position.
+        ...(distantThatch ? [['vertexShader', '#include <fog_vertex>', `#include <fog_vertex>
+#if defined(USE_FOG) && defined(FOG_EXP2)
+  float hThatchSlope = smoothstep(0.4, 0.55, vHouseN.y) * (1.0 - smoothstep(0.72, 0.84, vHouseN.y));
+  float hThatchRange = smoothstep(350.0, 850.0, vFogDepth) * (1.0 - smoothstep(1100.0, 1650.0, vFogDepth));
+  vFogDepth *= 1.0 - 0.5 * hThatchSlope * hThatchRange;
+#endif`]] : []),
         [F, 'uniform vec3 houseFrame;', 'uniform vec3 houseFrame;\n' + lookUniformsGLSL + strawPars],
         [F, 'vec2 hPhotoDx=dFdx(hPhotoUV),hPhotoDy=dFdy(hPhotoUV);',
           `vec2 hPhotoDx=dFdx(hPhotoUV),hPhotoDy=dFdy(hPhotoUV);\nfloat hLookPlankU = hRoofUV.x / ${L.plankPitchM.toFixed(4)};\nfloat hLookPlankAA = max(fwidth(hLookPlankU), 0.001);${strawUV}`],
@@ -787,7 +797,7 @@ export function createHouseMaterial(base, { texture, quality = 'standard', eave 
       ]);
     }
   };
-  material.customProgramCacheKey = () => `house-r7-hall7-${hall7}-facility7-${facility7}-facility6-${facility6}-${options.get('hbroad')!=='0'}-${parts}-${facilityRole}-${quality}-${ambient}-${base.customProgramCacheKey()}` + (lookOn ? (useFarLook ? `-look-far-${farLook.count}` : '-look-1') + (strawOn ? '-straw' : '') : '');
+  material.customProgramCacheKey = () => `house-r7-hall7-${hall7}-facility7-${facility7}-facility6-${facility6}-${options.get('hbroad')!=='0'}-${parts}-${facilityRole}-${quality}-${ambient}-${base.customProgramCacheKey()}` + (lookOn ? (useFarLook ? `-look-far-${farLook.count}` : '-look-1') + (strawOn ? '-straw' : '') + (distantThatch ? '-distant-thatch' : '') : '');
   material.userData.setHouseAdapt = step => {
     uniforms.houseWeatherQuality.value=step>=3?0:(quality==='light'?.45:1)*(step>=2?.4:1);
     uniforms.houseRimQuality.value=step>=3?0:(quality==='light'?.45:1)*(step>=2?.4:1);

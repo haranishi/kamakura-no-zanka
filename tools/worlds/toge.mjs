@@ -68,7 +68,7 @@ const ROAD_BENDS = [
 const ROAD_TO_BRIDGE = [...ROAD_SOUTH, ...ROAD_BENDS];
 const CLIFF_ROAD = [[13, 57], [17, 59], [22, 65], [25, 72], [32, 87], [38, 96], [42, 110], [45, 123], [49, 136]];
 // The descent to the valley: four traverses of the east face at nine degrees (laid along the slope so that the road
-// needs little cutting), then the valley floor as far as the village.
+// needs little cutting), then the valley floor past the village lane to the fields.
 const DESCENT = [
   [[49, 136], [62, 151], [73, 168], [79, 187], [83, 206], [83, 226], [80, 246]],
   [[80, 246], [93, 231], [104, 214], [112, 196], [118, 177], [122, 158], [123, 138], [124, 118], [124, 98], [124, 78]],
@@ -288,6 +288,14 @@ export const MAP = freeze({
     { op: 'flat', poly: [[6.2, 66], [9.8, 66], [9.7, 59], [6.3, 59]], height: CAMP - 8.6, blend: 1.5 },
     { op: 'flat', poly: [[6.3, 59], [9.7, 59], [10.6, 52], [7.2, 52]], height: CAMP - 9.4, blend: 1.5 },
     { op: 'flat', poly: [[7.2, 52], [10.6, 52], [12.6, 44], [9.2, 44]], height: CAMP - 10.2, blend: 1.5 },
+    // W2c-44: two dry banks between the flooded fields. The lower bank carries the lane. The cottages on the
+    // upper bank stand just above the low mist, with their ridges against the water beyond.
+    { op: 'flat', poly: [[307, 922], [318, 904], [361, 902], [391, 922], [372, 934], [332, 936]], height: 24.5, blend: 9 },
+    {
+      op: 'flat',
+      poly: [[306, 935], [322, 933], [349, 929], [367, 934], [391, 926], [405, 935], [381, 941], [352, 941], [327, 938], [311, 940]],
+      height: 28, blend: 10,
+    },
   ],
   rivers: [
     {
@@ -313,6 +321,7 @@ export const MAP = freeze({
     { id: 'valley_road', name: '谷へ下る道', kind: 'kaido', width: 3, xy: DESCENT.flatMap((leg, i) => (i ? leg.slice(1) : leg)) },
     { id: 'camp_lane', name: '宿営地の入り口', kind: 'trail', width: 2.5, xy: [[1.5, 62], [1, 70], [1, 84], [-3, 94], [-8, 98]] },
     { id: 'lookout_path', name: '見張り台への道', kind: 'trail', width: 1.6, grade: 28, xy: LOOKOUT_PATH },
+    { id: 'village_lane', name: '谷の村の道', kind: 'trail', width: 2, xy: [[450, 900], [425, 906], [398, 918], [369, 919], [338, 918], [318, 918]] },
   ],
   landuse: [
     // The yard: earth with thin tufts of grass, and trodden bare where the men work (grass comes up on `soil`).
@@ -349,8 +358,9 @@ export const MAP = freeze({
     { ...trodden([ROAD_SOUTH.at(-1), ...ROAD_BENDS], 3.5), class: 'gravel', feather: 0 },
     // The far range is wooded in colour only (see forest.clearings).
     { class: 'forest', poly: NORTH_FACE, feather: 10 },
-    // The valley's paddies, a kilometre and more from the overlook.
+    // A further row of three plots keeps dikes visible above the ridges, leaving dry land by the granary.
     paddyBlock(300, 440, 950, 1090, 35, 35),
+    paddyBlock(300, 405, 1090, 1125, 35, 35),
     paddyBlock(470, 610, 960, 1065, 35, 35),
     paddyBlock(330, 400, 1190, 1330, 35, 35),
     paddyBlock(500, 640, 1200, 1340, 35, 35),
@@ -401,6 +411,9 @@ export const MAP = freeze({
       // from so far each clump is cut down to a few dark pixels: the whole range became a field of dots (single trees
       // drawn that far are dots as well). The forest ground colour and the haze carry it instead.
       NORTH_FACE,
+      // Keep tall trees off the dikes in front of and behind the village. At this distance a single cedar
+      // on a bund spans both rows of roofs. The wooded slopes framing the valley keep their cover.
+      [[252, 805], [346, 805], [410, 949], [446, 1110], [338, 1110], [286, 940]],
     ],
     margin: { road: 2.5, river: 2, house: 3, set: 3, water: 1.5 },
   },
@@ -408,10 +421,12 @@ export const MAP = freeze({
   houses: {
     forms: true, // W2c-34: deep-eaved house shapes made in code (tools/lib/map-house-forms.mjs)
     roofs: { koya: 'thatch', koya_b: 'thatch', koya_c: 'thatch', koya_d: 'thatch' },
+    // W2c-44: beyond the paddies two ridges fell at the same x (1322 px), others behind trees. Turn the long
+    // eaves across the view and stagger six cottages above the lane and three below. The granary stays beyond the fields.
     list: [
-      ['koya', 430, 1110, 20], ['koya_b', 452, 1128, 200], ['koya_c', 474, 1108, 110], ['koya', 446, 1152, 290],
-      ['koya_d', 492, 1138, 60], ['koya_b', 410, 1140, 160], ['koya_c', 500, 1166, 250], ['koya', 468, 1176, 30],
-      ['kura', 436, 1174, 180], ['koya_d', 520, 1120, 120],
+      ['koya', 312, 936, 185], ['koya_b', 328, 929, 214], ['koya_c', 322, 905, 163], ['koya', 362, 928, 195],
+      ['koya_d', 395, 932, 219], ['koya_b', 349, 940, 205], ['koya_c', 335, 908, 220], ['koya', 382, 938, 192],
+      ['kura', 436, 1174, 180], ['koya_d', 351, 905, 176],
     ],
   },
   sets: {
@@ -582,7 +597,7 @@ export const MAP = freeze({
     { id: 'bridge', name: '谷の橋', x: 17, y: 59, reach: true },
     { id: 'lookout', name: '見張り台', x: onRock(150, 3)[0], y: onRock(150, 3)[1], reach: true },
     { id: 'cliff_road', name: '崖の道', x: 42, y: 110, reach: true },
-    { id: 'village', name: '谷の村', x: 455, y: 1130 },
+    { id: 'village', name: '谷の村', x: 338, y: 918 },
   ],
   spawn: { x: -25.3, y: 16, yaw: 12 },
   // Darker earth than the default: in the low sun the yard and the roads read as pale sand. (W2c-41) The painted roads
@@ -601,7 +616,7 @@ export const MAP = freeze({
     veg_policy: { range: 1500, far: 46000 },
     veg_look: { forms: true, spread: 0.7, light: 1 }, // varied tree silhouettes, per-tree width/brightness spread, foliage light and dark (W2c-33h)
     house_policy: { full_m: 160, swap_m: 220, cap: 60 },
-    house_look: { roofs: true, vary: 1.6, thatch: 0.85, straw: 0.8 }, // per-kind roof/wall colours, wider house variation, thick textured thatch (W2c-34)
+    house_look: { roofs: true, vary: 1.6, thatch: 0.85, straw: 0.8, distant_thatch: true },
     // The sun stands low behind the scene, right of the view, as in the painting the map is laid out after.
     sun: { turn_deg: -89, lift_deg: -10, disc_deg: 1.4 },
     air: { haze: 6, mist: 6 },

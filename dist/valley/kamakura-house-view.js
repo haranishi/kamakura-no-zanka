@@ -149,7 +149,10 @@ export async function buildKamakuraHouses(houses, terrain, scene, { search = '',
       }
       // Current kit uses one flat main color per kind. Weight by primitive triangle count for future kits.
       const main = [...near].sort((a, b) => (b.geometry.index?.count ?? b.geometry.attributes.position.count) - (a.geometry.index?.count ?? a.geometry.attributes.position.count))[0].material;
-      const mid = simplified(kind, main); for (const p of mid) {
+      // The valley cottages need the kit's ridge direction, steep pitch and overhang at mid distance.
+      // Reuse the small instanced kit and its attributes. HOUSE2 detail still belongs to the near range.
+      const mid = houseLook?.distant_thatch && kind.roof?.key === 'thatch' ? near : simplified(kind, main);
+      if (mid !== near) for (const p of mid) {
         if(parts && texture){
           p.geometry.setAttribute('houseWallSpan',new THREE.Float32BufferAttribute(houseWallSpans(p.geometry.attributes.position.array,p.geometry.index?.array),2));
           p.geometry.setAttribute('houseRoofHeight',new THREE.Float32BufferAttribute(houseRoofSpans(p.geometry.attributes.position.array,p.geometry.index?.array),2));

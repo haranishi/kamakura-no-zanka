@@ -14,10 +14,13 @@ import { validateBlueprint } from '../tools/lib/map-validate.mjs';
 import { mapWorld } from '../tools/make-map-world.mjs';
 import { houseFrame, buildHouse, houseTriangleLimit, houseVolumes, HOUSE2 } from '../dist/valley/kamakura-house-build.js';
 import { HOUSE_LOOK, validateHouseLook, houseLookOf, houseStrawShade, houseStrawHash } from '../dist/valley/kamakura-house-look.js';
-import { validateMeta } from '../dist/valley/kamakura-data.js';
+import { loadKamakura, validateMeta } from '../dist/valley/kamakura-data.js';
+import { createKamakuraTerrain } from '../dist/valley/kamakura-terrain.js';
+import { overlookPose } from '../dist/valley/kamakura-fly.js';
+import { mapFetcher } from '../tools/lib/map-checks.mjs';
 import * as prints from './helpers/house-fingerprint.mjs';
 import { fixture } from './helpers/kamakura-fixture.mjs';
-import { THREE, loadHouseMaterials } from './helpers/kamakura-house-view.mjs';
+import { THREE, loadHouseMaterials, loadHouseView } from './helpers/kamakura-house-view.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const MAIN = JSON.parse(await fs.readFile(new URL('./fixtures/house-forms-main-prints.json', import.meta.url), 'utf8'));
@@ -249,7 +252,9 @@ test('shipped maps: forms on, the map look, and every moved house listed with it
     const shipped = (await import(new URL(`../tools/worlds/${id}.mjs`, import.meta.url).href)).MAP, main = await prints.shippedBlueprint(id);
     assert.equal(shipped.houses.forms, true, id);
     // kotesashi (W2c-42): its hut roof read as blotchy patches from the overlook, so it alone takes more thatch and less straw.
-    assert.deepEqual(shipped.meta.house_look, id === 'kotesashi' ? { roofs: true, vary: 1.6, thatch: 1.2, straw: 0.3 } : { roofs: true, vary: 1.6, thatch: 0.85, straw: 0.8 }, id);
+    const expectedLook = id === 'kotesashi' ? { roofs: true, vary: 1.6, thatch: 1.2, straw: 0.3 } : { roofs: true, vary: 1.6, thatch: 0.85, straw: 0.8 };
+    if (id === 'toge') expectedLook.distant_thatch = true;
+    assert.deepEqual(shipped.meta.house_look, expectedLook, id);
     // W2c-35 laid the rows of REPLACED_MAPS out again: no house-by-house comparison with main there.
     if (!prints.REPLACED_MAPS.includes(id)) {
       assert.equal(shipped.houses.list.length, main.houses.list.length, id);
@@ -280,6 +285,70 @@ test('shipped maps: forms on, the map look, and every moved house listed with it
       assert(share >= 0.4, `${id} ${kind.node}: ridge ${(share * 100).toFixed(0)}% of the roof`);
     }
   }
+});
+
+test('toge: separate pitched roofs in the valley opening at 1600×900, distantthatch=0 restores the usual kit and fog', async () => {
+  assert.throws(() => validateHouseLook({ distant_thatch: 1 }), /house_look\.distant_thatch/);
+  const { MAP } = await import('../tools/worlds/toge.mjs');
+  const { files } = await mapWorld(MAP);
+  const data = await loadKamakura(mapFetcher(files), ''), terrain = createKamakuraTerrain(data);
+  const { pos, yaw, pitch, fov } = overlookPose([], data.meta.overlook);
+  const camera = new THREE.PerspectiveCamera(fov, 16 / 9, 0.1, 14000);
+  camera.position.copy(pos);
+  camera.rotation.set(-pitch, yaw, 0, 'YXZ');
+  camera.updateMatrixWorld(true);
+  const { buildKamakuraHouses } = await loadHouseView();
+  async function shot(search, look) {
+    const scene = new THREE.Scene(), slopes = new Map(), draws = [], materials = new Map();
+    const view = await buildKamakuraHouses(data.houses, terrain, scene, { search, look });
+    try {
+      scene.onAfterRender();
+      for (let i = 0; i < 20; i++) view.update(pos);
+      scene.traverseVisible(mesh => {
+        if (!mesh.isMesh) return;
+        const { vertexShader, fragmentShader } = THREE.ShaderLib.standard;
+        const shader = { uniforms: {}, vertexShader, fragmentShader };
+        mesh.material.onBeforeCompile(shader);
+        const key = mesh.material.customProgramCacheKey();
+        if (key.includes('-distant-thatch')) materials.set(key, mesh.material);
+        const { position, normal } = mesh.geometry.attributes;
+        draws.push({
+          key, slopeFog: shader.vertexShader.includes('hThatchSlope'),
+          hash: prints.digest([position.array, normal.array, shader.vertexShader, shader.fragmentShader]),
+        });
+        if (!mesh.isInstancedMesh) return;
+        // Count a cottage once even if its pitched faces span several primitives. Exclude the hidden side.
+        const matrix = new THREE.Matrix4();
+        for (let i = 0; i < mesh.count; i++) {
+          mesh.getMatrixAt(i, matrix);
+          const site = matrix.elements.slice(12, 15).join(',');
+          for (let j = 0; j < position.count; j++) {
+            if (normal.getY(j) < 0.55 || normal.getY(j) > 0.72) continue;
+            const point = new THREE.Vector3().fromBufferAttribute(position, j).applyMatrix4(matrix);
+            const n = new THREE.Vector3().fromBufferAttribute(normal, j).transformDirection(matrix);
+            if (n.dot(camera.position.clone().sub(point)) <= 0) continue;
+            point.project(camera);
+            if (!slopes.has(site)) slopes.set(site, new THREE.Box2());
+            slopes.get(site).expandByPoint(new THREE.Vector2(800 * (1 + point.x), 450 * (1 - point.y)));
+          }
+        }
+      });
+      if (materials.size) await glslc(materials.values(), true);
+      return { draws, roofs: [...slopes.values()] };
+    } finally { view.dispose(); }
+  }
+  const on = await shot(''), off = await shot('?distantthatch=0');
+  const { distant_thatch, ...original } = data.meta.house_look;
+  assert.equal(distant_thatch, true);
+  assert.deepEqual(off, await shot('', houseLookOf({ house_look: original })));
+  assert(off.draws.every(d => !d.slopeFog));
+  for (const batch of ['-look-1-', '-look-far-']) {
+    assert(on.draws.some(d => d.slopeFog && d.key.includes('-distant-thatch') && d.key.includes(batch)), batch);
+  }
+  const opening = new THREE.Box2(new THREE.Vector2(1210, 330), new THREE.Vector2(1400, 420));
+  const clear = on.roofs.filter(b => opening.containsBox(b) && b.max.x - b.min.x >= 10 && b.max.y - b.min.y >= 6);
+  const separate = clear.filter(b => clear.every(other => other === b || !other.intersectsBox(b)));
+  assert(separate.length >= 6, `only ${separate.length} clear roof silhouettes`);
 });
 
 // ---- runtime: irimoya ----
@@ -466,7 +535,7 @@ test('straw: the CPU twin keeps the mean, the cap and the fade distances; GLSL c
 });
 
 // Compiles the materials' shaders with glslc as tests/kamakura-house-look.test.mjs does; null when glslc is absent.
-async function glslc(materials) {
+async function glslc(materials, fog = false) {
   if (spawnSync('glslc', ['--version']).error?.code === 'ENOENT') return null;
   const dir = await fs.mkdtemp(path.join((await import('node:os')).tmpdir(), 'house-forms-glsl-'));
   const expand = s => s.replace(/#include <(\w+)>/g, (_, k) => expand(THREE.ShaderChunk[k]));
@@ -478,7 +547,7 @@ async function glslc(materials) {
         const instanced = !m.customProgramCacheKey().includes('-look-far-');
         const head = `#version 310 es\nprecision highp float;precision highp int;\n#define varying ${stage === 'vert' ? 'out' : 'in'}\n#define attribute in\n#define texture2D texture\n#define textureCube texture\n#define texture2DGradEXT textureGrad\n#define texture2DLodEXT textureLod\n#define TEXTURE_LOD_EXT\n#define HIGH_PRECISION\n#define USE_COLOR\n${instanced ? '#define USE_INSTANCING\n#define USE_INSTANCING_COLOR\n' : ''}#define OPAQUE\nuniform mat4 modelMatrix,modelViewMatrix,projectionMatrix,viewMatrix;\nuniform mat3 normalMatrix;uniform vec3 cameraPosition;uniform bool isOrthographic;\n${stage === 'vert' ? `in vec3 position,normal,color${instanced ? ',instanceColor;in mat4 instanceMatrix' : ''};in vec2 uv;` : 'out vec4 pc_fragColor;\n#define gl_FragColor pc_fragColor\nvec4 linearToOutputTexel(vec4 v){return v;}'}\n`;
         const defs = Object.entries(m.defines ?? {}).map(([k, v]) => `#define ${k} ${v}`).join('\n');
-        let code = head + defs + '\n' + expand(sh[prop]);
+        let code = head + (fog ? '#define USE_FOG\n#define FOG_EXP2\n' : '') + defs + '\n' + expand(sh[prop]);
         code = code.replace(/\baverage\b/g, 'threeAverage').replace(/\bNUM_\w+\b/g, n => (['NUM_DIR_LIGHTS', 'NUM_DIR_LIGHT_SHADOWS'].includes(n) ? '1' : '0'));
         code = code.replace(/#pragma unroll_loop_start\s+for \( int i = (\d+); i < (\d+); i \+\+ \) \{([\s\S]+?)\}\s+#pragma unroll_loop_end/g, (_, a, b, body) => {
           let s = ''; for (let i = +a; i < +b; i++) s += body.replace(/\[\s*i\s*\]/g, '[ ' + i + ' ]').replace(/UNROLLED_LOOP_INDEX/g, String(i)); return s;
