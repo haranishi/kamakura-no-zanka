@@ -662,7 +662,7 @@ test('W2c-39, 39b and 40: the white flecks are bent and cut from two octaves, tu
   }
 });
 
-test('W2c-46: froth (meta.water_look.froth) brightens the near flecks; &waterfroth=0, or none in the map, gives W2c-45 exactly', async () => {
+test('W2c-46: froth (meta.water_look.froth) brightens the near flecks; &waterfroth=0, or none in the map, draws W2c-45\'s shader (the map\'s own white stays as set)', async () => {
   const { riverLookSwaps } = await load('kamakura-water-view.js');
   const FROTH = { water_look: { sky: 0.6, white: 1, froth: 1 } };
   assert.deepEqual(waterLookOf(FROTH), { sky: 0.6, white: 1, rows: false, froth: 1 });

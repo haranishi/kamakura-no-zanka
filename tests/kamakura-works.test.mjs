@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import * as THREE from '../dist/vendor/three.module.min.js';
-import { WORKS as W, decodeWorks, prepareWorks, worksPlacementBatches, worksCircles, worksMotion, worksPolicy, boatSizeEnabled } from '../dist/valley/kamakura-works.js';
+import { WORKS as W, decodeWorks, prepareWorks, worksPlacementBatches, worksCircles, worksMotion, worksPolicy } from '../dist/valley/kamakura-works.js';
 import { worksRockGeometry, worksPierGeometry, worksBoatGeometry } from '../dist/valley/kamakura-works-kit.js';
 import { createKamakuraWorks, installWorksShader, WORKS_ATTRIBUTE_SLOTS, WORKS_SHADER_PARS, WORKS_BEGIN_VERTEX, WORKS_WET_FRAGMENT } from '../dist/valley/kamakura-works-view.js';
 import { loadKamakura } from '../dist/valley/kamakura-data.js';
@@ -210,39 +210,4 @@ test('private world without works remains inactive, including v12 (no geography 
   const dir=process.env.KZ_WORLD_DIR,meta=JSON.parse(await fs.readFile(path.join(dir,'meta.json'),'utf8'));
   if(meta.works)return t.skip('この検査はworksなしの世界専用');
   assert.equal(createKamakuraWorks({data:{meta},search:'?debug=1'}),null);
-});
-
-test('W2c-46: a mooring may carry a size from 1 to boatSizeMax, its hull is drawn that much larger, and &boatsize=0 draws it as before',()=>{
-  assert.equal(decodeWorks(clone()).moorings.every(m=>m.size===undefined),true);
-  for(const bad of [.99,W.boatSizeMax+.01,NaN,'1.5',null]){const s=clone();s.moorings[0].size=bad;assert.throws(()=>decodeWorks(s),`size ${bad}`);}
-  for(const good of [1,1.3,W.boatSizeMax]){const s=clone();s.moorings[0].size=good;assert.equal(decodeWorks(s).moorings[0].size,good);}
-  assert.equal(boatSizeEnabled('?debug=1'),true);assert.equal(boatSizeEnabled('?boatsize=0'),false);assert.equal(boatSizeEnabled('?boatsize=1'),true);
-  const source=clone();source.rocks=[];source.piers=[];source.fences=[];
-  source.moorings=[{x:0,y:-20,yaw_deg:0,kind:'boat',size:1.5},{x:6,y:-20,yaw_deg:0,kind:'boat'}];
-  const placed=prepareWorks(source,{heightAt:()=>-.3});
-  assert.deepEqual(placed.moorings.map(m=>m.size).sort(),[1,1.5]);
-  for(const m of placed.moorings){near(m.w,W.boatWidth);near(m.d,W.boatLength);} // the plan keeps the hull's own width and length
-  // What the layer draws: the near and the far hull mesh each hold every boat (distance picks one at run time),
-  // so read the widths and lengths per mesh, smallest first.
-  function drawn(search){
-    const c=context(source,search);c.terrain={heightAt:()=>-.3};const layer=createKamakuraWorks(c);finish(layer,c);
-    const group=c.scene.children[0],byMesh={},m=new THREE.Matrix4(),position=new THREE.Vector3(),quaternion=new THREE.Quaternion(),scale=new THREE.Vector3();
-    for(const name of ['works-boat-near','works-boat-far']){
-      const mesh=group.getObjectByName(name);assert(mesh,name);const sizes=[];
-      for(let i=0;i<mesh.count;i++){mesh.getMatrixAt(i,m);m.decompose(position,quaternion,scale);sizes.push([scale.x,scale.z]);}
-      byMesh[name]=sizes.sort((a,b)=>a[0]-b[0]);
-    }
-    layer.dispose();return byMesh;
-  }
-  const grown=drawn('?debug=1');
-  for(const [name,sizes] of Object.entries(grown)){
-    assert.equal(sizes.length,2,name);
-    near(sizes[0][0],W.boatWidth);near(sizes[0][1],W.boatLength);
-    near(sizes[1][0],W.boatWidth*1.5,1e-3);near(sizes[1][1],W.boatLength*1.5,1e-3);
-  }
-  const plain=drawn('?debug=1&boatsize=0');
-  for(const [name,sizes] of Object.entries(plain)){
-    assert.equal(sizes.length,2,name);
-    for(const [w,d] of sizes){near(w,W.boatWidth);near(d,W.boatLength);}
-  }
 });

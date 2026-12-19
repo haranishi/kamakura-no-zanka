@@ -17,28 +17,23 @@ test('the six camp banners are 6 m and carry the crest of two dark bars; they ke
   assert.deepEqual(decodeSets(MAP.sets).items.filter(i => i.type === 'banner').map(i => i.crest), Array(6).fill('hikiryo'));
 });
 
-test('the four boats in the window by the landing are drawn half as large again, in the places they had', () => {
+test('the window by the landing holds two craft with masts (sail), a row apart, clear of the landing', () => {
   const window = MAP.works.moorings.filter(m => m.yaw_deg === 318);
-  assert.deepEqual(window.map(m => [m.x, m.y]), [[-55, 220], [-46, 220], [-52, 236], [-40, 201]]);
-  for (const m of window) assert.equal(m.size, 1.5);
-  assert.ok(1.5 <= W.boatSizeMax);
+  assert.deepEqual(window.map(m => [m.x, m.y, m.kind, m.size]), [[-52, 240, 'sail', undefined], [-57, 222, 'sail', undefined]]);
   const decoded = decodeWorks(MAP.works).moorings;
   assert.equal(decoded.length, MAP.works.moorings.length);
-  // At that size no two of the four touch (the hulls are 11.25 m long and 2.7 m wide), nor the landing's last deck.
-  const L = W.boatLength * 1.5, Wd = W.boatWidth * 1.5, a = (318 * Math.PI) / 180;
-  const axis = [Math.sin(-a + Math.PI) * -1, Math.cos(-a + Math.PI)]; // the hull's long axis in (east, north)
+  // Hulls as drawn: a sail craft is W.sailWidth by W.sailLength. They do not touch each other, and none touches a pier even
+  // when it points straight at a deck (its half length and the deck's half width keep it clear).
+  const a = (318 * Math.PI) / 180, axis = [Math.sin(-a + Math.PI) * -1, Math.cos(-a + Math.PI)]; // long axis in (east, north), up to sign
   const along = (p, q) => (q[0] - p[0]) * axis[0] + (q[1] - p[1]) * axis[1], across = (p, q) => (q[0] - p[0]) * axis[1] - (q[1] - p[1]) * axis[0];
-  for (const [i, m] of window.entries()) {
-    for (const n of window.slice(i + 1)) {
-      const p = [m.x, m.y], q = [n.x, n.y];
-      assert.ok(Math.abs(along(p, q)) > L || Math.abs(across(p, q)) > Wd, `boats at ${p} and ${q} touch`);
-    }
-    // Even pointing straight at a deck, a hull's half length and the deck's half width leave it clear of every pier.
+  const [first, second] = window.map(m => [m.x, m.y]);
+  assert.ok(Math.abs(along(first, second)) > W.sailLength || Math.abs(across(first, second)) > W.sailWidth, 'the two craft touch');
+  for (const m of window) {
     for (const pier of MAP.works.piers) {
-      for (let k = 1; k < pier.xy_m.length; k++) {
-        const [ax, ay] = pier.xy_m[k - 1], [bx, by] = pier.xy_m[k];
+      for (let j = 1; j < pier.xy_m.length; j++) {
+        const [ax, ay] = pier.xy_m[j - 1], [bx, by] = pier.xy_m[j];
         const d = distPointToSegment(m.x, m.y, ax, ay, bx, by).dist;
-        assert.ok(d > L / 2 + pier.width_m / 2, `boat at (${m.x}, ${m.y}) is ${d.toFixed(1)} m from ${pier.id}`);
+        assert.ok(d > W.sailLength / 2 + pier.width_m / 2, `craft at (${m.x}, ${m.y}) is ${d.toFixed(1)} m from ${pier.id}`);
       }
     }
   }

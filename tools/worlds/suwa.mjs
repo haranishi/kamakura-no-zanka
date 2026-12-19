@@ -462,15 +462,14 @@ export const MAP = freeze({
       { x: -84, y: 214, yaw_deg: 40, kind: 'boat' },
       // By the landing, in the window (W2c-41). The overlook sees this water 200-235 m off and 8-9 degrees down: a hull
       // lying broadside drew as a 40 x 4 pixel bar, the colour of the pier's planks, and read as more planks. Turned to
-      // about 30 degrees off the line of sight, each shows its pointed ends and its pale rim, and the three nearer ones
-      // are 22-25 pixels long (at 22 degrees 18-20; at 45 degrees they read as slanted planks again). Staggered in three
-      // rows so that no two touch in the picture, and clear of the pier and of the crowns that frame the window.
-      // (W2c-46) Drawn half as large again (size 1.5, 11 by 2.7 m, a ferry's hull): in the final check both critics read the
-      // 22-25 pixel hulls as "a flat shadow, not a boat". They stay clear of one another and of the landing at this size.
-      { x: -55, y: 220, yaw_deg: 318, kind: 'boat', size: 1.5 },
-      { x: -46, y: 220, yaw_deg: 318, kind: 'boat', size: 1.5 },
-      { x: -52, y: 236, yaw_deg: 318, kind: 'boat', size: 1.5 },
-      { x: -40, y: 201, yaw_deg: 318, kind: 'boat', size: 1.5 },
+      // about 30 degrees off the line of sight, each shows its pointed ends and its pale rim.
+      // (W2c-46) Two craft, both 'sail': in the final check two critics of two read the plain hulls as "a thin plank, not a
+      // boat", at 22-25 pixels and again at one and a half times the size. A plain hull has no mast, yard or rolled sail
+      // (those belong to the 'sail' craft, which also has a low cabin and a rudder), and at this grazing angle it is a band 8
+      // pixels thick. These two stand a 9 m mast over the water, so each reads as a boat at once. Two rows, one craft to a row:
+      // a third would put its mast across another's hull in the picture. Both are clear of the landing and of the crowns.
+      { x: -52, y: 240, yaw_deg: 318, kind: 'sail' },
+      { x: -57, y: 222, yaw_deg: 318, kind: 'sail' },
     ],
   },
   sets: {
