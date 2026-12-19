@@ -49,7 +49,28 @@ export const BAMBOO_ART = Object.freeze({
   ]),
 });
 
+// W2c-46 (`bamboo2`, on by default): the middle level as the overlook sees it, 190 to 420 m off. There a culm of 4 to 9 cm
+// is under half a pixel and drew as broken dots, and the leaf cards over the upper half made a pale mass that critics
+// took for broadleaf or pine. So the culms are held to a visible width, the inside of the grove between them is dim,
+// and the leaves keep to the tops: light upright culms on shade, crowned with hanging leaves.
+export const BAMBOO_ART2 = Object.freeze({
+  culmsPerCard: 5,
+  culmMinPx: 0.8,           // half width a culm keeps on screen, in pixels (so at least 1.6 px wide)
+  culmMaxHalf: 0.26,        // cap on that half width, as a share of the culm's cell (at grazing angles)
+  culmLight: srgb3(0.60, 0.68, 0.32),
+  culmOld: srgb3(0.70, 0.68, 0.36),
+  culmShade: srgb3(0.13, 0.18, 0.08),
+  culmFoot: 0.35,           // share of a culm's light kept at the ground, rising to all of it between these heights
+  culmFootFrom: 0.08,
+  culmFootTo: 0.30,
+  leafBase: srgb3(0.40, 0.52, 0.21),
+  leafMid: srgb3(0.55, 0.67, 0.29),
+  leafTip: srgb3(0.70, 0.78, 0.40),
+  plumes: 3,                // leaf plumes across one crown card
+});
+
 const A = BAMBOO_ART;
+const A2 = BAMBOO_ART2;
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 const fract = v => v - Math.floor(v);
 const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
@@ -226,6 +247,67 @@ export function bambooMidGeometry() {
   return g;
 }
 
+// 3b. Middle level for `bamboo2`: the same 7 cards (14 triangles), the culm cards up to the culm tips and the crown cards
+// narrowed to the top two fifths, so that the culms show below and beside the leaves.
+export function bambooMidGeometry2() {
+  const positions = [], normals = [], uvs = [], parts = [], indices = [];
+  let vBase = 0;
+  const addQuad = (a, b, c, d, norm, part, seed) => {
+    for (const pt of [a, b, c, d]) {
+      positions.push(pt[0], pt[1], pt[2]);
+      normals.push(norm[0], norm[1], norm[2]);
+      parts.push(part, seed);
+    }
+    uvs.push(0, 0, 1, 0, 1, 1, 0, 1);
+    indices.push(vBase, vBase + 1, vBase + 2, vBase, vBase + 2, vBase + 3);
+    vBase += 4;
+  };
+  for (let k = 0; k < 3; k++) {
+    const a = (k * Math.PI) / 3;
+    const dx = Math.cos(a) * 0.92, dz = Math.sin(a) * 0.92;
+    const nx = -Math.sin(a) * 0.35, nz = Math.cos(a) * 0.35;
+    const nl = Math.hypot(nx, 0.94, nz);
+    addQuad(
+      [-dx, -0.02, -dz],
+      [dx, -0.02, dz],
+      [dx * 1.14, 0.97, dz * 1.14],
+      [-dx * 1.14, 0.97, -dz * 1.14],
+      [nx / nl, 0.94 / nl, nz / nl],
+      0,
+      0.13 + k * 0.31,
+    );
+  }
+  const crownCards = [
+    { az: 0.15, tilt: 0.12, botW: 0.98, topW: 1.95, y0: 0.60, y1: 1.04, seed: 0.19 },
+    { az: 1.72, tilt: -0.10, botW: 1.02, topW: 1.90, y0: 0.62, y1: 1.03, seed: 0.43 },
+    { az: 0.94, tilt: 0.16, botW: 0.95, topW: 1.85, y0: 0.63, y1: 1.02, seed: 0.67 },
+    { az: 2.51, tilt: -0.14, botW: 1.00, topW: 1.92, y0: 0.61, y1: 1.05, seed: 0.89 },
+  ];
+  for (const p of crownCards) {
+    const ca = Math.cos(p.az), sa = Math.sin(p.az);
+    const tx = -sa * p.tilt, tz = ca * p.tilt;
+    const nl = Math.hypot(-sa * 0.3, 0.95, ca * 0.3);
+    addQuad(
+      [-ca * p.botW, p.y0, -sa * p.botW],
+      [ca * p.botW, p.y0, sa * p.botW],
+      [ca * p.topW + tx, p.y1, sa * p.topW + tz],
+      [-ca * p.topW + tx, p.y1, -sa * p.topW + tz],
+      [-sa * 0.3 / nl, 0.95 / nl, ca * 0.3 / nl],
+      1,
+      p.seed,
+    );
+  }
+  const g = new THREE.BufferGeometry();
+  g.setIndex(indices);
+  g.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(normals, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+  g.setAttribute('aBambooPart', new THREE.Float32BufferAttribute(parts, 2));
+  g.computeBoundingBox();
+  g.computeBoundingSphere();
+  return g;
+}
+
 // 4. Far 24 m cell plume mass: low mound with broken, pointed bamboo-plume top edge (30 triangles).
 export function bambooFarGeometry(variant = 0) {
   const sides = 6;
@@ -372,6 +454,52 @@ export function bambooMidPlumePattern(u, v, seed) {
     }
   }
   return 0;
+}
+
+// CPU twins of the `bamboo2` middle-level cards (kzBambooMidCulm2 / kzBambooMidCrown2 in kamakura-bamboo-view.js).
+// Culm card: 0 = empty, 1 = the dim inside of the grove, 2.x = culm, 3.x = older yellow culm (x: its tone, 0..0.45).
+// `px` is how far u moves across one pixel (fwidth(uv.x)); 0 draws the culms at their own thickness.
+export function bambooMidCulmPattern2(u, v, seed, px = 0) {
+  const count = A2.culmsPerCard;
+  const cells = u * count;
+  const cell = Math.floor(cells);
+  const c = fract(cells) - 0.5;
+  const h1 = rand(cell * 4.3 + seed * 23.0);
+  const h2 = rand(cell * 7.1 + seed * 37.0 + 5.0);
+  const outward = ((cell + 0.5) / count - 0.5) * 0.30;
+  const swayX = c - outward * v * v * 0.85 - (h1 - 0.5) * 0.34;
+  const lift = smooth(A2.culmFootFrom, A2.culmFootTo, v);
+  const halfW = Math.min(Math.max((0.042 + 0.022 * h1) * (1 - 0.45 * v), A2.culmMinPx * px * count * lift), A2.culmMaxHalf);
+  const h3 = rand(cell * 11.3 + seed * 7.0 + 3.0);
+  if (Math.abs(swayX) < halfW && v < 0.90 + 0.09 * h2) return (h2 < 0.22 ? 3 : 2) + 0.45 * h3;
+  const edge = Math.abs(u * 2 - 1);
+  const hf = rand(cell * 13.7 + Math.floor(v * 7.0) * 3.1 + seed * 19.0);
+  const hg = rand(Math.floor(u * 12.0) * 5.9 + Math.floor(v * 9.0) * 2.7 + seed * 23.0);
+  if (v > A2.culmFootFrom && v < 0.48 + 0.22 * h1 && edge < (0.80 - 0.28 * v) * (0.80 + 0.30 * hg) && hf > 0.22) return 1;
+  return 0;
+}
+
+// How much of its light a `bamboo2` culm keeps at height v (0 at the ground, 1 at the tip of the card).
+export function bambooMidCulmFoot2(v) {
+  return A2.culmFoot + (1 - A2.culmFoot) * smooth(A2.culmFootFrom, A2.culmFootTo, v);
+}
+
+// Crown card: 0 = empty, 2 = leaves, 3 = sunlit tips. Three plumes lean outward, the leaves drooping from each axis.
+export function bambooMidCrownPattern2(u, v, seed) {
+  const x = u * 2 - 1;
+  const k = A2.plumes;
+  const fi = Math.floor(u * k);
+  const h1 = rand(fi * 3.7 + seed * 29.0);
+  const h2 = rand(fi * 5.3 + seed * 41.0);
+  const ax = (fi + 0.5) / k * 2 - 1;
+  const dx = x - (ax + ax * 0.25 * v * v);
+  const v0 = 0.08 + 0.20 * h1;
+  const v1 = 0.92 + 0.08 * h2 - 0.25 * Math.abs(ax);
+  if (v < v0 || v > v1) return 0;
+  const t = (v - v0) / (v1 - v0);
+  if (Math.abs(dx) > 1.05 / k * Math.sin(Math.PI * Math.pow(t, 0.7))) return 0;
+  if (fract((v + Math.abs(dx) * 0.8) * 9.0 + h1) > 0.62) return 0;
+  return t > 0.75 ? 3 : 2;
 }
 
 export function bambooKitBudgets() {
