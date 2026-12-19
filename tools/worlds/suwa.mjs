@@ -121,6 +121,11 @@ export const MAP = freeze({
     { op: 'mound', at: [-140, 915], radius: [55, 95], rot: 0, height: 20, shape: 'cos' },
     // Camp yard terrace.
     { op: 'flat', rect: [8, 52, 77, 125], height: 6.5, blend: 5 },
+    // W2c-46: a dip under the brook's near reach, 30 m above the bridge. The bed may only fall, so the water drops 0.45 m
+    // here and keeps the lower level to the bridge: a second step (slope about 0.06) where the overlook sees the brook
+    // largest, and white water runs there (whiteSlope). Before it, this reach fell 0.2 m in 25 m and showed no white.
+    // Placed after the massifs: the noise and massif salts go by the op's index.
+    { op: 'mound', at: [12.5, 40.4], radius: [3.5, 3.5], rot: 0, height: -0.55, shape: 'cos' },
     // Enclosed lake basin at water level 0.
     {
       op: 'basin',
@@ -438,6 +443,9 @@ export const MAP = freeze({
       { id: 'knoll_north', shape: 'line', xy_m: [[32, 176], [48, 172]], width: 3, count: 8, size_m: [0.6, 1.8] },
       // On the cleared front, east of the steps.
       { id: 'knoll_front', shape: 'disc', x: 42, y: 134, radius: 4, count: 6, size_m: [0.6, 1.8] },
+      // W2c-46: boulders in the brook over the dip above, so the white runs between rocks (④9). They sit on the bed;
+      // twelve, appended last so the rocks above keep their places.
+      { id: 'brook_riffle', shape: 'line', xy_m: [[16, 34], [12.5, 40.6], [9.6, 45.9], [6.8, 51.2], [5, 54.5]], width: 3.4, count: 12, size_m: [0.9, 1.7] },
     ],
     // The highway's pier at (-60, 172) stands behind the hamlet's trees and roofs from the overlook (W2c-40). The landing
     // east of the brook's mouth is in the one window the overlook has onto the near shore, between the crowns at
@@ -622,8 +630,9 @@ export const MAP = freeze({
     // Rows half a metre apart: from the overlook half to two thirds of the water shows between the young rice and holds
     // the sky (at the default 0.3 m, a third to a half).
     paddy: { water: true, rows_m: 0.5 },
-    // The brook holds more of the sky, and its steep upper reach runs white (W2c-33f).
-    water_look: { sky: 0.6, white: 0.6 },
+    // The brook holds more of the sky, and its steep upper reach runs white (W2c-33f). W2c-46: white 0.6 -> 1 and froth
+    // (WATER_LOOK.frothBright): two reviewers read the flecks of 0.6 as a pale grey-blue (about 185 on water near 145).
+    water_look: { sky: 0.6, white: 1, froth: 1 },
     // Reeds on the lake shore and the brook's banks, white-flowered shrubs at the wood's edge and by the paths.
     fields: { density: 1, reeds: true, shrubs: true },
   },

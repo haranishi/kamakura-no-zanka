@@ -613,10 +613,12 @@ async function glslcCompile(materials) {
 
 test('the look\'s river and paddy shaders compile (glslc, when installed)', async t => {
   const river = await waterView({ meta: LOOK }), both = await waterView({ meta: LOOK, disc: DISC_OFF }), rows = paddyLayer({ meta: LOOK });
-  const stages = await glslcCompile([river.material, both.material, rows.waterMesh.material]);
+  // W2c-46: and the river with froth.
+  const froth = await waterView({ meta: { water_look: { sky: 0.6, white: 1, froth: 1 } } });
+  const stages = await glslcCompile([river.material, both.material, rows.waterMesh.material, froth.material]);
   t.diagnostic(stages === null ? 'glslc not installed; text checks only' : `glslc compiled ${stages} stages`);
-  if (stages !== null) assert.equal(stages, 6);
-  river.dispose(); both.dispose(); rows.dispose();
+  if (stages !== null) assert.equal(stages, 8);
+  river.dispose(); both.dispose(); rows.dispose(); froth.dispose();
 });
 
 test('W2c-39, 39b and 40: the white flecks are bent and cut from two octaves, turned (&wflow=0) or not, and keep the far mean', () => {
@@ -658,4 +660,54 @@ test('W2c-39, 39b and 40: the white flecks are bent and cut from two octaves, tu
     assert(Math.abs(ax) <= s / 2 && Math.abs(ay) <= s / 2);
     assert(Math.hypot(cx - ax, cy - ay) < d * s * k * 2, 'the bend is smooth');
   }
+});
+
+test('W2c-46: froth (meta.water_look.froth) brightens the near flecks; &waterfroth=0, or none in the map, gives W2c-45 exactly', async () => {
+  const { riverLookSwaps } = await load('kamakura-water-view.js');
+  const FROTH = { water_look: { sky: 0.6, white: 1, froth: 1 } };
+  assert.deepEqual(waterLookOf(FROTH), { sky: 0.6, white: 1, rows: false, froth: 1 });
+  assert.deepEqual(waterLookOf(FROTH, '?waterfroth=0'), { sky: 0.6, white: 1, rows: false });
+  assert.deepEqual(waterLookOf(FROTH, '?waterfroth=0.5'), { sky: 0.6, white: 1, rows: false, froth: 0.5 });
+  // No froth without white, and a look without froth is the three parts alone.
+  assert.deepEqual(waterLookOf({ water_look: { sky: 0.6, froth: 1 } }), { sky: 0.6, white: 0, rows: false });
+  assert.deepEqual(waterLookOf(LOOK, '?waterfroth=1'), { sky: 0.6, white: 0.7, rows: true, froth: 1 });
+  assert.deepEqual(waterLookOf(LOOK), { sky: 0.6, white: 0.7, rows: true });
+  for (const bad of [-0.1, 1.1, '1', NaN]) assert.throws(() => validateWaterLook({ froth: bad }), /froth/);
+  assert.doesNotThrow(() => validateMeta({ ...fixture().meta, water_look: FROTH.water_look }));
+  // Froth 0 is W2c-45's text, swap for swap.
+  assert.deepEqual(riverLookSwaps(true, true, true, 0), riverLookSwaps(true, true, true));
+  const froth = await waterView({ meta: FROTH }), off = await waterView({ meta: FROTH, search: '?waterfroth=0' });
+  const plain = await waterView({ meta: { water_look: { sky: 0.6, white: 1 } } });
+  assert.equal(froth.material.customProgramCacheKey(), 'kamakura-water-11-shore6-look-33f-wflow-wfar-wwide-froth1');
+  assert.equal(off.material.customProgramCacheKey(), plain.material.customProgramCacheKey());
+  const a = compile(froth.material, 'standard'), b = compile(off.material, 'standard');
+  assert.equal(b.fragmentShader, compile(plain.material, 'standard').fragmentShader);
+  assert.equal(a.vertexShader, b.vertexShader);
+  // Only the white's colour changes (x 1.45, still under the .85 cap) and one line lifts the near fleck.
+  const la = a.fragmentShader.split('\n'), lb = b.fragmentShader.split('\n');
+  const added = la.filter(l => !lb.includes(l)).map(l => l.trim());
+  assert.equal(added.length, 2, added.join('\n'));
+  assert.equal(added[0], 'lookFleck=min(1.0,lookFleck*(1.0+0.9*(1.0-lookFar)));');
+  assert.match(added[1], /vec3\(1\.247,1\.305,1\.276\)\*mix\(0\.55,1\.0,uWaterLookDay\)/);
+  assert.equal(lb.filter(l => !la.includes(l)).length, 1);
+  assert(a.fragmentShader.includes('if(lookWhite>.04)gl_FragColor.rgb=min(gl_FragColor.rgb,vec3(0.85));'));
+  for (const [from, to] of riverLookSwaps(true, true, true, 1).map(s => s.slice(1))) checkSwap(from, to);
+  // Only suwa asks for froth; toge and idesawa keep their white water as it was.
+  for (const id of ['suwa', 'toge', 'idesawa', 'fuchu', 'onakage', 'kotesashi']) {
+    const map = (await import(`../tools/worlds/${id}.mjs`)).default;
+    assert.equal(map.meta.water_look?.froth, id === 'suwa' ? 1 : undefined, id);
+  }
+  for (const v of [froth, off, plain]) v.dispose();
+});
+
+test('W2c-46: suwa\'s brook steps down about 0.45 m above the bridge, among boulders, where the overlook sees it largest', async () => {
+  const map = (await import('../tools/worlds/suwa.mjs')).default;
+  const dip = map.terrain.find(op => op.op === 'mound' && op.height < 0 && op.at[0] === 12.5 && op.at[1] === 40.4);
+  assert(dip, 'the dip under the near reach');
+  // After every massif and noise op, whose salts go by their index.
+  const last = Math.max(...map.terrain.map((op, i) => (op.op === 'massif' || op.op === 'noise' ? i : -1)));
+  assert(map.terrain.indexOf(dip) > last);
+  const rocks = map.works.rocks;
+  const riffle = rocks.find(r => r.id === 'brook_riffle');
+  assert(riffle && riffle.count === 12 && rocks.at(-1) === riffle, 'the boulders, appended last');
 });

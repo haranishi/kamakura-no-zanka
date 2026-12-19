@@ -57,6 +57,11 @@ export const WATER_LOOK = Object.freeze({
   // on a brook the flecks are the white running between its rocks, and softened, two reviewers no longer saw it.
   whiteWideM: Object.freeze([3.8, 4.2]),
   whiteCap: 0.85, // the shown colour never passes this (the river foam's own last cap)
+  // W2c-46 (`&waterfroth=0`: W2c-45): meta.water_look.froth (0..1, only suwa's brook asks for it). Two reviewers read
+  // the brook's flecks as a pale grey-blue: at full white a fleck reached about 185 of 255 on water near 145. Froth
+  // lifts the white's colour by up to frothBright of itself (the .85 cap still holds it) and the fleck's share by up to
+  // frothBoost of itself, only where the flecks are drawn (nearer than a fleck per pixel): the far reach keeps its mean.
+  frothBright: 0.45, frothBoost: 0.9,
   foamColor: Object.freeze([0.82, 0.86, 0.84]), // the rock-wake card at white = 1 (0.32, 0.36, 0.33 without)
   foamOpacityGain: 0.2, // card opacity 0.7 -> 0.9 at white = 1
   foamCapGain: 0.43, // card colour ceiling 0.42 -> 0.85 at white = 1
@@ -70,14 +75,14 @@ export const WATER_LOOK = Object.freeze({
   rowsFarMean: 0.36, // the value the plain rows close to: the far paddies' mean, which the coarse rows keep
 });
 const L = WATER_LOOK;
-const KEYS = new Set(['sky', 'white', 'rows']);
+const KEYS = new Set(['sky', 'white', 'rows', 'froth']);
 const unit = v => typeof v === 'number' && Number.isFinite(v) && v >= 0 && v <= 1;
 
 export function validateWaterLook(value) {
   if (value === undefined) return value;
   if (!value || typeof value !== 'object' || Array.isArray(value)) throw new RangeError('meta.water_look must be an object');
   for (const key of Object.keys(value)) if (!KEYS.has(key)) throw new RangeError('Invalid meta.water_look.' + key);
-  for (const key of ['sky', 'white']) if (value[key] !== undefined && !unit(value[key])) throw new RangeError('Invalid meta.water_look.' + key);
+  for (const key of ['sky', 'white', 'froth']) if (value[key] !== undefined && !unit(value[key])) throw new RangeError('Invalid meta.water_look.' + key);
   if (value.rows !== undefined && typeof value.rows !== 'boolean') throw new RangeError('Invalid meta.water_look.rows');
   return value;
 }
@@ -99,7 +104,9 @@ export function waterLookOf(meta, search = '') {
   const sky = asked(q, 'watersky') ?? raw.sky ?? 0;
   const white = asked(q, 'waterwhite') ?? raw.white ?? 0;
   const rows = q.get('paddyrows') === '0' ? false : raw.rows ?? false;
-  return sky === 0 && white === 0 && !rows ? null : Object.freeze({ sky, white, rows });
+  // W2c-46: froth only with white; `&waterfroth=0` drops it, and a map without it keeps the three parts alone.
+  const froth = white > 0 && q.get('waterfroth') !== '0' ? asked(q, 'waterfroth') ?? raw.froth ?? 0 : 0;
+  return sky === 0 && white === 0 && !rows ? null : Object.freeze({ sky, white, rows, ...(froth > 0 ? { froth } : {}) });
 }
 // W2c-40: the white flecks on the flow's axes (WATER_LOOK.whiteFlowCut); `&wflow=0` keeps the turned lattice of W2c-39b.
 export const whiteFlowEnabled = (search = '') => new URLSearchParams(search).get('wflow') !== '0';
