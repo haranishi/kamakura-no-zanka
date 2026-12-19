@@ -135,7 +135,7 @@ test('moss is opt-in on the rock, copied only when above 0, and &moss=0 draws th
 });
 
 test('shipped maps other than idesawa gain no moss field', () => {
-  const mossy = ['lookout_boulders', 'slope_rocks', 'corner_rocks', 'corner_stones', 'slope_rocks_b'];
+  const mossy = ['lookout_boulders', 'slope_rocks', 'corner_rocks', 'corner_stones', 'slope_rocks_b', 'slope_outcrop', 'corner_outcrop'];
   for (const bp of [suwa, toge, onakage, kotesashi, fuchu]) {
     assert.ok(bp.works.rocks.every(r => r.moss === undefined));
     assert.equal(JSON.stringify(convertWorks(bp.works, createCoords(bp.grid))).includes('"moss"'), false);

@@ -1,0 +1,38 @@
+// W2c-46 (requirement WW31): Idesawa's camp shades and smoke, and the lookout's mossy slope, as the overlook must read them.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { MAP } from '../tools/worlds/idesawa.mjs';
+import { decodeSets } from '../dist/valley/kamakura-sets.js';
+
+const ov = MAP.meta.overlook;
+const bearingTo = (x, y) => ((Math.atan2(ov.east - x, ov.north - y) * 180) / Math.PI + 360) % 360;
+const turn = (a, b) => Math.abs(((a - b + 540) % 360) - 180);
+const items = MAP.sets.items;
+
+test('the camp has two raked linen shades, low front edge to the overlook, on the old awnings\' footprints', () => {
+  const shades = items.filter(i => i.type === 'tent' && i.style === 'shade');
+  assert.equal(shades.length, 2);
+  assert.equal(items.filter(i => i.type === 'tent' && i.style === 'awning').length, 0);
+  for (const s of shades) {
+    assert.deepEqual(s.size, [6.5, 5.2], 'the footprint of the awning it replaced');
+    assert.ok(turn(s.yaw, bearingTo(s.x, s.y)) <= 10, `front (yaw ${s.yaw}) toward the overlook`);
+  }
+  decodeSets(MAP.sets);
+});
+
+test('the two fires over dark wood are cooking places of six, the rings clear of each other and inside the palisade', () => {
+  const fires = items.filter(i => i.type === 'campfire');
+  for (const [cx, cy] of [[40.4, 165.3], [66.1, 153.6]]) {
+    const ring = fires.filter(f => Math.hypot(f.x - cx, f.y - cy) <= 1.3);
+    assert.equal(ring.length, 6, `six fires round (${cx}, ${cy})`);
+    for (const a of ring) for (const b of ring) if (a !== b) assert.ok(Math.hypot(a.x - b.x, a.y - b.y) >= 1.1, 'stone rings 1 m across do not overlap');
+    for (const f of ring) assert.ok(f.x >= 38.6 && f.x <= 67.4 && f.y >= 148.6 && f.y <= 177.4, 'inside the palisade');
+  }
+});
+
+test('the new mossy outcrops come after every older rock group, so those keep their places', () => {
+  const ids = MAP.works.rocks.map(r => r.id);
+  const added = ['slope_outcrop', 'corner_outcrop'];
+  assert.deepEqual(ids.slice(-added.length), added);
+  for (const id of added) assert.equal(MAP.works.rocks.find(r => r.id === id).moss, 1);
+});
