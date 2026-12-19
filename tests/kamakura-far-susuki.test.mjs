@@ -136,11 +136,17 @@ test('pausing, adapting and unloading the fields also control far ribbons withou
   assert.equal(releases, 2);
 });
 
-test('Kotesashi overlook: grounded on STRAW, clear of troops, bounded opaque draws in the camera frustum', async t => {
+test('Kotesashi overlook: grounded on STRAW, clear of troops and knolls, bounded opaque draws in the camera frustum', async t => {
   const { files } = await mapWorld(MAP);
   const data = await loadKamakura(mapFetcher(files), ''), terrain = createKamakuraTerrain(data);
   const { meta, surface } = data, codeAt = createSurfaceCodeAt(meta, surface);
   const troops = [...meta.soldiers, ...meta.horses.standing];
+  // The map's knolls (the swells are broader or lower), in world x, z: the component finds them in the ground alone.
+  const { east_offset_m: east, north_offset_m: north } = meta.design_origin;
+  const knolls = MAP.terrain.filter(o => o.op === 'mound' && Math.max(...o.radius) <= 30 && o.height >= 3)
+    .map(({ at: [x, y], radius: [rx, rz] }) => ({ x: x - east, z: north - y, rx, rz }));
+  assert.equal(knolls.length, 6);
+  let nearestKnoll = Infinity;
   const scene = new THREE.Scene(), search = '?fly=1&cam=overlook';
   const { pose, fov } = createFly(search, terrain, meta.spawn);
   const camera = new THREE.PerspectiveCamera(fov, 1600 / 900, .15, 30000);
@@ -179,6 +185,7 @@ test('Kotesashi overlook: grounded on STRAW, clear of troops, bounded opaque dra
       assert.equal(codeAt(x, z), 0);
       assert.ok(Math.abs(terrain.heightAt(x, z) - y) < .001);
       assert.ok(troops.every(p => (p.x - x) ** 2 + (p.y + z) ** 2 >= A.clearance ** 2));
+      for (const k of knolls) nearestKnoll = Math.min(nearestKnoll, Math.hypot((x - k.x) / k.rx, (z - k.z) / k.rz));
       assert.ok(aRoot.getW(i) >= A.minHeight - 1e-6 && aRoot.getW(i) <= A.maxHeight + 1e-6);
       assert.ok(g.boundingSphere.containsPoint(point));
       if (point.distanceTo(camera.position) < 200 && frustum.containsPoint(point)) {
@@ -188,11 +195,12 @@ test('Kotesashi overlook: grounded on STRAW, clear of troops, bounded opaque dra
     }
   }
   assert.ok(firstStreak > 1000, 'a dense foreground streak is in the overlook frame');
+  assert.ok(nearestKnoll >= 1.05, `no stalk on a knoll or its foot: the nearest ${nearestKnoll.toFixed(2)} radii from a centre`);
   assert.ok(vertices <= 180000 && submitted <= 90000);
   camera.rotation.y += Math.PI;
   assert.equal(visibleBatches(group).length, 0);
   assert.deepEqual(surface, new Uint8Array(files.get(meta.surface.file)));
-  t.diagnostic(JSON.stringify({ batches: group.children.length, vertices, overlookBatches: visible.length, submitted, firstStreak }));
+  t.diagnostic(JSON.stringify({ batches: group.children.length, vertices, overlookBatches: visible.length, submitted, firstStreak, nearestKnoll }));
 });
 
 // W2c-46 tuning. The overlook shows the three nearest streaks whole and nothing of the fourth: at a 400 m reach four bands
@@ -268,7 +276,8 @@ test('pieces of one streak across a road share one middle; a streak beyond the l
 });
 
 // With the first, darker plume on two fifths of the ribbon, the near streak's top stood 36 luma over the grass round it
-// in the overlook (part of it lies in a cloud shadow then); the paler half plume stands about 74 over it.
+// in the overlook (part of it lies in a cloud shadow then); the paler half plume stood 74 over it, and about 54 since
+// its sunlit west end before the first two knolls stays bare.
 test('pale plumes on the top half of every ribbon, 2 to 3 m tall, on a darker stem', t => {
   const srgb = hex => [(hex >> 16) & 255, (hex >> 8) & 255, hex & 255].map(v => v / 255);
   const luma = hex => { const [r, g, b] = srgb(hex); return .299 * r + .587 * g + .114 * b; };
@@ -286,4 +295,41 @@ test('pale plumes on the top half of every ribbon, 2 to 3 m tall, on a darker st
   // The neck pair starts the pale part, at half the height or lower; the tip and shoulders are paler than the stem.
   assert.ok(position.getY(2) <= .5 && position.getY(3) <= .5);
   for (const v of [4, 5, 6]) assert.ok(color.getY(v) > color.getY(0) && color.getX(v) > color.getX(0));
+});
+
+// W2c-46: plumes over a knoll hid its shape (two critics saw one knoll of three). A knoll as steep as the map's
+// (5 m over 22 m) loses its stalks and its foot's; a broad swell (3.2 m over 45 x 30 m, as under the streaks) keeps
+// every stalk it has on flat ground. The knoll rule only takes stalks away, so the rest stand where they stood.
+test('knolls stay bare, broad swells keep their stalks', t => {
+  const grid = { width: 128, height: 48, cell_m: 2 }, surface = new Uint8Array(128 * 48);
+  const mound = (x, z, cx, rx, rz, h) => {
+    const d = Math.hypot((x - cx) / rx, z / rz);
+    return d < 1 ? h * (1 + Math.cos(Math.PI * d)) / 2 : 0;
+  };
+  const stalks = heightAt => {
+    const scene = new THREE.Scene();
+    const far = createFarSusuki({ scene, data: { meta: { world: 'kotesashi', grid, surface: {} }, surface }, terrain: { heightAt }, search: '' }, {});
+    t.after(() => far.dispose());
+    const out = new Set();
+    for (const mesh of scene.getObjectByName('kamakura-far-susuki').children) {
+      const { aRoot } = mesh.geometry.attributes;
+      for (let i = 0; i < aRoot.count; i++) out.add(`${aRoot.getX(i)},${aRoot.getZ(i)}`);
+    }
+    return out;
+  };
+  const flat = stalks(() => 0), hilly = stalks((x, z) => mound(x, z, -80, 22, 22, 5) + mound(x, z, 60, 45, 30, 3.2));
+  const at = key => key.split(',').map(Number), fromKnoll = key => Math.hypot(at(key)[0] + 80, at(key)[1]);
+  let nearest = Infinity, swell = 0;
+  for (const key of hilly) {
+    assert.ok(flat.has(key));
+    nearest = Math.min(nearest, fromKnoll(key));
+  }
+  assert.ok(nearest > 22 * 1.1, `the nearest stalk ${nearest.toFixed(1)} m from the knoll's centre`);
+  for (const key of flat) {
+    if (fromKnoll(key) <= 36) continue;
+    assert.ok(hilly.has(key));
+    if (Math.abs(at(key)[0] - 60) < 20) swell++;
+  }
+  assert.ok(swell > 1000, `${swell} stalks on the swell's crest`);
+  t.diagnostic(JSON.stringify({ flat: flat.size, hilly: hilly.size, nearest: +nearest.toFixed(1), swell }));
 });

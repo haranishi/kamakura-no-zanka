@@ -12,7 +12,8 @@ import { GUST, gustNoise } from './kamakura-gust.js';
 // streaks and a sliver of a fifth lay across the plain; the far ones were thin lines, the form critics had read as
 // stripes (W2c-42). A cut by each stalk's own distance kept the near end of the fourth beside the third.
 // Wider, half-plume, paler ribbons: the near streak lies partly in a cloud shadow at the overlook's time, and with
-// the first colours its top stood only 36 luma over the grass round it (at least 40 wanted); now about 74.
+// the first colours its top stood only 36 luma over the grass round it (at least 40 wanted); 74 with these. Since the
+// knolls stay bare (see knollTops) its sunlit west end, before the first two knolls, is gone: about 54 now.
 // A narrower feather (5 to 3 m) widens each band; density 3.5 to 3 keeps the stalks inside the draw budget.
 export const FAR_SUSUKI = Object.freeze({
   seed: 4607, density: 3, sparse: .14,   // stalks/m² before thinning, fraction kept between tufts
@@ -23,9 +24,35 @@ export const FAR_SUSUKI = Object.freeze({
   lean: .52, swayDeg: 35,                // downwind tip offset and maximum gust angle
   near: FIELDS.radius, full: 90, fade: 280, far: 295, // near..full per stalk; fade..far per streak (its middle)
   stagger: .4,                           // fraction of each transition used to offset individual stalks (0..1 exclusive of 1)
+  knollBend: .05, knollStep: 6, knollKeep: 20, // a knoll top curves down faster than this (1/m, over the step); stalks keep this far from it
 });
 const A = FAR_SUSUKI;
 const SAND = 0;
+
+// Knolls stay bare. With plumes over the shaded east face of the third knoll and the east foot of the first, two of
+// three critics counted one knoll where the plain has three near ones, the rest "bands of rolling ground" (W2c-46).
+// Over 6 m the ground on a knoll top curves down .057 to .103 per metre; on the broad swells, and on every sand cell
+// farther than 1.3 radii from a knoll, .030 at most. So the curvature finds the knolls without the map's list. The
+// part past the threshold reaches about 0.4 of a knoll's radius: A.knollKeep from it clears the knoll and its foot
+// (the nearest stalk stands 1.08 radii out). Only the ground near the sand cells is searched, every 2 cells.
+function knollTops(surface, grid, terrain) {
+  const { width, height, cell_m: cell } = grid;
+  let i0 = width, i1 = -1, j0 = height, j1 = -1;
+  for (let k = surface.indexOf(SAND); k >= 0; k = surface.indexOf(SAND, k + 1)) {
+    const i = k % width, j = (k - i) / width;
+    i0 = Math.min(i0, i); i1 = Math.max(i1, i); j0 = Math.min(j0, j); j1 = Math.max(j1, j);
+  }
+  const tops = [], s = A.knollStep, pad = A.knollKeep + A.inset + A.edge + cell;
+  if (i1 < 0) return tops;
+  for (let x = (i0 - (width - 1) / 2) * cell - pad; x <= (i1 - (width - 1) / 2) * cell + pad; x += 2 * cell) {
+    for (let z = (j0 - (height - 1) / 2) * cell - pad; z <= (j1 - (height - 1) / 2) * cell + pad; z += 2 * cell) {
+      const bend = terrain.heightAt(x + s, z) + terrain.heightAt(x - s, z) + terrain.heightAt(x, z + s) +
+        terrain.heightAt(x, z - s) - 4 * terrain.heightAt(x, z);
+      if (bend < -A.knollBend * s * s) tops.push(x, z);
+    }
+  }
+  return tops;
+}
 
 // Streaks as the grid has them: sand cells joined across gaps up to A.link (a road cuts some streaks in two).
 // Returns each sand cell's streak middle (x, z), the point whose distance fades the whole streak in and out.
@@ -54,7 +81,7 @@ function streakMiddles(surface, grid) {
 
 // A short search from each sand cell suffices: cells deeper than the feather are at full strength.
 // The third streak crosses a line of archers on a knoll. Leave their silhouettes clear too.
-function cover(surface, grid, i, j, x, z, troops) {
+function cover(surface, grid, i, j, x, z, troops, tops) {
   const { width, height, cell_m: cell } = grid;
   const reach = A.inset + A.edge, n = Math.ceil(reach / cell);
   let depth = reach;
@@ -70,17 +97,21 @@ function cover(surface, grid, i, j, x, z, troops) {
       depth = Math.min(depth, Math.hypot(dx, dz) - A.clearance);
     }
   }
+  for (let t = 0; t < tops.length; t += 2) {
+    const dx = Math.max(0, Math.abs(x - tops[t]) - cell / 2), dz = Math.max(0, Math.abs(z - tops[t + 1]) - cell / 2);
+    if (dx < reach + A.knollKeep && dz < reach + A.knollKeep) depth = Math.min(depth, Math.hypot(dx, dz) - A.knollKeep);
+  }
   return smooth(A.inset, reach, depth);
 }
 
 function scatter({ meta, surface }, terrain) {
   const { width, height, cell_m: cell } = meta.grid;
   const tiles = new Map(), troops = [...(meta.soldiers ?? []), ...(meta.horses?.standing ?? [])];
-  const middleOf = streakMiddles(surface, meta.grid);
+  const middleOf = streakMiddles(surface, meta.grid), tops = knollTops(surface, meta.grid, terrain);
   for (let k = surface.indexOf(SAND); k >= 0; k = surface.indexOf(SAND, k + 1)) {
     const i = k % width, j = Math.floor(k / width);
     const cx = (i - (width - 1) / 2) * cell, cz = (j - (height - 1) / 2) * cell;
-    const edge = cover(surface, meta.grid, i, j, cx, cz, troops);
+    const edge = cover(surface, meta.grid, i, j, cx, cz, troops, tops);
     if (!edge) continue;
     const middle = middleOf(k);
     const rand = cellRand(A.seed, i, j), count = Math.floor(A.density * cell * cell + rand());
