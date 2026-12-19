@@ -267,15 +267,18 @@ export function finishTracks(tracks, coords, state, rgb, surfaceAreaM2, cut) {
   }
   // (W2c-46) A track with `tone` under 1 is painted that much darker, its edge cells by the share the track covers. In the road
   // colour the band stood as a lit ribbon over the shaded floor beside it, and the overlook's critics read it as floating.
+  // Where tracks cross, a cell takes the darkest of their factors once, so it never goes under the lowest `tone` asked.
+  const toned = new Map();
   for (const track of tracks) {
     if (!(track.tone < 1)) continue;
     const own = trackCoverage([track], coords);
     for (let k = 0; k < own.length; k++) {
       if (own[k] <= 0 || inBasin[k] || inRiverChannel[k] || plotOf[k] || isRoadCell[k]) continue;
       const f = 1 - (1 - track.tone) * own[k];
-      for (let q = 0; q < 3; q++) rgb[k * 3 + q] = Math.round(rgb[k * 3 + q] * f);
+      if (f < (toned.get(k) ?? 1)) toned.set(k, f);
     }
   }
+  for (const [k, f] of toned) for (let q = 0; q < 3; q++) rgb[k * 3 + q] = Math.round(rgb[k * 3 + q] * f);
   for (const [tIdx, track] of tracks.entries()) {
     const spots = cut.opened[tIdx];
     if (!track.shade || !spots.length) continue;

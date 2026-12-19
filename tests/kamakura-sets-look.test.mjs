@@ -441,3 +441,34 @@ test('a thatched shed with courses lays each slope in bands, every second one da
   // A single band is the plain slope.
   assert.equal(digest(prepareSets(wrap({ ...shed, courses: 1 }), flat)), digest(plain));
 });
+
+test('thatch courses: the bands of a slope meet edge to edge from eave to ridge and face as the plain slope does, for any count and either ridge direction (W2c-46)', () => {
+  const wrap = item => ({ schema: 'kz-sets/0.1', items: [item] });
+  const slopes = plan => plan.solids.filter(r => r.op === 'quad' && r.role === 'thatchStraw');
+  const key = p => [p.x, p.y, p.z].map(v => v.toFixed(6)).join();
+  const edge = (r, top) => r.pts.slice().sort((a, b) => top ? b.y - a.y : a.y - b.y).slice(0, 2).map(key).sort().join('|');
+  const normal = r => {
+    const [a, b, c] = r.pts, u = [b.x - a.x, b.y - a.y, b.z - a.z], v = [c.x - a.x, c.y - a.y, c.z - a.z];
+    const n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]], m = Math.hypot(...n);
+    return n.map(x => x / m);
+  };
+  for (const size of [[8, 4.5], [4.5, 6.5]]) { // wider than deep, and deeper than wide (a shed is 4-16 by 2.5-7 m)
+    const shed = { type: 'shed', x: 0, y: 0, yaw: 150, size, roof: 'thatch', wall: 'back' };
+    const plain = slopes(prepareSets(wrap(shed), flat));
+    for (const courses of [2, 5, S.thatchCoursesMax]) {
+      const all = slopes(prepareSets(wrap({ ...shed, courses }), flat));
+      assert.equal(all.length, 2 * courses, `size ${size}, courses ${courses}`);
+      for (const side of [0, 1]) {
+        const bands = all.slice(side * courses, (side + 1) * courses), n0 = normal(plain[side]);
+        assert(n0[1] > 0, 'the plain slope faces up');
+        for (const [j, band] of bands.entries()) {
+          const n = normal(band);
+          assert(n[0] * n0[0] + n[1] * n0[1] + n[2] * n0[2] > 0.999, `size ${size}, courses ${courses}, side ${side}: band ${j} faces another way`);
+          if (j) assert.equal(edge(bands[j - 1], true), edge(band, false), `size ${size}, courses ${courses}, side ${side}: band ${j - 1} does not meet band ${j}`);
+        }
+        assert.equal(edge(bands[0], false), edge(plain[side], false), 'the first band starts at the plain slope\'s eave');
+        assert.equal(edge(bands[courses - 1], true), edge(plain[side], true), 'the last band ends at the plain slope\'s ridge');
+      }
+    }
+  }
+});

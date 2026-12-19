@@ -4,7 +4,8 @@ import assert from 'node:assert/strict';
 import { mapWorld } from '../tools/make-map-world.mjs';
 import { validateBlueprint } from '../tools/lib/map-validate.mjs';
 import { createCoords, distPointToSegment } from '../tools/lib/map-geometry.mjs';
-import { prepareTracks, cutTracks, BAMBOO_MIN_HEIGHT } from '../tools/lib/map-tracks.mjs';
+import { prepareTracks, cutTracks, finishTracks, trackCoverage, BAMBOO_MIN_HEIGHT } from '../tools/lib/map-tracks.mjs';
+import { SURFACE_CODE, SURFACE_NAMES } from '../tools/lib/map-landuse.mjs';
 import { MAP as SUWA } from '../tools/worlds/suwa.mjs';
 
 const SOIL = 4, FOREST = 3, BAMBOO = 5;
@@ -230,6 +231,44 @@ test('tracks: a track with tone under 1 is painted that much darker on its own c
   // The default is a tone of 1: the same bytes as a track without the key.
   const full = await mapWorld(withTrack(slope(), { ...TRACK, tone: 1 }));
   for (const [name, bytes] of cut.files) assert(bytes.equals(full.files.get(name)), `${name} differs with tone 1`);
+});
+
+test('tracks: tone skips basin, river, plot and road cells, fades at the edge, and where tracks cross takes the darkest factor once (W2c-46)', () => {
+  const grid = { west: 0, east: 60, south: 0, north: 60, cell: 2, minHeight: 0, maxHeight: 10, walk: [2, 58, 2, 58] };
+  const coords = createCoords(grid), n = coords.width * coords.height;
+  const tracks = prepareTracks({ tracks: [
+    { id: 'east_west', xy: [[6, 30], [54, 30]], width: 7, tone: 0.4 },
+    { id: 'north_south', xy: [[30, 6], [30, 54]], width: 7, tone: 0.4 },
+    { id: 'plain', xy: [[6, 52], [24, 52]], width: 4, tone: 1 },
+  ] });
+  const cellAt = (x, y) => Math.floor((coords.north - y) / coords.cell) * coords.width + Math.floor((x - coords.west) / coords.cell);
+  const run = (mark = () => {}) => {
+    const rgb = new Uint8Array(n * 3).fill(200);
+    const state = {
+      surface: new Uint8Array(n).fill(SURFACE_CODE.grass), trackCover: trackCoverage(tracks, coords),
+      inBasin: new Uint8Array(n), inRiverChannel: new Uint8Array(n), plotOf: new Int32Array(n), isRoadCell: new Uint8Array(n),
+    };
+    mark(state);
+    finishTracks(tracks, coords, state, rgb, Object.fromEntries(SURFACE_NAMES.map(name => [name, 1e6])), { stats: [], opened: tracks.map(() => []) });
+    return rgb;
+  };
+  const at = (rgb, x, y) => [0, 1, 2].map(q => rgb[cellAt(x, y) * 3 + q]);
+  const rgb = run();
+  // On a track the colour is the tone times the old one; a track with tone 1 and the ground beside it keep theirs.
+  assert.deepEqual(at(rgb, 14, 29), [80, 80, 80]);
+  assert.deepEqual(at(rgb, 14, 52), [200, 200, 200]);
+  assert.deepEqual(at(rgb, 10, 10), [200, 200, 200]);
+  // Across the crossing of two tracks of tone 0.4 the colour is 0.4 once, not 0.4 twice (which would be 32).
+  assert.deepEqual(at(rgb, 31, 31), [80, 80, 80]);
+  assert.deepEqual(at(rgb, 29, 29), [80, 80, 80]);
+  // Going off the east-west track, 1 m from its axis the cell is fully covered, 3 m out (0.75 covered) it is 1 - 0.6 * 0.75, 5 m out bare.
+  assert.deepEqual([29, 33, 35].map(y => at(rgb, 14, y)[0]), [80, 110, 200]);
+  // Cells of a basin, a river channel, a paddy plot or a road are left alone, their neighbours on the track are not.
+  const marked = run(s => { s.inBasin[cellAt(14, 29)] = 1; s.inRiverChannel[cellAt(18, 29)] = 1; s.plotOf[cellAt(22, 29)] = 3; s.isRoadCell[cellAt(26, 29)] = 1; });
+  for (const x of [14, 18, 22, 26]) {
+    assert.deepEqual(at(marked, x, 29), [200, 200, 200], `cell at x ${x} is not the track's to paint`);
+    assert.deepEqual(at(marked, x, 31), [80, 80, 80], `the cell beside it, on the track, is`);
+  }
 });
 
 test('tracks: bamboo never stands under 4 m, authored trees are never touched, and one on a track fails the build', async () => {

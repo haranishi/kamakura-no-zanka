@@ -5,7 +5,7 @@ import { MAP } from '../tools/worlds/suwa.mjs';
 import { decodeSets } from '../dist/valley/kamakura-sets.js';
 import { decodeWorks, WORKS as W } from '../dist/valley/kamakura-works.js';
 import { validateBlueprint } from '../tools/lib/map-validate.mjs';
-import { distPointToSegment } from '../tools/lib/map-geometry.mjs';
+import { distPointToSegment, polySignedDistance } from '../tools/lib/map-geometry.mjs';
 
 test('the six camp banners are 6 m and carry the crest of two dark bars; they keep their places', () => {
   const banners = MAP.sets.items.filter(i => i.type === 'banner');
@@ -28,7 +28,9 @@ test('the window by the landing holds two craft with masts (sail), a row apart, 
   const along = (p, q) => (q[0] - p[0]) * axis[0] + (q[1] - p[1]) * axis[1], across = (p, q) => (q[0] - p[0]) * axis[1] - (q[1] - p[1]) * axis[0];
   const [first, second] = window.map(m => [m.x, m.y]);
   assert.ok(Math.abs(along(first, second)) > W.sailLength || Math.abs(across(first, second)) > W.sailWidth, 'the two craft touch');
+  const basin = MAP.terrain.find(t => t.op === 'basin');
   for (const m of window) {
+    assert(polySignedDistance(m.x, m.y, basin.poly) < -W.sailLength / 2, `craft at (${m.x}, ${m.y}) is not clear of the shore`);
     for (const pier of MAP.works.piers) {
       for (let j = 1; j < pier.xy_m.length; j++) {
         const [ax, ay] = pier.xy_m[j - 1], [bx, by] = pier.xy_m[j];
