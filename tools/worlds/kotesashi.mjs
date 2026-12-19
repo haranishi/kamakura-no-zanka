@@ -20,9 +20,12 @@ const EYE = PLAIN + 28; // the overlook camera
 const BASE = [8, 46, 54, 86]; // the supply base's yard [west, east, south, north]
 
 // The low knolls on the plain [x, y, radius east, radius north, height]: three near ones the overlook looks down on,
-// and three far ones that keep the plain rolling. Height over radius stays at 0.25 or less (flanks of 21 degrees at most).
+// and three far ones that keep the plain rolling. Height over radius stays at 0.25 or less (flanks of 21 degrees at most)
+// on the far three. The near three were 5.5, 5 and 5 m: from the overlook only the middle one read as a knoll, and two of
+// three critics took the others for part of the rolling ground (W2c-46). At 7.2, 6.5 and 6.5 m their flanks reach 26 to
+// 27 degrees; the ground turns to rock only from 38, so their grass and the trees on their skirts stay as they were.
 const KNOLLS = [
-  [-34, 143, 26, 22, 5.5], [-7, 192, 22, 20, 5], [18, 252, 24, 21, 5],
+  [-34, 143, 26, 22, 7.2], [-7, 192, 22, 20, 6.5], [18, 252, 24, 21, 6.5],
   [62, 345, 24, 20, 4.5], [-38, 392, 26, 22, 3.5], [30, 520, 30, 24, 5],
 ];
 const [K1, K2, K3] = KNOLLS;
