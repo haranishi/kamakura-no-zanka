@@ -453,8 +453,10 @@ export const MAP = freeze({
       // The checkpoint: a gate across the highway (the road runs through it, so it is walked through), palisade wings
       // to both sides and two white banners. 4.5 m wide: the road is 3.5 m.
       { type: 'gate', x: GATE[0], y: GATE[1], yaw: KAIDO_BEARING + 180, width: 4.5 },
-      { type: 'banner', x: 68.2, y: 129.6, height: 7 },
-      { type: 'banner', x: 61.2, y: 133.2, height: 7 },
+      // (W2c-46) With the two dark bars of the crest (&bannercrest): a plain 7 m cloth, its pole a hairline from the overlook,
+      // read in the final check as a board standing in the air.
+      { type: 'banner', x: 68.2, y: 129.6, height: 7, crest: 'hikiryo' },
+      { type: 'banner', x: 61.2, y: 133.2, height: 7, crest: 'hikiryo' },
       // The camp: an awning, a small tent, bales, two loaded carts, a fire and two banners.
       // (W2c-41: the carts broadside to the overlook, which sees both wheels' discs and the length of the bed, at the two
       // front corners of the floor clear of the awning; the main stack of bales half as large again. The one cart at 40
@@ -471,8 +473,9 @@ export const MAP = freeze({
       { type: 'bales', x: -37, y: 141, count: 45, stack: 'wall', width: 6, size: 1.3 },
       { type: 'cart', x: -47.5, y: 140, yaw: 72, load: 'bales', size: 1.3 },
       { type: 'cart', x: -31, y: 138.5, yaw: 252, load: 'bales', size: 1.3 },
-      { type: 'banner', x: -35, y: 146, height: 8 },
-      { type: 'banner', x: -50, y: 143, height: 8 },
+      // (W2c-46) 6.5 m, not 8, with the crest, like the gate's: the same plain boards on both ends of the awning.
+      { type: 'banner', x: -35, y: 146, height: 6.5, crest: 'hikiryo' },
+      { type: 'banner', x: -50, y: 143, height: 6.5, crest: 'hikiryo' },
       { type: 'tent', style: 'ridge', x: -37.5, y: 148.5, yaw: 160, size: [6, 4] },
       { type: 'campfire', x: -42.5, y: 138.2 },
       // (W2c-35) Two more stacks of bales on the enlarged floor.

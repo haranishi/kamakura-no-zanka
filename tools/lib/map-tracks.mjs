@@ -13,7 +13,7 @@ import { clamp, createRng, distPointToSegment, smoothstep } from './map-geometry
 import { SURFACE_CODE, SURFACE_NAMES } from './map-landuse.mjs';
 
 // Defaults of the blueprint keys (map-validate.mjs lists the ranges).
-const TRACK_DEFAULTS = Object.freeze({ clear: 1 });
+const TRACK_DEFAULTS = Object.freeze({ clear: 1, tone: 1 });
 const TRACK_VIEW_DEFAULTS = Object.freeze({ margin: 0.5, floor: 2 });
 const TRACK_SHADE_DEFAULTS = Object.freeze({ radius: 6, dim: 0.6 });
 const TRACK_FILL_DEFAULTS = Object.freeze({ spacing: 3, radius: 6, height: Object.freeze([3, 8]), gap: 2 });
@@ -40,6 +40,7 @@ export function prepareTracks(blueprint) {
       id: t.id,
       legs,
       clear: t.clear ?? TRACK_DEFAULTS.clear,
+      tone: t.tone ?? TRACK_DEFAULTS.tone,
       view: t.view ? { ...TRACK_VIEW_DEFAULTS, ...t.view } : null,
       shade: t.shade ? { ...TRACK_SHADE_DEFAULTS, ...t.shade } : null,
       fill: t.fill ? { ...TRACK_FILL_DEFAULTS, ...t.fill } : null,
@@ -263,6 +264,17 @@ export function finishTracks(tracks, coords, state, rgb, surfaceAreaM2, cut) {
     surfaceAreaM2[SURFACE_NAMES[surface[k]]] -= cellArea;
     surfaceAreaM2.soil += cellArea;
     surface[k] = SURFACE_CODE.soil;
+  }
+  // (W2c-46) A track with `tone` under 1 is painted that much darker, its edge cells by the share the track covers. In the road
+  // colour the band stood as a lit ribbon over the shaded floor beside it, and the overlook's critics read it as floating.
+  for (const track of tracks) {
+    if (!(track.tone < 1)) continue;
+    const own = trackCoverage([track], coords);
+    for (let k = 0; k < own.length; k++) {
+      if (own[k] <= 0 || inBasin[k] || inRiverChannel[k] || plotOf[k] || isRoadCell[k]) continue;
+      const f = 1 - (1 - track.tone) * own[k];
+      for (let q = 0; q < 3; q++) rgb[k * 3 + q] = Math.round(rgb[k * 3 + q] * f);
+    }
   }
   for (const [tIdx, track] of tracks.entries()) {
     const spots = cut.opened[tIdx];

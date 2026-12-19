@@ -208,6 +208,30 @@ test('tracks: the corridor is clear, the track is bare soil in the road colour, 
   assert(shadedB < 0.7 * shadedA, `opened floor ${(shadedB / shadedA).toFixed(2)} of its old brightness`);
 });
 
+test('tracks: a track with tone under 1 is painted that much darker on its own cells, and nothing else changes (W2c-46)', async () => {
+  const tone = 0.7, toned = await mapWorld(withTrack(slope(), { ...TRACK, tone }));
+  for (const [name, bytes] of cut.files) if (name !== 'ground_rgb.bin') assert(bytes.equals(toned.files.get(name)), `${name} differs with a tone`);
+  const bp = slope(), coords = createCoords(bp.grid), legs = legsOf(TRACK);
+  const cA = gridOf(cut.files, 'ground_rgb.bin'), cB = gridOf(toned.files, 'ground_rgb.bin');
+  let onTrack = 0, off = 0;
+  for (let j = 0; j < coords.height; j++) {
+    for (let i = 0; i < coords.width; i++) {
+      const k = j * coords.width + i, e = edgeDist(legs, coords.cellX(i), coords.cellY(j));
+      if (e <= -1) {
+        onTrack++;
+        for (let q = 0; q < 3; q++) assert(Math.abs(cB[k * 3 + q] - Math.round(cA[k * 3 + q] * tone)) <= 1, `track cell ${k} channel ${q}: ${cA[k * 3 + q]} -> ${cB[k * 3 + q]}`);
+      } else if (e > 3) {
+        off++;
+        for (let q = 0; q < 3; q++) assert.equal(cB[k * 3 + q], cA[k * 3 + q], `cell ${k} off the track changed`);
+      }
+    }
+  }
+  assert(onTrack > 100 && off > 1000, 'too few cells compared');
+  // The default is a tone of 1: the same bytes as a track without the key.
+  const full = await mapWorld(withTrack(slope(), { ...TRACK, tone: 1 }));
+  for (const [name, bytes] of cut.files) assert(bytes.equals(full.files.get(name)), `${name} differs with tone 1`);
+});
+
 test('tracks: bamboo never stands under 4 m, authored trees are never touched, and one on a track fails the build', async () => {
   const a = rowsOf(plain.files), b = rowsOf(cut.files);
   const bambooA = a.filter(r => r[6] === BAMBOO), bambooB = b.filter(r => r[6] === BAMBOO);
@@ -255,6 +279,8 @@ test('tracks: the validator names the bad key', () => {
   bad(bp => { delete bp.meta.overlook.east; }, /tracks\[0\]\.view.*overlook/);
   bad(bp => { bp.tracks[0].fill.height = [5, 2]; }, /tracks\[0\]\.fill\.height/);
   bad(bp => { bp.tracks[0].shade.dim = 2; }, /tracks\[0\]\.shade\.dim/);
+  bad(bp => { bp.tracks[0].tone = 0.2; }, /tracks\[0\]\.tone/);
+  bad(bp => { bp.tracks[0].tone = 1.2; }, /tracks\[0\]\.tone/);
   bad(bp => { bp.tracks[0].view.floor = 11; }, /tracks\[0\]\.view\.floor/);
   bad(bp => { bp.tracks = {}; }, /tracks: expected array/);
 });

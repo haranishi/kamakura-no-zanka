@@ -17,7 +17,7 @@
 // bamboo?: [{ where: poly inside, density (0, 900] clumps/ha, height: [4..18, min..18], radius?: [0.6..3, min..3] }], total area_ha*density <= 12000
 // trees?: [{ species: evergreen|pine|cedar|deciduous|maple, x, y inside, height > 0, crown >= 0 }]
 // tracks?: [{ id unique, xy: >= 2 points inside, width: 1..20 metres | one per leg (points - 1), clear?: 0..10 (1) metres felled
-//   beyond each edge, view?: { margin?: 0..5 (0.5), floor?: 0..10 (2) } (needs meta.overlook with east, north, height),
+//   beyond each edge, tone?: 0.4..1 (1) how much of the road colour the track keeps (darker under 1), view?: { margin?: 0..5 (0.5), floor?: 0..10 (2) } (needs meta.overlook with east, north, height),
 //   shade?: { radius?: 1..30 (6), dim?: 0..1 (0.6) }, fill?: { spacing?: 1.5..20 (3), radius?: 0..30 (6), height?: [min >= 1,
 //   max >= min] <= 40 ([3, 8]), gap?: 0..10 (2) } }] cut after the trees are placed (map-tracks.mjs); other trees keep their rows
 // houses?: { roofs?: {kind: roof key}, apron?: { radius? 0..10 (3), feather? 0..15 (2.5), class? non-paddy class (soil) },
@@ -498,7 +498,7 @@ function validateTracks(bp, inside) {
   const ids = new Set();
   for (let i = 0; i < bp.tracks.length; i++) {
     const t = bp.tracks[i], p = `tracks[${i}]`;
-    checkKeys(t, new Set(['id', 'xy', 'width', 'clear', 'view', 'shade', 'fill']), p);
+    checkKeys(t, new Set(['id', 'xy', 'width', 'clear', 'tone', 'view', 'shade', 'fill']), p);
     if (typeof t.id !== 'string' || !t.id.trim()) fail(`${p}.id`, 'expected non-empty string');
     if (ids.has(t.id)) fail(`${p}.id`, `duplicate track id: ${t.id}`);
     ids.add(t.id);
@@ -511,6 +511,7 @@ function validateTracks(bp, inside) {
       checkNum(t.width, `${p}.width`, 1, 20);
     }
     if (t.clear !== undefined) checkNum(t.clear, `${p}.clear`, 0, 10);
+    if (t.tone !== undefined) checkNum(t.tone, `${p}.tone`, 0.4, 1);
     if (t.view !== undefined) {
       checkKeys(t.view, new Set(['margin', 'floor']), `${p}.view`);
       if (t.view.margin !== undefined) checkNum(t.view.margin, `${p}.view.margin`, 0, 5);

@@ -593,8 +593,10 @@ export const MAP = freeze({
     items: [
       // The camp on the right-bank terrace: two thatched huts, an awning over the stores, fires and two banners.
       { type: 'gate', x: 44, y: 149, yaw: 215, width: 3.6 },
-      { type: 'shed', x: 58, y: 172, yaw: 200, size: [8, 4.5], roof: 'thatch', wall: 'back' },
-      { type: 'shed', x: 45, y: 172, yaw: 170, size: [7, 4.5], roof: 'thatch', wall: 'back' },
+      // (W2c-46) Roofs laid in five bands, every second one darker (&thatchcourses): from the overlook each was one flat tan
+      // plane, and in the final check two critics of two could not tell the hut as thatch, or tell it from the awning beside it.
+      { type: 'shed', x: 58, y: 172, yaw: 200, size: [8, 4.5], roof: 'thatch', wall: 'back', courses: 5 },
+      { type: 'shed', x: 45, y: 172, yaw: 170, size: [7, 4.5], roof: 'thatch', wall: 'back', courses: 5 },
       // W2c-40: two awnings, 1.3 times the old 5 x 4, turned (yaw 15) so the low edge faces the overlook and the cloth
       // tilts toward it. At yaw 260 the overlook saw one edge-on, as a thin pale slat, and no reviewer read an awning.
       { type: 'tent', style: 'shade', x: 62, y: 157, yaw: 195, size: [6.5, 5.2] },
@@ -709,8 +711,10 @@ export const MAP = freeze({
   },
   soldiers: [
     // The lookout: a man with hat and spear, and one seated beside him.
-    { x: LOOKOUT[0], y: LOOKOUT[1], yaw: 20, kind: 'spear', count: 1 },
-    { x: LOOKOUT[0] - 2, y: LOOKOUT[1] - 1.5, yaw: 40, kind: 'spear', count: 1, pose: 'sit' },
+    // (W2c-46) Both at the largest size an entry may take (1.3): one critic of three, in two rounds, found the hat and the
+    // spear too small to tell.
+    { x: LOOKOUT[0], y: LOOKOUT[1], yaw: 20, kind: 'spear', count: 1, size: 1.3 },
+    { x: LOOKOUT[0] - 2, y: LOOKOUT[1] - 1.5, yaw: 40, kind: 'spear', count: 1, pose: 'sit', size: 1.3 },
     // At each landing a close group of eight by the water and four more (round 4: the critic read a line of four and
     // three behind as small and scattered). Round 1 of W2c-35: both groups of each bank stand just behind its stakes,
     // three to six metres from the water, one on each side of the ford's track (the reviewer asked for them grouped

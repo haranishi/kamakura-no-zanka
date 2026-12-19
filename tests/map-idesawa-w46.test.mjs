@@ -36,3 +36,19 @@ test('the new mossy outcrops come after every older rock group, so those keep th
   assert.deepEqual(ids.slice(-added.length), added);
   for (const id of added) assert.equal(MAP.works.rocks.find(r => r.id === id).moss, 1);
 });
+
+test('the two camp huts lay their thatch in five bands, and the lookout\'s two men are drawn at the largest size an entry may take', () => {
+  const huts = items.filter(i => i.type === 'shed');
+  assert.equal(huts.length, 2);
+  for (const h of huts) {
+    assert.equal(h.roof, 'thatch');
+    assert.equal(h.courses, 5);
+    // The footprints are the ones the camp was laid out with: the forest round it keeps its places.
+    assert.ok(h.size[0] === 8 && h.size[1] === 4.5 || h.size[0] === 7 && h.size[1] === 4.5, `size ${h.size}`);
+  }
+  const decoded = decodeSets(MAP.sets).items.filter(i => i.type === 'shed');
+  assert.deepEqual(decoded.map(i => i.courses), [5, 5]);
+  const watch = MAP.soldiers.filter(e => Math.hypot(e.x + 12, e.y - 32) < 3);
+  assert.equal(watch.length, 2, 'the man with the spear and the one seated beside him');
+  for (const e of watch) assert.equal(e.size, 1.3);
+});

@@ -2,6 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { MAP } from '../tools/worlds/onakage.mjs';
+import { decodeSets } from '../dist/valley/kamakura-sets.js';
 
 const ov = MAP.meta.overlook;
 const bearingTo = (x, y) => ((Math.atan2(ov.east - x, ov.north - y) * 180) / Math.PI + 360) % 360;
@@ -40,4 +41,15 @@ test('the archer stands on mid-grey stone, darker than his pale straw', () => {
   const archer = MAP.soldiers.find(s => s.watch);
   assert.equal(archer.far_size, 1.7);
   assert.equal(archer.size, 1.3);
+});
+
+test('every banner of the gate and the camp carries the crest of two dark bars, and the camp\'s two stand 6.5 m (final check of W2c-46)', () => {
+  const banners = MAP.sets.items.filter(i => i.type === 'banner');
+  assert.equal(banners.length, 4, 'two at the gate, two at the camp');
+  for (const b of banners) assert.equal(b.crest, 'hikiryo', `banner at (${b.x}, ${b.y})`);
+  const camp = banners.filter(b => b.x < 0), gate = banners.filter(b => b.x > 0);
+  assert.equal(camp.length, 2);
+  for (const b of camp) assert.equal(b.height, 6.5);
+  for (const b of gate) assert.equal(b.height, 7, 'the gate\'s banners keep their height and so their footprint');
+  assert.deepEqual(decodeSets(MAP.sets).items.filter(i => i.type === 'banner').map(i => i.crest), Array(4).fill('hikiryo'));
 });

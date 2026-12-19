@@ -45,6 +45,7 @@ export const SETS = Object.freeze({
   wheelDiameter: 1.2, bedWidth: 1.1, bedLength: 2.2, shaftLength: 1.8, // m: two-wheeled cargo cart.
   shedEave: 2.2, shedRidge: 1.4, shedPostSpan: 2.5, // m: open-sided shed roof.
   thatchRidge: 1.8, thatchThick: .34, // m: rise and eave thickness of a thatched shed roof (W2c-41; 1.4 and .26 with &shedthatch=0).
+  thatchCourseTone: .78, thatchCoursesMax: 8, // ratio / count: the darker courses of a shed roof with `courses` (W2c-46), and the most a shed may ask.
   towerFoot: 3.0, towerHead: 2.4, // m: watchtower footprint at ground and platform.
   colliderPole: .11, // m: default radius for a pole/post circle collider.
 });
@@ -105,7 +106,7 @@ function lineOf(value, limit) {
 const ITEM_EXTRAS = Object.freeze({
   banner: ['height', 'crest'], tent: ['style', 'size'], tower: ['height'], lookout: ['height', 'size'],
   bales: ['count', 'stack', 'width', 'size'], lumber: ['count', 'length'], cart: ['load', 'size'], campfire: [],
-  shed: ['size', 'roof', 'wall'], gate: ['width'], torii: ['width', 'color'], shrine: ['size'], shimenawa: ['radius'],
+  shed: ['size', 'roof', 'wall', 'courses'], gate: ['width'], torii: ['width', 'color'], shrine: ['size'], shimenawa: ['radius'],
 });
 const WALL_HEIGHTS = Object.freeze({
   palisade: [1.6, 3.2, 2.2], bamboo_fence: [.8, 1.6, 1.1], curtain: [1.4, 2.4, 1.8], stakes: [.9, 1.8, 1.3],
@@ -165,6 +166,9 @@ function decodeItem(item) {
     base.size = optional(item, 'size', v => pair(v, 4, 16, 2.5, 7), [8, 4]);
     base.roof = optional(item, 'roof', v => (v === 'thatch' || v === 'board' ? v : fail()), 'thatch');
     base.wall = optional(item, 'wall', v => (v === 'none' || v === 'back' ? v : fail()), 'none');
+    // (W2c-46) `courses`: a thatched roof laid in this many bands, every second one darker (0 or absent: one plain slope).
+    // Left off the decoded item when absent, so a shed without it decodes as it did.
+    if (item.courses !== undefined) base.courses = Number.isInteger(item.courses) && item.courses >= 0 && item.courses <= S.thatchCoursesMax ? item.courses : fail();
   } else if (item.type === 'gate') base.width = optional(item, 'width', v => num(v, 2.5, 6), 3.6);
   else if (item.type === 'torii') {
     base.width = optional(item, 'width', v => num(v, 2, 5), 3);
@@ -947,8 +951,10 @@ function buildShed(ctx) {
   const oS = halfSpan + .40, oA = halfAcross + .38;
   const pt3 = (u, y, v) => alongX ? [u, y, v] : [v, y, u];
   // Helper to emit a gable slope with guaranteed outward-up normal regardless of alongX.
-  const emitRoofSlope = (vEdge, yEdge, yRidge, role, bucket = 'solids', tone = 1) => {
-    const a = pt3(-oS, yEdge, vEdge), b = pt3(-oS, yRidge, 0), c = pt3(oS, yRidge, 0), e = pt3(oS, yEdge, vEdge);
+  // (W2c-46) f0 and f1 are the band's start and end as fractions of the way from the eave to the ridge (the whole slope by default).
+  const emitRoofSlope = (vEdge, yEdge, yRidge, role, bucket = 'solids', tone = 1, f0 = 0, f1 = 1) => {
+    const v0 = vEdge * (1 - f0), y0 = yEdge + (yRidge - yEdge) * f0, v1 = vEdge * (1 - f1), y1 = yEdge + (yRidge - yEdge) * f1;
+    const a = pt3(-oS, y0, v0), b = pt3(-oS, y1, v1), c = pt3(oS, y1, v1), e = pt3(oS, y0, v0);
     // For alongX: vEdge < 0 (front -Z) wants [a,b,c,e]; vEdge > 0 (+Z) wants [e,c,b,a].
     // For !alongX (swap u/v): reflection flips handedness, so reverse order.
     const flip = (vEdge > 0) !== !alongX;
@@ -992,8 +998,13 @@ function buildShed(ctx) {
     // Thick grey-brown thatched gable roof with soffit underside, fascia, gable fills, rounded ridge.
     const thick = straw ? S.thatchThick : .26;
     const slopeRole = straw ? 'thatchStraw' : 'thatch', cutRole = straw ? 'thatchCut' : 'thatchDark';
+    // (W2c-46, &thatchcourses) A shed with `courses` lays its straw in bands, every second one darker: from the overlook the
+    // roof was one flat tan plane, and two critics of three could not tell it as thatch.
+    const courses = straw && ctx.look.courses ? ctx.item.courses || 0 : 0;
     for (const side of [-1, 1]) {
-      emitRoofSlope(side * oA, eave, ridge, slopeRole);
+      if (courses >= 2) {
+        for (let j = 0; j < courses; j++) emitRoofSlope(side * oA, eave, ridge, slopeRole, 'solids', j % 2 ? S.thatchCourseTone : 1, j / courses, (j + 1) / courses);
+      } else emitRoofSlope(side * oA, eave, ridge, slopeRole);
       // Underside soffit (reversed normal).
       const ua = pt3(-oS, eave - thick, side * oA), ub = pt3(-oS, ridge - thick, 0), uc = pt3(oS, ridge - thick, 0), ue = pt3(oS, eave - thick, side * oA);
       const uflip = (side < 0) !== !alongX;
@@ -1543,14 +1554,15 @@ function placeWall(wall, index, terrain, out) {
 // `cartWheel` (&cartwheel) gives the wheels of a cart built larger a stout dark rim (W2c-46).
 // `crest` (&bannercrest) draws the two bars of a banner with crest 'hikiryo' (W2c-46; a plain cloth when off).
 // `market` (&marketshade) builds tents of style 'market' as raked, striped market awnings (W2c-46; as flat awnings when off).
-export const SETS_LOOK = Object.freeze({ thatch: true, baleWall: true, cloth: true, awningStripes: true, size: true, toriiBold: true, shade: true, cartWheel: true, market: true, crest: true });
+// `courses` (&thatchcourses) lays a thatched shed's roof in the bands its `courses` asks for (W2c-46; one plain slope when off).
+export const SETS_LOOK = Object.freeze({ thatch: true, baleWall: true, cloth: true, awningStripes: true, size: true, toriiBold: true, shade: true, cartWheel: true, market: true, crest: true, courses: true });
 export function setsLook(search = '') {
   const q = new URLSearchParams(search);
   return {
     thatch: q.get('shedthatch') !== '0', baleWall: q.get('balewall') !== '0', cloth: q.get('clothband') !== '0',
     awningStripes: q.get('awningstripes') !== '0',
     size: q.get('setsize') !== '0', toriiBold: q.get('toriibold') !== '0', shade: q.get('campshade') !== '0',
-    cartWheel: q.get('cartwheel') !== '0', market: q.get('marketshade') !== '0', crest: q.get('bannercrest') !== '0',
+    cartWheel: q.get('cartwheel') !== '0', market: q.get('marketshade') !== '0', crest: q.get('bannercrest') !== '0', courses: q.get('thatchcourses') !== '0',
   };
 }
 const asPyramid = item => {

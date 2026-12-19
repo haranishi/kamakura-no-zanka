@@ -382,6 +382,7 @@ export const MAP = freeze({
       xy: [[93, 160], [98.1, 210.2], [119.9, 193.8], [122.7, 250], [143.6, 227.9], [156.5, 295.7]],
       width: [5, 11, 5, 11, 5],
       clear: 1,
+      tone: 0.75, // W2c-46: in the full road colour the band stood as a lit ribbon over the shaded slope, and one critic read it as floating
       view: { margin: 0.5, floor: 2 },
       shade: { radius: 6, dim: 0.6 },
       fill: { spacing: 3, radius: 6, height: [3, 8], gap: 2 },
@@ -464,10 +465,12 @@ export const MAP = freeze({
       // about 30 degrees off the line of sight, each shows its pointed ends and its pale rim, and the three nearer ones
       // are 22-25 pixels long (at 22 degrees 18-20; at 45 degrees they read as slanted planks again). Staggered in three
       // rows so that no two touch in the picture, and clear of the pier and of the crowns that frame the window.
-      { x: -55, y: 220, yaw_deg: 318, kind: 'boat' },
-      { x: -46, y: 220, yaw_deg: 318, kind: 'boat' },
-      { x: -52, y: 236, yaw_deg: 318, kind: 'boat' },
-      { x: -40, y: 201, yaw_deg: 318, kind: 'boat' },
+      // (W2c-46) Drawn half as large again (size 1.5, 11 by 2.7 m, a ferry's hull): in the final check both critics read the
+      // 22-25 pixel hulls as "a flat shadow, not a boat". They stay clear of one another and of the landing at this size.
+      { x: -55, y: 220, yaw_deg: 318, kind: 'boat', size: 1.5 },
+      { x: -46, y: 220, yaw_deg: 318, kind: 'boat', size: 1.5 },
+      { x: -52, y: 236, yaw_deg: 318, kind: 'boat', size: 1.5 },
+      { x: -40, y: 201, yaw_deg: 318, kind: 'boat', size: 1.5 },
     ],
   },
   sets: {
@@ -491,12 +494,14 @@ export const MAP = freeze({
       { type: 'tent', style: 'ridge', x: 44, y: 110, yaw: 200, size: [9, 5.5] },
       { type: 'tent', style: 'ridge', x: 40, y: 92, yaw: 250, size: [9, 5.5] },
       // Six banners: a pair at the gate and one in each quarter of the yard.
-      { type: 'banner', x: 24, y: 76, height: 7.5 },
-      { type: 'banner', x: 32, y: 76, height: 7.5 },
-      { type: 'banner', x: 12, y: 100, height: 7.5 },
-      { type: 'banner', x: 48, y: 118, height: 7.5 },
-      { type: 'banner', x: 11, y: 122, height: 7.5 }, // 5 m west of (16, 122), where its pole stood on the torii's west post
-      { type: 'banner', x: 44, y: 84, height: 7.5 },
+      // (W2c-46) 6 m, not 7.5, and with the two dark bars of the crest (&bannercrest): the pole is a hairline from the overlook,
+      // and in the final check both critics read the 7.5 m plain cloths as "thin flat boards standing in the air".
+      { type: 'banner', x: 24, y: 76, height: 6, crest: 'hikiryo' },
+      { type: 'banner', x: 32, y: 76, height: 6, crest: 'hikiryo' },
+      { type: 'banner', x: 12, y: 100, height: 6, crest: 'hikiryo' },
+      { type: 'banner', x: 48, y: 118, height: 6, crest: 'hikiryo' },
+      { type: 'banner', x: 11, y: 122, height: 6, crest: 'hikiryo' }, // 5 m west of (16, 122), where its pole stood on the torii's west post
+      { type: 'banner', x: 44, y: 84, height: 6, crest: 'hikiryo' },
       // Clear the horses' backs and the line of the rail. Keep the stores between the groups of soldiers.
       { type: 'bales', x: 24.5, y: 104.5, count: 18 },
       { type: 'bales', x: 26, y: 93.5, count: 10 },

@@ -1,6 +1,6 @@
 // Up to eight fixed batches (the eighth is the mossy near rocks, only when a rock group sets `moss`); static rock matrices, shader LOD, and one reused pose/matrix for each moored hull.
 import * as THREE from '../vendor/three.module.min.js';
-import { WORKS as W, worksEnabled, worksMossEnabled, worksPlacementBatches, worksPolicy, worksMotion, worksCircles, fenceCircles } from './kamakura-works.js';
+import { WORKS as W, worksEnabled, worksMossEnabled, boatSizeEnabled, worksPlacementBatches, worksPolicy, worksMotion, worksCircles, fenceCircles } from './kamakura-works.js';
 import { WORKS_ART as A, worksRockGeometry, worksPierGeometry, worksBoatGeometry, worksFenceGeometry } from './kamakura-works-kit.js';
 import { addColliderCircles } from './collision.js';
 export const WORKS_SHADER_PARS = `
@@ -95,13 +95,14 @@ export function createKamakuraWorks(context) {
   const policy=worksPolicy(context.quality),uniforms={uWorksViewer:{value:viewer},uWorksNear:{value:policy.near},uWorksFar:{value:policy.far},uWorksKeep:{value:policy.keep}};
   const drawn={near:0,far:0,triangles:0,draws:0},work={distanceTests:0,matrixWrites:0};
   let result=null,ready=false,started=false,disposed=false,paused=false,clock=0,release=null,nearLimit=0,text='石 配置中';
-  const mossOn=worksMossEnabled(q);
+  const mossOn=worksMossEnabled(q),boatSizeOn=boatSizeEnabled(q);
   // Keep the original CPU cutoff for bare rocks, including the URL opt-out.
   const rockCenterY=p=>p.y+p.size*(mossOn&&p.moss?p.sy:1)/2;
   function setMatrix(mesh,index,p,boat=false) {
     const at=boat?p.pose:p;
     dummy.position.set(at.x,boat?at.y:p.y+p.size*p.sy/2,at.z);dummy.rotation.set(at.tiltX||0,at.yaw,at.tiltZ||0,'YXZ');
-    dummy.scale.set(boat?p.w:p.size*p.sx,boat?1:p.size*p.sy,boat?p.d:p.size*p.sz);dummy.updateMatrix();mesh.setMatrixAt(index,dummy.matrix);
+    const hull=boat&&boatSizeOn?p.size:1; // W2c-46: a mooring's own `size`, 1 unless the map asks
+    dummy.scale.set(boat?p.w*hull:p.size*p.sx,boat?1:p.size*p.sy,boat?p.d*hull:p.size*p.sz);dummy.updateMatrix();mesh.setMatrixAt(index,dummy.matrix);
   }
   function add(kind,far,geometry,items,tag='') {
     if(!geometry.attributes.position.count||!items.length){geometry.dispose();return;}

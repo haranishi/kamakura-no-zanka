@@ -11,7 +11,7 @@ import { SETS as S, SETS_LOOK, decodeSets, footprintOf, prepareSets, setsLook, s
 import { SETS_ART, buildSetsGeometries } from '../dist/valley/kamakura-sets-kit.js';
 
 const flat = { bounds: { minX: -2000, maxX: 2000, minZ: -2000, maxZ: 2000 }, heightAt: () => 5, waterAt: () => 0, slopeAt: () => 0, walkable: () => true };
-const OFF = Object.freeze({ thatch: false, baleWall: false, cloth: false, awningStripes: false, size: false, toriiBold: false, shade: false, cartWheel: false, market: false, crest: false });
+const OFF = Object.freeze({ thatch: false, baleWall: false, cloth: false, awningStripes: false, size: false, toriiBold: false, shade: false, cartWheel: false, market: false, crest: false, courses: false });
 const source = (extra = []) => ({
   schema: 'kz-sets/0.1',
   items: [
@@ -31,9 +31,10 @@ const digest = plan => createHash('sha256')
 const ofItem = (plan, list, index) => plan[list].filter(r => r.cx === plan.items[index].x && r.cz === plan.items[index].z);
 
 test('each look is on unless its flag is 0', () => {
-  const ON = { thatch: true, baleWall: true, cloth: true, awningStripes: true, size: true, toriiBold: true, shade: true, cartWheel: true, market: true, crest: true };
+  const ON = { thatch: true, baleWall: true, cloth: true, awningStripes: true, size: true, toriiBold: true, shade: true, cartWheel: true, market: true, crest: true, courses: true };
   assert.deepEqual(setsLook(''), ON);
-  assert.deepEqual(setsLook('?shedthatch=0&balewall=0&clothband=0&awningstripes=0&setsize=0&toriibold=0&campshade=0&cartwheel=0&marketshade=0&bannercrest=0'), OFF);
+  assert.deepEqual(setsLook('?shedthatch=0&balewall=0&clothband=0&awningstripes=0&setsize=0&toriibold=0&campshade=0&cartwheel=0&marketshade=0&bannercrest=0&thatchcourses=0'), OFF);
+  assert.deepEqual(setsLook('?thatchcourses=0'), { ...ON, courses: false });
   assert.deepEqual(setsLook('?marketshade=0'), { ...ON, market: false });
   assert.deepEqual(setsLook('?bannercrest=0'), { ...ON, crest: false });
   assert.deepEqual(setsLook('?campshade=0'), { ...ON, shade: false });
@@ -403,4 +404,40 @@ test('a banner with crest hikiryo draws two dark bars across its cloth; without 
   assert.equal(digest(prepareSets({ schema: 'kz-sets/0.1', items: [item] }, flat, { ...SETS_LOOK, crest: false })),
     digest(prepareSets({ schema: 'kz-sets/0.1', items: [plain] }, flat)));
   assert(!prepareSets({ schema: 'kz-sets/0.1', items: [plain] }, flat).cloth.some(q => q.role === 'clothBand'));
+});
+
+test('a thatched shed with courses lays each slope in bands, every second one darker; without the key or at &thatchcourses=0 one plain slope (W2c-46)', () => {
+  const shed = { type: 'shed', x: 0, y: 0, yaw: 150, size: [8, 4.5], roof: 'thatch', wall: 'back' };
+  const banded = { ...shed, courses: 5 };
+  const wrap = item => ({ schema: 'kz-sets/0.1', items: [item] });
+  assert.equal(decodeSets(wrap(banded)).items[0].courses, 5);
+  assert.equal(decodeSets(wrap(shed)).items[0].courses, undefined);
+  assert.equal(decodeSets(wrap({ ...shed, courses: 0 })).items[0].courses, 0);
+  for (const bad of [-1, S.thatchCoursesMax + 1, 2.5, '5', null]) assert.throws(() => decodeSets(wrap({ ...shed, courses: bad })), `courses ${bad}`);
+  assert.throws(() => decodeSets(wrap({ type: 'bales', x: 0, y: 0, count: 10, courses: 3 })), 'only a shed takes courses');
+  const slopes = plan => plan.solids.filter(r => r.op === 'quad' && r.role === 'thatchStraw');
+  const plain = prepareSets(wrap(shed), flat), laid = prepareSets(wrap(banded), flat);
+  assert.equal(slopes(plain).length, 2, 'one quad on each side');
+  assert.equal(slopes(laid).length, 10, 'five bands on each side');
+  // Per side the bands alternate between the slope's own tint and the darker course tone.
+  const base = slopes(plain)[0].tint;
+  for (const side of [0, 1]) {
+    const tints = slopes(laid).slice(side * 5, side * 5 + 5).map(r => r.tint);
+    tints.forEach((t, j) => assert(Math.abs(t - (j % 2 ? base * S.thatchCourseTone : base)) < 1e-9, `band ${j} of side ${side}: ${t}`));
+  }
+  // The bands tile the slope: their rings of corners meet edge to edge from eave to ridge, none above the plain slope's ridge.
+  const top = plan => Math.max(...slopes(plan).flatMap(r => r.pts.map(q => q.y)));
+  const low = plan => Math.min(...slopes(plan).flatMap(r => r.pts.map(q => q.y)));
+  assert(Math.abs(top(laid) - top(plain)) < 1e-9 && Math.abs(low(laid) - low(plain)) < 1e-9, 'the roof keeps its height and its eaves');
+  // Only the roof changes: the same colliders, and the same pieces other than the bands.
+  assert.deepEqual(laid.circles, plain.circles);
+  const without = plan => plan.solids.filter(r => !(r.op === 'quad' && r.role === 'thatchStraw'));
+  assert.deepEqual(without(laid), without(plain));
+  // Off, or with the board roof, the plan is the plain one to the byte.
+  assert.equal(digest(prepareSets(wrap(banded), flat, { ...SETS_LOOK, courses: false })), digest(plain));
+  assert.equal(digest(prepareSets(wrap(banded), flat, { ...SETS_LOOK, thatch: false })), digest(prepareSets(wrap(shed), flat, { ...SETS_LOOK, thatch: false })));
+  const board = { ...shed, roof: 'board' };
+  assert.equal(digest(prepareSets(wrap({ ...board, courses: 5 }), flat)), digest(prepareSets(wrap(board), flat)));
+  // A single band is the plain slope.
+  assert.equal(digest(prepareSets(wrap({ ...shed, courses: 1 }), flat)), digest(plain));
 });

@@ -27,6 +27,7 @@ export const WORKS = Object.freeze({
   pierTriangles: 600, // triangles per pier, including deck, supports, beams and bollards.
   waterline: .25, heave: .06, roll: 2, periodMin: 3, periodMax: 5, // m / m / degrees / seconds: moored hull motion.
   boatWidth: 1.8, boatLength: 7.5, sailWidth: 3, sailLength: 13.5, // m: existing harbour hull scale.
+  boatSizeMax: 1.6, // ratio: the largest `size` a mooring may ask (W2c-46: the lake boats a map's overlook must read as boats).
 });
 const W = WORKS, radians = Math.PI / 180;
 const finite = (v, lo, hi) => Number.isFinite(v) && v >= lo && v <= hi;
@@ -63,7 +64,7 @@ export function decodeWorks(source) {
       !finite(p.width_m,W.sizeMin,W.pierWidth) || !finite(p.deck_m,W.thickness,W.deckMax)) fail();
     ids.add(p.id);
   }
-  for (const m of moorings) if (!m || !finite(m.x,-W.coordinate,W.coordinate) || !finite(m.y,-W.coordinate,W.coordinate) || !finite(m.yaw_deg,0,360) || !['boat','sail'].includes(m.kind)) fail();
+  for (const m of moorings) if (!m || !finite(m.x,-W.coordinate,W.coordinate) || !finite(m.y,-W.coordinate,W.coordinate) || !finite(m.yaw_deg,0,360) || !['boat','sail'].includes(m.kind) || (m.size !== undefined && !finite(m.size,1,W.boatSizeMax))) fail();
   let fenceLength=0;
   for(const f of fences) {
     if(!f || typeof f.id!=='string' || !f.id.length || ids.has(f.id) || f.kind!=='rail' || !finite(f.height_m,W.fenceHeightMin,W.fenceHeightMax))fail();
@@ -76,6 +77,9 @@ export function decodeWorks(source) {
 export function worksEnabled(search = '') { const q = new URLSearchParams(search); return q.get('works') !== '0' && q.get('layers') !== '0'; }
 // Boulder moss is opt-in per rock group (`moss`: 0 or 1). `&moss=0` keeps every rock the bare stone.
 export function worksMossEnabled(search = '') { return new URLSearchParams(search).get('moss') !== '0'; }
+// (W2c-46) A mooring may carry `size` (1 to boatSizeMax), the ratio its hull is drawn at. `&boatsize=0` draws every hull at its
+// own width and length, as before.
+export function boatSizeEnabled(search = '') { return new URLSearchParams(search).get('boatsize') !== '0'; }
 export function worksPolicy(quality = 'standard', step = 0) {
   return { near: W.near * (1 - step * W.adaptDistance), far: (quality === 'light' ? W.farLight : W.far) * (1 - step * W.adaptDistance),
     keep: (quality === 'light' ? W.keepLight : 1) * (1 - step * W.adaptKeep) };
@@ -178,7 +182,7 @@ export function* worksPlacementBatches(source, terrain) {
   for(const p of data.piers) { result.piers.push(pierPlan(p,terrain));result.work.batches++;yield result; }
   for(let i=0;i<data.moorings.length;i++) {
     const m=data.moorings[i],sail=m.kind==='sail';
-    result.moorings.push({kind:m.kind,x:m.x,y:-W.waterline,z:-m.y,yaw:-m.yaw_deg*radians+Math.PI,w:sail?W.sailWidth:W.boatWidth,d:sail?W.sailLength:W.boatLength,
+    result.moorings.push({kind:m.kind,x:m.x,y:-W.waterline,z:-m.y,yaw:-m.yaw_deg*radians+Math.PI,w:sail?W.sailWidth:W.boatWidth,d:sail?W.sailLength:W.boatLength,size:m.size===undefined?1:m.size,
       phase:hash(i,71)*Math.PI*2,period:W.periodMin+(W.periodMax-W.periodMin)*hash(i,73),rank:hash(i,79),pose:{x:m.x,y:-W.waterline,z:-m.y,yaw:-m.yaw_deg*radians+Math.PI,tiltX:0,tiltZ:0}});
   }
   result.work.batches++;return result;
