@@ -5,6 +5,7 @@ import { mapWorld } from '../tools/make-map-world.mjs';
 import { validateBlueprint } from '../tools/lib/map-validate.mjs';
 import { createCoords, distPointToSegment } from '../tools/lib/map-geometry.mjs';
 import { prepareTracks, cutTracks, BAMBOO_MIN_HEIGHT } from '../tools/lib/map-tracks.mjs';
+import { MAP as SUWA } from '../tools/worlds/suwa.mjs';
 
 const SOIL = 4, FOREST = 3, BAMBOO = 5;
 
@@ -256,4 +257,63 @@ test('tracks: the validator names the bad key', () => {
   bad(bp => { bp.tracks[0].shade.dim = 2; }, /tracks\[0\]\.shade\.dim/);
   bad(bp => { bp.tracks[0].view.floor = 11; }, /tracks\[0\]\.view\.floor/);
   bad(bp => { bp.tracks = {}; }, /tracks: expected array/);
+});
+
+// The overlook's picture: 1600 x 900, a vertical field of view, positive pitch looking down (kamakura-fly.js).
+function overlookProjector(o, W = 1600, H = 900) {
+  const b = o.bearing * Math.PI / 180, p = o.pitch * Math.PI / 180, tv = Math.tan(o.fov * Math.PI / 360), th = tv * W / H;
+  return (x, y, z) => {
+    const dx = x - o.east, dy = y - o.north, dz = z - o.height;
+    const f = dx * Math.sin(b) + dy * Math.cos(b), r = dx * Math.cos(b) - dy * Math.sin(b);
+    const depth = f * Math.cos(p) - dz * Math.sin(p), up = f * Math.sin(p) + dz * Math.cos(p);
+    return [W / 2 + r / depth / th * W / 2, H / 2 - up / depth / tv * H / 2];
+  };
+}
+
+test('Suwa: the switchback climbs the east face in plain view of the overlook (WW31.2)', async () => {
+  const track = SUWA.tracks.find(t => t.id === 'switchback');
+  assert(track, 'no switchback');
+  const legs = legsOf(track);
+  // At least three turns, each a real switchback (the next leg turns back by more than a right angle).
+  assert(legs.length >= 4, 'fewer than three turns');
+  for (let i = 1; i < legs.length; i++) {
+    const u = [legs[i - 1].b[0] - legs[i - 1].a[0], legs[i - 1].b[1] - legs[i - 1].a[1]], v = [legs[i].b[0] - legs[i].a[0], legs[i].b[1] - legs[i].a[1]];
+    const cos = (u[0] * v[0] + u[1] * v[1]) / Math.hypot(...u) / Math.hypot(...v);
+    assert(cos < 0, `turn ${i} is not a switchback`);
+  }
+  const bpPlain = structuredClone(SUWA);
+  delete bpPlain.tracks;
+  const [withCut, without] = [await mapWorld(SUWA), await mapWorld(bpPlain)];
+  const ground = groundFn(SUWA, withCut.files);
+  const proj = overlookProjector(SUWA.meta.overlook);
+  // In the right part of the picture, below the buttons, and every leg 15 px thick or more across its middle.
+  for (const [i, L] of legs.entries()) {
+    for (const pt of [L.a, L.b]) {
+      const [px, py] = proj(pt[0], pt[1], ground(pt[0], pt[1]));
+      assert(px > 1200 && px < 1580 && py > 100 && py < 340, `leg ${i} point ${pt} at (${px.toFixed(0)}, ${py.toFixed(0)})`);
+    }
+    const mx = (L.a[0] + L.b[0]) / 2, my = (L.a[1] + L.b[1]) / 2, len = Math.hypot(L.b[0] - L.a[0], L.b[1] - L.a[1]);
+    const nx = -(L.b[1] - L.a[1]) / len, ny = (L.b[0] - L.a[0]) / len;
+    const at = (x, y) => proj(x, y, ground(x, y));
+    const left = at(mx + nx * L.half, my + ny * L.half), right = at(mx - nx * L.half, my - ny * L.half);
+    const a = at(L.a[0], L.a[1]), b = at(L.b[0], L.b[1]), dir = [b[0] - a[0], b[1] - a[1]], dl = Math.hypot(...dir);
+    const thick = Math.abs((left[0] - right[0]) * -dir[1] / dl + (left[1] - right[1]) * dir[0] / dl);
+    assert(thick >= 15, `leg ${i} is ${thick.toFixed(1)} px thick`);
+  }
+  // Nothing hides it any more; without the cut almost all of it was hidden.
+  const bp = { ...SUWA, __ground: ground };
+  const before = hiddenShare(bp, rowsOf(without.files), track), after = hiddenShare(bp, rowsOf(withCut.files), track);
+  assert(before > 0.8, `control: ${(before * 100).toFixed(0)} % hidden before`);
+  assert.equal(after, 0, `${(after * 100).toFixed(1)} % still hidden`);
+  // The face keeps its trees: around the track (5-30 m off its edge) there are at least as many as before.
+  const coords = createCoords(SUWA.grid);
+  const around = rows => rows.filter(r => { const [x, y] = posOf(coords, r), e = edgeDist(legs, x, y); return e > 5 && e <= 30; }).length;
+  assert(around(rowsOf(withCut.files)) >= around(rowsOf(without.files)), 'the face lost trees around the track');
+  // No tree further than 80 m from the track changes.
+  const kept = new Set(rowsOf(withCut.files).map(r => r.join()));
+  for (const r of rowsOf(without.files)) {
+    if (kept.has(r.join())) continue;
+    const [x, y] = posOf(coords, r);
+    assert(edgeDist(legs, x, y) < 80, `a tree ${edgeDist(legs, x, y).toFixed(0)} m from the track changed`);
+  }
 });

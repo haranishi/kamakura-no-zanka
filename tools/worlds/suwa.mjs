@@ -365,6 +365,23 @@ export const MAP = freeze({
     { species: 'deciduous', x: 48, y: 162, height: 22, crown: 9 },
     { species: 'cedar', x: 34.5, y: 160.5, height: 26, crown: 10 },
   ],
+  // W2c-46 (WW31.2): the mountain path climbs on up the east face in switchbacks, from its bend at (93, 160) to the mist.
+  // The overlook sees this face 15-19 degrees down past a wall of 16-28 m crowns, so a road across the slope showed
+  // nothing even with every tree within 5.5 m felled. The climbs run 19-26 degrees off the line of sight and the
+  // traverses across it; they are 5 m and 11 m wide so both show about 15-20 px thick from the overlook. After the trees
+  // are placed (no other tree moves), the crowns across the sight lines are lowered or felled, the opened floor is
+  // shaded, and low trees are planted back under the sight lines so the face still reads as forest (map-tracks.mjs).
+  tracks: [
+    {
+      id: 'switchback',
+      xy: [[93, 160], [98.1, 210.2], [119.9, 193.8], [122.7, 250], [143.6, 227.9], [156.5, 295.7]],
+      width: [5, 11, 5, 11, 5],
+      clear: 1,
+      view: { margin: 0.5, floor: 2 },
+      shade: { radius: 6, dim: 0.6 },
+      fill: { spacing: 3, radius: 6, height: [3, 8], gap: 2 },
+    },
+  ],
   houses: {
     forms: true, // W2c-34: deep-eaved house shapes made in code (tools/lib/map-house-forms.mjs)
     roofs: {
