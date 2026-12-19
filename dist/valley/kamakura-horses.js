@@ -15,6 +15,10 @@ export const HORSES = Object.freeze({
   trainGap: 3, // m: centre-to-centre spacing inside a pack train (nose-to-tail gap ~0.8 m).
   riderGapMin: 3.5, riderGapMax: 6, // m: along-road spacing inside a riding party.
   riderAbreastWidth: 3, riderEdge: .55, riderAbreastHalf: .85, riderStagger: .65, // m: two-abreast formation controls.
+  // (W2c-46, requirement WW31) A riding party may grow with distance up to riderFarSizeMax: drawn at its size within
+  // riderFarNear of the viewer and at `far_size` from riderFarFar on, so that a column 110 to 190 m from an overlook reads as
+  // riders, while anyone on the road beside it sees horses no larger than before. Only entries that give `far_size` grow.
+  riderFarSizeMax: 1.5, riderFarNear: 60, riderFarFar: 110, // ratio / m / m
   defaultRoadWidth: 2.5, minRoad: 2, // m: fallback width for patch paths without width_m / shortest road a horse is put on.
   handlerAhead: 3, handlerSide: .35, handlerHandBack: .1, // m: handler offset ahead of first horse and to the right; the hand is this much nearer the horse.
   groupGap: 3, // m: least free road between one group's tail and the next group's head (decides how many groups fit a road).
@@ -33,6 +37,9 @@ export const HORSES = Object.freeze({
   coats: Object.freeze([0x6b3a1e, 0x5c3018, 0x744123, 0x62341a, 0x3f2314, 0x331c11, 0x864420, 0x793b1a, 0x9b7a4c, 0x8d8c87]),
   // Armour lacing colours (sRGB hex): indigo, black, dark red, a few with white.
   lacing: Object.freeze([0x223656, 0x1c2d48, 0x294168, 0x1b1d20, 0x24262b, 0x6d231e, 0x5b1c18, 0xc8c1b0]),
+  // (W2c-46) Pale armour for a riding party with `bright: true` (white-laced and scarlet-laced, both of the period), so that
+  // far off the rider parts from his dark horse. Drawn after the lacing colours in the view's palette.
+  brightLacing: Object.freeze([0xb8382a, 0xe2dccb, 0xc4402c]),
 });
 
 export const HORSE_GAITS = Object.freeze({ stand: 0, graze: 1, walk: 2, trot: 3, gallop: 4 });
@@ -99,7 +106,7 @@ const TAU = Math.PI * 2;
 const DEG = Math.PI / 180;
 const TRAIN_KEYS = new Set(['road', 'count', 'size', 'speed', 'load', 'handler', 'handler_cloth', 'reverse']);
 const HANDLER_COLOURS = 5; // Indices into the existing traveller palette. The crowd layer depends on this module.
-const RIDER_KEYS = new Set(['road', 'count', 'size', 'speed', 'reverse']);
+const RIDER_KEYS = new Set(['road', 'count', 'size', 'speed', 'reverse', 'far_size', 'bright']);
 const STANDING_KEYS = new Set(['x', 'y', 'yaw', 'pose', 'load', 'rider']);
 const ROOT_KEYS = new Set(['trains', 'riders', 'standing']);
 const TRAIN_LOADS = new Set(['bales', 'bundles', 'none']);
@@ -140,6 +147,23 @@ export function horsesEnabled(search = '') {
 export function horseDustEnabled(search = '') {
   const q = new URLSearchParams(search);
   return horsesEnabled(search) && q.get('horsedust') !== '0';
+}
+
+// `&riderbright=0` draws a party with `bright: true` in the ordinary lacing colours (as before W2c-46).
+export function riderBrightEnabled(search = '') {
+  return new URLSearchParams(search).get('riderbright') !== '0';
+}
+
+// `&riderfar=0` draws every riding party at its size at every distance (no `far_size` growth, as before W2c-46).
+export function riderFarSizeEnabled(search = '') {
+  return new URLSearchParams(search).get('riderfar') !== '0';
+}
+
+// The scale a horse is drawn at, relative to its own scale, at distance d (m) from the viewer: 1 for every horse but a rider
+// of a party with a `far_size`, who grows smoothly from his size at riderFarNear to the far size at riderFarFar.
+export function horseDistanceScale(h, d) {
+  if (!h.farScale || h.farScale === 1) return 1;
+  return 1 + (h.farScale - 1) * smoothstep(H.riderFarNear, H.riderFarFar, d);
 }
 
 export function horsesPolicy(quality = 'standard', step = 0) {
@@ -203,12 +227,16 @@ export function validateHorses(value) {
     if (!finite(r.speed, H.riderSpeedMin, H.riderSpeedMax)) fail();
     const reverse = r.reverse === undefined ? false : r.reverse;
     if (typeof reverse !== 'boolean') fail();
+    const farSize = r.far_size === undefined ? 1 : r.far_size;
+    if (!finite(farSize, 1, H.riderFarSizeMax)) fail();
+    const bright = r.bright === undefined ? false : r.bright;
+    if (typeof bright !== 'boolean') fail();
     const sizes = [];
     for (let g = 0; g < r.count; g++) {
       const sz = groupSize(202, ei, g, r.size[0], r.size[1]);
       sizes.push(sz); total += sz;
     }
-    return { road: r.road, count: r.count, size: [r.size[0], r.size[1]], speed: r.speed, reverse, sizes };
+    return { road: r.road, count: r.count, size: [r.size[0], r.size[1]], speed: r.speed, reverse, sizes, farSize, bright };
   });
 
   const standing = rawStanding.map(s => {
@@ -309,6 +337,7 @@ export function prepareHorses(context) {
   const horses = [];
   const handlers = [];
   const useCloth = new URLSearchParams(context.search).get('handlercloth') !== '0';
+  const grows = riderFarSizeEnabled(context.search), brightens = riderBrightEnabled(context.search);
   const terrain = context?.game?.terrain || context?.terrain;
   let switchedOff = 0, trainHorses = 0, riderHorses = 0, standingHorses = 0, trimmed = 0, standingDropped = 0;
   let serial = 0;
@@ -402,7 +431,10 @@ export function prepareHorses(context) {
     const slotIdx = roadSeen.get(key) || 0; roadSeen.set(key, slotIdx + 1);
     const slotCount = roadSlots.get(key) || 1;
     const abreast = width >= H.riderAbreastWidth;
-    const longest = Math.max(0, (abreast ? Math.ceil(r.size[1] / 2) : r.size[1]) - 1) * H.riderGapMax + (abreast ? H.riderStagger : 0);
+    // A party that grows with distance keeps its gaps in proportion (W2c-46): at 3.5 m a grown horse's nose met the rump ahead,
+    // and the file read as one clump.
+    const gapScale = grows ? r.farSize : 1, gapMin = H.riderGapMin * gapScale, gapMax = H.riderGapMax * gapScale;
+    const longest = Math.max(0, (abreast ? Math.ceil(r.size[1] / 2) : r.size[1]) - 1) * gapMax + (abreast ? H.riderStagger : 0);
     const fit = Math.floor(length / (longest + H.groupGap));
     if (fit < 1) { switchedOff++; continue; }
     const count = Math.min(r.count, fit);
@@ -416,7 +448,7 @@ export function prepareHorses(context) {
     for (let g = 0; g < count; g++) {
       const sz = r.sizes[g];
       const rows = abreast ? Math.ceil(sz / 2) : sz;
-      const groupSpan = Math.max(0, rows - 1) * H.riderGapMax;
+      const groupSpan = Math.max(0, rows - 1) * gapMax;
       const maxJitter = Math.max(0, Math.min(spacing * H.jitter, (spacing - groupSpan - 4) * .4));
       const jitter = (horseHash(ei * 23 + g, 2, 71) * 2 - 1) * maxJitter;
       const leadS0 = (g + phaseShift) * spacing + jitter;
@@ -427,19 +459,20 @@ export function prepareHorses(context) {
         const scale = H.scaleMin + (H.scaleMax - H.scaleMin) * horseHash(idx, 5, 73);
         const seed = horseHash(idx, 6, 79);
         const coatIndex = Math.floor(horseHash(idx, 7, 83) * H.coats.length);
-        const laceIndex = Math.floor(horseHash(idx, 8, 89) * H.lacing.length);
+        const laceHash = horseHash(idx, 8, 89);
+        const laceIndex = r.bright && brightens ? H.lacing.length + Math.floor(laceHash * H.brightLacing.length) : Math.floor(laceHash * H.lacing.length);
         const crest = horseHash(idx, 9, 97) < 1 / 3;
         let s0, side;
         if (abreast) {
           const isSecond = (m & 1) === 1;
-          if (!isSecond && m > 0) rowOffset += H.riderGapMin + (H.riderGapMax - H.riderGapMin) * horseHash(ei * 37 + g, m, 101);
+          if (!isSecond && m > 0) rowOffset += gapMin + (gapMax - gapMin) * horseHash(ei * 37 + g, m, 101);
           const stagger = isSecond ? -(H.riderStagger * (.4 + .6 * horseHash(ei * 37 + g, m, 103))) : 0;
           s0 = leadS0 - rowOffset + stagger;
           const lane = isSecond ? 1 : -1;
           const rawSide = lane * Math.min(H.riderAbreastHalf, halfW * .72) + (horseHash(ei * 37 + g, m, 107) - .5) * .24;
           side = clamp(rawSide, -halfW, halfW);
         } else {
-          if (m > 0) rowOffset += H.riderGapMin + (H.riderGapMax - H.riderGapMin) * horseHash(ei * 37 + g, m, 101);
+          if (m > 0) rowOffset += gapMin + (gapMax - gapMin) * horseHash(ei * 37 + g, m, 101);
           s0 = leadS0 - rowOffset;
           side = clamp((horseHash(ei * 37 + g, m, 107) * 2 - 1) * Math.min(.35, halfW), -halfW, halfW);
         }
@@ -449,7 +482,7 @@ export function prepareHorses(context) {
           moving: true, route, length, speed: r.speed, reverse: r.reverse,
           s0, side, scale, seed, coatIndex, coat: H.coats[coatIndex],
           gait, gaitId, pose: gait, load: 'saddle', loadCode: HORSE_LOADS.saddle,
-          rider: true, crest, laceIndex, lacing: H.lacing[laceIndex],
+          rider: true, crest, laceIndex, lacing: laceIndex < H.lacing.length ? H.lacing[laceIndex] : H.brightLacing[laceIndex - H.lacing.length], farScale: grows ? r.farSize : 1,
           led: false, handled: false, handSide: 0, rope: 0,
           x: 0, y: 0, z: 0, yaw: 0, pitch: 0, alpha: 1, phase: 0,
         };

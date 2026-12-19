@@ -11,7 +11,7 @@ import { SETS as S, SETS_LOOK, decodeSets, footprintOf, prepareSets, setsLook, s
 import { SETS_ART, buildSetsGeometries } from '../dist/valley/kamakura-sets-kit.js';
 
 const flat = { bounds: { minX: -2000, maxX: 2000, minZ: -2000, maxZ: 2000 }, heightAt: () => 5, waterAt: () => 0, slopeAt: () => 0, walkable: () => true };
-const OFF = Object.freeze({ thatch: false, baleWall: false, cloth: false, awningStripes: false, size: false, toriiBold: false });
+const OFF = Object.freeze({ thatch: false, baleWall: false, cloth: false, awningStripes: false, size: false, toriiBold: false, shade: false, cartWheel: false, market: false, crest: false, courses: false });
 const source = (extra = []) => ({
   schema: 'kz-sets/0.1',
   items: [
@@ -31,9 +31,14 @@ const digest = plan => createHash('sha256')
 const ofItem = (plan, list, index) => plan[list].filter(r => r.cx === plan.items[index].x && r.cz === plan.items[index].z);
 
 test('each look is on unless its flag is 0', () => {
-  const ON = { thatch: true, baleWall: true, cloth: true, awningStripes: true, size: true, toriiBold: true };
+  const ON = { thatch: true, baleWall: true, cloth: true, awningStripes: true, size: true, toriiBold: true, shade: true, cartWheel: true, market: true, crest: true, courses: true };
   assert.deepEqual(setsLook(''), ON);
-  assert.deepEqual(setsLook('?shedthatch=0&balewall=0&clothband=0&awningstripes=0&setsize=0&toriibold=0'), OFF);
+  assert.deepEqual(setsLook('?shedthatch=0&balewall=0&clothband=0&awningstripes=0&setsize=0&toriibold=0&campshade=0&cartwheel=0&marketshade=0&bannercrest=0&thatchcourses=0'), OFF);
+  assert.deepEqual(setsLook('?thatchcourses=0'), { ...ON, courses: false });
+  assert.deepEqual(setsLook('?marketshade=0'), { ...ON, market: false });
+  assert.deepEqual(setsLook('?bannercrest=0'), { ...ON, crest: false });
+  assert.deepEqual(setsLook('?campshade=0'), { ...ON, shade: false });
+  assert.deepEqual(setsLook('?cartwheel=0'), { ...ON, cartWheel: false });
   assert.deepEqual(setsLook('?awningstripes=0'), { ...ON, awningStripes: false });
   assert.deepEqual(setsLook('?toriibold=0'), { ...ON, toriiBold: false });
   assert.deepEqual(setsLook('?balewall=0'), { ...ON, baleWall: false });
@@ -85,9 +90,12 @@ test('size builds a cart or a bale stack larger about its own place, colliders a
   }
   // A larger wheel keeps its proportions: the rim and the tread grow with it.
   // Every vertex of the cart as the kit builds it lies k times as far from the piece's place as at size 1: the wheel's tread, rim
-  // and hub included (a tread left at its old thickness would put its vertices off this).
+  // and hub included (a tread left at its old thickness would put its vertices off this). With &cartwheel=0: the stout wheel
+  // of a larger cart (W2c-46) is a different shape, tested on its own.
+  const slim = { ...SETS_LOOK, cartWheel: false };
   const verts = plan => Array.from(buildSetsGeometries(plan).solidNear.attributes.position.array);
-  const p1 = one({ type: 'cart', x: 0, y: 0 }), pk = one({ type: 'cart', x: 0, y: 0, size: k });
+  const p1 = prepareSets({ schema: 'kz-sets/0.1', items: [{ type: 'cart', x: 0, y: 0 }] }, flat, slim);
+  const pk = prepareSets({ schema: 'kz-sets/0.1', items: [{ type: 'cart', x: 0, y: 0, size: k }] }, flat, slim);
   const [cx, cy, cz] = [p1.items[0].x, p1.items[0].deck, p1.items[0].z], v1 = verts(p1), vk = verts(pk);
   assert.equal(vk.length, v1.length);
   const off = [];
@@ -309,4 +317,158 @@ test('toriibold: thicker posts and beams in proportion to the width; at 0 the to
   assert.deepEqual(beams(prepareSets(torii, flat, OFF)), [[7.8, 0.16], [6.2, 0.11]]);
   assert.deepEqual(beams(prepareSets(torii, flat)), [[7.8, 0.35], [6.2, 0.225]]);
   assert.notEqual(digest(prepareSets(torii, flat)), digest(prepareSets(torii, flat, OFF)));
+});
+
+// (W2c-46) The raked sun shade and the stout wheels of a larger cart, for the camp the overlook sees from 160 m.
+test('a shade is plain linen raked low in front and high at the back; &campshade=0 builds the awning it replaced', () => {
+  const item = { type: 'tent', x: 3, y: 4, yaw: 160, style: 'shade', size: [12, 6] };
+  assert.equal(decodeSets({ schema: 'kz-sets/0.1', items: [item] }).items[0].style, 'shade');
+  const plan = prepareSets({ schema: 'kz-sets/0.1', items: [item] }, flat);
+  const cloth = plan.cloth.filter(q => q.role === 'cloth' || q.role === 'clothShade' || q.role === 'clothDye');
+  assert(cloth.length > 0);
+  assert(!plan.cloth.some(q => q.role === 'clothDye'), 'no indigo stripes: the shade is linen');
+  assert(cloth.some(q => q.role === 'clothShade') && cloth.some(q => q.role === 'cloth'), 'sewn widths of linen, every other one a shade darker');
+  // The legs: front pair (local -Z, toward the yaw) at shadeFront, back pair at shadeBack.
+  const legTops = plan.solids.filter(r => r.op === 'pole' && Math.abs(r.ax - r.bx) < 1e-9 && Math.abs(r.az - r.bz) < 1e-9).map(r => Math.max(r.ay, r.by));
+  const deck = plan.items[0].deck;
+  assert(legTops.some(y => Math.abs(y - deck - S.shadeFront) < 1e-6), 'front legs at the low edge');
+  assert(legTops.some(y => Math.abs(y - deck - S.shadeBack) < 1e-6), 'back legs at the high edge');
+  assert(S.shadeBack - S.shadeFront >= 1.4, 'raked enough to show its top to a viewer in front');
+  // Off: the same piece as an awning of the same size, to the record.
+  const off = prepareSets({ schema: 'kz-sets/0.1', items: [item] }, flat, { ...SETS_LOOK, shade: false });
+  const awning = prepareSets({ schema: 'kz-sets/0.1', items: [{ ...item, style: 'awning' }] }, flat);
+  assert.equal(digest(off), digest(awning));
+  assert.throws(() => decodeSets({ schema: 'kz-sets/0.1', items: [{ ...item, style: 'canopy' }] }));
+});
+
+test('a larger cart has stout dark wheels; an unsized cart and &cartwheel=0 keep the slim ones', () => {
+  const wheels = (item, look) => prepareSets({ schema: 'kz-sets/0.1', items: [item] }, flat, look).solids.filter(r => r.op === 'wheel');
+  const big = wheels({ type: 'cart', x: 0, y: 0, load: 'bales', size: 1.3 });
+  assert.equal(big.length, 2);
+  for (const w of big) {
+    assert.equal(w.role, 'woodDark');
+    assert.deepEqual([w.rim, w.tread, w.spoke, w.hub], [S.boldRim, S.boldTread, S.boldSpoke, S.boldHub]);
+    // The drawn rim is over 20 cm: from the overlook (7.5 pixels a metre) the wheel reads as a dark ring, not a hairline.
+    assert(w.rim * w.s >= .19, `rim ${w.rim * w.s} m`);
+  }
+  for (const w of [...wheels({ type: 'cart', x: 0, y: 0, load: 'bales' }), ...wheels({ type: 'cart', x: 0, y: 0, size: 1.3 }, { ...SETS_LOOK, cartWheel: false })]) {
+    assert.equal(w.role, 'wood');
+    assert.equal(w.rim, undefined);
+  }
+  // The kit builds the stout wheel: its rim's inner radius is smaller than the slim wheel's at the same size.
+  const radii = look => {
+    const g = buildSetsGeometries(prepareSets({ schema: 'kz-sets/0.1', items: [{ type: 'cart', x: 0, y: 0, size: 1.3 }] }, flat, look)).solidNear;
+    return g.attributes.position.count;
+  };
+  assert.equal(radii(SETS_LOOK), radii({ ...SETS_LOOK, cartWheel: false }), 'the same vertex count: only the proportions change');
+});
+
+// (W2c-46) Fuchu's market and camp banners, as the overlook must read them (120 m and 35 m off).
+test('a market awning is raked like the shade, in strips of indigo and linen; &marketshade=0 builds the flat awning', () => {
+  const item = { type: 'tent', x: 3, y: 4, yaw: 200, style: 'market', size: [5, 3.5] };
+  assert.equal(decodeSets({ schema: 'kz-sets/0.1', items: [item] }).items[0].style, 'market');
+  const plan = prepareSets({ schema: 'kz-sets/0.1', items: [item] }, flat);
+  const panels = plan.cloth.filter(q => q.role === 'cloth' || q.role === 'clothDye');
+  const dyed = panels.filter(q => q.role === 'clothDye').length, linen = panels.filter(q => q.role === 'cloth').length;
+  assert(dyed > 0 && dyed === linen, `as many indigo strips as linen (${dyed}, ${linen})`);
+  assert(!plan.cloth.some(q => q.role === 'clothShade'), 'no darker linen widths: the strips are the pattern');
+  // Strips about a metre wide, an even count: 6 on 5 m.
+  assert.equal(2 * Math.max(1, Math.round(5 / (2 * S.marketStripe))), 6);
+  const legTops = plan.solids.filter(r => r.op === 'pole' && Math.abs(r.ax - r.bx) < 1e-9 && Math.abs(r.az - r.bz) < 1e-9).map(r => Math.max(r.ay, r.by));
+  const deck = plan.items[0].deck;
+  assert(legTops.some(y => Math.abs(y - deck - S.shadeFront) < 1e-6), 'front legs at the shade\'s low edge');
+  assert(legTops.some(y => Math.abs(y - deck - S.shadeBack) < 1e-6), 'back legs at the shade\'s high edge');
+  // The far LOD keeps the strips' boundaries.
+  assert(plan.farSolids.filter(q => q.role === 'clothDye').length > 0);
+  const off = prepareSets({ schema: 'kz-sets/0.1', items: [item] }, flat, { ...SETS_LOOK, market: false });
+  assert.equal(digest(off), digest(prepareSets({ schema: 'kz-sets/0.1', items: [{ ...item, style: 'awning' }] }, flat)));
+  // A shade stays plain linen with the market look on.
+  const shade = prepareSets({ schema: 'kz-sets/0.1', items: [{ ...item, style: 'shade' }] }, flat);
+  assert(!shade.cloth.some(q => q.role === 'clothDye'));
+});
+
+test('a banner with crest hikiryo draws two dark bars across its cloth; without the key or at &bannercrest=0 the plain nobori', () => {
+  const item = { type: 'banner', x: 0, y: 0, height: 4.5, crest: 'hikiryo' };
+  assert.equal(decodeSets({ schema: 'kz-sets/0.1', items: [item] }).items[0].crest, 'hikiryo');
+  assert.equal(decodeSets({ schema: 'kz-sets/0.1', items: [{ ...item, crest: undefined }] }).items[0].crest, undefined);
+  assert.throws(() => decodeSets({ schema: 'kz-sets/0.1', items: [{ ...item, crest: 'mon' }] }));
+  const plan = prepareSets({ schema: 'kz-sets/0.1', items: [item] }, flat);
+  const bars = plan.cloth.filter(q => q.role === 'clothBand'), cloth = plan.cloth.filter(q => q.role === 'cloth');
+  // Three columns across, two bar rows, six cloth rows.
+  assert.equal(bars.length, 3 * S.noboriCrestBars.length);
+  assert.equal(cloth.length, 3 * (S.noboriCrestRows.length - 1 - S.noboriCrestBars.length));
+  for (const q of plan.cloth) assert.equal(q.lift, S.noboriLift, 'the bars take the cloth\'s soft light too');
+  // Each bar is a tenth of the cloth's drop: 0.35 m on a 4.5 m banner, some 9 pixels from fuchu's overlook 35 m off.
+  for (const j of S.noboriCrestBars) assert(Math.abs(S.noboriCrestRows[j] - S.noboriCrestRows[j - 1] - .1) < 1e-9);
+  const plain = { type: 'banner', x: 0, y: 0, height: 4.5 };
+  assert.equal(digest(prepareSets({ schema: 'kz-sets/0.1', items: [item] }, flat, { ...SETS_LOOK, crest: false })),
+    digest(prepareSets({ schema: 'kz-sets/0.1', items: [plain] }, flat)));
+  assert(!prepareSets({ schema: 'kz-sets/0.1', items: [plain] }, flat).cloth.some(q => q.role === 'clothBand'));
+});
+
+test('a thatched shed with courses lays each slope in bands, every second one darker; without the key or at &thatchcourses=0 one plain slope (W2c-46)', () => {
+  const shed = { type: 'shed', x: 0, y: 0, yaw: 150, size: [8, 4.5], roof: 'thatch', wall: 'back' };
+  const banded = { ...shed, courses: 5 };
+  const wrap = item => ({ schema: 'kz-sets/0.1', items: [item] });
+  assert.equal(decodeSets(wrap(banded)).items[0].courses, 5);
+  assert.equal(decodeSets(wrap(shed)).items[0].courses, undefined);
+  assert.equal(decodeSets(wrap({ ...shed, courses: 0 })).items[0].courses, 0);
+  for (const bad of [-1, S.thatchCoursesMax + 1, 2.5, '5', null]) assert.throws(() => decodeSets(wrap({ ...shed, courses: bad })), `courses ${bad}`);
+  assert.throws(() => decodeSets(wrap({ type: 'bales', x: 0, y: 0, count: 10, courses: 3 })), 'only a shed takes courses');
+  const slopes = plan => plan.solids.filter(r => r.op === 'quad' && r.role === 'thatchStraw');
+  const plain = prepareSets(wrap(shed), flat), laid = prepareSets(wrap(banded), flat);
+  assert.equal(slopes(plain).length, 2, 'one quad on each side');
+  assert.equal(slopes(laid).length, 10, 'five bands on each side');
+  // Per side the bands alternate between the slope's own tint and the darker course tone.
+  const base = slopes(plain)[0].tint;
+  for (const side of [0, 1]) {
+    const tints = slopes(laid).slice(side * 5, side * 5 + 5).map(r => r.tint);
+    tints.forEach((t, j) => assert(Math.abs(t - (j % 2 ? base * S.thatchCourseTone : base)) < 1e-9, `band ${j} of side ${side}: ${t}`));
+  }
+  // The bands tile the slope: their rings of corners meet edge to edge from eave to ridge, none above the plain slope's ridge.
+  const top = plan => Math.max(...slopes(plan).flatMap(r => r.pts.map(q => q.y)));
+  const low = plan => Math.min(...slopes(plan).flatMap(r => r.pts.map(q => q.y)));
+  assert(Math.abs(top(laid) - top(plain)) < 1e-9 && Math.abs(low(laid) - low(plain)) < 1e-9, 'the roof keeps its height and its eaves');
+  // Only the roof changes: the same colliders, and the same pieces other than the bands.
+  assert.deepEqual(laid.circles, plain.circles);
+  const without = plan => plan.solids.filter(r => !(r.op === 'quad' && r.role === 'thatchStraw'));
+  assert.deepEqual(without(laid), without(plain));
+  // Off, or with the board roof, the plan is the plain one to the byte.
+  assert.equal(digest(prepareSets(wrap(banded), flat, { ...SETS_LOOK, courses: false })), digest(plain));
+  assert.equal(digest(prepareSets(wrap(banded), flat, { ...SETS_LOOK, thatch: false })), digest(prepareSets(wrap(shed), flat, { ...SETS_LOOK, thatch: false })));
+  const board = { ...shed, roof: 'board' };
+  assert.equal(digest(prepareSets(wrap({ ...board, courses: 5 }), flat)), digest(prepareSets(wrap(board), flat)));
+  // A single band is the plain slope.
+  assert.equal(digest(prepareSets(wrap({ ...shed, courses: 1 }), flat)), digest(plain));
+});
+
+test('thatch courses: the bands of a slope meet edge to edge from eave to ridge and face as the plain slope does, for any count and either ridge direction (W2c-46)', () => {
+  const wrap = item => ({ schema: 'kz-sets/0.1', items: [item] });
+  const slopes = plan => plan.solids.filter(r => r.op === 'quad' && r.role === 'thatchStraw');
+  const key = p => [p.x, p.y, p.z].map(v => v.toFixed(6)).join();
+  const edge = (r, top) => r.pts.slice().sort((a, b) => top ? b.y - a.y : a.y - b.y).slice(0, 2).map(key).sort().join('|');
+  const normal = r => {
+    const [a, b, c] = r.pts, u = [b.x - a.x, b.y - a.y, b.z - a.z], v = [c.x - a.x, c.y - a.y, c.z - a.z];
+    const n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]], m = Math.hypot(...n);
+    return n.map(x => x / m);
+  };
+  for (const size of [[8, 4.5], [4.5, 6.5]]) { // wider than deep, and deeper than wide (a shed is 4-16 by 2.5-7 m)
+    const shed = { type: 'shed', x: 0, y: 0, yaw: 150, size, roof: 'thatch', wall: 'back' };
+    const plain = slopes(prepareSets(wrap(shed), flat));
+    for (const courses of [2, 5, S.thatchCoursesMax]) {
+      const all = slopes(prepareSets(wrap({ ...shed, courses }), flat));
+      assert.equal(all.length, 2 * courses, `size ${size}, courses ${courses}`);
+      for (const side of [0, 1]) {
+        const bands = all.slice(side * courses, (side + 1) * courses), n0 = normal(plain[side]);
+        assert(n0[1] > 0, 'the plain slope faces up');
+        for (const [j, band] of bands.entries()) {
+          const n = normal(band);
+          assert(n[0] * n0[0] + n[1] * n0[1] + n[2] * n0[2] > 0.999, `size ${size}, courses ${courses}, side ${side}: band ${j} faces another way`);
+          if (j) assert.equal(edge(bands[j - 1], true), edge(band, false), `size ${size}, courses ${courses}, side ${side}: band ${j - 1} does not meet band ${j}`);
+        }
+        assert.equal(edge(bands[0], false), edge(plain[side], false), 'the first band starts at the plain slope\'s eave');
+        assert.equal(edge(bands[courses - 1], true), edge(plain[side], true), 'the last band ends at the plain slope\'s ridge');
+      }
+    }
+  }
 });

@@ -15,7 +15,8 @@ const g33 = v => Number.isInteger(v) ? v.toFixed(1) : String(v);
 // `flow` (W2c-40): the white flecks on the flow's axes, unturned; false gives the turned lattice of W2c-39b.
 // `far` (W2c-41): the flecks' contrast and the fine ripples' tilt fall off with distance; false gives W2c-40.
 // `wide` (W2c-42): only on a wide river (the ribbon's half width, WATER_LOOK.whiteWideM); false gives W2c-41 (every river).
-export function riverLookSwaps(flow = true, far = true, wide = true) {
+// `froth` (W2c-46): meta.water_look.froth, 0 leaves the text as before (WATER_LOOK.frothBright, frothBoost).
+export function riverLookSwaps(flow = true, far = true, wide = true, froth = 0) {
   const F = 'fragmentShader', V = 'vertexShader';
   const cut = flow ? WL.whiteFlowCut : WL.whiteCut;
   const turn = flow ? '' : `
@@ -27,6 +28,9 @@ export function riverLookSwaps(flow = true, far = true, wide = true) {
             slope*=1.0-${g33(WL.rippleMidCut)}*smoothstep(${g33(WL.rippleMidM[0])},${g33(WL.rippleMidM[1])},waterDistance)${gate};` : '';
   const soften = far ? `
             lookFleck=mix(${g33(WL.whiteFarMean)},lookFleck,mix(1.0,${g33(WL.whiteFarContrast)},smoothstep(${g33(WL.whiteNearM[0])},${g33(WL.whiteNearM[1])},waterDistance)*(1.0-smoothstep(${g33(WL.whiteFallSlope[0])},${g33(WL.whiteFallSlope[1])},vWSlope))${gate}));` : '';
+  const boost = froth > 0 ? `
+            lookFleck=min(1.0,lookFleck*(1.0+${g33(+(froth * WL.frothBoost).toFixed(4))}*(1.0-lookFar)));` : '';
+  const whiteColor = froth > 0 ? WL.whiteColor.map(c => +(c * (1 + froth * WL.frothBright)).toFixed(4)) : WL.whiteColor;
   return [
     [V, 'attribute float waterDepth;', 'attribute float waterDepth; attribute float waterSlope; varying float vWSlope;'],
     [V, 'vWDepth = waterDepth;', 'vWDepth = waterDepth; vWSlope = waterSlope;'],
@@ -65,10 +69,10 @@ export function riverLookSwaps(flow = true, far = true, wide = true) {
             vec2 lookFleckP=vec2(vWUv.x*vWHalf/${g33(WL.whiteFleckM[0])},(vWUv.y-uTime*vWFlow.z*${g33(WL.whiteFleckSpeed)})/${g33(WL.whiteFleckM[1])});
             lookFleckP+=(vec2(shoreNoise(lookFleckP/${g33(WL.whiteBendCells)}+vec2(3.1,7.7)),shoreNoise(lookFleckP/${g33(WL.whiteBendCells)}+vec2(9.4,1.3)))-.5)*${g33(WL.whiteBendShift)};${turn}
             float lookCut=.65*shoreNoise(lookFleckP)+.35*shoreNoise(lookFleckP*2.3+vec2(5.3,1.7));
-            lookFleck=mix(smoothstep(${g33(cut)},${g33(+(cut + 0.3).toFixed(3))},lookCut)*(.55+.45*shoreNoise(lookFleckP*1.7+vec2(8.1,4.4))),lookFleck,lookFar);${soften}
+            lookFleck=mix(smoothstep(${g33(cut)},${g33(+(cut + 0.3).toFixed(3))},lookCut)*(.55+.45*shoreNoise(lookFleckP*1.7+vec2(8.1,4.4))),lookFleck,lookFar);${soften}${boost}
           }
           lookWhite=lookSteep*lookFleck;
-          outgoingLight=mix(outgoingLight,vec3(${WL.whiteColor.map(g33).join(',')})*mix(${g33(WL.whiteNight)},1.0,uWaterLookDay),lookWhite);
+          outgoingLight=mix(outgoingLight,vec3(${whiteColor.map(g33).join(',')})*mix(${g33(WL.whiteNight)},1.0,uWaterLookDay),lookWhite);
         }`],
     [F, finalCap, `${finalCap}
         if(lookWhite>.04)gl_FragColor.rgb=min(gl_FragColor.rgb,vec3(${g33(WL.whiteCap)}));`],
@@ -261,9 +265,9 @@ export function buildKamakuraWater(prepared, { sunDir = new THREE.Vector3(.5, .1
         if(uShore3>.5&&foam>.04)gl_FragColor.rgb=min(gl_FragColor.rgb,vec3(.85));
         #include <premultiplied_alpha_fragment>`);
     if(disc?.enabled === false) shader.fragmentShader = shader.fragmentShader.replace('(uShore4>.0?uWaterSun:vec3(1.0, 0.78, 0.55)) * glint', 'vec3(0.0) * glint');
-    if(lookOn) applyWaterLookSwaps(shader, 'river', riverLookSwaps(whiteFlow, whiteFar, whiteWide));
+    if(lookOn) applyWaterLookSwaps(shader, 'river', riverLookSwaps(whiteFlow, whiteFar, whiteWide, look.froth ?? 0));
   };
-  material.customProgramCacheKey = () => 'kamakura-water-11-shore6' + (disc?.enabled === false ? '-disc-off' : '') + (lookOn ? '-look-33f' + (whiteFlow ? '-wflow' : '') + (whiteFar ? '-wfar' + (whiteWide ? '-wwide' : '') : '') : '');
+  material.customProgramCacheKey = () => 'kamakura-water-11-shore6' + (disc?.enabled === false ? '-disc-off' : '') + (lookOn ? '-look-33f' + (whiteFlow ? '-wflow' : '') + (whiteFar ? '-wfar' + (whiteWide ? '-wwide' : '') : '') + (look.froth ? '-froth' + look.froth : '') : '');
   let disposed = false,bankCursor=0,bankBudget=quality==='light'?.15:.35;
   const bankJobs=[];
   function dispose() {

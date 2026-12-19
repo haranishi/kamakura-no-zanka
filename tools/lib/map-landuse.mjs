@@ -67,7 +67,7 @@ const featherSalt = index => 9100 + index * 131;
 
 export function buildSurfaceAndGround(blueprint, coords, state) {
   const { width: w, height: h, cell, cellX, cellY } = coords;
-  const { heights, inBasin, basinDist, inMassif, inRiverChannel, inRiverMouth, isRoadCell, plotOf, isBund, housePlacements } = state;
+  const { heights, inBasin, basinDist, inMassif, inRiverChannel, inRiverMouth, isRoadCell, plotOf, isBund, housePlacements, trackCover } = state;
   const n = w * h;
   const slopes = computeSlopes(heights, coords);
   const surface = new Uint8Array(n);
@@ -191,6 +191,9 @@ export function buildSurfaceAndGround(blueprint, coords, state) {
       col = pal.road;
     } else {
       col = [paint[k * 3], paint[k * 3 + 1], paint[k * 3 + 2]];
+      // A track (map-tracks.mjs) takes the road colour, its edge cells by the share of them it covers.
+      const c = trackCover ? trackCover[k] : 0;
+      if (c > 0) col = col.map((v, q) => mix(v, pal.road[q], c));
     }
     raw[k * 3] = col[0];
     raw[k * 3 + 1] = col[1];

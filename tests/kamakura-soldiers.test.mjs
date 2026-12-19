@@ -4,7 +4,8 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import * as THREE from '../dist/vendor/three.module.min.js';
 import { SOLDIERS as S, SOLDIER_RIG, SOLDIER_POSE_GLSL, validateSoldiers, soldiersEnabled, soldiersPolicy, prepareSoldiers, soldierPose,
-  applySoldierPosePoint, soldierShows, soldierCircles, soldierBowLacquered, soldierWatchEnabled } from '../dist/valley/kamakura-soldiers.js';
+  applySoldierPosePoint, soldierShows, soldierCircles, soldierBowLacquered, soldierWatchEnabled, soldierMinoBright, soldierFarSizeEnabled,
+  soldierDistanceScale } from '../dist/valley/kamakura-soldiers.js';
 import { soldierGeometry, watchArcherGeometry, riderGeometry, FIGURE_ART } from '../dist/valley/kamakura-figure-kit.js';
 import { createKamakuraSoldiers, installSoldiersShader, SOLDIERS_ATTRIBUTE_SLOTS, SOLDIERS_VERTEX_PARS, SOLDIERS_VERTEX_STATE,
   SOLDIERS_VERTEX_NORMAL, SOLDIERS_VERTEX_POSITION, SOLDIERS_VERTEX_COLOR } from '../dist/valley/kamakura-soldiers-view.js';
@@ -183,7 +184,7 @@ test('policy, switches and the factory: null without data, colliders added and r
 
 test('steady update owns no arrays, objects, closures or Three constructors', async () => {
   const src = await fs.readFile(new URL('../dist/valley/kamakura-soldiers-view.js', import.meta.url), 'utf8');
-  const section = src.slice(src.indexOf('  function put(b, i) {'), src.indexOf('  function inspect() {'));
+  const section = src.slice(src.indexOf('  function put(b, i, grow = 1) {'), src.indexOf('  function inspect() {'));
   assert(section.length > 400);
   assert.doesNotMatch(section.replace('.subarray(', '.SUB('), /\bnew\b|=>|\.map\(|\.filter\(|\.slice\(|\.clone\(|\.\.\./);
   assert.doesNotMatch(section, /=\s*\[|=\s*\{/);
@@ -413,10 +414,12 @@ test('Onakage: the final watch cape and bow fit the ordinary archer at the same 
   const { MAP } = await import('../tools/worlds/onakage.mjs');
   const archer = MAP.soldiers.find(s => s.watch);
   assert.ok(archer);
+  // (W2c-46) Measured from 10 m: the cap of x1.3 holds near the viewer, where the archer's `far_size` does not apply.
   function measure(search, name, entry = archer) {
     const ctx = context([entry], { search });
     const layer = createKamakuraSoldiers(ctx);
     try {
+      ctx.camera.position.set(entry.x, 2, -entry.y + 10);
       layer.update({ dt: 0, camera: ctx.camera });
       const mesh = ctx.scene.getObjectByName(name);
       assert.equal(mesh.count, 1);
@@ -472,4 +475,84 @@ test('Onakage: the final watch cape and bow fit the ordinary archer at the same 
     assert.ok(unit[k] <= original[k] + 1e-6, `size 1 ${k}: ${unit[k]} vs ordinary ${original[k]} m`);
   }
   assert.deepEqual(differences, []);
+});
+
+// (W2c-46, requirement WW31.5) The watch archer may grow with distance up to x1.7 of the ordinary figure, and wears a mino
+// pale to its hem.
+test('far_size: only on a watch archer, between his size and x1.7; flags archerfar=0 and soldiersize=0 turn it off', () => {
+  const w = { x: 0, y: 0, kind: 'archer', watch: true, size: 1.3 };
+  assert.equal(validateSoldiers([w])[0].farSize, 1.3, 'defaults to his size');
+  assert.equal(validateSoldiers([{ ...w, far_size: 1.7 }])[0].farSize, 1.7);
+  for (const bad of [{ ...w, far_size: 1.71 }, { ...w, far_size: 1.2 }, { ...w, far_size: '1.5' }, { ...w, watch: false, far_size: 1.5 },
+    { x: 0, y: 0, kind: 'spear', size: 1.3, far_size: 1.5 }]) assert.throws(() => validateSoldiers([bad]), /兵の指定が不正です/);
+  assert.equal(S.farSizeMax, 1.7);
+  assert.equal(soldierFarSizeEnabled(''), true); assert.equal(soldierFarSizeEnabled('?archerfar=0'), false);
+  const grown = search => prepareSoldiers(context([{ ...w, far_size: 1.7 }], { search })).soldiers[0].farScale;
+  assert.ok(Math.abs(grown('') - 1.7 / 1.3) < 1e-12);
+  assert.equal(grown('?archerfar=0'), 1);
+  assert.equal(grown('?soldiersize=0'), 1);
+  assert.equal(grown('?archerwatch=0'), 1, 'only the watch figure grows');
+  // The ramp: his size up to farSizeNear, the far size from farSizeFar on, smooth and rising between.
+  const s = { farScale: 1.7 / 1.3 };
+  assert.equal(soldierDistanceScale(s, 0), 1); assert.equal(soldierDistanceScale(s, S.farSizeNear), 1);
+  assert.ok(Math.abs(soldierDistanceScale(s, S.farSizeFar) - 1.7 / 1.3) < 1e-12);
+  let last = 1;
+  for (let d = S.farSizeNear; d <= S.farSizeFar; d += .5) { const k = soldierDistanceScale(s, d); assert(k >= last - 1e-12); last = k; }
+  assert.equal(soldierDistanceScale({ farScale: 1 }, 100), 1);
+  assert(S.farSizeNear >= 20, 'at the rock (6 to 13 m) he is drawn at x1.3');
+});
+
+test('Onakage: the watch archer is x1.3 near the viewer and at most x1.7 of the ordinary archer from the overlook', async () => {
+  const { MAP } = await import('../tools/worlds/onakage.mjs');
+  const archer = MAP.soldiers.find(e => e.watch);
+  assert.equal(archer.far_size, 1.7);
+  const scaleAt = (dist, search = '') => {
+    const ctx = context([archer], { search });
+    const layer = createKamakuraSoldiers(ctx);
+    try {
+      ctx.camera.position.set(archer.x, 2.9, -archer.y + dist);
+      layer.update({ dt: 0, camera: ctx.camera });
+      const mesh = ctx.scene.getObjectByName('soldiers-watch'), m = new THREE.Matrix4();
+      assert.equal(mesh.count, 1);
+      mesh.getMatrixAt(0, m);
+      return new THREE.Vector3().setFromMatrixScale(m).y;
+    } finally { layer.dispose(); }
+  };
+  const placed = prepareSoldiers(context([archer], { search: '' })).soldiers[0].scale;
+  const ordinary = placed / archer.size; // the same seed's height variation at size 1
+  assert.ok(Math.abs(scaleAt(10) - placed) < 1e-6, 'x1.3 at 10 m');
+  assert.ok(Math.abs(scaleAt(S.farSizeNear - 1) - placed) < 1e-6, 'x1.3 just inside the ramp');
+  // The overlook stands 58 m from him.
+  const far = scaleAt(58);
+  assert.ok(Math.abs(far / ordinary - 1.7) < 1e-6 && far / ordinary <= S.farSizeMax + 1e-9, `x${far / ordinary} from the overlook`);
+  assert.ok(Math.abs(scaleAt(58, '?archerfar=0') - placed) < 1e-6, '&archerfar=0: his size at every distance');
+  const mid = scaleAt(35);
+  assert(mid > placed && mid < far, 'between the two inside the ramp');
+});
+
+test('bright mino: pale straw to the hem with darker straw streaks, only the fringe dark; minobright=0 keeps W2c-45', () => {
+  assert.equal(soldierMinoBright(''), true); assert.equal(soldierMinoBright('?minobright=0'), false);
+  const lum = hex => { const c = new THREE.Color(hex); return .2126 * c.r + .7152 * c.g + .0722 * c.b; };
+  const tiers = g => {
+    const col = g.attributes.color, pos = g.attributes.position, part = g.attributes.aSoldierPart, out = { shoulder: [], hem: [], dark: 0, n: 0 };
+    for (let i = 0; i < pos.count; i++) {
+      if (part.getY(i) !== 7) continue;
+      const y = pos.getY(i), l = .2126 * col.getX(i) + .7152 * col.getY(i) + .0722 * col.getZ(i);
+      out.n++;
+      if (Math.abs(l - lum(FIGURE_ART.minoDark)) < 1e-6) out.dark++;
+      if (y >= 1.25) out.shoulder.push(l); else if (y <= 1.02 && y > 1.0) out.hem.push(l);
+    }
+    return out;
+  };
+  const mean = a => a.reduce((x, y) => x + y, 0) / a.length;
+  const old = tiers(watchArcherGeometry(true, false)), bright = tiers(watchArcherGeometry(true, true));
+  assert.equal(bright.n, old.n, 'the same mino shape');
+  assert(mean(bright.hem) > mean(old.hem) * 1.5, `hem tier straw (${mean(bright.hem).toFixed(3)}) not dark (${mean(old.hem).toFixed(3)})`);
+  assert(mean(bright.shoulder) > mean(old.shoulder), 'shoulders paler than W2c-45');
+  assert(mean(bright.shoulder) > mean(bright.hem), 'still paler on the shoulders: two tiers of straw');
+  assert(bright.dark > 0 && bright.dark < old.dark, 'only the fringe notches stay dark');
+  assert(lum(FIGURE_ART.minoBright) > lum(FIGURE_ART.minoLight));
+  // Geometry identical apart from the colours.
+  const a = watchArcherGeometry(true, false), b = watchArcherGeometry(true, true);
+  assert.deepEqual(Array.from(a.attributes.position.array), Array.from(b.attributes.position.array));
 });

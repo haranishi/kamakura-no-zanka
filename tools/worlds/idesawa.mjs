@@ -23,6 +23,9 @@ const FORD_EAST = [23, 118];
 const BRIDGE_WEST = [-58, 205]; // the two ends of the plank bridge
 const BRIDGE_EAST = [-15, 212];
 const CAMP = [52, 162];
+// (W2c-46) A cooking place: one fire and five round it, 1.15 m off (the stone rings, 1 m across, just clear).
+const fireRing = (x, y) => [[0, 0], ...[0, 1, 2, 3, 4].map(k => [Math.cos(k * 1.2566), Math.sin(k * 1.2566)].map(v => v * 1.15))]
+  .map(([dx, dy]) => ({ type: 'campfire', x: Math.round((x + dx) * 100) / 100, y: Math.round((y + dy) * 100) / 100 }));
 
 // A line `d` metres to the right of a polyline in its direction of travel (to the left when negative).
 const beside = (xy, d) =>
@@ -590,24 +593,27 @@ export const MAP = freeze({
     items: [
       // The camp on the right-bank terrace: two thatched huts, an awning over the stores, fires and two banners.
       { type: 'gate', x: 44, y: 149, yaw: 215, width: 3.6 },
-      { type: 'shed', x: 58, y: 172, yaw: 200, size: [8, 4.5], roof: 'thatch', wall: 'back' },
-      { type: 'shed', x: 45, y: 172, yaw: 170, size: [7, 4.5], roof: 'thatch', wall: 'back' },
+      // (W2c-46) Roofs laid in five bands, every second one darker (&thatchcourses): from the overlook each was one flat tan
+      // plane, and in the final check two critics of two could not tell the hut as thatch, or tell it from the awning beside it.
+      { type: 'shed', x: 58, y: 172, yaw: 200, size: [8, 4.5], roof: 'thatch', wall: 'back', courses: 5 },
+      { type: 'shed', x: 45, y: 172, yaw: 170, size: [7, 4.5], roof: 'thatch', wall: 'back', courses: 5 },
       // W2c-40: two awnings, 1.3 times the old 5 x 4, turned (yaw 15) so the low edge faces the overlook and the cloth
       // tilts toward it. At yaw 260 the overlook saw one edge-on, as a thin pale slat, and no reviewer read an awning.
-      { type: 'tent', style: 'awning', x: 62, y: 157, yaw: 15, size: [6.5, 5.2] },
-      { type: 'tent', style: 'awning', x: 49, y: 158, yaw: 15, size: [6.5, 5.2] },
+      { type: 'tent', style: 'shade', x: 62, y: 157, yaw: 195, size: [6.5, 5.2] },
+      { type: 'tent', style: 'shade', x: 49, y: 158, yaw: 195, size: [6.5, 5.2] },
       { type: 'campfire', x: CAMP[0], y: CAMP[1] },
       // More fires than one: a single thin smoke read as a cooking fire, not a camp.
       { type: 'campfire', x: 44, y: 160 },
-      // W2c-40: moved from (59, 152), in front of the awning, to its east end: the smoke no longer crosses the cloth and
-      // drifts over the dark wood beyond the palisade, not the pale green trees behind the huts.
-      { type: 'campfire', x: 66, y: 153 },
       { type: 'campfire', x: 65, y: 166 },
-      { type: 'campfire', x: 40, y: 165 },
+      // W2c-40: the east one moved from (59, 152), in front of the awning, to its east end (66, 153): the smoke no
+      // longer crosses the cloth and drifts over the dark wood beyond the palisade, not the pale green trees behind the huts.
       // W2c-40: a second fire beside each of the two whose smoke rises over dark wood (the two threads read as one
       // thicker column; one reviewer saw the smoke only as faint white lines).
-      { type: 'campfire', x: 41.1, y: 165.6 },
-      { type: 'campfire', x: 66.4, y: 154.1 },
+      // W2c-46: a ring of five round each of those two (the old pairs at (40, 165) / (41.1, 165.6) and (66, 153) /
+      // (66.4, 154.1) are now centre and ring). One thread is 3 to 4 pixels wide in the overlook, and two of three
+      // critics still saw "a faint thin streak", not smoke; six threads side by side make a plume about 20 pixels across.
+      ...fireRing(40.4, 165.3),
+      ...fireRing(66.1, 153.6),
       // Round 1 of W2c-35: a sixth, between the main fire and the huts, for a thicker smoke over the camp.
       { type: 'campfire', x: 47.5, y: 166 },
       { type: 'bales', x: 62, y: 158, count: 12 },
@@ -696,12 +702,19 @@ export const MAP = freeze({
       { id: 'corner_rocks', shape: 'disc', x: -5, y: 25, radius: 3.5, count: 4, size_m: [0.9, 3.2], moss: 1 },
       { id: 'corner_stones', shape: 'disc', x: -6, y: 21, radius: 3, count: 6, size_m: [0.3, 1.2], moss: 1 },
       { id: 'slope_rocks_b', shape: 'disc', x: -3, y: 39, radius: 3, count: 4, size_m: [0.6, 2.8], moss: 1 },
+      // W2c-46: a spine of mossy outcrops down the open slope right of the lookout, and a knot of them in the corner
+      // below him. One critic of three still read this slope as grass with a few stones on it; rocks now break it from
+      // the lookout's feet to the bushes. (Groups at the end of the list: the rocks before them keep their places.)
+      { id: 'slope_outcrop', shape: 'line', xy_m: [[-10, 24], [-8, 28.5], [-8.5, 33], [-6.5, 36.5]], width: 3, count: 10, size_m: [0.8, 2.4], moss: 1 },
+      { id: 'corner_outcrop', shape: 'disc', x: -8, y: 20.5, radius: 2.5, count: 5, size_m: [1, 2.8], moss: 1 },
     ],
   },
   soldiers: [
     // The lookout: a man with hat and spear, and one seated beside him.
-    { x: LOOKOUT[0], y: LOOKOUT[1], yaw: 20, kind: 'spear', count: 1 },
-    { x: LOOKOUT[0] - 2, y: LOOKOUT[1] - 1.5, yaw: 40, kind: 'spear', count: 1, pose: 'sit' },
+    // (W2c-46) Both at the largest size an entry may take (1.3): one critic of three, in two rounds, found the hat and the
+    // spear too small to tell.
+    { x: LOOKOUT[0], y: LOOKOUT[1], yaw: 20, kind: 'spear', count: 1, size: 1.3 },
+    { x: LOOKOUT[0] - 2, y: LOOKOUT[1] - 1.5, yaw: 40, kind: 'spear', count: 1, pose: 'sit', size: 1.3 },
     // At each landing a close group of eight by the water and four more (round 4: the critic read a line of four and
     // three behind as small and scattered). Round 1 of W2c-35: both groups of each bank stand just behind its stakes,
     // three to six metres from the water, one on each side of the ford's track (the reviewer asked for them grouped

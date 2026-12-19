@@ -2,7 +2,7 @@
 // poses the parts with SOLDIER_POSE_GLSL (generated from the same constants as soldierPose) and adds the idle life from the clock.
 // The figures never move, so the CPU only re-sorts them between the two levels when the viewer has moved.
 import * as THREE from '../vendor/three.module.min.js';
-import { SOLDIERS as S, SOLDIER_POSE_GLSL, soldiersEnabled, soldiersPolicy, prepareSoldiers, soldierCircles, soldierBowLacquered } from './kamakura-soldiers.js';
+import { SOLDIERS as S, SOLDIER_POSE_GLSL, soldiersEnabled, soldiersPolicy, prepareSoldiers, soldierCircles, soldierBowLacquered, soldierMinoBright, soldierDistanceScale } from './kamakura-soldiers.js';
 import { soldierGeometry, watchArcherGeometry } from './kamakura-figure-kit.js';
 import { addColliderCircles } from './collision.js';
 
@@ -100,14 +100,16 @@ export function createKamakuraSoldiers(context) {
   }
   const lacquer = soldierBowLacquered(context.search);
   const near = batch('near', soldierGeometry(false, null, true, lacquer), true), far = batch('far', soldierGeometry(true, null, true, lacquer), false);
-  const watch = soldiers.some(s => s.watch) ? batch('watch', watchArcherGeometry(lacquer), true) : null;
+  const watch = soldiers.some(s => s.watch) ? batch('watch', watchArcherGeometry(lacquer, soldierMinoBright(context.search)), true) : null;
   const release = context.colliders ? addColliderCircles(context.colliders, soldierCircles(soldiers)) : null;
   const viewer = { x: Infinity, y: Infinity, z: Infinity }, drawn = { near: 0, far: 0, triangles: 0, draws: 0 };
   let disposed = false, paused = false, refresh = true;
 
-  function put(b, i) {
-    const s = soldiers[i], k = b.count++, j = k * 4;
-    b.mesh.instanceMatrix.array.set(matrices.subarray(i * 16, i * 16 + 16), k * 16);
+  function put(b, i, grow = 1) {
+    const s = soldiers[i], k = b.count++, j = k * 4, arr = b.mesh.instanceMatrix.array;
+    arr.set(matrices.subarray(i * 16, i * 16 + 16), k * 16);
+    // A watch archer's growth with distance (W2c-46): scale the rotation-scale columns about his feet.
+    if (grow !== 1) for (let c = 0; c < 11; c++) if ((c & 3) !== 3) arr[k * 16 + c] *= grow;
     b.state.array[j] = s.kindId; b.state.array[j + 1] = s.poseId; b.state.array[j + 2] = s.seed; b.state.array[j + 3] = s.cape ? 1 : 0;
     const c = tints[s.kind === 'scout' ? S.lacing.length + s.tintIndex : s.tintIndex];
     b.look.array[j] = c.r; b.look.array[j + 1] = c.g; b.look.array[j + 2] = c.b; b.look.array[j + 3] = 0;
@@ -121,7 +123,7 @@ export function createKamakuraSoldiers(context) {
       // The watch figure (490 triangles, with shadow) is drawn only inside the near band; beyond it the default far figure
       // takes over, so the far-field triangle budget does not change however many watch archers a map holds.
       const nearBand = d < policy.farDist;
-      put(s.watch && watch && nearBand ? watch : nearBand ? near : far, i);
+      put(s.watch && watch && nearBand ? watch : nearBand ? near : far, i, soldierDistanceScale(s, d));
     }
     drawn.near = near.count + (watch ? watch.count : 0); drawn.far = far.count; drawn.triangles = 0; drawn.draws = 0;
     for (const b of batches) {

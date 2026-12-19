@@ -20,9 +20,13 @@ const EYE = PLAIN + 28; // the overlook camera
 const BASE = [8, 46, 54, 86]; // the supply base's yard [west, east, south, north]
 
 // The low knolls on the plain [x, y, radius east, radius north, height]: three near ones the overlook looks down on,
-// and three far ones that keep the plain rolling. Height over radius stays at 0.25 or less (flanks of 21 degrees at most).
+// and three far ones that keep the plain rolling. Height over radius stays at 0.25 or less (flanks of 21 degrees at most)
+// on the far three. The near three were 5.5, 5 and 5 m: from the overlook only the middle one read as a knoll, and two of
+// three critics took the others for part of the rolling ground (W2c-46). At 7.2, 6.5 and 6.5 m their flanks reach 26 to
+// 28 degrees on the built ground; it turns to rock only from 38, so their grass and the trees on their skirts stay as they
+// were. tests/kotesashi-knolls.test.mjs holds each crest 20 px or more over the plain behind it in the overlook.
 const KNOLLS = [
-  [-34, 143, 26, 22, 5.5], [-7, 192, 22, 20, 5], [18, 252, 24, 21, 5],
+  [-34, 143, 26, 22, 7.2], [-7, 192, 22, 20, 6.5], [18, 252, 24, 21, 6.5],
   [62, 345, 24, 20, 4.5], [-38, 392, 26, 22, 3.5], [30, 520, 30, 24, 5],
 ];
 const [K1, K2, K3] = KNOLLS;
@@ -325,7 +329,11 @@ export const MAP = freeze({
     // W2c-41: parted at (54, 66), in the wood beside the base and out of the frame, where a column shrinks away at the end
     // of its road (from the bay's south end, as before, the columns would miss the stretch that now leaves the wood).
     { id: 'east_road', name: '東の道', kind: 'kaido', width: 2.8, xy: EAST_ROAD.slice(0, 3) },
-    { id: 'east_road_north', name: '東の道', kind: 'kaido', width: 2.8, xy: EAST_ROAD.slice(2) },
+    // W2c-46: parted again at (86, 320), 330 m out by the far wood, so that the riders ride only the 267 m the overlook sees
+    // (on the whole 560 m a column came every 68 m, and at times none rode the near stretch). The two parts make the same
+    // roadway: the built trees stand where they stood (eight of them lower by under 1 cm, on the ground at the joint).
+    { id: 'east_road_north', name: '東の道', kind: 'kaido', width: 2.8, xy: EAST_ROAD.slice(2, 10) },
+    { id: 'east_road_far', name: '東の道', kind: 'kaido', width: 2.8, xy: EAST_ROAD.slice(9) },
     { id: 'base_lane', name: '拠点の入り口', kind: 'trail', width: 2.5, xy: BASE_LANE },
   ],
   landuse: [
@@ -621,7 +629,12 @@ export const MAP = freeze({
       // of four every 68 m: the 130 m from the base to the bay always carry four riders or more. At 7.5 m/s (6 before)
       // one column rides the 40 m nearest the base, 112 to 125 m out, five to nine seconds after the map opens, when the
       // overlook is taken (at 6 it was still 130 to 150 m out). Horses: 116 of 120.
-      { road: 'east_road_north', count: 8, size: [4, 4], speed: 7.5, reverse: true },
+      // W2c-46: the overlook sees this road 110 to 190 m out, where a rider was 10 to 14 pixels tall and both critics could
+      // not tell a man on a horse (requirement WW31). Pale armour (white and scarlet lacing) parts the rider from his dark
+      // horse, and the party grows with distance to 1.5 times beyond 110 m (its own size within 60 m of the viewer), its
+      // gaps with it. On the shortened road (see roads) a column comes every 33 m: three riders or more are always in the
+      // frame within 140 m of the overlook (none at some moments before), each 30 px tall or more.
+      { road: 'east_road_north', count: 8, size: [4, 4], speed: 7.5, reverse: true, far_size: 1.5, bright: true },
     ],
     standing: [
       // Mounted warriors on the knolls and in the field.

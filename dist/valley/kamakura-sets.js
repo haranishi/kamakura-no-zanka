@@ -27,9 +27,15 @@ export const SETS = Object.freeze({
   lumberPitch: .32, lumberRise: .25, lumberMin: .22, lumberMax: .34, // m: peeled log pile.
   tread: .34, // m: rough stone step spacing along the flight line.
   ridgeHeight: 2.4, awningHigh: 2.55, awningLow: 2.2, leanHeight: 2.35, clothSag: .15, // m: canvas tents.
+  shadeFront: 1.9, shadeBack: 3.5, shadeSag: .3, // m: the raked sun shade (W2c-46, style 'shade'): low edge in front, high at the back, and its sag.
+  marketStripe: 1, // m: about the width of one strip, indigo or linen, of a market stall's raked awning (W2c-46, style 'market').
+  boldRim: .15, boldTread: .12, boldSpoke: .042, boldHub: .13, // m: the rim, tread, spoke and hub of a larger cart's wheel (W2c-46, &cartwheel).
   bannerCloth: .6, bannerDrop: .65, bannerRod: .72, // m / height fraction / m: nagare-bata war banner.
   noboriWidth: .18, noboriLift: 3, // height fraction / lean of the normal: the nobori of &clothband (W2c-42), its cloth's width and soft light.
   awningStripeFrom: 8, // m: leave small market stalls and the white canopy at the supply base plain.
+  // (W2c-46) The rows of a nobori with the crest of two bars (crest 'hikiryo'): its cloth's height fractions, and the rows drawn
+  // dark (the bars).
+  noboriCrestRows: Object.freeze([0, .1, .2, .3, .4, .5, .7, .85, 1]), noboriCrestBars: Object.freeze([2, 4]),
   noboriPole: .09, noboriBar: .06, noboriTop: .45, noboriDrop: .78, // m / m / m / height fraction: the nobori's pole radius (at its foot), crossbar radius, how far the pole rises above the cloth, and how much of the pole the cloth covers.
   gateHeight: 3.2, gatePost: .32, gateLeaf: 2.35, gateOpen: 82, // m / m / m / degrees inward: kabuki-mon.
   toriiRatio: 1.15, toriiLean: .06, // ratio / height fraction: shrine gate proportions (plain weathered or vermilion).
@@ -39,6 +45,7 @@ export const SETS = Object.freeze({
   wheelDiameter: 1.2, bedWidth: 1.1, bedLength: 2.2, shaftLength: 1.8, // m: two-wheeled cargo cart.
   shedEave: 2.2, shedRidge: 1.4, shedPostSpan: 2.5, // m: open-sided shed roof.
   thatchRidge: 1.8, thatchThick: .34, // m: rise and eave thickness of a thatched shed roof (W2c-41; 1.4 and .26 with &shedthatch=0).
+  thatchCourseTone: .78, thatchCoursesMax: 8, // ratio / count: the darker courses of a shed roof with `courses` (W2c-46), and the most a shed may ask.
   towerFoot: 3.0, towerHead: 2.4, // m: watchtower footprint at ground and platform.
   colliderPole: .11, // m: default radius for a pole/post circle collider.
 });
@@ -97,9 +104,9 @@ function lineOf(value, limit) {
 }
 
 const ITEM_EXTRAS = Object.freeze({
-  banner: ['height'], tent: ['style', 'size'], tower: ['height'], lookout: ['height', 'size'],
+  banner: ['height', 'crest'], tent: ['style', 'size'], tower: ['height'], lookout: ['height', 'size'],
   bales: ['count', 'stack', 'width', 'size'], lumber: ['count', 'length'], cart: ['load', 'size'], campfire: [],
-  shed: ['size', 'roof', 'wall'], gate: ['width'], torii: ['width', 'color'], shrine: ['size'], shimenawa: ['radius'],
+  shed: ['size', 'roof', 'wall', 'courses'], gate: ['width'], torii: ['width', 'color'], shrine: ['size'], shimenawa: ['radius'],
 });
 const WALL_HEIGHTS = Object.freeze({
   palisade: [1.6, 3.2, 2.2], bamboo_fence: [.8, 1.6, 1.1], curtain: [1.4, 2.4, 1.8], stakes: [.9, 1.8, 1.3],
@@ -127,9 +134,13 @@ function decodeItem(item) {
     y: num(item.y, -S.coordinate, S.coordinate),
     yaw: optional(item, 'yaw', v => num(v, 0, 360), 0),
   };
-  if (item.type === 'banner') base.height = optional(item, 'height', v => num(v, 3, 8), 5);
+  if (item.type === 'banner') {
+    base.height = optional(item, 'height', v => num(v, 3, 8), 5);
+    // (W2c-46) 'hikiryo': two dark bars across the cloth (the Ashikaga's crest). Left off the decoded item when absent.
+    if (item.crest !== undefined) base.crest = item.crest === 'hikiryo' ? 'hikiryo' : fail();
+  }
   else if (item.type === 'tent') {
-    base.style = optional(item, 'style', v => (['ridge', 'awning', 'lean'].includes(v) ? v : fail()), 'ridge');
+    base.style = optional(item, 'style', v => (['ridge', 'awning', 'lean', 'shade', 'market'].includes(v) ? v : fail()), 'ridge');
     base.size = optional(item, 'size', v => pair(v, 3, 12, 2.5, 8), [7, 4.5]);
   } else if (item.type === 'tower') base.height = optional(item, 'height', v => num(v, 4, 10), 6);
   else if (item.type === 'lookout') {
@@ -155,6 +166,9 @@ function decodeItem(item) {
     base.size = optional(item, 'size', v => pair(v, 4, 16, 2.5, 7), [8, 4]);
     base.roof = optional(item, 'roof', v => (v === 'thatch' || v === 'board' ? v : fail()), 'thatch');
     base.wall = optional(item, 'wall', v => (v === 'none' || v === 'back' ? v : fail()), 'none');
+    // (W2c-46) `courses`: a thatched roof laid in this many bands, every second one darker (0 or absent: one plain slope).
+    // Left off the decoded item when absent, so a shed without it decodes as it did.
+    if (item.courses !== undefined) base.courses = Number.isInteger(item.courses) && item.courses >= 0 && item.courses <= S.thatchCoursesMax ? item.courses : fail();
   } else if (item.type === 'gate') base.width = optional(item, 'width', v => num(v, 2.5, 6), 3.6);
   else if (item.type === 'torii') {
     base.width = optional(item, 'width', v => num(v, 2, 5), 3);
@@ -406,9 +420,13 @@ function buildNobori(ctx, h) {
   const w = Math.max(S.bannerCloth, h * S.noboriWidth), x0 = S.noboriPole + .01, top = h - .06, drop = h * S.noboriDrop;
   addPole(ctx, 0, -S.embed * 2, 0, 0, h + S.noboriTop, 0, S.noboriPole, S.noboriPole * .7, 'woodDark', 'solids', 5, true);
   addPole(ctx, -.14, h - .04, 0, x0 + w + .1, h - .04, 0, S.noboriBar, S.noboriBar, 'woodDark', 'solids', 4, true, true);
-  const rows = 6, cols = 3, grid = [];
-  for (let j = 0; j <= rows; j++) {
-    const t = j / rows, line = [];
+  // (W2c-46, &bannercrest) With the crest the cloth's rows end at the bars' edges, and the bars' rows are dark: a white
+  // cloth 1 m wide seen face on from fuchu's overlook read as a white board crossing the palisade and the gate.
+  const crest = ctx.look.crest && ctx.item.crest === 'hikiryo';
+  const ts = crest ? S.noboriCrestRows : [0, 1, 2, 3, 4, 5, 6].map(j => j / 6);
+  const cols = 3, grid = [];
+  for (const t of ts) {
+    const line = [];
     for (let i = 0; i <= cols; i++) {
       // Held at the head and along the pole: the free corner, low and away from the pole, moves most.
       const s = i / cols, a = t * s;
@@ -417,7 +435,8 @@ function buildNobori(ctx, h) {
     grid.push(line);
   }
   const first = ctx.out.cloth.length;
-  addClothGrid(ctx, grid, 'cloth');
+  if (crest) for (let j = 1; j < grid.length; j++) addClothGrid(ctx, [grid[j - 1], grid[j]], S.noboriCrestBars.includes(j) ? 'clothBand' : 'cloth');
+  else addClothGrid(ctx, grid, 'cloth');
   for (let i = first; i < ctx.out.cloth.length; i++) ctx.out.cloth[i].lift = S.noboriLift;
   const p = ctx.fr.world(0, 0, 0);
   ctx.out.circles.push({ x: p.x, z: p.z, r: .10, height: h });
@@ -494,26 +513,37 @@ function buildTent(ctx) {
     addTri(ctx, [hw, 0, -hd], [-hw, 0, -hd], [0, H, -hd], 'clothShade', 'farSolids');
     return;
   }
-  if (style === 'awning') {
+  // (W2c-46) 'shade': a sun shade of plain linen raked toward the front, low at the front edge and high at the back, so
+  // that a viewer before it sees the whole top of the cloth over the poles. A flat awning seen from 160 m and 11 degrees
+  // above showed as a strip 8 pixels high. With &campshade=0 a shade is built as the awning it replaced.
+  // (W2c-46) 'market': a market stall's awning, raked like the shade, in strips of indigo and linen about a metre wide. From
+  // fuchu's overlook the town's flat stalls, 4 by 3 m and 120 m off, were pale slips of 6 to 8 pixels over the pale road, and
+  // one critic of two could not tell a cloth market there. With &marketshade=0 a market awning is built as the flat awning.
+  if (style === 'awning' || style === 'shade' || style === 'market') {
+    const market = style === 'market' && ctx.look.market;
+    const shade = (style === 'shade' && ctx.look.shade) || market;
+    const yFront = shade ? S.shadeFront : S.awningHigh, yBack = shade ? S.shadeBack : S.awningLow;
     const mid = w > 5.8;
     const xs = mid ? [-hw, 0, hw] : [-hw, hw];
-    const hAt = z => S.awningHigh + (S.awningLow - S.awningHigh) * ((z + hd) / d);
+    const hAt = z => yFront + (yBack - yFront) * ((z + hd) / d);
     for (const lx of xs) for (const lz of [-hd, hd]) addLeg(ctx, lx, lz, hAt(lz), .05, 'woodDark', true);
-    addPole(ctx, -hw, S.awningHigh, -hd, hw, S.awningHigh, -hd, .036, .036, 'wood', 'solids', 4);
-    addPole(ctx, -hw, S.awningLow, hd, hw, S.awningLow, hd, .036, .036, 'wood', 'solids', 4);
-    addPole(ctx, -hw, S.awningHigh, -hd, -hw, S.awningLow, hd, .034, .034, 'wood', 'solids', 4);
-    addPole(ctx, hw, S.awningHigh, -hd, hw, S.awningLow, hd, .034, .034, 'wood', 'solids', 4);
+    addPole(ctx, -hw, yFront, -hd, hw, yFront, -hd, .036, .036, 'wood', 'solids', 4);
+    addPole(ctx, -hw, yBack, hd, hw, yBack, hd, .036, .036, 'wood', 'solids', 4);
+    addPole(ctx, -hw, yFront, -hd, -hw, yBack, hd, .034, .034, 'wood', 'solids', 4);
+    addPole(ctx, hw, yFront, -hd, hw, yBack, hd, .034, .034, 'wood', 'solids', 4);
     // Paired indigo and linen strips, about 1.5 m each, distinguish camp canopies from banners in the overlook.
-    const striped = ctx.look.cloth && ctx.look.awningStripes && w >= S.awningStripeFrom;
-    const cols = striped ? 2 * Math.round(w / 3) : 4, rows = 3, grid = [];
-    const panel = i => striped && i % 2 === 0 ? 'clothDye' : 'cloth';
+    const striped = market || (!shade && ctx.look.cloth && ctx.look.awningStripes && w >= S.awningStripeFrom);
+    // A shade's panels are sewn widths of linen, every other one a shade darker: seams that read as cloth, not boards.
+    const cols = market ? 2 * Math.max(1, Math.round(w / (2 * S.marketStripe))) : striped || shade ? 2 * Math.round(w / 3) : 4, rows = 3, grid = [];
+    const panel = i => (striped && i % 2 === 0 ? 'clothDye' : shade && i % 2 === 0 ? 'clothShade' : 'cloth');
+    const sagDepth = shade ? S.shadeSag : S.clothSag;
     for (let j = 0; j <= rows; j++) {
       const v = j / rows, z = -hd + d * v, line = [];
       for (let i = 0; i <= cols; i++) {
         const u = i / cols, x = -hw + w * u;
         // Pin the entire seam to the valance. Its upper edge has no wind displacement.
-        const pinned = (j === 0 || j === rows) && (striped || i === 0 || i === cols || (mid && i === cols / 2));
-        const sag = Math.sin(Math.PI * u) * Math.sin(Math.PI * v) * S.clothSag;
+        const pinned = (j === 0 || j === rows) && (striped || shade || i === 0 || i === cols || (mid && i === cols / 2));
+        const sag = Math.sin(Math.PI * u) * Math.sin(Math.PI * v) * sagDepth;
         const amp = pinned ? 0 : (i === 0 || i === cols || j === 0 || j === rows) ? .06 : .045;
         line.push([x, hAt(z) - sag, z, [amp, amp * .4, u * 3 + v * 2, 0]]);
       }
@@ -524,7 +554,7 @@ function buildTent(ctx) {
       addQuad(ctx, [e, c, b, a], panel(i), 'cloth', [e[3], c[3], b[3], a[3]]);
     }
     // Short fluttering eave valance along front and back edges.
-    for (const [lz, y0, flip] of [[-hd, S.awningHigh, false], [hd, S.awningLow, true]]) {
+    for (const [lz, y0, flip] of [[-hd, yFront, false], [hd, yBack, true]]) {
       const topL = [-hw, y0, lz], topR = [hw, y0, lz], botL = [-hw, y0 - .22, lz], botR = [hw, y0 - .22, lz];
       const wTop = [0, 0, 0, 1], wBot = [.10, .035, 1.8, 1];
       const pts = flip ? [botL, botR, topR, topL] : [botR, botL, topL, topR];
@@ -535,7 +565,7 @@ function buildTent(ctx) {
     const farCols = striped ? cols : 1;
     for (let i = 1; i <= farCols; i++) {
       const a = -hw + w * ((i - 1) / farCols), b = -hw + w * (i / farCols);
-      addQuad(ctx, [[a, S.awningLow, hd], [b, S.awningLow, hd], [b, S.awningHigh, -hd], [a, S.awningHigh, -hd]], panel(i), 'farSolids');
+      addQuad(ctx, [[a, yBack, hd], [b, yBack, hd], [b, yFront, -hd], [a, yFront, -hd]], panel(i), 'farSolids');
     }
     for (const lx of [-hw, hw]) for (const lz of [-hd, hd]) addBox(ctx, lx, hAt(lz) * .5, lz, .12, hAt(lz), .12, 'woodDark', 'farSolids');
     return;
@@ -793,7 +823,11 @@ function buildCart(ctx) {
   addPole(ctx, -axleX - .06, gL + rW, wheelZ, axleX + .06, gR + rW, wheelZ, .045, .045, 'woodDark', 'solids', 5, true, true);
   for (const [sx, gy] of [[-1, gL], [1, gR]]) {
     const p = ctx.fr.world(sx * axleX, gy + rW, wheelZ);
-    pushPart(ctx, 'solids', { op: 'wheel', x: p.x, y: p.y, z: p.z, rotY: ctx.fr.rotY(), r: rW, role: 'wood', hubRole: 'woodDark' });
+    // (W2c-46, &cartwheel) A cart built larger (seen from far off) has a stout dark rim, tread, spokes and hub: its 6 cm rim
+    // in pale wood drew a ring under a pixel wide from the overlook, and the cart read as a box of bales.
+    const bold = ctx.look.cartWheel && ctx.fr.k > 1;
+    pushPart(ctx, 'solids', { op: 'wheel', x: p.x, y: p.y, z: p.z, rotY: ctx.fr.rotY(), r: rW, role: bold ? 'woodDark' : 'wood', hubRole: 'woodDark',
+      ...(bold ? { rim: S.boldRim, tread: S.boldTread, spoke: S.boldSpoke, hub: S.boldHub } : {}) });
   }
   // Plank bed and low side rails.
   for (let i = 0; i < 4; i++) {
@@ -917,8 +951,10 @@ function buildShed(ctx) {
   const oS = halfSpan + .40, oA = halfAcross + .38;
   const pt3 = (u, y, v) => alongX ? [u, y, v] : [v, y, u];
   // Helper to emit a gable slope with guaranteed outward-up normal regardless of alongX.
-  const emitRoofSlope = (vEdge, yEdge, yRidge, role, bucket = 'solids', tone = 1) => {
-    const a = pt3(-oS, yEdge, vEdge), b = pt3(-oS, yRidge, 0), c = pt3(oS, yRidge, 0), e = pt3(oS, yEdge, vEdge);
+  // (W2c-46) f0 and f1 are the band's start and end as fractions of the way from the eave to the ridge (the whole slope by default).
+  const emitRoofSlope = (vEdge, yEdge, yRidge, role, bucket = 'solids', tone = 1, f0 = 0, f1 = 1) => {
+    const v0 = vEdge * (1 - f0), y0 = yEdge + (yRidge - yEdge) * f0, v1 = vEdge * (1 - f1), y1 = yEdge + (yRidge - yEdge) * f1;
+    const a = pt3(-oS, y0, v0), b = pt3(-oS, y1, v1), c = pt3(oS, y1, v1), e = pt3(oS, y0, v0);
     // For alongX: vEdge < 0 (front -Z) wants [a,b,c,e]; vEdge > 0 (+Z) wants [e,c,b,a].
     // For !alongX (swap u/v): reflection flips handedness, so reverse order.
     const flip = (vEdge > 0) !== !alongX;
@@ -962,8 +998,13 @@ function buildShed(ctx) {
     // Thick grey-brown thatched gable roof with soffit underside, fascia, gable fills, rounded ridge.
     const thick = straw ? S.thatchThick : .26;
     const slopeRole = straw ? 'thatchStraw' : 'thatch', cutRole = straw ? 'thatchCut' : 'thatchDark';
+    // (W2c-46, &thatchcourses) A shed with `courses` lays its straw in bands, every second one darker: from the overlook the
+    // roof was one flat tan plane, and two critics of three could not tell it as thatch.
+    const courses = straw && ctx.look.courses ? ctx.item.courses || 0 : 0;
     for (const side of [-1, 1]) {
-      emitRoofSlope(side * oA, eave, ridge, slopeRole);
+      if (courses >= 2) {
+        for (let j = 0; j < courses; j++) emitRoofSlope(side * oA, eave, ridge, slopeRole, 'solids', j % 2 ? S.thatchCourseTone : 1, j / courses, (j + 1) / courses);
+      } else emitRoofSlope(side * oA, eave, ridge, slopeRole);
       // Underside soffit (reversed normal).
       const ua = pt3(-oS, eave - thick, side * oA), ub = pt3(-oS, ridge - thick, 0), uc = pt3(oS, ridge - thick, 0), ue = pt3(oS, eave - thick, side * oA);
       const uflip = (side < 0) !== !alongX;
@@ -1509,13 +1550,19 @@ function placeWall(wall, index, terrain, out) {
 // `size` (&setsize) builds carts and bale stacks at their `size` (at 1 when off);
 // `toriiBold` (&toriibold) builds torii posts and beams in proportion to the width (W2c-42, see buildTorii).
 // With a look off, the plan is the one main made.
-export const SETS_LOOK = Object.freeze({ thatch: true, baleWall: true, cloth: true, awningStripes: true, size: true, toriiBold: true });
+// `shade` (&campshade) builds tents of style 'shade' as raked sun shades (W2c-46; as flat awnings when off).
+// `cartWheel` (&cartwheel) gives the wheels of a cart built larger a stout dark rim (W2c-46).
+// `crest` (&bannercrest) draws the two bars of a banner with crest 'hikiryo' (W2c-46; a plain cloth when off).
+// `market` (&marketshade) builds tents of style 'market' as raked, striped market awnings (W2c-46; as flat awnings when off).
+// `courses` (&thatchcourses) lays a thatched shed's roof in the bands its `courses` asks for (W2c-46; one plain slope when off).
+export const SETS_LOOK = Object.freeze({ thatch: true, baleWall: true, cloth: true, awningStripes: true, size: true, toriiBold: true, shade: true, cartWheel: true, market: true, crest: true, courses: true });
 export function setsLook(search = '') {
   const q = new URLSearchParams(search);
   return {
     thatch: q.get('shedthatch') !== '0', baleWall: q.get('balewall') !== '0', cloth: q.get('clothband') !== '0',
     awningStripes: q.get('awningstripes') !== '0',
-    size: q.get('setsize') !== '0', toriiBold: q.get('toriibold') !== '0',
+    size: q.get('setsize') !== '0', toriiBold: q.get('toriibold') !== '0', shade: q.get('campshade') !== '0',
+    cartWheel: q.get('cartwheel') !== '0', market: q.get('marketshade') !== '0', crest: q.get('bannercrest') !== '0', courses: q.get('thatchcourses') !== '0',
   };
 }
 const asPyramid = item => {

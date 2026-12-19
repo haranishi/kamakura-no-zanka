@@ -121,6 +121,11 @@ export const MAP = freeze({
     { op: 'mound', at: [-140, 915], radius: [55, 95], rot: 0, height: 20, shape: 'cos' },
     // Camp yard terrace.
     { op: 'flat', rect: [8, 52, 77, 125], height: 6.5, blend: 5 },
+    // W2c-46: a dip under the brook's near reach, 30 m above the bridge. The bed may only fall, so the water drops 0.45 m
+    // here and keeps the lower level to the bridge: a second step (slope about 0.06) where the overlook sees the brook
+    // largest, and white water runs there (whiteSlope). Before it, this reach fell 0.2 m in 25 m and showed no white.
+    // Placed after the massifs: the noise and massif salts go by the op's index.
+    { op: 'mound', at: [12.5, 40.4], radius: [3.5, 3.5], rot: 0, height: -0.55, shape: 'cos' },
     // Enclosed lake basin at water level 0.
     {
       op: 'basin',
@@ -365,6 +370,24 @@ export const MAP = freeze({
     { species: 'deciduous', x: 48, y: 162, height: 22, crown: 9 },
     { species: 'cedar', x: 34.5, y: 160.5, height: 26, crown: 10 },
   ],
+  // W2c-46 (WW31.2): the mountain path climbs on up the east face in switchbacks, from its bend at (93, 160) to the mist.
+  // The overlook sees this face 15-19 degrees down past a wall of 16-28 m crowns, so a road across the slope showed
+  // nothing even with every tree within 5.5 m felled. The climbs run 19-26 degrees off the line of sight and the
+  // traverses across it; they are 5 m and 11 m wide so both show about 15-20 px thick from the overlook. After the trees
+  // are placed (no other tree moves), the crowns across the sight lines are lowered or felled, the opened floor is
+  // shaded, and low trees are planted back under the sight lines so the face still reads as forest (map-tracks.mjs).
+  tracks: [
+    {
+      id: 'switchback',
+      xy: [[93, 160], [98.1, 210.2], [119.9, 193.8], [122.7, 250], [143.6, 227.9], [156.5, 295.7]],
+      width: [5, 11, 5, 11, 5],
+      clear: 1,
+      tone: 0.75, // W2c-46: in the full road colour the band stood as a lit ribbon over the shaded slope, and one critic read it as floating
+      view: { margin: 0.5, floor: 2 },
+      shade: { radius: 6, dim: 0.6 },
+      fill: { spacing: 3, radius: 6, height: [3, 8], gap: 2 },
+    },
+  ],
   houses: {
     forms: true, // W2c-34: deep-eaved house shapes made in code (tools/lib/map-house-forms.mjs)
     roofs: {
@@ -421,6 +444,9 @@ export const MAP = freeze({
       { id: 'knoll_north', shape: 'line', xy_m: [[32, 176], [48, 172]], width: 3, count: 8, size_m: [0.6, 1.8] },
       // On the cleared front, east of the steps.
       { id: 'knoll_front', shape: 'disc', x: 42, y: 134, radius: 4, count: 6, size_m: [0.6, 1.8] },
+      // W2c-46: boulders in the brook over the dip above, so the white runs between rocks (④9). They sit on the bed;
+      // twelve, appended last so the rocks above keep their places.
+      { id: 'brook_riffle', shape: 'line', xy_m: [[16, 34], [12.5, 40.6], [9.6, 45.9], [6.8, 51.2], [5, 54.5]], width: 3.4, count: 12, size_m: [0.9, 1.7] },
     ],
     // The highway's pier at (-60, 172) stands behind the hamlet's trees and roofs from the overlook (W2c-40). The landing
     // east of the brook's mouth is in the one window the overlook has onto the near shore, between the crowns at
@@ -436,13 +462,14 @@ export const MAP = freeze({
       { x: -84, y: 214, yaw_deg: 40, kind: 'boat' },
       // By the landing, in the window (W2c-41). The overlook sees this water 200-235 m off and 8-9 degrees down: a hull
       // lying broadside drew as a 40 x 4 pixel bar, the colour of the pier's planks, and read as more planks. Turned to
-      // about 30 degrees off the line of sight, each shows its pointed ends and its pale rim, and the three nearer ones
-      // are 22-25 pixels long (at 22 degrees 18-20; at 45 degrees they read as slanted planks again). Staggered in three
-      // rows so that no two touch in the picture, and clear of the pier and of the crowns that frame the window.
-      { x: -55, y: 220, yaw_deg: 318, kind: 'boat' },
-      { x: -46, y: 220, yaw_deg: 318, kind: 'boat' },
-      { x: -52, y: 236, yaw_deg: 318, kind: 'boat' },
-      { x: -40, y: 201, yaw_deg: 318, kind: 'boat' },
+      // about 30 degrees off the line of sight, each shows its pointed ends and its pale rim.
+      // (W2c-46) Two craft, both 'sail': in the final check two critics of two read the plain hulls as "a thin plank, not a
+      // boat", at 22-25 pixels and again at one and a half times the size. A plain hull has no mast, yard or rolled sail
+      // (those belong to the 'sail' craft, which also has a low cabin and a rudder), and at this grazing angle it is a band 8
+      // pixels thick. These two stand a 9 m mast over the water, so each reads as a boat at once. Two rows, one craft to a row:
+      // a third would put its mast across another's hull in the picture. Both are clear of the landing and of the crowns.
+      { x: -52, y: 240, yaw_deg: 318, kind: 'sail' },
+      { x: -57, y: 222, yaw_deg: 318, kind: 'sail' },
     ],
   },
   sets: {
@@ -466,12 +493,14 @@ export const MAP = freeze({
       { type: 'tent', style: 'ridge', x: 44, y: 110, yaw: 200, size: [9, 5.5] },
       { type: 'tent', style: 'ridge', x: 40, y: 92, yaw: 250, size: [9, 5.5] },
       // Six banners: a pair at the gate and one in each quarter of the yard.
-      { type: 'banner', x: 24, y: 76, height: 7.5 },
-      { type: 'banner', x: 32, y: 76, height: 7.5 },
-      { type: 'banner', x: 12, y: 100, height: 7.5 },
-      { type: 'banner', x: 48, y: 118, height: 7.5 },
-      { type: 'banner', x: 11, y: 122, height: 7.5 }, // 5 m west of (16, 122), where its pole stood on the torii's west post
-      { type: 'banner', x: 44, y: 84, height: 7.5 },
+      // (W2c-46) 6 m, not 7.5, and with the two dark bars of the crest (&bannercrest): the pole is a hairline from the overlook,
+      // and in the final check both critics read the 7.5 m plain cloths as "thin flat boards standing in the air".
+      { type: 'banner', x: 24, y: 76, height: 6, crest: 'hikiryo' },
+      { type: 'banner', x: 32, y: 76, height: 6, crest: 'hikiryo' },
+      { type: 'banner', x: 12, y: 100, height: 6, crest: 'hikiryo' },
+      { type: 'banner', x: 48, y: 118, height: 6, crest: 'hikiryo' },
+      { type: 'banner', x: 11, y: 122, height: 6, crest: 'hikiryo' }, // 5 m west of (16, 122), where its pole stood on the torii's west post
+      { type: 'banner', x: 44, y: 84, height: 6, crest: 'hikiryo' },
       // Clear the horses' backs and the line of the rail. Keep the stores between the groups of soldiers.
       { type: 'bales', x: 24.5, y: 104.5, count: 18 },
       { type: 'bales', x: 26, y: 93.5, count: 10 },
@@ -605,8 +634,9 @@ export const MAP = freeze({
     // Rows half a metre apart: from the overlook half to two thirds of the water shows between the young rice and holds
     // the sky (at the default 0.3 m, a third to a half).
     paddy: { water: true, rows_m: 0.5 },
-    // The brook holds more of the sky, and its steep upper reach runs white (W2c-33f).
-    water_look: { sky: 0.6, white: 0.6 },
+    // The brook holds more of the sky, and its steep upper reach runs white (W2c-33f). W2c-46: white 0.6 -> 1 and froth
+    // (WATER_LOOK.frothBright): two reviewers read the flecks of 0.6 as a pale grey-blue (about 185 on water near 145).
+    water_look: { sky: 0.6, white: 1, froth: 1 },
     // Reeds on the lake shore and the brook's banks, white-flowered shrubs at the wood's edge and by the paths.
     fields: { density: 1, reeds: true, shrubs: true },
   },

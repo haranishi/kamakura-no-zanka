@@ -59,6 +59,12 @@ export function bambooDebug(search = '') {
   return new URLSearchParams(search).get('bamboodebug') === '1';
 }
 
+// W2c-46: the middle level drawn so that a grove reads as bamboo from the overlook (culms held to a visible width, the
+// dim inside of the grove between them, the leaves kept to the tops). On by default; `&bamboo2=0` draws the earlier cards.
+export function bamboo2Enabled(search = '') {
+  return new URLSearchParams(search).get('bamboo2') !== '0';
+}
+
 export function bambooPolicy(quality = 'standard', step = 0) {
   const light = quality === 'light';
   const s = clamp(Number.isFinite(step) ? Math.round(step) : 0, 0, 3);

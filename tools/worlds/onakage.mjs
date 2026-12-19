@@ -74,6 +74,13 @@ const band = (xy, half, feather) => [
   ...xy.slice(1, -1).map(([x, y]) => ({ class: 'mud', circle: [x, y, half], feather })),
 ];
 
+// (W2c-46) The highway's band from the knoll's foot to the gate: 4 m to each side, edges ragged by 0.2 m, in brown earth (the
+// map's `sand`, which nothing else here uses). In the mud of the trodden paths it came out as bright as the sunlit grass
+// beside it, a soft brown smear that two critics could not read as a road. The first leg keeps the old band: it runs
+// through the open wood out of the frame, and cells it takes from the wood re-deal the wood's shuffle (760 trees moved).
+// The entries stay one for one with the old band, so that the farm's apron edges, seeded by the landuse count, stay put.
+const WIDE_BAND = band(KAIDO.slice(2, KAIDO.indexOf(GATE) + 1), 4, 0.2).map(b => ({ ...b, class: 'sand' }));
+
 export const MAP = freeze({
   id: 'onakage',
   title: '女影原',
@@ -222,7 +229,7 @@ export const MAP = freeze({
     })),
     // Round 3: the highway from below the overlook's frame up to the gate as one strip of bare earth, 3 m to each side,
     // its edges ragged by half a metre (last, so that nothing paints over it).
-    ...band(KAIDO.slice(2, KAIDO.indexOf(GATE) + 1), 3, 0.5),
+    ...band(KAIDO.slice(2, KAIDO.indexOf(GATE) + 1), 3, 0.5).map((b, i) => (i === 0 ? b : WIDE_BAND[i])),
   ],
   forest: {
     regions: [
@@ -446,8 +453,10 @@ export const MAP = freeze({
       // The checkpoint: a gate across the highway (the road runs through it, so it is walked through), palisade wings
       // to both sides and two white banners. 4.5 m wide: the road is 3.5 m.
       { type: 'gate', x: GATE[0], y: GATE[1], yaw: KAIDO_BEARING + 180, width: 4.5 },
-      { type: 'banner', x: 68.2, y: 129.6, height: 7 },
-      { type: 'banner', x: 61.2, y: 133.2, height: 7 },
+      // (W2c-46) With the two dark bars of the crest (&bannercrest): a plain 7 m cloth, its pole a hairline from the overlook,
+      // read in the final check as a board standing in the air.
+      { type: 'banner', x: 68.2, y: 129.6, height: 7, crest: 'hikiryo' },
+      { type: 'banner', x: 61.2, y: 133.2, height: 7, crest: 'hikiryo' },
       // The camp: an awning, a small tent, bales, two loaded carts, a fire and two banners.
       // (W2c-41: the carts broadside to the overlook, which sees both wheels' discs and the length of the bed, at the two
       // front corners of the floor clear of the awning; the main stack of bales half as large again. The one cart at 40
@@ -456,12 +465,17 @@ export const MAP = freeze({
       // is 164 m off, a metre is 7.5 pixels), and the main stack is a wall of bales with square sides, which the overlook reads
       // as bales where a pyramid read as a cone of straw. The two stacks behind stay pyramids: as walls their footprints are
       // different, which moves some 420 trees of the wood.)
-      { type: 'tent', style: 'awning', x: -43, y: 146, yaw: 160, size: [12, 6] },
+      // (W2c-46) The awning is now a raked sun shade of plain linen (the same footprint), its low front edge toward the
+      // overlook: the flat awning, seen from 11 degrees above, was a striped strip 8 pixels high that two critics of three
+      // could not tell as cloth. Now its top shows 77 by 22 pixels, sewn widths of linen over poles. The two carts have the
+      // stout dark wheels of a cart built larger (&cartwheel): the slim rim drew a hairline, and the carts read as bales.
+      { type: 'tent', style: 'shade', x: -43, y: 146, yaw: 160, size: [12, 6] },
       { type: 'bales', x: -37, y: 141, count: 45, stack: 'wall', width: 6, size: 1.3 },
       { type: 'cart', x: -47.5, y: 140, yaw: 72, load: 'bales', size: 1.3 },
       { type: 'cart', x: -31, y: 138.5, yaw: 252, load: 'bales', size: 1.3 },
-      { type: 'banner', x: -35, y: 146, height: 8 },
-      { type: 'banner', x: -50, y: 143, height: 8 },
+      // (W2c-46) 6.5 m, not 8, with the crest, like the gate's: the same plain boards on both ends of the awning.
+      { type: 'banner', x: -35, y: 146, height: 6.5, crest: 'hikiryo' },
+      { type: 'banner', x: -50, y: 143, height: 6.5, crest: 'hikiryo' },
       { type: 'tent', style: 'ridge', x: -37.5, y: 148.5, yaw: 160, size: [6, 4] },
       { type: 'campfire', x: -42.5, y: 138.2 },
       // (W2c-35) Two more stacks of bales on the enlarged floor.
@@ -502,7 +516,12 @@ export const MAP = freeze({
     // (W2c-45: the figure is built at the ordinary archer's own size and drawn at x1.3 by `size`, like every sized figure:
     // body, hat and bow grow with it, while the mino and the stave keep the drawn size of W2c-44. Straw hat, pale
     // shoulders and a dark hem tier over plain cloth, so that the straw reads as a mino from the overlook.)
-    { x: -11, y: 32, yaw: 95, kind: 'archer', count: 1, cape: 1, size: 1.3, watch: true },
+    // (W2c-46, WW31.5) All critics added that they could not tell the cape as a mino. Tried first within the cap: mid-grey
+    // stone under him instead of the pale stone (the straw then stands 40 brighter than the rock, where it had matched it),
+    // and the mino pale straw to the hem in two tiers (`&minobright=0`); the cape was still 12 pixels across. So this archer
+    // alone grows with distance to x1.7 of the ordinary archer (`far_size`, `&archerfar=0`): x1.3 within 25 m, as before,
+    // and x1.7 from 45 m on (the overlook is 58 m off), where the mino is 16 pixels across and 18 high.
+    { x: -11, y: 32, yaw: 95, kind: 'archer', count: 1, cape: 1, size: 1.3, watch: true, far_size: 1.7 },
     { x: -8.5, y: 33.5, yaw: 40, kind: 'scout', count: 1, pose: 'sit' },
     { x: 62, y: 128, yaw: 207, kind: 'guard', count: 1 },
     { x: 67.5, y: 127, yaw: 207, kind: 'guard', count: 1 },
@@ -530,8 +549,10 @@ export const MAP = freeze({
   // the default the sunlit knoll came out at 56 of 255 where the picture has 79 (now 75). The forest floor is lighter
   // too, so that it does not show as a dark band where the low wood on the knoll's flank lets the ground through. The
   // paddies are darker than the default, to stand out from that grass.
-  // The gravel colour is the pale stone of the archer's rock (W2c-40; the only gravel here).
-  ground: { grass: [184, 202, 122], forest: [104, 114, 66], paddy: [88, 112, 60], gravel: [206, 202, 190] },
+  // The gravel colour is the stone of the archer's rock (W2c-40; the only gravel here). Mid-grey since W2c-46: as pale as
+  // W2c-40 made it, it matched his straw cape in brightness. The sand is the highway's brown earth (W2c-46), and the road
+  // cells take the same colour.
+  ground: { grass: [184, 202, 122], forest: [104, 114, 66], paddy: [88, 112, 60], gravel: [146, 144, 140], sand: [146, 108, 72], road: [146, 108, 72] },
   meta: {
     title: '女影原',
     time: 'morning',

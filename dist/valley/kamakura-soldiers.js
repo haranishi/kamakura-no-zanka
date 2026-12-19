@@ -8,6 +8,10 @@ export const SOLDIERS = Object.freeze({
   colliderRadius: .3, standHeight: 1.65, kneelHeight: 1.25, sitHeight: 1.05, // m: per-figure collider cylinder.
   scaleMin: .96, scaleMax: 1.04, // ratio: subtle height variation.
   sizeMax: 1.3, // ratio: largest per-entry size (W2c-41: one figure a map's overlook must read, e.g. the archer's cape and bow).
+  // (W2c-46, requirement WW31.5) A watch archer may grow beyond his size with distance, up to farSizeMax of the ordinary
+  // figure: drawn at his size within farSizeNear of the viewer and at `far_size` from farSizeFar on, so that from the
+  // overlook (58 m off) the mino reads, while from the rock's foot (6 to 13 m) he stands no taller than before.
+  farSizeMax: 1.7, farSizeNear: 25, farSizeFar: 45, // ratio / m / m
   farDist: 160, farDistLight: 100, cullDist: 2000, // m: LOD switch and cull distances.
   nearTris: 800, farTris: 180, maxDraws: 3, maxAttributeSlots: 12, // rendering budgets.
   kinds: Object.freeze(['spear', 'archer', 'guard', 'scout']),
@@ -81,7 +85,7 @@ const S = SOLDIERS;
 const R = SOLDIER_RIG;
 const TAU = Math.PI * 2;
 const DEG = Math.PI / 180;
-const ENTRY_KEYS = new Set(['x', 'y', 'yaw', 'kind', 'count', 'spread', 'form', 'pose', 'cape', 'size', 'watch']);
+const ENTRY_KEYS = new Set(['x', 'y', 'yaw', 'kind', 'count', 'spread', 'form', 'pose', 'cape', 'size', 'watch', 'far_size']);
 const KINDS = new Set(S.kinds);
 const POSES = new Set(S.poses);
 const FORMS = new Set(S.forms);
@@ -149,8 +153,10 @@ export function validateSoldiers(value) {
     const watch = e.watch === undefined ? false : e.watch;
     if (typeof watch !== 'boolean') fail();
     if (watch && (e.kind !== 'archer' || e.pose !== 'stand' && e.pose !== undefined)) fail();
+    const farSize = e.far_size === undefined ? size : e.far_size;
+    if (!finite(farSize, size, S.farSizeMax) || (farSize !== size && !watch)) fail();
     total += count;
-    return { x: e.x, y: e.y, yaw, kind: e.kind, count, spread, form, pose, cape, size, watch };
+    return { x: e.x, y: e.y, yaw, kind: e.kind, count, spread, form, pose, cape, size, watch, farSize };
   });
   if (total > S.maxTotal) fail();
   return entries;
@@ -177,6 +183,23 @@ export function soldierSizeEnabled(search = '') {
   return new URLSearchParams(search).get('soldiersize') !== '0';
 }
 
+// `&minobright=0` draws the watch archer's mino with the dark hem tier of W2c-45 (otherwise pale straw to the hem, W2c-46).
+export function soldierMinoBright(search = '') {
+  return new URLSearchParams(search).get('minobright') !== '0';
+}
+
+// `&archerfar=0` draws a watch archer at his size at every distance (no `far_size` growth, as before W2c-46).
+export function soldierFarSizeEnabled(search = '') {
+  return new URLSearchParams(search).get('archerfar') !== '0';
+}
+
+// The scale a figure is drawn at, relative to its placed scale, at distance d (m) from the viewer: 1 for every figure but a
+// watch archer with a `far_size`, who grows smoothly from his size at farSizeNear to his far size at farSizeFar.
+export function soldierDistanceScale(s, d) {
+  if (!s.farScale || s.farScale === 1) return 1;
+  return 1 + (s.farScale - 1) * smoothstep(S.farSizeNear, S.farSizeFar, d);
+}
+
 // `&archerwatch=0` draws watch-flagged archers with the default figure (as before W2c-44).
 export function soldierWatchEnabled(search = '') {
   return new URLSearchParams(search).get('archerwatch') !== '0';
@@ -186,6 +209,7 @@ export function prepareSoldiers(context) {
   const entries = validateSoldiers(context?.data?.meta?.soldiers);
   const sized = soldierSizeEnabled(context?.search);
   const watched = soldierWatchEnabled(context?.search);
+  const grows = sized && watched && soldierFarSizeEnabled(context?.search);
   const byKind = { spear: 0, archer: 0, guard: 0, scout: 0 };
   const byPose = { stand: 0, sit: 0, kneel: 0 };
   if (!entries || !soldiersEnabled(context?.search)) {
@@ -266,7 +290,7 @@ export function prepareSoldiers(context) {
         index: idx, entry: ei, member: m,
         kind: e.kind, kindId, pose: e.pose, poseId, form: e.form,
         x: px, y: Number.isFinite(y) ? y : 0, z: pz, yaw, scale, seed, cape,
-        watch,
+        watch, farScale: watch && grows ? e.farSize / e.size : 1,
         tintIndex, tint: palette[tintIndex],
       });
       byKind[e.kind]++;

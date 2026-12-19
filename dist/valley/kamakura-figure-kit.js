@@ -12,6 +12,7 @@ export const FIGURE_ART = Object.freeze({
   strawShade: 0x826d42, // sRGB: shaded straw underside.
   minoLight: 0xbd9546, // sRGB: sunlit fresh straw on the watch-archer's shoulders (W2c-45: lighter than W2c-44's 0x947438, so the cape reads as straw from an overlook).
   minoMid: 0x8e6c2e, // sRGB: straw body of the wide mino (W2c-45; was 0x6b4f24).
+  minoBright: 0xe8c476, // sRGB: the watch-archer's straw when the whole mino is pale (W2c-46, `&minobright=0` reverts).
   minoDark: 0x3c2a10, // sRGB: shaded straw hem tier and fringe notches, dark enough to edge the cape against the stone.
   wood: 0x4b3320, // sRGB: oak polearm shaft, bow stave and scout staff.
   bowLacquer: 0x16120f, // sRGB: black-lacquered, rattan-bound bow (W2c-41: the foot archer's stave reads at a distance).
@@ -614,13 +615,16 @@ export function soldierGeometry(far = false, filterKind = null, includeCape = tr
 // from an overlook. Build at the ordinary archer's scale so the map can enlarge the whole figure once, up to x1.3.
 // (W2c-45) He also wears a straw hat like the scout's, the mino is pale straw on the shoulders and dark at the hem, and the
 // body under it is plain dark cloth: from an overlook the straw is what reads as a mino, not the soldier's tinted lacing.
-export function watchArcherGeometry(lacquerBow = false) {
+// (W2c-46, `bright`) The whole mino is pale straw down to the hem, in paler straw than before, and only the fringe's notches
+// stay dark: with a dark hem tier only the shoulders read as straw from the overlook (a patch 10 pixels across over the dark
+// body), and the rest of the cape went with the body.
+export function watchArcherGeometry(lacquerBow = false, bright = false) {
   const b = createFigureBuilder('aSoldierPart');
   const P = SOLDIER_RIG.pivots;
   const iron = rgb(A.iron), skin = rgb(A.skin), cloth = rgb(A.clothDark);
   const wrap = rgb(A.clothWrap), leather = rgb(A.darkLeather), hatStraw = rgb(A.straw);
   const bowCol = rgb(lacquerBow ? A.bowLacquer : A.wood), stringCol = rgb(A.bowString);
-  const minoLight = rgb(A.minoLight), minoMid = rgb(A.minoMid), minoDark = rgb(A.minoDark);
+  const minoLight = rgb(bright ? A.minoBright : A.minoLight), minoMid = rgb(A.minoMid), minoDark = rgb(A.minoDark);
   const sides = 7, limbSides = 5;
 
   // 0. Torso, slimmed inside the cape so that nothing dark pokes through the pale shoulders: the map's size draws the body at
@@ -700,10 +704,10 @@ export function watchArcherGeometry(lacquerBow = false) {
     capeRing(1.24, .03, .24, .21, shoulderCol),
     capeRing(1.41, 0, .135, .12, () => minoLight),
   ], mCape, { capStart: false, capEnd: false });
-  const hemRing = capeRing(.67, .12, .41, .37, i => (i % 2 ? minoDark : minoMid));
+  const hemRing = capeRing(.67, .12, .41, .37, bright ? i => (i % 3 === 1 ? minoLight : minoMid) : i => (i % 2 ? minoDark : minoMid));
   b.loft([
     hemRing,
-    capeRing(.87, .09, .35, .32, i => (i % 2 ? minoMid : minoDark)),
+    capeRing(.87, .09, .35, .32, bright ? i => (i % 3 === 1 ? minoLight : minoMid) : i => (i % 2 ? minoMid : minoDark)),
     capeRing(1.08, .05, .26, .24, i => (i % 3 === 0 ? minoLight : minoMid)),
   ], mCape, { capStart: false, capEnd: false });
   const hp = hemRing.pts;

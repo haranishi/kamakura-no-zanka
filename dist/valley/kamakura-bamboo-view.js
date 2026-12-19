@@ -4,10 +4,11 @@ import * as THREE from '../vendor/three.module.min.js';
 import { GUST_GLSL } from './kamakura-gust.js';
 import { addColliderCircles } from './collision.js';
 import {
-  BAMBOO as B, bambooEnabled, bambooDebug, bambooPolicy, prepareBamboo, createBambooSelection, selectBamboo,
+  BAMBOO as B, bambooEnabled, bambooDebug, bamboo2Enabled, bambooPolicy, prepareBamboo, createBambooSelection, selectBamboo,
 } from './kamakura-bamboo.js';
 import {
-  BAMBOO_ART as A, bambooCulmGeometry, bambooSprayGeometry, bambooMidGeometry, bambooFarGeometry,
+  BAMBOO_ART as A, BAMBOO_ART2 as A2, bambooCulmGeometry, bambooSprayGeometry, bambooMidGeometry, bambooMidGeometry2,
+  bambooFarGeometry,
 } from './kamakura-bamboo-kit.js';
 
 export const BAMBOO_ATTRIBUTE_SLOTS = 12; // max vertex-attribute slots per bamboo program (WebGL guarantees 16; mat4 uses 4).
@@ -318,6 +319,88 @@ if (uBambooDebug < 0.5) {
 }
 `;
 
+// W2c-46 (`bamboo2`): the middle level as the overlook sees it. The pixel size comes from fwidth before any discard.
+export const BAMBOO_MID2_FRAG_PARS = `
+uniform float uBambooDebug;
+varying vec2 vBambooUv;
+varying float vBambooPartId;
+varying float vBambooSeed;
+varying vec2 vBambooFade;
+float kzMidRand(float n) {
+  return fract(sin(n * 91.3458) * 47453.5453);
+}
+float kzMidDither(vec2 fragCoord) {
+  return fract(52.9829189 * fract(dot(fragCoord, vec2(0.06711056, 0.00583715))));
+}
+float kzBambooMidCulm2(vec2 uv, float seed, float px) {
+  float count = ${A2.culmsPerCard.toFixed(1)};
+  float cells = uv.x * count;
+  float cell = floor(cells);
+  float c = fract(cells) - 0.5;
+  float h1 = kzMidRand(cell * 4.3 + seed * 23.0);
+  float h2 = kzMidRand(cell * 7.1 + seed * 37.0 + 5.0);
+  float outward = ((cell + 0.5) / count - 0.5) * 0.30;
+  float swayX = c - outward * uv.y * uv.y * 0.85 - (h1 - 0.5) * 0.34;
+  // Held to a visible width above the foot of the grove only: at the foot the culms keep their own thickness and the
+  // grove stays as before, dark and open, for riders and banners passing in front of it.
+  float bLift = smoothstep(${A2.culmFootFrom.toFixed(3)}, ${A2.culmFootTo.toFixed(3)}, uv.y);
+  float halfW = min(max((0.042 + 0.022 * h1) * (1.0 - 0.45 * uv.y), ${A2.culmMinPx.toFixed(3)} * px * count * bLift), ${A2.culmMaxHalf.toFixed(3)});
+  float h3 = kzMidRand(cell * 11.3 + seed * 7.0 + 3.0);
+  if (abs(swayX) < halfW && uv.y < 0.90 + 0.09 * h2) return (h2 < 0.22 ? 3.0 : 2.0) + 0.45 * h3;
+  // The dim inside between the culms, with a ragged outline and gaps (a solid panel read as a dark post on a lone clump).
+  float edge = abs(uv.x * 2.0 - 1.0);
+  float hf = kzMidRand(cell * 13.7 + floor(uv.y * 7.0) * 3.1 + seed * 19.0);
+  float hg = kzMidRand(floor(uv.x * 12.0) * 5.9 + floor(uv.y * 9.0) * 2.7 + seed * 23.0);
+  if (uv.y > ${A2.culmFootFrom.toFixed(3)} && uv.y < 0.60 + 0.22 * h1 && edge < (0.80 - 0.28 * uv.y) * (0.80 + 0.30 * hg) && hf > 0.22) return 1.0;
+  return 0.0;
+}
+// Three plumes leaning outward over the culm tops, the leaves as chevrons drooping from each plume's axis (a hanging
+// strand read as a willow, a dome of speckles as a broadleaf on a pole, short layered strands as a broadleaf crown).
+float kzBambooMidCrown2(vec2 uv, float seed) {
+  float x = uv.x * 2.0 - 1.0;
+  float v = uv.y;
+  float k = ${A2.plumes.toFixed(1)};
+  float fi = floor(uv.x * k);
+  float h1 = kzMidRand(fi * 3.7 + seed * 29.0);
+  float h2 = kzMidRand(fi * 5.3 + seed * 41.0);
+  float ax = (fi + 0.5) / k * 2.0 - 1.0;
+  float dx = x - (ax + ax * 0.25 * v * v);
+  float v0 = 0.08 + 0.20 * h1;
+  float v1 = 0.92 + 0.08 * h2 - 0.25 * abs(ax);
+  if (v < v0 || v > v1) return 0.0;
+  float t = (v - v0) / (v1 - v0);
+  if (abs(dx) > 1.05 / k * sin(3.1415926 * pow(t, 0.7))) return 0.0;
+  if (fract((v + abs(dx) * 0.8) * 9.0 + h1) > 0.62) return 0.0;
+  return t > 0.75 ? 3.0 : 2.0;
+}
+`;
+
+export const BAMBOO_MID2_FRAG_ALPHA = `
+float bMidPx = fwidth(vBambooUv.x);
+float bMidDither = kzMidDither(gl_FragCoord.xy);
+if (vBambooFade.x < 1.0 && (vBambooFade.x <= 0.0 || bMidDither >= vBambooFade.x)) discard;
+if (vBambooFade.y > 0.0 && (vBambooFade.y >= 1.0 || bMidDither < vBambooFade.y)) discard;
+float bMidId = vBambooPartId < 0.5 ? kzBambooMidCulm2(vBambooUv, vBambooSeed, bMidPx) : kzBambooMidCrown2(vBambooUv, vBambooSeed);
+if (bMidId < 0.5) discard;
+`;
+
+export const BAMBOO_MID2_FRAG_COLOR = BAMBOO_MID2_FRAG_ALPHA + `
+if (uBambooDebug < 0.5) {
+  vec3 bCol = vec3(1.0);
+  if (vBambooPartId < 0.5) {
+    // The foot of the grove stays dark and calm: the culms light up from a quarter of their height (riders and banners
+    // in front of a grove are read against its foot).
+    float bTone = 0.80 + 0.5 * fract(bMidId);
+    float bFoot = mix(${A2.culmFoot.toFixed(3)}, 1.0, smoothstep(${A2.culmFootFrom.toFixed(3)}, ${A2.culmFootTo.toFixed(3)}, vBambooUv.y));
+    bCol = bMidId < 1.5 ? ${glsl3(A2.culmShade)} * (0.7 + 0.6 * vBambooUv.y)
+      : (bMidId >= 3.0 ? ${glsl3(A2.culmOld)} : ${glsl3(A2.culmLight)}) * bTone * bFoot;
+  } else {
+    bCol = bMidId < 1.5 ? ${glsl3(A2.leafBase)} : bMidId > 2.5 ? ${glsl3(A2.leafTip)} : ${glsl3(A2.leafMid)};
+  }
+  diffuseColor.rgb *= bCol;
+}
+`;
+
 export const BAMBOO_FAR_VERT_PARS = `
 uniform float uTime, uWind;
 uniform vec2 uWindDir;
@@ -407,7 +490,32 @@ if (uBambooDebug < 0.5) {
 }
 `;
 
-export function installBambooShader(material, uniforms, kind, { depth = false, debug = false } = {}) {
+// W2c-46 (`bamboo2`): a far mound with the culms of its lower part as light upright streaks on the shade of the grove,
+// in the yellow green of the middle level's cards beside it (the soft green mound read as a willow beside them).
+export const BAMBOO_FAR2_FRAG_COLOR = `
+// Upright lines around the mound (by bearing from its axis), held to a visible width like the culms of the cards. The
+// pixel size is taken before any discard.
+float bCells = (atan(vBambooLocal.z, vBambooLocal.x + 0.0001) * 0.1591549 + 0.5) * 40.0;
+float bCellPx = fwidth(bCells);
+float bFarDither = kzFarDither(gl_FragCoord.xy);
+if (vBambooFade.x < 1.0 && (vBambooFade.x <= 0.0 || bFarDither >= vBambooFade.x)) discard;
+if (vBambooFade.y > 0.0 && (vBambooFade.y >= 1.0 || bFarDither < vBambooFade.y)) discard;
+if (vBambooTop > 0.74 && kzFarNoise(vec3(vBambooLocal.x * 0.9, vBambooLocal.y * 0.5, vBambooLocal.z * 0.9) + vec3(3.7)) < (vBambooTop - 0.74) * 1.9) discard;
+if (uBambooDebug < 0.5) {
+  float bMass = kzFarNoise(vBambooLocal * 0.20) * 0.30;
+  float bSpray = kzFarNoise(vec3(vBambooLocal.x * 1.2, vBambooLocal.y * 0.6, vBambooLocal.z * 1.2) + vec3(9.1));
+  float bH = kzFarHash(vec3(floor(bCells), 1.7, 3.1));
+  float bCulm = step(abs(fract(bCells) - 0.5 + 0.3 * (bH - 0.5)), min(max(0.10 + 0.08 * bH, 0.7 * bCellPx), 0.35));
+  float bLower = 1.0 - smoothstep(0.50, 0.78, vBambooTop);
+  diffuseColor.rgb *= vec3(1.10, 1.05, 0.80) * (0.80 + bMass)
+    * mix(mix(0.62, 1.15, smoothstep(0.30, 0.62, bSpray)), mix(0.50, 1.35, bCulm), bLower);
+}
+`;
+
+export function installBambooShader(material, uniforms, kind, { depth = false, debug = false, v2 = false } = {}) {
+  // The middle and far levels have a `bamboo2` form; the near level is the same either way.
+  const mid2 = v2 && kind === 'mid';
+  const far2 = v2 && kind === 'far' && !depth; // the far level casts no shadow: only its colour pass changes
   const specs = {
     culm: {
       vp: BAMBOO_NEAR_CULM_VERT_PARS, vb: BAMBOO_NEAR_CULM_VERT_BODY,
@@ -419,14 +527,18 @@ export function installBambooShader(material, uniforms, kind, { depth = false, d
       fp: BAMBOO_NEAR_SPRAY_FRAG_PARS, fa: BAMBOO_NEAR_SPRAY_FRAG_ALPHA, fc: BAMBOO_NEAR_SPRAY_FRAG_COLOR,
       useUv: true,
     },
-    mid: {
+    mid: mid2 ? {
+      vp: BAMBOO_MID_VERT_PARS, vb: BAMBOO_MID_VERT_BODY,
+      fp: BAMBOO_MID2_FRAG_PARS, fa: BAMBOO_MID2_FRAG_ALPHA, fc: BAMBOO_MID2_FRAG_COLOR,
+      useUv: true,
+    } : {
       vp: BAMBOO_MID_VERT_PARS, vb: BAMBOO_MID_VERT_BODY,
       fp: BAMBOO_MID_FRAG_PARS, fa: BAMBOO_MID_FRAG_ALPHA, fc: BAMBOO_MID_FRAG_COLOR,
       useUv: true,
     },
     far: {
       vp: BAMBOO_FAR_VERT_PARS, vb: BAMBOO_FAR_VERT_BODY,
-      fp: BAMBOO_FAR_FRAG_PARS, fa: BAMBOO_FAR_FRAG_ALPHA, fc: BAMBOO_FAR_FRAG_COLOR,
+      fp: BAMBOO_FAR_FRAG_PARS, fa: BAMBOO_FAR_FRAG_ALPHA, fc: far2 ? BAMBOO_FAR2_FRAG_COLOR : BAMBOO_FAR_FRAG_COLOR,
       useUv: false,
     },
   };
@@ -463,7 +575,7 @@ export function installBambooShader(material, uniforms, kind, { depth = false, d
       }
     }
   };
-  material.customProgramCacheKey = () => `kz-bamboo-${kind}-${+depth}-${+debug}-v1`;
+  material.customProgramCacheKey = () => `kz-bamboo-${kind}-${+depth}-${+debug}-v${mid2 || far2 ? 2 : 1}`;
 }
 
 export function createKamakuraBamboo(context) {
@@ -476,6 +588,7 @@ export function createKamakuraBamboo(context) {
   const q = new URLSearchParams(search);
   const debug = q.get('debug') === '1';
   const colorDebug = bambooDebug(search);
+  const v2 = bamboo2Enabled(search);
 
   let step = 0;
   let policy = bambooPolicy(quality, step);
@@ -512,13 +625,13 @@ export function createKamakuraBamboo(context) {
     const m = colorDebug
       ? new THREE.MeshBasicMaterial({ color: debugHex, vertexColors: false, fog: false, toneMapped: false, side: doubleSide ? THREE.DoubleSide : THREE.FrontSide })
       : new THREE.MeshLambertMaterial({ color: 0xffffff, vertexColors, side: doubleSide ? THREE.DoubleSide : THREE.FrontSide });
-    installBambooShader(m, uniforms, kind, { depth: false, debug: colorDebug });
+    installBambooShader(m, uniforms, kind, { depth: false, debug: colorDebug, v2 });
     owned.push(m);
     return m;
   };
   const makeDepth = (kind, doubleSide) => {
     const d = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, side: doubleSide ? THREE.DoubleSide : THREE.FrontSide });
-    installBambooShader(d, uniforms, kind, { depth: true });
+    installBambooShader(d, uniforms, kind, { depth: true, v2 });
     owned.push(d);
     return d;
   };
@@ -562,7 +675,7 @@ export function createKamakuraBamboo(context) {
   group.add(sprayMesh);
 
   // 3. Mid clumps (per clump, casts shadow)
-  const midGeo = bambooMidGeometry();
+  const midGeo = v2 ? bambooMidGeometry2() : bambooMidGeometry();
   const midAnimAttr = new THREE.InstancedBufferAttribute(new Float32Array(Math.max(1, midCap) * 4), 4).setUsage(THREE.DynamicDrawUsage);
   midGeo.setAttribute('aBambooAnim', midAnimAttr);
   const midMat = makeMat('mid', { doubleSide: true, vertexColors: false, debugHex: A.debugMid });

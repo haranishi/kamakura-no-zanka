@@ -4,7 +4,7 @@
 // which is generated from the same constants as horsePose(). Nothing is integrated between frames, so pause and reload agree.
 import * as THREE from '../vendor/three.module.min.js';
 import { HORSES as H, HORSE_GAITS, HORSE_LOADS, HORSE_POSE_GLSL, horsesEnabled, horseDustEnabled, horsesPolicy, prepareHorses,
-  sampleHorse, ropeHandShift, horseCircles, createHorseDustBuffer, sampleHorseDust } from './kamakura-horses.js';
+  sampleHorse, ropeHandShift, horseCircles, horseDistanceScale, createHorseDustBuffer, sampleHorseDust } from './kamakura-horses.js';
 import { HORSES_ART as A, horseGeometry, horseLoadGeometry, horseRiderGeometry, horseFarExtraGeometry } from './kamakura-horses-kit.js';
 import { FIGURE_ART } from './kamakura-figure-kit.js';
 import { addColliderCircles } from './collision.js';
@@ -239,7 +239,7 @@ export function createKamakuraHorses(context) {
   group.add(dustMesh);
 
   const release = context.colliders ? addColliderCircles(context.colliders, horseCircles(horses)) : null;
-  const coats = H.coats.map(c => new THREE.Color(c)), laces = H.lacing.map(c => new THREE.Color(c));
+  const coats = H.coats.map(c => new THREE.Color(c)), laces = [...H.lacing, ...H.brightLacing].map(c => new THREE.Color(c));
   const matrix = new THREE.Matrix4(), position = new THREE.Vector3(), quaternion = new THREE.Quaternion(), euler = new THREE.Euler(0, 0, 0, 'YXZ'), scale = new THREE.Vector3();
   const viewer = { x: 0, y: 0, z: 0 }, heroAt = { x: 0, z: 0 }, windDir = [1, 0], hand = { x: 0, z: 0 };
   const drawn = { near: 0, far: 0, triangles: 0, draws: 0, puffs: 0 };
@@ -275,7 +275,7 @@ export function createKamakuraHorses(context) {
       const d = Math.hypot(h.x - viewer.x, h.y - viewer.y, h.z - viewer.z);
       if (d >= policy.cullDist) continue;
       position.set(h.x, h.y, h.z); euler.set(h.pitch, h.yaw, 0, 'YXZ'); quaternion.setFromEuler(euler);
-      scale.setScalar(h.scale * h.alpha); matrix.compose(position, quaternion, scale);
+      scale.setScalar(h.scale * h.alpha * horseDistanceScale(h, d)); matrix.compose(position, quaternion, scale);
       const near = d < policy.farDist;
       if (near) {
         drawn.near++; put(bodyNear, h);
