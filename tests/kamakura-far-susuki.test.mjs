@@ -22,13 +22,13 @@ function strip() {
   return { meta: { world: 'kotesashi', grid, surface: {} }, surface };
 }
 
-function fields(t, search = '') {
+function fields(t, search = '', quality = 'standard') {
   const scene = new THREE.Scene(), terrain = { heightAt: () => 0 };
   const map = {
     mayIntersect: (x, z) => x === 0 && z === 0,
     fieldAt(x, z, out) { out.kind = 'susuki'; out.strength = 1; return out; },
   };
-  const layer = createKamakuraFields({ scene, terrain, data: strip(), search }, { map, now: () => 0, reducedMotion: true });
+  const layer = createKamakuraFields({ scene, terrain, data: strip(), search, quality }, { map, now: () => 0, reducedMotion: true });
   t.after(() => layer?.dispose());
   const update = (z = 0, time = 1, y = 0) => layer.update({ pos: { x: 0, y, z }, time, yaw: 0, wind: 1, windDir: [.8, .6] });
   return { layer, scene, update, near: scene.getObjectByName('kamakura-fields-far'), far: scene.getObjectByName('kamakura-far-susuki') };
@@ -40,6 +40,32 @@ function shader(mesh) {
   return program;
 }
 
+// Run the material's actual begin_vertex chunk in Node. Translate vector operations component by
+// component, leaving the distance, wind, matrix indices and signs in the shader under test.
+function vertexProbe(mesh, view = new THREE.Matrix4()) {
+  const program = { vertexShader: '#include <begin_vertex>', fragmentShader: '', uniforms: {} };
+  mesh.material.onBeforeCompile(program);
+  const glsl = {
+    sin: Math.sin, cos: Math.cos, sqrt: Math.sqrt, min: Math.min,
+    clamp: THREE.MathUtils.clamp, smoothstep: (lo, hi, x) => THREE.MathUtils.smoothstep(x, lo, hi),
+    vec2: (x, y) => new THREE.Vector2(x, y), vec3: (x, y, z) => new THREE.Vector3(x, y, z),
+    xz: v => new THREE.Vector2(v.x, v.z), distance: (a, b) => a.distanceTo(b), dot: (a, b) => a.dot(b),
+    viewMatrix: [0, 1, 2, 3].map(i => new THREE.Vector4().fromArray(view.elements, i * 4)),
+  };
+  const body = program.vertexShader
+    .replace(/\b(float|vec[23])\s+/g, 'let ')
+    .replace(/transformed\.xz\s*\+=\s*([^;]+);/g, (_, expr) =>
+      ['x', 'z'].map((axis, i) => 'transformed.' + axis + ' += ' +
+        expr.replace(/\b(uFieldDir|rightXZ)\b/g, '$1.' + 'xy'[i]) + ';').join('\n'))
+    .replace(/(\w+)\.xz\b/g, 'xz($1)').replace('aRoot.xyz', 'vec3(aRoot.x, aRoot.y, aRoot.z)');
+  const uniforms = Object.keys(program.uniforms);
+  const run = new Function(...Object.keys(glsl), ...uniforms, 'aRoot', 'aLook', 'aMiddle', 'position', 'vColor',
+    body + '\nreturn { transformed, growth };');
+  const tip = new THREE.Vector3().fromBufferAttribute(mesh.geometry.attributes.position, 6);
+  return (root, look, middle, position = tip) => run(...Object.values(glsl), ...uniforms.map(k => program.uniforms[k].value),
+    root, look, middle, position, { rgb: 1 });
+}
+
 test('off switches, other maps and absent streaks skip even the terrain queries', t => {
   const scene = new THREE.Scene(), terrain = { heightAt: () => assert.fail('unexpected far root') };
   const data = strip();
@@ -49,6 +75,13 @@ test('off switches, other maps and absent streaks skip even the terrain queries'
     absent({ ...data, meta: { ...data.meta, world } });
   }
   absent({ ...data, surface: null });
+  absent({ meta: data.meta });
+  absent({ ...data, meta: { ...data.meta, surface: undefined } });
+  absent({ ...data, meta: { world: 'kotesashi', surface: {} } });
+  for (const grid of [{ width: 0 }, { height: 0 }, { width: -32, height: -32 }, { width: .5, height: 2048 },
+    { width: NaN }, { height: NaN }, ...[0, -1, NaN, Infinity, 1e-9].map(cell_m => ({ cell_m }))]) {
+    absent({ ...data, meta: { ...data.meta, grid: { ...data.meta.grid, ...grid } } });
+  }
   absent({ ...data, surface: data.surface.subarray(1) });
   absent({ ...data, surface: new Uint8Array(data.surface.length).fill(2) });
   assert.equal(scene.children.length, 0);
@@ -86,7 +119,7 @@ test('whole batches cull at both ends, mixed batches fade each stem with the sha
   assert.equal(far.children.length, 1);
   const mesh = far.children[0], { uniforms, vertexShader, fragmentShader } = shader(mesh);
   const cards = shader(near);
-  for (const key of ['uFieldViewer', 'uFieldTime', 'uFieldWind', 'uFieldDir', 'uFieldMotion']) {
+  for (const key of ['uFieldViewer', 'uFieldTime', 'uFieldWind', 'uFieldDir', 'uFieldMotion', 'uFieldRadius']) {
     assert.ok(uniforms[key] && uniforms[key] === cards.uniforms[key], key);
   }
   assert.equal(uniforms.uFieldMotion.value, .4);
@@ -103,16 +136,67 @@ test('whole batches cull at both ends, mixed batches fade each stem with the sha
   update(-100, 2, A.far + 50);
   assert.equal(mesh.visible, false, 'high flight');
   for (const source of [vertexShader, fragmentShader]) balanced(expand(source));
-  // Recover the compiled transition intervals so tuning the outer range only takes one edit.
-  const numbers = pattern => vertexShader.match(pattern).slice(1).map(Number);
-  const [start, rise] = numbers(/distance\(aRoot\.xz, uFieldViewer\.xz\) - ([\d.]+)\) \/ ([\d.]+)/);
-  const [end, fall] = numbers(/([\d.]+) - distance\(vec3\(aMiddle\.x, aRoot\.y, aMiddle\.y\), uFieldViewer\)\) \/ ([\d.]+)/);
-  const [span, offset] = numbers(/smoothstep\(0\.0, ([\d.]+), min\(enter, leave\) - ([\d.]+) \* aLook\.z\)/);
-  assert.deepEqual([start, start + rise, end - fall, end], [A.near, A.full, A.fade, A.far]);
-  assert.ok(rise > 0 && fall > 0 && span > 0 && offset >= 0 && span + offset === 1);
-  assert.match(vertexShader, /vec3 transformed = aRoot.xyz;\s*if \(growth > 0\.0\)/);
-  assert.match(vertexShader, /sin\(phase \+ aLook.w\)/);
   assert.match(fragmentShader, /#include <fog_fragment>/);
+});
+
+test('light and live adaptation hand off at 45 m, standard at 70 m, with a 20 m staggered rise', t => {
+  for (const quality of ['standard', 'light']) {
+    const { layer, near, far, update } = fields(t, '', quality);
+    const mesh = far.children[0], probe = vertexProbe(mesh), radius = shader(near).uniforms.uFieldRadius;
+    const check = expected => {
+      update(-40); // The strip extends past 45 m, but every corner is inside 70 m.
+      assert.equal(mesh.visible, expected === 45);
+      assert.equal(radius.value, expected);
+      const tipHeight = (d, stagger) => probe(new THREE.Vector4(0, 0, d - 40, 3),
+        new THREE.Vector4(1, 1, stagger, 0), new THREE.Vector2(0, 10)).transformed.y;
+      assert.ok(fieldLodScale(expected - .1, radius.value) > 0);
+      assert.equal(fieldLodScale(expected, radius.value), 0);
+      shader(mesh).uniforms.uFieldWind.value = 0;
+      assert.equal(tipHeight(expected, 0), 0);
+      assert.ok(tipHeight(expected + .1, 0) > 0);
+      assert.equal(tipHeight(expected + 8, 1), 0);
+      assert.ok(tipHeight(expected + 8.1, 1) > 0);
+      assert.ok(tipHeight(expected + 19.9, 1) < 3);
+      assert.equal(tipHeight(expected + 20, 1), 3);
+    };
+    check(quality === 'light' ? 45 : 70);
+    layer.setAdapt(2); check(45);
+    layer.setAdapt(0); check(quality === 'light' ? 45 : 70);
+  }
+});
+
+test('the ribbon faces the camera, gusts push its tip downwind and the whole streak fades by its middle', t => {
+  const { far, update } = fields(t);
+  update(-100, 0);
+  const mesh = far.children[0], { uFieldWind, uFieldDir } = shader(mesh).uniforms;
+  const camera = new THREE.PerspectiveCamera();
+  camera.rotation.set(-.3, .8, 0, 'YXZ');
+  camera.updateMatrixWorld();
+  const probe = vertexProbe(mesh, camera.matrixWorldInverse);
+  const root = new THREE.Vector4(0, 0, 0, 3), look = new THREE.Vector4(1, 1, 0, 0);
+  const at = (d, position) => probe(root, look, new THREE.Vector2(0, d - 100), position);
+  assert.equal(at(A.far).growth, 0);
+  assert.deepEqual(at(A.far).transformed.toArray(), [0, 0, 0]);
+  assert.ok(at(A.far - .1).growth > 0);
+  assert.equal(at(A.fade).growth, 1);
+  look.z = 1;
+  assert.equal(at(A.fade).growth, 1);
+  assert.ok(at(A.fade + .1).growth < 1);
+  assert.equal(at(A.far - 1).growth, 0);
+  const shoulder = i => at(100, new THREE.Vector3().fromBufferAttribute(mesh.geometry.attributes.position, i)).transformed;
+  const across = shoulder(5).sub(shoulder(4)).transformDirection(camera.matrixWorldInverse);
+  assert.ok(across.x > .99999, 'shoulders span screen right even with yaw and pitch');
+  uFieldWind.value = 0;
+  const still = at(100).transformed;
+  assert.equal(still.y, root.w);
+  assert.ok(still.x > 0, 'the resting plume droops');
+  uFieldWind.value = 1;
+  const breeze = at(100).transformed;
+  look.w = Math.PI / 2;
+  const gust = at(100).transformed;
+  const downwind = v => v.x * uFieldDir.value.x + v.z * uFieldDir.value.y;
+  assert.ok(downwind(gust) > downwind(breeze) && downwind(breeze) > downwind(still));
+  assert.ok(gust.y < breeze.y && breeze.y < still.y);
 });
 
 test('pausing, adapting and unloading the fields also control far ribbons without re-uploading them', t => {
@@ -136,7 +220,7 @@ test('pausing, adapting and unloading the fields also control far ribbons withou
   assert.equal(releases, 2);
 });
 
-test('Kotesashi overlook: grounded on STRAW, clear of troops and knolls, bounded opaque draws in the camera frustum', async t => {
+test('Kotesashi: grounded on STRAW, clear of troops and knolls, bounded draws overlooking and walking', async t => {
   const { files } = await mapWorld(MAP);
   const data = await loadKamakura(mapFetcher(files), ''), terrain = createKamakuraTerrain(data);
   const { meta, surface } = data, codeAt = createSurfaceCodeAt(meta, surface);
@@ -147,7 +231,7 @@ test('Kotesashi overlook: grounded on STRAW, clear of troops and knolls, bounded
     .map(({ at: [x, y], radius: [rx, rz] }) => ({ x: x - east, z: north - y, rx, rz }));
   assert.equal(knolls.length, 6);
   let nearestKnoll = Infinity;
-  const scene = new THREE.Scene(), search = '?fly=1&cam=overlook';
+  const scene = new THREE.Scene(), search = '?fly=1&cam=overlook&debug=1';
   const { pose, fov } = createFly(search, terrain, meta.spawn);
   const camera = new THREE.PerspectiveCamera(fov, 1600 / 900, .15, 30000);
   camera.position.copy(pose.pos);
@@ -159,7 +243,7 @@ test('Kotesashi overlook: grounded on STRAW, clear of troops and knolls, bounded
     return group.children.filter(mesh => mesh.visible && frustum.intersectsObject(mesh));
   }
   const habitat = createHabitat({ terrain, meta, surface });
-  const layer = createKamakuraFields({ data, terrain, habitat, scene, search }, { now: () => 0 });
+  const layer = createKamakuraFields({ data, terrain, habitat, scene, search, camera }, { now: () => 0 });
   t.after(() => layer.dispose());
   layer.update({ ...pose, time: 3, wind: 1, windDir: [1, 0] });
   const group = scene.getObjectByName('kamakura-far-susuki');
@@ -197,15 +281,42 @@ test('Kotesashi overlook: grounded on STRAW, clear of troops and knolls, bounded
   assert.ok(firstStreak > 1000, 'a dense foreground streak is in the overlook frame');
   assert.ok(nearestKnoll >= 1.05, `no stalk on a knoll or its foot: the nearest ${nearestKnoll.toFixed(2)} radii from a centre`);
   assert.ok(vertices <= 180000 && submitted <= 90000);
+  const facing = globalThis.__kzFields();
   camera.rotation.y += Math.PI;
   assert.equal(visibleBatches(group).length, 0);
+  const away = globalThis.__kzFields();
+  assert.equal(facing.draws - away.draws, visible.length);
+  assert.equal(facing.triangles - away.triangles, visible.reduce((n, m) => n + 5 * m.geometry.instanceCount, 0));
+  layer.setAdapt(3);
+  camera.rotation.y -= Math.PI;
+  camera.updateMatrixWorld();
+  assert.equal(globalThis.__kzFields().draws, 0);
+  layer.setAdapt(0);
+
+  // Walk north across the streaks at eye level. Turn around at each stop, including where all four batches meet.
+  camera.fov = 58;
+  camera.updateProjectionMatrix();
+  let walkDraws = 0, walkVertices = 0;
+  for (const distance of [100, 160, 220, 280, 340, 400, 460, 520]) {
+    const x = -east, z = north - distance;
+    camera.position.set(x, terrain.heightAt(x, z) + 1.7, z);
+    for (const yaw of [0, Math.PI / 2, Math.PI, -Math.PI / 2]) {
+      camera.rotation.set(0, yaw, 0, 'YXZ');
+      layer.update({ pos: camera.position, yaw, time: 3, wind: 1, windDir: [1, 0] });
+      const batches = visibleBatches(group);
+      walkDraws = Math.max(walkDraws, batches.length);
+      walkVertices = Math.max(walkVertices, batches.reduce((n, { geometry: g }) => n + g.instanceCount * g.attributes.position.count, 0));
+    }
+  }
+  assert.ok(walkDraws > 0 && walkDraws <= 4);
+  assert.ok(walkVertices > 0 && walkVertices <= 160000);
+  t.diagnostic(JSON.stringify({ walkDraws, walkVertices }));
   assert.deepEqual(surface, new Uint8Array(files.get(meta.surface.file)));
   t.diagnostic(JSON.stringify({ batches: group.children.length, vertices, overlookBatches: visible.length, submitted, firstStreak, nearestKnoll }));
 });
 
 // W2c-46 tuning. The overlook shows the three nearest streaks whole and nothing of the fourth: at a 400 m reach four bands
 // and a sliver of a fifth lay across the plain, the far ones as thin lines (the form critics read as stripes in W2c-42).
-// The growth below is the vertex shader's (the cull test above ties its numbers to FAR_SUSUKI).
 test('Kotesashi overlook: the three nearest streaks stand whole and no stalk of the streaks behind them grows', async t => {
   const { files } = await mapWorld(MAP);
   const data = await loadKamakura(mapFetcher(files), ''), terrain = createKamakuraTerrain(data);
@@ -216,15 +327,15 @@ test('Kotesashi overlook: the three nearest streaks stand whole and no stalk of 
   t.after(() => layer.dispose());
   layer.update({ ...pose, time: 3, wind: 1, windDir: [1, 0] });
   const cam = new THREE.Vector3(pose.pos.x, pose.pos.y, pose.pos.z);
-  const smoothstep = (a, b, v) => { const s = Math.min(1, Math.max(0, (v - a) / (b - a))); return s * s * (3 - 2 * s); };
   const streaks = new Map(), middle = new THREE.Vector3();
+  const root = new THREE.Vector4(), look = new THREE.Vector4(), centre = new THREE.Vector2();
   for (const mesh of scene.getObjectByName('kamakura-far-susuki').children) {
+    const probe = vertexProbe(mesh);
     const { aRoot, aLook, aMiddle } = mesh.geometry.attributes;
     for (let i = 0; i < aRoot.count; i++) {
-      const enter = (Math.hypot(aRoot.getX(i) - cam.x, aRoot.getZ(i) - cam.z) - A.near) / (A.full - A.near);
-      const reach = middle.set(aMiddle.getX(i), aRoot.getY(i), aMiddle.getY(i)).distanceTo(cam);
-      const growth = smoothstep(0, 1 - A.stagger, Math.min(enter, (A.far - reach) / (A.far - A.fade)) - A.stagger * aLook.getZ(i));
-      const key = `${aMiddle.getX(i)},${aMiddle.getY(i)}`;
+      const { growth } = probe(root.fromBufferAttribute(aRoot, i), look.fromBufferAttribute(aLook, i), centre.fromBufferAttribute(aMiddle, i));
+      const reach = middle.set(centre.x, root.y, centre.y).distanceTo(cam);
+      const key = `${centre.x},${centre.y}`;
       if (!streaks.has(key)) streaks.set(key, { reach, stalks: 0, grown: 0, partly: 0, meshes: new Set() });
       const s = streaks.get(key);
       s.reach = Math.min(s.reach, reach); s.stalks++;

@@ -164,6 +164,11 @@ function geometry({ roots, looks, middles }) {
   return g;
 }
 
+function glslFloat(value, digits) {
+  const literal = digits === undefined ? String(value) : value.toFixed(digits);
+  return /[.eE]/.test(literal) ? literal : literal + '.0';
+}
+
 function material(uniforms) {
   const m = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
   m.customProgramCacheKey = () => 'kamakura-far-susuki';
@@ -175,23 +180,24 @@ function material(uniforms) {
       attribute vec2 aMiddle;
       uniform vec3 uFieldViewer;
       uniform vec2 uFieldDir;
-      uniform float uFieldTime, uFieldWind, uFieldMotion;
+      uniform float uFieldTime, uFieldWind, uFieldMotion, uFieldRadius;
     `).replace('#include <begin_vertex>', `
       // Match the near cards' horizontal radius. Stagger the handoff by stalk, with no alpha blending.
       // Far out, a whole streak leaves together: the distance is to its middle, so no streak is cut across.
-      float enter = (distance(aRoot.xz, uFieldViewer.xz) - ${A.near.toFixed(2)}) / ${(A.full - A.near).toFixed(2)};
-      float leave = (${A.far.toFixed(2)} - distance(vec3(aMiddle.x, aRoot.y, aMiddle.y), uFieldViewer)) / ${(A.far - A.fade).toFixed(2)};
-      float growth = smoothstep(0.0, ${(1 - A.stagger).toFixed(3)}, min(enter, leave) - ${A.stagger.toFixed(3)} * aLook.z);
+      float enter = (distance(aRoot.xz, uFieldViewer.xz) - uFieldRadius) / ${glslFloat(A.full - A.near, 2)};
+      float leave = (${glslFloat(A.far, 2)} - distance(vec3(aMiddle.x, aRoot.y, aMiddle.y), uFieldViewer)) / ${glslFloat(A.far - A.fade, 2)};
+      float growth = smoothstep(0.0, ${glslFloat(1 - A.stagger, 3)}, min(enter, leave) - ${glslFloat(A.stagger, 3)} * aLook.z);
       vec3 transformed = aRoot.xyz;
       if (growth > 0.0) {
-        float phase = dot(aRoot.xz, uFieldDir) * ${GUST.wave} - uFieldTime * ${GUST.speed};
-        float band = smoothstep(${GUST.lo}, ${GUST.hi}, sin(phase + aLook.w));
-        float angle = ${(A.swayDeg * Math.PI / 180).toFixed(8)} * uFieldMotion * clamp(uFieldWind, 0.0, 1.5) / 1.5
+        float phase = dot(aRoot.xz, uFieldDir) * ${glslFloat(GUST.wave)} - uFieldTime * ${glslFloat(GUST.speed)};
+        float band = smoothstep(${glslFloat(GUST.lo)}, ${glslFloat(GUST.hi)}, sin(phase + aLook.w));
+        float angle = ${glslFloat(A.swayDeg * Math.PI / 180, 8)} * uFieldMotion * clamp(uFieldWind, 0.0, 1.5) / 1.5
                     * (0.12 + 0.08 * sin(phase) + 0.80 * band) * position.y;
         // Thin the plume faster than it shortens so the transition keeps a tall, rooted silhouette.
         float h = aRoot.w * position.y * sqrt(growth);
         vec2 rightXZ = vec2(viewMatrix[0].x, viewMatrix[2].x);
-        float lean = ${A.lean.toFixed(3)} * aLook.x * position.y * position.y * growth;
+        // Like the droop drawn into kzFieldCard, lean shapes the plume even in still air. Only angle is wind-driven.
+        float lean = ${glslFloat(A.lean, 3)} * aLook.x * position.y * position.y * growth;
         transformed.xz += uFieldDir * (sin(angle) * h + lean) + rightXZ * position.x * aLook.x * growth;
         transformed.y += h * cos(angle);
         vColor.rgb *= aLook.y;
@@ -205,9 +211,11 @@ function material(uniforms) {
 
 export function createFarSusuki({ scene, data, terrain, search }, uniforms) {
   if (data?.meta?.world !== 'kotesashi' || new URLSearchParams(search).get('farsusuki') === '0') return null;
-  const grid = data.meta.grid;
-  if (!data.meta.surface || !(data.surface instanceof Uint8Array) || !(grid?.cell_m > 0) ||
-      data.surface.length !== grid.width * grid.height) return null;
+  const { width, height, cell_m: cell } = data.meta.grid ?? {};
+  // Kotesashi uses 2 m cells. A 0.5 m floor bounds cover to six cells and streak linking to sixteen each way.
+  if (!Number.isInteger(width) || width < 2 || !Number.isInteger(height) || height < 2 ||
+      !Number.isFinite(cell) || cell < .5 || !data.meta.surface || !(data.surface instanceof Uint8Array) ||
+      data.surface.length !== width * height || !data.surface.includes(SAND)) return null;
   const tiles = scatter(data, terrain);
   if (!tiles.size) return null;
   const group = new THREE.Group(), shared = material(uniforms);
@@ -218,14 +226,27 @@ export function createFarSusuki({ scene, data, terrain, search }, uniforms) {
   return {
     update() {
       group.visible = true;
-      const p = uniforms.uFieldViewer.value;
+      const p = uniforms.uFieldViewer.value, radius = uniforms.uFieldRadius.value;
       for (const mesh of group.children) {
         const { boundingBox: box, userData: { middles } } = mesh.geometry;
         const dx = Math.max(p.x - box.min.x, box.max.x - p.x), dz = Math.max(p.z - box.min.z, box.max.z - p.z);
-        mesh.visible = dx * dx + dz * dz > A.near * A.near && middles.distanceToPoint(p) < A.far;
+        mesh.visible = dx * dx + dz * dz > radius * radius && middles.distanceToPoint(p) < A.far;
       }
     },
     hide() { group.visible = false; },
+    inspect(camera) {
+      let draws = 0, triangles = 0;
+      if (group.visible) {
+        const frustum = camera?.isCamera && new THREE.Frustum().setFromProjectionMatrix(
+          new THREE.Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+        for (const mesh of group.children) {
+          if (!mesh.visible || (frustum && !frustum.intersectsObject(mesh))) continue;
+          draws++;
+          triangles += mesh.geometry.instanceCount * mesh.geometry.index.count / 3;
+        }
+      }
+      return { draws, triangles };
+    },
     dispose() {
       group.removeFromParent();
       for (const mesh of group.children) mesh.geometry.dispose();

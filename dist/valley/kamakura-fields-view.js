@@ -504,7 +504,8 @@ export function createKamakuraFields(context,options={}) {
     queue.sort((a,b)=>a.priority-b.priority||a.cz-b.cz||a.cx-b.cx);
   }
   function inspect() {
-    let instances=0,triangles=0,draws=0,capacity=0;
+    const far=farSusuki?.inspect(context.camera);
+    let instances=0,triangles=far?.triangles??0,draws=far?.draws??0,capacity=0;
     for(const p of pools) {
       instances+=p.used;
       triangles+=p.mesh.count*p.triangles;
