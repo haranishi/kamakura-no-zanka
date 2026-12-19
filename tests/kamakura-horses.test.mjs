@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import * as THREE from '../dist/vendor/three.module.min.js';
 import { HORSES as H, HORSE_RIG, HORSE_GAITS, HORSE_LOADS, validateHorses, horsesEnabled, horseDustEnabled, horsesPolicy, prepareHorses, sampleHorse,
+  horseDistanceScale, riderFarSizeEnabled, riderBrightEnabled,
   horsePose, applyHorsePosePoint, ropeHandShift, gaitForSpeed, strideForGait, horseHandlerSpots, createHorseDustBuffer, sampleHorseDust, horseCircles,
   HORSE_POSE_GLSL } from '../dist/valley/kamakura-horses.js';
 import { horseGeometry, horseLoadGeometry, horseRiderGeometry, horseFarExtraGeometry } from '../dist/valley/kamakura-horses-kit.js';
@@ -633,3 +634,77 @@ test('worst case: 120 horses all near, then all far, stay inside measured limits
 });
 // Measured on 2026-12-08 (see .kiro/specs/world-map/w2c-26-horses-validation.md) times 1.10.
 const LIMITS = { nearTriangles: 291597, nearDraws: 4, farTriangles: 80784, farDraws: 2 }; // measured 265,088 / 4 and 73,440 / 2
+
+// W2c-46 (requirement WW31): a riding party may grow with distance (`far_size`, at most 1.5) and wear pale armour (`bright`).
+test('far_size and bright: validation, defaults and the switches', () => {
+  const base = () => ({ riders: [{ road: 'kaido', count: 1, size: [2, 2], speed: 6 }] });
+  const d = validateHorses(base()).riders[0];
+  assert.equal(d.farSize, 1); assert.equal(d.bright, false);
+  for (const v of [1, 1.2, H.riderFarSizeMax]) { const c = base(); c.riders[0].far_size = v; assert.equal(validateHorses(c).riders[0].farSize, v); }
+  assert.equal(H.riderFarSizeMax, 1.5);
+  for (const v of [.99, 1.51, 2, '1.5', NaN, Infinity, null]) {
+    const c = base(); c.riders[0].far_size = v; assert.throws(() => validateHorses(c), /馬の指定が不正です/, String(v));
+  }
+  for (const v of [1, 'yes', null]) { const c = base(); c.riders[0].bright = v; assert.throws(() => validateHorses(c), /馬の指定が不正です/, String(v)); }
+  assert.equal(riderFarSizeEnabled(''), true); assert.equal(riderFarSizeEnabled('?riderfar=0'), false);
+  assert.equal(riderBrightEnabled(''), true); assert.equal(riderBrightEnabled('?riderbright=0'), false);
+});
+
+test('far_size: a rider keeps his size within 60 m and grows smoothly to far_size from 110 m; other horses never grow', () => {
+  const party = { riders: [{ road: 'kaido', count: 1, size: [2, 2], speed: 6, far_size: 1.5 }, { road: 'kaido', count: 1, size: [2, 2], speed: 6, reverse: true }],
+    standing: [{ x: 5, y: 5, rider: true, load: 'saddle' }] };
+  const hs = prepareHorses(context(party)).horses;
+  const grown = hs.filter(h => h.entry === 0 && h.kind === 'rider'), plain = hs.filter(h => !(h.entry === 0 && h.kind === 'rider'));
+  assert.equal(grown.length, 2); assert(plain.length >= 3);
+  let last = 0;
+  for (const d of [0, 30, 60, 70, 85, 100, 110, 150, 400]) {
+    const k = horseDistanceScale(grown[0], d);
+    assert(k >= last - 1e-12, `monotone at ${d}`); last = k;
+    if (d <= H.riderFarNear) assert.equal(k, 1, `${d} m`);
+    if (d >= H.riderFarFar) assert.equal(k, 1.5, `${d} m`);
+    for (const h of plain) assert.equal(horseDistanceScale(h, d), 1, `${h.id} at ${d} m`);
+  }
+  const off = prepareHorses(context(party, { search: '?debug=1&riderfar=0' })).horses;
+  for (const h of off) assert.equal(horseDistanceScale(h, 300), 1, h.id);
+});
+
+test('far_size in the view: the drawn scale of a far rider is 1.5 times his own, of a near one his own', () => {
+  const party = { riders: [{ road: 'kaido', count: 1, size: [1, 1], speed: 6, far_size: 1.5 }] };
+  for (const [dist, want] of [[20, 1], [180, 1.5]]) {
+    const ctx = context(party), layer = createKamakuraHorses(ctx), h = prepareHorses(ctx).horses[0];
+    const at = sampleHorse(h, 5, ctx.terrain, null, {});
+    ctx.camera.position.set(at.x + dist, at.y, at.z);
+    layer.update({ dt: 1 / 60, time: 5, camera: ctx.camera });
+    const mesh = ctx.scene.children[0].children.find(m => m.name === 'horses-body-near'), m = new THREE.Matrix4(), s = new THREE.Vector3();
+    assert.equal(mesh.count, 1); mesh.getMatrixAt(0, m); s.setFromMatrixScale(m);
+    assert(Math.abs(s.x - h.scale * at.alpha * want) < 1e-5, `${dist} m: ${s.x} vs ${h.scale * at.alpha * want}`);
+    layer.dispose();
+  }
+});
+
+test('bright: a party in pale armour takes its lacing from the pale colours, and &riderbright=0 gives back the ordinary ones', () => {
+  const party = b => ({ riders: [{ road: 'kaido', count: 4, size: [4, 4], speed: 6, ...(b ? { bright: true } : {}) }] });
+  const on = prepareHorses(context(party(true))).horses, plain = prepareHorses(context(party(false))).horses;
+  const off = prepareHorses(context(party(true), { search: '?debug=1&riderbright=0' })).horses;
+  assert.equal(on.length, 16);
+  for (const h of on) { assert(h.laceIndex >= H.lacing.length, h.id); assert(H.brightLacing.includes(h.lacing), h.id); }
+  assert.deepEqual(off.map(h => [h.laceIndex, h.lacing, h.x, h.z]), plain.map(h => [h.laceIndex, h.lacing, h.x, h.z]));
+  // The pale colours are light (white lacing) or saturated (scarlet): each at least 0.3 brighter or redder than any ordinary dark lacing.
+  const lum = c => ((c >> 16 & 255) * .299 + (c >> 8 & 255) * .587 + (c & 255) * .114) / 255;
+  for (const c of H.brightLacing) assert(lum(c) > .6 || (c >> 16 & 255) - (c & 255) > 120, c.toString(16));
+});
+
+test('far_size: a growing party keeps its gaps in proportion (5.25 to 9 m at 1.5), and &riderfar=0 gives back 3.5 to 6 m', () => {
+  const party = { riders: [{ road: 'kaido', count: 3, size: [6, 6], speed: 6, far_size: 1.5 }] };
+  for (const [search, lo, hi] of [['?debug=1', H.riderGapMin * 1.5, H.riderGapMax * 1.5], ['?debug=1&riderfar=0', H.riderGapMin, H.riderGapMax]]) {
+    const hs = prepareHorses(context(party, { roads: { kaido: straight(400, 2) }, search })).horses;
+    assert.equal(hs.length, 18);
+    for (let g = 0; g < 3; g++) {
+      const group = hs.filter(h => h.group === `rider-0-${g}`).sort((a, b) => a.member - b.member);
+      for (let i = 1; i < group.length; i++) {
+        const gap = group[i - 1].s0 - group[i].s0;
+        assert(gap >= lo - 1e-9 && gap <= hi + 1e-9, `${search} gap ${gap}`);
+      }
+    }
+  }
+});
