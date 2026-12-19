@@ -30,12 +30,13 @@ export const PADDY = Object.freeze({
     Object.freeze({ range: 0, cap: 0, instances: false }),
   ]),
 });
-const KEYS = ['water', 'rows_m', 'depth_m'];
+const KEYS = ['water', 'rows_m', 'depth_m', 'rim'];
 export function validatePaddy(paddy) {
   if (paddy === undefined) return;
   if (!paddy || typeof paddy !== 'object' || Array.isArray(paddy) || Object.keys(paddy).some(k => !KEYS.includes(k)) || paddy.water !== true) throw new Error('水田の指定が不正です');
   if (paddy.rows_m !== undefined && (!Number.isFinite(paddy.rows_m) || paddy.rows_m < PADDY.rowsMin || paddy.rows_m > PADDY.rowsMax)) throw new Error('水田の指定が不正です');
   if (paddy.depth_m !== undefined && (!Number.isFinite(paddy.depth_m) || paddy.depth_m < PADDY.depthMin || paddy.depth_m > PADDY.depthMax)) throw new Error('水田の指定が不正です');
+  if (paddy.rim !== undefined && paddy.rim !== true) throw new Error('水田の指定が不正です');
 }
 // How much of the water a stand of tufts hides, from their own shape and spacing. `side` is the leaf area over one square
 // metre of paddy as it shows from the side (the mean over a tuft's turn), `top` as it shows from straight above.
@@ -97,6 +98,16 @@ export const PADDY_SHINE = Object.freeze({
   dip: Object.freeze([0.08, 0.16]), floor: 0.7, highM: Object.freeze([6, 10]), openM: 64,
 });
 export const paddyShineEnabled = (search = '') => paddySheenEnabled(search) && new URLSearchParams(search).get('paddyshine') !== '0';
+// W2c-46 (PADDY_RIM, a map's meta.paddy.rim): from fuchu's overlook the far waterlines' band, the far bund mirrored and faded
+// in from the waterline, read as a blurred dark border where water and grass ran into each other, and the plots as
+// see-through (two reviewers of two). With the rim the water meets its bund in a hard line on every side: the bund's
+// earthen foot (`color`, linear, `m` metres wide and never under `minPx` pixels), and the far bund's mirror inside it as
+// one band of even shade with a sharp inner edge (`shade` of the shine's). Only on maps that ask for it, with the shine;
+// `&paddyrim=0` keeps the shine's water.
+export const PADDY_RIM = Object.freeze({
+  m: 0.35, minPx: 2.5, color: Object.freeze([0.42, 0.3, 0.15]), shade: 0.3,
+});
+export const paddyRimEnabled = (paddy, search = '') => paddy?.rim === true && paddyShineEnabled(search) && new URLSearchParams(search).get('paddyrim') !== '0';
 // Metres from each cell's centre to the waterline on its four sides (-x, +x, -z, +z), null where the next cell is water of the
 // same plot. The ground between the centre and the next cell's centre is one straight edge of the terrain, so the water meets
 // it where that edge passes the level; never past the cell's own edge, where the water's mesh ends (a next cell no higher than

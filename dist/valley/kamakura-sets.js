@@ -28,10 +28,14 @@ export const SETS = Object.freeze({
   tread: .34, // m: rough stone step spacing along the flight line.
   ridgeHeight: 2.4, awningHigh: 2.55, awningLow: 2.2, leanHeight: 2.35, clothSag: .15, // m: canvas tents.
   shadeFront: 1.9, shadeBack: 3.5, shadeSag: .3, // m: the raked sun shade (W2c-46, style 'shade'): low edge in front, high at the back, and its sag.
+  marketStripe: 1, // m: about the width of one strip, indigo or linen, of a market stall's raked awning (W2c-46, style 'market').
   boldRim: .15, boldTread: .12, boldSpoke: .042, boldHub: .13, // m: the rim, tread, spoke and hub of a larger cart's wheel (W2c-46, &cartwheel).
   bannerCloth: .6, bannerDrop: .65, bannerRod: .72, // m / height fraction / m: nagare-bata war banner.
   noboriWidth: .18, noboriLift: 3, // height fraction / lean of the normal: the nobori of &clothband (W2c-42), its cloth's width and soft light.
   awningStripeFrom: 8, // m: leave small market stalls and the white canopy at the supply base plain.
+  // (W2c-46) The rows of a nobori with the crest of two bars (crest 'hikiryo'): its cloth's height fractions, and the rows drawn
+  // dark (the bars).
+  noboriCrestRows: Object.freeze([0, .1, .2, .3, .4, .5, .7, .85, 1]), noboriCrestBars: Object.freeze([2, 4]),
   noboriPole: .09, noboriBar: .06, noboriTop: .45, noboriDrop: .78, // m / m / m / height fraction: the nobori's pole radius (at its foot), crossbar radius, how far the pole rises above the cloth, and how much of the pole the cloth covers.
   gateHeight: 3.2, gatePost: .32, gateLeaf: 2.35, gateOpen: 82, // m / m / m / degrees inward: kabuki-mon.
   toriiRatio: 1.15, toriiLean: .06, // ratio / height fraction: shrine gate proportions (plain weathered or vermilion).
@@ -99,7 +103,7 @@ function lineOf(value, limit) {
 }
 
 const ITEM_EXTRAS = Object.freeze({
-  banner: ['height'], tent: ['style', 'size'], tower: ['height'], lookout: ['height', 'size'],
+  banner: ['height', 'crest'], tent: ['style', 'size'], tower: ['height'], lookout: ['height', 'size'],
   bales: ['count', 'stack', 'width', 'size'], lumber: ['count', 'length'], cart: ['load', 'size'], campfire: [],
   shed: ['size', 'roof', 'wall'], gate: ['width'], torii: ['width', 'color'], shrine: ['size'], shimenawa: ['radius'],
 });
@@ -129,9 +133,13 @@ function decodeItem(item) {
     y: num(item.y, -S.coordinate, S.coordinate),
     yaw: optional(item, 'yaw', v => num(v, 0, 360), 0),
   };
-  if (item.type === 'banner') base.height = optional(item, 'height', v => num(v, 3, 8), 5);
+  if (item.type === 'banner') {
+    base.height = optional(item, 'height', v => num(v, 3, 8), 5);
+    // (W2c-46) 'hikiryo': two dark bars across the cloth (the Ashikaga's crest). Left off the decoded item when absent.
+    if (item.crest !== undefined) base.crest = item.crest === 'hikiryo' ? 'hikiryo' : fail();
+  }
   else if (item.type === 'tent') {
-    base.style = optional(item, 'style', v => (['ridge', 'awning', 'lean', 'shade'].includes(v) ? v : fail()), 'ridge');
+    base.style = optional(item, 'style', v => (['ridge', 'awning', 'lean', 'shade', 'market'].includes(v) ? v : fail()), 'ridge');
     base.size = optional(item, 'size', v => pair(v, 3, 12, 2.5, 8), [7, 4.5]);
   } else if (item.type === 'tower') base.height = optional(item, 'height', v => num(v, 4, 10), 6);
   else if (item.type === 'lookout') {
@@ -408,9 +416,13 @@ function buildNobori(ctx, h) {
   const w = Math.max(S.bannerCloth, h * S.noboriWidth), x0 = S.noboriPole + .01, top = h - .06, drop = h * S.noboriDrop;
   addPole(ctx, 0, -S.embed * 2, 0, 0, h + S.noboriTop, 0, S.noboriPole, S.noboriPole * .7, 'woodDark', 'solids', 5, true);
   addPole(ctx, -.14, h - .04, 0, x0 + w + .1, h - .04, 0, S.noboriBar, S.noboriBar, 'woodDark', 'solids', 4, true, true);
-  const rows = 6, cols = 3, grid = [];
-  for (let j = 0; j <= rows; j++) {
-    const t = j / rows, line = [];
+  // (W2c-46, &bannercrest) With the crest the cloth's rows end at the bars' edges, and the bars' rows are dark: a white
+  // cloth 1 m wide seen face on from fuchu's overlook read as a white board crossing the palisade and the gate.
+  const crest = ctx.look.crest && ctx.item.crest === 'hikiryo';
+  const ts = crest ? S.noboriCrestRows : [0, 1, 2, 3, 4, 5, 6].map(j => j / 6);
+  const cols = 3, grid = [];
+  for (const t of ts) {
+    const line = [];
     for (let i = 0; i <= cols; i++) {
       // Held at the head and along the pole: the free corner, low and away from the pole, moves most.
       const s = i / cols, a = t * s;
@@ -419,7 +431,8 @@ function buildNobori(ctx, h) {
     grid.push(line);
   }
   const first = ctx.out.cloth.length;
-  addClothGrid(ctx, grid, 'cloth');
+  if (crest) for (let j = 1; j < grid.length; j++) addClothGrid(ctx, [grid[j - 1], grid[j]], S.noboriCrestBars.includes(j) ? 'clothBand' : 'cloth');
+  else addClothGrid(ctx, grid, 'cloth');
   for (let i = first; i < ctx.out.cloth.length; i++) ctx.out.cloth[i].lift = S.noboriLift;
   const p = ctx.fr.world(0, 0, 0);
   ctx.out.circles.push({ x: p.x, z: p.z, r: .10, height: h });
@@ -499,8 +512,12 @@ function buildTent(ctx) {
   // (W2c-46) 'shade': a sun shade of plain linen raked toward the front, low at the front edge and high at the back, so
   // that a viewer before it sees the whole top of the cloth over the poles. A flat awning seen from 160 m and 11 degrees
   // above showed as a strip 8 pixels high. With &campshade=0 a shade is built as the awning it replaced.
-  if (style === 'awning' || style === 'shade') {
-    const shade = style === 'shade' && ctx.look.shade;
+  // (W2c-46) 'market': a market stall's awning, raked like the shade, in strips of indigo and linen about a metre wide. From
+  // fuchu's overlook the town's flat stalls, 4 by 3 m and 120 m off, were pale slips of 6 to 8 pixels over the pale road, and
+  // one critic of two could not tell a cloth market there. With &marketshade=0 a market awning is built as the flat awning.
+  if (style === 'awning' || style === 'shade' || style === 'market') {
+    const market = style === 'market' && ctx.look.market;
+    const shade = (style === 'shade' && ctx.look.shade) || market;
     const yFront = shade ? S.shadeFront : S.awningHigh, yBack = shade ? S.shadeBack : S.awningLow;
     const mid = w > 5.8;
     const xs = mid ? [-hw, 0, hw] : [-hw, hw];
@@ -511,9 +528,9 @@ function buildTent(ctx) {
     addPole(ctx, -hw, yFront, -hd, -hw, yBack, hd, .034, .034, 'wood', 'solids', 4);
     addPole(ctx, hw, yFront, -hd, hw, yBack, hd, .034, .034, 'wood', 'solids', 4);
     // Paired indigo and linen strips, about 1.5 m each, distinguish camp canopies from banners in the overlook.
-    const striped = !shade && ctx.look.cloth && ctx.look.awningStripes && w >= S.awningStripeFrom;
+    const striped = market || (!shade && ctx.look.cloth && ctx.look.awningStripes && w >= S.awningStripeFrom);
     // A shade's panels are sewn widths of linen, every other one a shade darker: seams that read as cloth, not boards.
-    const cols = striped || shade ? 2 * Math.round(w / 3) : 4, rows = 3, grid = [];
+    const cols = market ? 2 * Math.max(1, Math.round(w / (2 * S.marketStripe))) : striped || shade ? 2 * Math.round(w / 3) : 4, rows = 3, grid = [];
     const panel = i => (striped && i % 2 === 0 ? 'clothDye' : shade && i % 2 === 0 ? 'clothShade' : 'cloth');
     const sagDepth = shade ? S.shadeSag : S.clothSag;
     for (let j = 0; j <= rows; j++) {
@@ -1524,14 +1541,16 @@ function placeWall(wall, index, terrain, out) {
 // With a look off, the plan is the one main made.
 // `shade` (&campshade) builds tents of style 'shade' as raked sun shades (W2c-46; as flat awnings when off).
 // `cartWheel` (&cartwheel) gives the wheels of a cart built larger a stout dark rim (W2c-46).
-export const SETS_LOOK = Object.freeze({ thatch: true, baleWall: true, cloth: true, awningStripes: true, size: true, toriiBold: true, shade: true, cartWheel: true });
+// `crest` (&bannercrest) draws the two bars of a banner with crest 'hikiryo' (W2c-46; a plain cloth when off).
+// `market` (&marketshade) builds tents of style 'market' as raked, striped market awnings (W2c-46; as flat awnings when off).
+export const SETS_LOOK = Object.freeze({ thatch: true, baleWall: true, cloth: true, awningStripes: true, size: true, toriiBold: true, shade: true, cartWheel: true, market: true, crest: true });
 export function setsLook(search = '') {
   const q = new URLSearchParams(search);
   return {
     thatch: q.get('shedthatch') !== '0', baleWall: q.get('balewall') !== '0', cloth: q.get('clothband') !== '0',
     awningStripes: q.get('awningstripes') !== '0',
     size: q.get('setsize') !== '0', toriiBold: q.get('toriibold') !== '0', shade: q.get('campshade') !== '0',
-    cartWheel: q.get('cartwheel') !== '0',
+    cartWheel: q.get('cartwheel') !== '0', market: q.get('marketshade') !== '0', crest: q.get('bannercrest') !== '0',
   };
 }
 const asPyramid = item => {

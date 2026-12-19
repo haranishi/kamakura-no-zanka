@@ -4,7 +4,7 @@ import { SHORE_GLSL } from './kamakura-shore.js';
 import { SEA_CALM, SEA_CALM_GLSL } from './kamakura-sea-calm.js';
 import { atmosphereOptions, isEveningLike, KAMAKURA_TIMES } from './kamakura-atmosphere.js';
 import { skyOf } from './kamakura-sky-heap.js';
-import { PADDY, PADDY_SHEEN, PADDY_SHINE, paddyEnabled, paddySheenEnabled, paddyShineEnabled, paddySettings, paddyPolicy, paddyOrigin, paddyGroups, paddyWaterline, paddyTuftsInCell, paddyTuftsPerCell, paddyReach, paddyCover } from './kamakura-paddy-water.js';
+import { PADDY, PADDY_SHEEN, PADDY_SHINE, PADDY_RIM, paddyEnabled, paddySheenEnabled, paddyShineEnabled, paddyRimEnabled, paddySettings, paddyPolicy, paddyOrigin, paddyGroups, paddyWaterline, paddyTuftsInCell, paddyTuftsPerCell, paddyReach, paddyCover } from './kamakura-paddy-water.js';
 import { waterLookOf, rowsLookOn, applyWaterLookSwaps, PADDY_ROWS_PLAIN_GLSL, PADDY_ROWS_COARSE_GLSL } from './kamakura-water-look.js';
 
 const BUCKET_M = 16; // spatial bucket width in metres for incremental seedling streaming
@@ -159,13 +159,36 @@ function spliceOnce(text, anchor, insert, how = 'before') {
   if (text.split(anchor).length !== 2) throw new Error('paddy anchor missing or repeated');
   return text.replace(anchor, () => (how === 'after' ? anchor + insert : how === 'replace' ? insert : insert + anchor));
 }
-// The water's light chunk with the sheen, and with the shine when it is on (the sheen's own text when it is off).
-export function paddyLightChunk({ sheen = true, shine = false, dusk = false } = {}) {
+// W2c-46 (PADDY_RIM, with the shine): the far bund's mirror as one even band with a sharp inner edge, in place of the band
+// faded in from the waterline (the shine's `1 - smoothstep(0, band, metres)`), and its own lighter shade.
+const RM = PADDY_RIM;
+export const PADDY_RIM_BANK = [
+  ['(1.0 - smoothstep(vec4(0.0), vec4(paddyBandM), vPaddyBank))',
+    '(1.0 - smoothstep(vec4(paddyBandM) - max(fwidth(vPaddyBank), vec4(0.0001)), vec4(paddyBandM), vPaddyBank))'],
+  [`paddyBank * ${SN.shade.toFixed(2)}`, `paddyBank * ${RM.shade.toFixed(2)}`],
+];
+// After the mirror and the rows, before the debug colour: the bund's earthen foot along every waterline of the plot, a hard
+// edge a pixel wide on its water side, opaque.
+export const PADDY_RIM_LIGHT = `  {
+    vec4 paddyRimPx = max(fwidth(vPaddyBank), vec4(0.0001));
+    vec4 paddyRimW = max(vec4(${RM.m.toFixed(2)}), paddyRimPx * ${RM.minPx.toFixed(1)});
+    vec4 paddyRimIn = 1.0 - smoothstep(paddyRimW - paddyRimPx, paddyRimW, vPaddyBank);
+    float paddyRim = max(max(paddyRimIn.x, paddyRimIn.y), max(paddyRimIn.z, paddyRimIn.w));
+    outgoingLight = mix(outgoingLight, ${glslVec(RM.color)} * uPaddyDay, paddyRim);
+    diffuseColor.a = max(diffuseColor.a, paddyRim);
+  }
+`;
+// The water's light chunk with the sheen, and with the shine when it is on (the sheen's own text when it is off); with the
+// rim (only with the shine) the far bund's band sharp and the earthen foot along the waterlines.
+export function paddyLightChunk({ sheen = true, shine = false, dusk = false, rim = false } = {}) {
   if (!sheen) return PADDY_WATER_LIGHT;
   let sheenText = PADDY_SHEEN_LIGHT, light = PADDY_WATER_LIGHT;
   if (shine) {
+    let bank = PADDY_SHINE_BANK;
+    if (rim) for (const [from, to] of PADDY_RIM_BANK) bank = spliceOnce(bank, from, to, 'replace');
     sheenText = spliceOnce(sheenText, PADDY_SHEEN_HAZE, paddyShineCloud(dusk));
-    sheenText = spliceOnce(sheenText, PADDY_SHEEN_SCHLICK, PADDY_SHINE_BANK);
+    sheenText = spliceOnce(sheenText, PADDY_SHEEN_SCHLICK, bank);
+    if (rim) sheenText += PADDY_RIM_LIGHT;
     sheenText = spliceOnce(sheenText, PADDY_SHINE_FLOOR[0], PADDY_SHINE_FLOOR[1], 'replace');
     light = spliceOnce(light, PADDY_SHINE_ROWS_ANCHOR, PADDY_SHINE_ROWS, 'after');
   }
@@ -293,6 +316,7 @@ export function createKamakuraPaddyWater(context, options = {}) {
   // W2c-33f: meta.water_look.rows keeps rows in the far paddies (&paddyrows=0 / &waterlook=0 restore the plain rows).
   const rowsLook = rowsLookOn(waterLookOf(meta, search));
   const sheen = paddySheenEnabled(search), shine = paddyShineEnabled(search);
+  const rim = paddyRimEnabled(meta.paddy, search);
   const now = options.now ?? (() => performance.now());
   const [x0, z0] = paddyOrigin(grid.width, grid.height, grid.cell_m);
   const heightAt = (i, j) => terrain.heightAt(x0 + i * grid.cell_m, z0 + j * grid.cell_m);
@@ -365,7 +389,7 @@ export function createKamakuraPaddyWater(context, options = {}) {
       shader.vertexShader = shader.vertexShader
         .replace('#include <common>', '#include <common>\n' + PADDY_WATER_VERTEX_PARS + (shine ? PADDY_SHINE_VERTEX_PARS : ''))
         .replace('#include <begin_vertex>', '#include <begin_vertex>\n' + PADDY_WATER_VERTEX_BODY + (shine ? PADDY_SHINE_VERTEX_BODY : ''));
-      const light = paddyLightChunk({ sheen, shine, dusk });
+      const light = paddyLightChunk({ sheen, shine, dusk, rim });
       shader.fragmentShader = shader.fragmentShader
         .replace('#include <common>', '#include <common>\n' + PADDY_WATER_FRAGMENT_PARS + (sheen ? PADDY_SHEEN_PARS : '') + (shine ? PADDY_SHINE_PARS : ''))
         .replace('#include <color_fragment>', '#include <color_fragment>\n' + PADDY_WATER_COLOR)
@@ -373,7 +397,7 @@ export function createKamakuraPaddyWater(context, options = {}) {
         .replace('#include <opaque_fragment>', light + '\n#include <opaque_fragment>');
       if (rowsLook) applyWaterLookSwaps(shader, 'paddy', [['fragmentShader', PADDY_ROWS_PLAIN_GLSL, PADDY_ROWS_COARSE_GLSL]]);
     };
-    waterMat.customProgramCacheKey = () => 'kamakura-paddy-water-v2' + (rowsLook ? '-rows-33f' : '') + (sheen ? '-sheen-40' : '') + (shine ? (dusk ? '-shine-41-dusk' : '-shine-41') : '');
+    waterMat.customProgramCacheKey = () => 'kamakura-paddy-water-v2' + (rowsLook ? '-rows-33f' : '') + (sheen ? '-sheen-40' : '') + (shine ? (dusk ? '-shine-41-dusk' : '-shine-41') : '') + (rim ? '-rim-46' : '');
     waterMesh = new THREE.Mesh(waterGeo, waterMat);
     waterMesh.name = 'kamakura-paddy-water';
     waterMesh.renderOrder = 2;

@@ -267,6 +267,16 @@ const YARDS = [3, 4.5, 3.5];
 const SHOP_PORCH = 2.4;
 // The market under cloth awnings: east of the highway as before, and now a few stalls opposite.
 const MARKET = [stall(90), stall(96), stall(101), stall(107), stall(112), stall(99, -1), stall(105, -1)];
+// (W2c-46) The stalls as built: raked awnings in strips of indigo and linen (style 'market'), 5 by 3.5 m, each turned
+// halfway from the road toward the overlook (the town's layout above still keeps the 4 by 3 m stalls along the road). Flat and along the road, the
+// stalls showed from the overlook as pale slips 6 to 8 pixels high over the pale road, and one critic of two could not
+// tell the cloth market (5). `&marketshade=0` builds them as the flat awnings.
+const MARKET_FACE = { east: 200, west: 170 };
+// The east row stands one behind another from the overlook, its cloths edge to edge: every other one is plain linen
+// (style 'shade'), so that each reads as its own awning and the row not as one chequered board.
+const MARKET_SHADES = MARKET.map((m, i) => (m.yaw > 180
+  ? { ...m, style: i % 2 ? 'shade' : 'market', yaw: MARKET_FACE.east, size: [5, 2.6] }
+  : { ...m, style: 'market', yaw: MARKET_FACE.west, size: [5, 3.5] }));
 const TOWN_MAX = 90 - HAND_HOUSES.length - 1 - 6; // 90 houses in all: the hand-placed ones, the hall and the hamlet
 // Same test as the game's houseIntersects (kamakura-houses.js) in design metres: does a house box (span across its
 // front, depth front to back, centred on x, y, turned yaw clockwise from north) come within `radius` of a segment?
@@ -729,9 +739,15 @@ export const MAP = freeze({
       { type: 'tent', style: 'ridge', x: -16, y: 50, yaw: 150 },
       { type: 'tent', style: 'ridge', x: -25, y: 36, yaw: 80 },
       { type: 'tent', style: 'ridge', x: -15, y: 33, yaw: 20 },
-      { type: 'banner', x: -10.5, y: 46, height: 6 },
-      { type: 'banner', x: -10.5, y: 38, height: 6 },
-      { type: 'banner', x: -20, y: 43, height: 6 },
+      // (W2c-46) Two banners, 4.5 m, with the two dark bars of the crest, where nothing stands before or behind their cloth from the overlook: the camp's ground
+      // runs from the pole's foot to the head. The three 6 m banners stood by the gate (-10.5, 46 and 38) and before the
+      // back tent (-20, 43): their cloth, a white board 1.1 m wide, met the gate's posts and leaves, the palisade's points and
+      // a tent's roof, and the critics read faces crossing one another (two of two in W2c-46's first check, three of three
+      // before).
+      // Turned 25 degrees, so that the side the overlook sees (bearing 205) takes more of the low sun from 240: face on to the
+      // south it took the sun at 60 degrees and the cloth came out no brighter than the yard round it.
+      { type: 'banner', x: -11.2, y: 35.2, yaw: 25, height: 4.5, crest: 'hikiryo' },
+      { type: 'banner', x: -17.5, y: 39.6, yaw: 25, height: 4.5, crest: 'hikiryo' },
       { type: 'bales', x: -12, y: 47, count: 14 },
       { type: 'bales', x: -28, y: 30.5, count: 10, yaw: 90 },
       // W2c-35: a campfire between the tents and the guards.
@@ -762,7 +778,7 @@ export const MAP = freeze({
       // The market under cloth awnings on both sides of the highway (MARKET), and the shops' awnings, firewood and bale
       // stacks behind the houses (TOWN). (W2c-35: the awnings and bales that stood in the old rows' tree slots, and two
       // bale stacks west of the road at (11, 79.5) and (12, 71.5), gave way to the new front row.)
-      ...MARKET,
+      ...MARKET_SHADES,
       ...TOWN.props,
       // The shrine: a vermilion torii at the foot of the steps, and a second one a third of the way up them.
       // W2c-42: 5 m wide (3.6 before, beyond the design's x1.3: an exception, see w2c-42-fuchu.md), and two of them: one
@@ -848,7 +864,10 @@ export const MAP = freeze({
     // Groups of three to five within 70 m of the overlook: single figures read as dots at this distance.
     // Round 4: groups of four and five standing close (spread 1.2-1.3 m; at 0.9 only three of five found room) so that
     // each reads as one group, and men beside the two standing pack horses.
-    { ...verge(22.5, -2.2), yaw: 20, kind: 'scout', count: 5, spread: 1.3 },
+    // (W2c-46) The five on the east half of the road, clear of the loaded cart on the west verge: at verge(22.5, -2.2) they
+    // stood before the cart and over its bed from the overlook, and a critic read the cart and the men as one piece that did
+    // not sit on the ground.
+    { ...verge(23.8, 2.1), yaw: 20, kind: 'scout', count: 5, spread: 1.3 },
     { ...verge(45.5, 1.7), yaw: 210, kind: 'spear', count: 5, spread: 1.3 },
     { ...verge(62, -3.2), yaw: 25, kind: 'scout', count: 5, spread: 1.3 },
     { ...verge(74, 3.4), yaw: 205, kind: 'spear', count: 4, spread: 1.2 },
@@ -938,7 +957,9 @@ export const MAP = freeze({
     // Rows closer (0.5 in round 3) and shallower water: the plots read as pale rectangles. W2c-41: deeper again (0.03 ->
     // 0.10). The water meets the bund's slope 8 depths from the last water cell's centre, 0.24 m at 0.03: with a bund of
     // one 2 m cell, each dike showed some 3.5 m of grass and the water sat as small boards inside wide green frames.
-    paddy: { water: true, rows_m: 0.25, depth_m: 0.1 },
+    // W2c-46: the water meets its bunds in a hard line (meta.paddy.rim, kamakura-paddy-water.js PADDY_RIM): the far
+    // waterlines' faded band read as a blurred, see-through edge from the overlook (two critics of two).
+    paddy: { water: true, rows_m: 0.25, depth_m: 0.1, rim: true },
     // The brook holds more of the sky (W2c-33f). No white water: its bed falls 2 in 100 or less, and the one steeper
     // stretch is the drop into the plank bridge's level stretch, which white would only point at.
     water_look: { sky: 0.6 },

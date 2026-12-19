@@ -11,7 +11,7 @@ import { SETS as S, SETS_LOOK, decodeSets, footprintOf, prepareSets, setsLook, s
 import { SETS_ART, buildSetsGeometries } from '../dist/valley/kamakura-sets-kit.js';
 
 const flat = { bounds: { minX: -2000, maxX: 2000, minZ: -2000, maxZ: 2000 }, heightAt: () => 5, waterAt: () => 0, slopeAt: () => 0, walkable: () => true };
-const OFF = Object.freeze({ thatch: false, baleWall: false, cloth: false, awningStripes: false, size: false, toriiBold: false, shade: false, cartWheel: false });
+const OFF = Object.freeze({ thatch: false, baleWall: false, cloth: false, awningStripes: false, size: false, toriiBold: false, shade: false, cartWheel: false, market: false, crest: false });
 const source = (extra = []) => ({
   schema: 'kz-sets/0.1',
   items: [
@@ -31,9 +31,11 @@ const digest = plan => createHash('sha256')
 const ofItem = (plan, list, index) => plan[list].filter(r => r.cx === plan.items[index].x && r.cz === plan.items[index].z);
 
 test('each look is on unless its flag is 0', () => {
-  const ON = { thatch: true, baleWall: true, cloth: true, awningStripes: true, size: true, toriiBold: true, shade: true, cartWheel: true };
+  const ON = { thatch: true, baleWall: true, cloth: true, awningStripes: true, size: true, toriiBold: true, shade: true, cartWheel: true, market: true, crest: true };
   assert.deepEqual(setsLook(''), ON);
-  assert.deepEqual(setsLook('?shedthatch=0&balewall=0&clothband=0&awningstripes=0&setsize=0&toriibold=0&campshade=0&cartwheel=0'), OFF);
+  assert.deepEqual(setsLook('?shedthatch=0&balewall=0&clothband=0&awningstripes=0&setsize=0&toriibold=0&campshade=0&cartwheel=0&marketshade=0&bannercrest=0'), OFF);
+  assert.deepEqual(setsLook('?marketshade=0'), { ...ON, market: false });
+  assert.deepEqual(setsLook('?bannercrest=0'), { ...ON, crest: false });
   assert.deepEqual(setsLook('?campshade=0'), { ...ON, shade: false });
   assert.deepEqual(setsLook('?cartwheel=0'), { ...ON, cartWheel: false });
   assert.deepEqual(setsLook('?awningstripes=0'), { ...ON, awningStripes: false });
@@ -358,4 +360,47 @@ test('a larger cart has stout dark wheels; an unsized cart and &cartwheel=0 keep
     return g.attributes.position.count;
   };
   assert.equal(radii(SETS_LOOK), radii({ ...SETS_LOOK, cartWheel: false }), 'the same vertex count: only the proportions change');
+});
+
+// (W2c-46) Fuchu's market and camp banners, as the overlook must read them (120 m and 35 m off).
+test('a market awning is raked like the shade, in strips of indigo and linen; &marketshade=0 builds the flat awning', () => {
+  const item = { type: 'tent', x: 3, y: 4, yaw: 200, style: 'market', size: [5, 3.5] };
+  assert.equal(decodeSets({ schema: 'kz-sets/0.1', items: [item] }).items[0].style, 'market');
+  const plan = prepareSets({ schema: 'kz-sets/0.1', items: [item] }, flat);
+  const panels = plan.cloth.filter(q => q.role === 'cloth' || q.role === 'clothDye');
+  const dyed = panels.filter(q => q.role === 'clothDye').length, linen = panels.filter(q => q.role === 'cloth').length;
+  assert(dyed > 0 && dyed === linen, `as many indigo strips as linen (${dyed}, ${linen})`);
+  assert(!plan.cloth.some(q => q.role === 'clothShade'), 'no darker linen widths: the strips are the pattern');
+  // Strips about a metre wide, an even count: 6 on 5 m.
+  assert.equal(2 * Math.max(1, Math.round(5 / (2 * S.marketStripe))), 6);
+  const legTops = plan.solids.filter(r => r.op === 'pole' && Math.abs(r.ax - r.bx) < 1e-9 && Math.abs(r.az - r.bz) < 1e-9).map(r => Math.max(r.ay, r.by));
+  const deck = plan.items[0].deck;
+  assert(legTops.some(y => Math.abs(y - deck - S.shadeFront) < 1e-6), 'front legs at the shade\'s low edge');
+  assert(legTops.some(y => Math.abs(y - deck - S.shadeBack) < 1e-6), 'back legs at the shade\'s high edge');
+  // The far LOD keeps the strips' boundaries.
+  assert(plan.farSolids.filter(q => q.role === 'clothDye').length > 0);
+  const off = prepareSets({ schema: 'kz-sets/0.1', items: [item] }, flat, { ...SETS_LOOK, market: false });
+  assert.equal(digest(off), digest(prepareSets({ schema: 'kz-sets/0.1', items: [{ ...item, style: 'awning' }] }, flat)));
+  // A shade stays plain linen with the market look on.
+  const shade = prepareSets({ schema: 'kz-sets/0.1', items: [{ ...item, style: 'shade' }] }, flat);
+  assert(!shade.cloth.some(q => q.role === 'clothDye'));
+});
+
+test('a banner with crest hikiryo draws two dark bars across its cloth; without the key or at &bannercrest=0 the plain nobori', () => {
+  const item = { type: 'banner', x: 0, y: 0, height: 4.5, crest: 'hikiryo' };
+  assert.equal(decodeSets({ schema: 'kz-sets/0.1', items: [item] }).items[0].crest, 'hikiryo');
+  assert.equal(decodeSets({ schema: 'kz-sets/0.1', items: [{ ...item, crest: undefined }] }).items[0].crest, undefined);
+  assert.throws(() => decodeSets({ schema: 'kz-sets/0.1', items: [{ ...item, crest: 'mon' }] }));
+  const plan = prepareSets({ schema: 'kz-sets/0.1', items: [item] }, flat);
+  const bars = plan.cloth.filter(q => q.role === 'clothBand'), cloth = plan.cloth.filter(q => q.role === 'cloth');
+  // Three columns across, two bar rows, six cloth rows.
+  assert.equal(bars.length, 3 * S.noboriCrestBars.length);
+  assert.equal(cloth.length, 3 * (S.noboriCrestRows.length - 1 - S.noboriCrestBars.length));
+  for (const q of plan.cloth) assert.equal(q.lift, S.noboriLift, 'the bars take the cloth\'s soft light too');
+  // Each bar is a tenth of the cloth's drop: 0.35 m on a 4.5 m banner, some 9 pixels from fuchu's overlook 35 m off.
+  for (const j of S.noboriCrestBars) assert(Math.abs(S.noboriCrestRows[j] - S.noboriCrestRows[j - 1] - .1) < 1e-9);
+  const plain = { type: 'banner', x: 0, y: 0, height: 4.5 };
+  assert.equal(digest(prepareSets({ schema: 'kz-sets/0.1', items: [item] }, flat, { ...SETS_LOOK, crest: false })),
+    digest(prepareSets({ schema: 'kz-sets/0.1', items: [plain] }, flat)));
+  assert(!prepareSets({ schema: 'kz-sets/0.1', items: [plain] }, flat).cloth.some(q => q.role === 'clothBand'));
 });
