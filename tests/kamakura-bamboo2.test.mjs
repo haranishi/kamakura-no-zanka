@@ -111,7 +111,7 @@ test('the layer picks the bamboo2 cards by default and main cards with bamboo2=0
   ref2.dispose();
 });
 
-test('bamboo2 cards: the same 14 triangles, culm cards up to the tips, crowns kept to the top two fifths and narrower', () => {
+test('bamboo2 cards: the same 14 triangles, culm cards up to the tips, crowns kept to the top third and narrower', () => {
   const g = bambooMidGeometry2(), g1 = bambooMidGeometry();
   assert.equal(tris(g), 14);
   assert.equal(tris(g), tris(g1), 'same triangle budget per clump as main');
@@ -125,8 +125,8 @@ test('bamboo2 cards: the same 14 triangles, culm cards up to the tips, crowns ke
     else if (y < 0.8) { crownBottom = Math.min(crownBottom, y); crownFootHalf = Math.max(crownFootHalf, r); }
   }
   assert(culmTop >= 0.95, `culm cards reach the culm tips (${culmTop})`);
-  assert(crownBottom >= 0.58, `crowns start in the top two fifths (${crownBottom})`);
-  assert(crownFootHalf <= 1.05, `crowns are narrow at their foot, so the culms show beside them (${crownFootHalf})`);
+  assert(crownBottom >= 0.68, `crowns start in the top third (${crownBottom})`);
+  assert(crownFootHalf <= 0.9, `crowns are narrow at their foot, so the culms show beside them (${crownFootHalf})`);
   g.dispose();
   g1.dispose();
 });
@@ -181,7 +181,7 @@ test('bamboo2 culm cards: dim inside between the culms low in the core, ragged t
       const edge = Math.abs(u * 2 - 1);
       if (v > 0.12 && v < 0.40 && edge < 0.4) { core++; if (id === 1) coreShade++; }
       if (v > 0.12 && v < 0.40 && edge > 0.55) { outer++; if (id === 1) outerShade++; }
-      if (v > 0.70 && id === 1) high++;
+      if (v > 0.84 && id === 1) high++;
       if (edge > 0.9 && id === 1) rim++;
       if (v < A2.culmFootFrom && id === 1) foot++;
     }

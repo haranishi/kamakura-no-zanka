@@ -248,7 +248,8 @@ export function bambooMidGeometry() {
 }
 
 // 3b. Middle level for `bamboo2`: the same 7 cards (14 triangles), the culm cards up to the culm tips and the crown cards
-// narrowed to the top two fifths, so that the culms show below and beside the leaves.
+// narrowed to the top third, so that the culms show below and beside the leaves (crowns over the top two fifths still
+// read as round broadleaf crowns behind the camp of onakage).
 export function bambooMidGeometry2() {
   const positions = [], normals = [], uvs = [], parts = [], indices = [];
   let vBase = 0;
@@ -278,10 +279,10 @@ export function bambooMidGeometry2() {
     );
   }
   const crownCards = [
-    { az: 0.15, tilt: 0.12, botW: 0.98, topW: 1.95, y0: 0.60, y1: 1.04, seed: 0.19 },
-    { az: 1.72, tilt: -0.10, botW: 1.02, topW: 1.90, y0: 0.62, y1: 1.03, seed: 0.43 },
-    { az: 0.94, tilt: 0.16, botW: 0.95, topW: 1.85, y0: 0.63, y1: 1.02, seed: 0.67 },
-    { az: 2.51, tilt: -0.14, botW: 1.00, topW: 1.92, y0: 0.61, y1: 1.05, seed: 0.89 },
+    { az: 0.15, tilt: 0.12, botW: 0.82, topW: 1.60, y0: 0.70, y1: 1.04, seed: 0.19 },
+    { az: 1.72, tilt: -0.10, botW: 0.86, topW: 1.55, y0: 0.72, y1: 1.03, seed: 0.43 },
+    { az: 0.94, tilt: 0.16, botW: 0.80, topW: 1.50, y0: 0.73, y1: 1.02, seed: 0.67 },
+    { az: 2.51, tilt: -0.14, botW: 0.84, topW: 1.58, y0: 0.71, y1: 1.05, seed: 0.89 },
   ];
   for (const p of crownCards) {
     const ca = Math.cos(p.az), sa = Math.sin(p.az);
@@ -475,7 +476,7 @@ export function bambooMidCulmPattern2(u, v, seed, px = 0) {
   const edge = Math.abs(u * 2 - 1);
   const hf = rand(cell * 13.7 + Math.floor(v * 7.0) * 3.1 + seed * 19.0);
   const hg = rand(Math.floor(u * 12.0) * 5.9 + Math.floor(v * 9.0) * 2.7 + seed * 23.0);
-  if (v > A2.culmFootFrom && v < 0.48 + 0.22 * h1 && edge < (0.80 - 0.28 * v) * (0.80 + 0.30 * hg) && hf > 0.22) return 1;
+  if (v > A2.culmFootFrom && v < 0.60 + 0.22 * h1 && edge < (0.80 - 0.28 * v) * (0.80 + 0.30 * hg) && hf > 0.22) return 1;
   return 0;
 }
 

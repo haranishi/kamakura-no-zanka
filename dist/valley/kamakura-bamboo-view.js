@@ -351,7 +351,7 @@ float kzBambooMidCulm2(vec2 uv, float seed, float px) {
   float edge = abs(uv.x * 2.0 - 1.0);
   float hf = kzMidRand(cell * 13.7 + floor(uv.y * 7.0) * 3.1 + seed * 19.0);
   float hg = kzMidRand(floor(uv.x * 12.0) * 5.9 + floor(uv.y * 9.0) * 2.7 + seed * 23.0);
-  if (uv.y > ${A2.culmFootFrom.toFixed(3)} && uv.y < 0.48 + 0.22 * h1 && edge < (0.80 - 0.28 * uv.y) * (0.80 + 0.30 * hg) && hf > 0.22) return 1.0;
+  if (uv.y > ${A2.culmFootFrom.toFixed(3)} && uv.y < 0.60 + 0.22 * h1 && edge < (0.80 - 0.28 * uv.y) * (0.80 + 0.30 * hg) && hf > 0.22) return 1.0;
   return 0.0;
 }
 // Three plumes leaning outward over the culm tops, the leaves as chevrons drooping from each plume's axis (a hanging
