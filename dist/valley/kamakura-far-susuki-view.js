@@ -7,18 +7,50 @@ import { FIELDS } from './kamakura-fields.js';
 import { GUST, gustNoise } from './kamakura-gust.js';
 
 // Overlook tuning. Lengths in metres, colours in sRGB from root to tip.
+// W2c-46 tuning, judged on the overlook: whole streaks come and go by the distance to their middle (fade..far), so the
+// overlook shows the three nearest (146 to 293 m) whole and none of the fourth (its middle 303 m out). At 400 m four
+// streaks and a sliver of a fifth lay across the plain; the far ones were thin lines, the form critics had read as
+// stripes (W2c-42). A cut by each stalk's own distance kept the near end of the fourth beside the third.
+// Wider, half-plume, paler ribbons: the near streak lies partly in a cloud shadow at the overlook's time, and with
+// the first colours its top stood only 36 luma over the grass round it (at least 40 wanted); now about 74.
+// A narrower feather (5 to 3 m) widens each band; density 3.5 to 3 keeps the stalks inside the draw budget.
 export const FAR_SUSUKI = Object.freeze({
-  seed: 4607, density: 3.5, sparse: .14, // stalks/m² before thinning, fraction kept between tufts
-  inset: 0, edge: 5, patch: 8,         // trim each side, soften inward, size of tufts
-  clearance: 5, tile: 140,             // space around troops, north-south length of one batch
-  minHeight: 2, maxHeight: 2.9, stem: .07, width: .24, plume: .42, // plume fraction of height
-  root: 0x788347, neck: 0xc4a45d, head: 0xf5da96, tip: 0xfff8df,
-  lean: .52, swayDeg: 35,              // downwind tip offset and maximum gust angle
-  near: FIELDS.radius, full: 90, fade: 340, far: 400,
-  stagger: .4,                         // fraction of each transition used to offset individual stalks (0..1 exclusive of 1)
+  seed: 4607, density: 3, sparse: .14,   // stalks/m² before thinning, fraction kept between tufts
+  inset: 0, edge: 3, patch: 8,           // trim each side, soften inward, size of tufts
+  clearance: 5, tile: 140, link: 8,      // space around troops, north-south length of one batch, gap (a road) inside one streak
+  minHeight: 2.1, maxHeight: 3, stem: .07, width: .34, plume: .5, // plume fraction of height
+  root: 0x788347, neck: 0xcdb67a, head: 0xf4e2b4, tip: 0xfffcf2,
+  lean: .52, swayDeg: 35,                // downwind tip offset and maximum gust angle
+  near: FIELDS.radius, full: 90, fade: 280, far: 295, // near..full per stalk; fade..far per streak (its middle)
+  stagger: .4,                           // fraction of each transition used to offset individual stalks (0..1 exclusive of 1)
 });
 const A = FAR_SUSUKI;
 const SAND = 0;
+
+// Streaks as the grid has them: sand cells joined across gaps up to A.link (a road cuts some streaks in two).
+// Returns each sand cell's streak middle (x, z), the point whose distance fades the whole streak in and out.
+function streakMiddles(surface, grid) {
+  const { width, height, cell_m: cell } = grid;
+  const label = new Int32Array(surface.length).fill(-1), middles = [], r = Math.floor(A.link / cell);
+  for (let k = surface.indexOf(SAND); k >= 0; k = surface.indexOf(SAND, k + 1)) {
+    if (label[k] >= 0) continue;
+    const id = middles.length, stack = [k];
+    let n = 0, sx = 0, sz = 0;
+    label[k] = id;
+    while (stack.length) {
+      const q = stack.pop(), i = q % width, j = Math.floor(q / width);
+      n++; sx += (i - (width - 1) / 2) * cell; sz += (j - (height - 1) / 2) * cell;
+      for (let v = Math.max(0, j - r); v <= Math.min(height - 1, j + r); v++) {
+        for (let u = Math.max(0, i - r); u <= Math.min(width - 1, i + r); u++) {
+          const o = v * width + u;
+          if (surface[o] === SAND && label[o] < 0 && (u - i) ** 2 + (v - j) ** 2 <= r * r) { label[o] = id; stack.push(o); }
+        }
+      }
+    }
+    middles.push([sx / n, sz / n]);
+  }
+  return k => middles[label[k]];
+}
 
 // A short search from each sand cell suffices: cells deeper than the feather are at full strength.
 // The third streak crosses a line of archers on a knoll. Leave their silhouettes clear too.
@@ -44,11 +76,13 @@ function cover(surface, grid, i, j, x, z, troops) {
 function scatter({ meta, surface }, terrain) {
   const { width, height, cell_m: cell } = meta.grid;
   const tiles = new Map(), troops = [...(meta.soldiers ?? []), ...(meta.horses?.standing ?? [])];
+  const middleOf = streakMiddles(surface, meta.grid);
   for (let k = surface.indexOf(SAND); k >= 0; k = surface.indexOf(SAND, k + 1)) {
     const i = k % width, j = Math.floor(k / width);
     const cx = (i - (width - 1) / 2) * cell, cz = (j - (height - 1) / 2) * cell;
     const edge = cover(surface, meta.grid, i, j, cx, cz, troops);
     if (!edge) continue;
+    const middle = middleOf(k);
     const rand = cellRand(A.seed, i, j), count = Math.floor(A.density * cell * cell + rand());
     for (let b = 0; b < count; b++) {
       const x = cx + (rand() - .5) * cell, z = cz + (rand() - .5) * cell;
@@ -58,9 +92,10 @@ function scatter({ meta, surface }, terrain) {
       // The plain runs north-south. Keep each broad sweep across it in a single draw.
       const key = Math.floor(z / A.tile);
       let tile = tiles.get(key);
-      if (!tile) tiles.set(key, tile = { roots: [], looks: [] });
+      if (!tile) tiles.set(key, tile = { roots: [], looks: [], middles: [] });
       const h = A.minHeight + (A.maxHeight - A.minHeight) * (.75 * size + .25 * tuft);
       tile.roots.push(x, terrain.heightAt(x, z), z, h);
+      tile.middles.push(middle[0], middle[1]);
       // The noise term of gustPhase is stationary. Sample it once per stalk.
       const noise = gustNoise(x * GUST.noiseScale, z * GUST.noiseScale) * GUST.noiseAmount;
       tile.looks.push(.75 + .5 * breadth, .76 + .32 * shade + .08 * tuft, stagger, noise);
@@ -70,7 +105,7 @@ function scatter({ meta, surface }, terrain) {
 }
 
 // One indexed ribbon per stalk. Its narrow stem, wider shoulder and pointed tip share vertices.
-function geometry({ roots, looks }) {
+function geometry({ roots, looks, middles }) {
   const g = new THREE.InstancedBufferGeometry();
   const neck = 1 - A.plume, shoulder = neck + .4 * A.plume;
   const s = A.stem / 2, w = A.width / 2;
@@ -85,11 +120,16 @@ function geometry({ roots, looks }) {
   const root = new THREE.InstancedBufferAttribute(new Float32Array(roots), 4);
   g.setAttribute('aRoot', root);
   g.setAttribute('aLook', new THREE.InstancedBufferAttribute(new Float32Array(looks), 4));
+  const middle = new THREE.InstancedBufferAttribute(new Float32Array(middles), 2);
+  g.setAttribute('aMiddle', middle);
   g.instanceCount = root.count;
   // Three's frustum test needs world-space bounds for the shader-positioned instances, including wind.
   g.boundingBox = new THREE.Box3().setFromBufferAttribute(root);
   g.boundingSphere = g.boundingBox.getBoundingSphere(new THREE.Sphere());
   g.boundingSphere.radius += A.maxHeight + 1.25 * (A.lean + w);
+  // The streak middles at their stalks' heights: the far fade measures to these, so the batch culls on them too.
+  const middles3 = g.userData.middles = new THREE.Box3(), point = new THREE.Vector3();
+  for (let i = 0; i < middle.count; i++) middles3.expandByPoint(point.set(middle.getX(i), root.getY(i), middle.getY(i)));
   return g;
 }
 
@@ -101,13 +141,15 @@ function material(uniforms) {
     shader.vertexShader = shader.vertexShader.replace('#include <common>', `#include <common>
       attribute vec4 aRoot;
       attribute vec4 aLook;
+      attribute vec2 aMiddle;
       uniform vec3 uFieldViewer;
       uniform vec2 uFieldDir;
       uniform float uFieldTime, uFieldWind, uFieldMotion;
     `).replace('#include <begin_vertex>', `
       // Match the near cards' horizontal radius. Stagger the handoff by stalk, with no alpha blending.
+      // Far out, a whole streak leaves together: the distance is to its middle, so no streak is cut across.
       float enter = (distance(aRoot.xz, uFieldViewer.xz) - ${A.near.toFixed(2)}) / ${(A.full - A.near).toFixed(2)};
-      float leave = (${A.far.toFixed(2)} - distance(aRoot.xyz, uFieldViewer)) / ${(A.far - A.fade).toFixed(2)};
+      float leave = (${A.far.toFixed(2)} - distance(vec3(aMiddle.x, aRoot.y, aMiddle.y), uFieldViewer)) / ${(A.far - A.fade).toFixed(2)};
       float growth = smoothstep(0.0, ${(1 - A.stagger).toFixed(3)}, min(enter, leave) - ${A.stagger.toFixed(3)} * aLook.z);
       vec3 transformed = aRoot.xyz;
       if (growth > 0.0) {
@@ -147,9 +189,9 @@ export function createFarSusuki({ scene, data, terrain, search }, uniforms) {
       group.visible = true;
       const p = uniforms.uFieldViewer.value;
       for (const mesh of group.children) {
-        const box = mesh.geometry.boundingBox;
+        const { boundingBox: box, userData: { middles } } = mesh.geometry;
         const dx = Math.max(p.x - box.min.x, box.max.x - p.x), dz = Math.max(p.z - box.min.z, box.max.z - p.z);
-        mesh.visible = dx * dx + dz * dz > A.near * A.near && box.distanceToPoint(p) < A.far;
+        mesh.visible = dx * dx + dz * dz > A.near * A.near && middles.distanceToPoint(p) < A.far;
       }
     },
     hide() { group.visible = false; },

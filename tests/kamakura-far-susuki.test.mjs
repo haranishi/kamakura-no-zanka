@@ -59,7 +59,7 @@ test('repeatable, feathered streaks have their own seed and leave the near cards
   const on = fields(t), off = fields(t, '?farsusuki=0'), otherSeed = fields(t, '?fieldseed=7');
   assert.equal(off.far, undefined);
   const { aRoot, aLook } = on.far.children[0].geometry.attributes;
-  for (const a of ['aRoot', 'aLook']) {
+  for (const a of ['aRoot', 'aLook', 'aMiddle']) {
     assert.deepEqual(on.far.children[0].geometry.attributes[a].array, otherSeed.far.children[0].geometry.attributes[a].array);
   }
   let edge = 0, core = 0;
@@ -106,7 +106,7 @@ test('whole batches cull at both ends, mixed batches fade each stem with the sha
   // Recover the compiled transition intervals so tuning the outer range only takes one edit.
   const numbers = pattern => vertexShader.match(pattern).slice(1).map(Number);
   const [start, rise] = numbers(/distance\(aRoot\.xz, uFieldViewer\.xz\) - ([\d.]+)\) \/ ([\d.]+)/);
-  const [end, fall] = numbers(/([\d.]+) - distance\(aRoot\.xyz, uFieldViewer\)\) \/ ([\d.]+)/);
+  const [end, fall] = numbers(/([\d.]+) - distance\(vec3\(aMiddle\.x, aRoot\.y, aMiddle\.y\), uFieldViewer\)\) \/ ([\d.]+)/);
   const [span, offset] = numbers(/smoothstep\(0\.0, ([\d.]+), min\(enter, leave\) - ([\d.]+) \* aLook\.z\)/);
   assert.deepEqual([start, start + rise, end - fall, end], [A.near, A.full, A.fade, A.far]);
   assert.ok(rise > 0 && fall > 0 && span > 0 && offset >= 0 && span + offset === 1);
@@ -193,4 +193,97 @@ test('Kotesashi overlook: grounded on STRAW, clear of troops, bounded opaque dra
   assert.equal(visibleBatches(group).length, 0);
   assert.deepEqual(surface, new Uint8Array(files.get(meta.surface.file)));
   t.diagnostic(JSON.stringify({ batches: group.children.length, vertices, overlookBatches: visible.length, submitted, firstStreak }));
+});
+
+// W2c-46 tuning. The overlook shows the three nearest streaks whole and nothing of the fourth: at a 400 m reach four bands
+// and a sliver of a fifth lay across the plain, the far ones as thin lines (the form critics read as stripes in W2c-42).
+// The growth below is the vertex shader's (the cull test above ties its numbers to FAR_SUSUKI).
+test('Kotesashi overlook: the three nearest streaks stand whole and no stalk of the streaks behind them grows', async t => {
+  const { files } = await mapWorld(MAP);
+  const data = await loadKamakura(mapFetcher(files), ''), terrain = createKamakuraTerrain(data);
+  const habitat = createHabitat({ terrain, meta: data.meta, surface: data.surface });
+  const scene = new THREE.Scene(), search = '?fly=1&cam=overlook';
+  const { pose } = createFly(search, terrain, data.meta.spawn);
+  const layer = createKamakuraFields({ data, terrain, habitat, scene, search }, { now: () => 0 });
+  t.after(() => layer.dispose());
+  layer.update({ ...pose, time: 3, wind: 1, windDir: [1, 0] });
+  const cam = new THREE.Vector3(pose.pos.x, pose.pos.y, pose.pos.z);
+  const smoothstep = (a, b, v) => { const s = Math.min(1, Math.max(0, (v - a) / (b - a))); return s * s * (3 - 2 * s); };
+  const streaks = new Map(), middle = new THREE.Vector3();
+  for (const mesh of scene.getObjectByName('kamakura-far-susuki').children) {
+    const { aRoot, aLook, aMiddle } = mesh.geometry.attributes;
+    for (let i = 0; i < aRoot.count; i++) {
+      const enter = (Math.hypot(aRoot.getX(i) - cam.x, aRoot.getZ(i) - cam.z) - A.near) / (A.full - A.near);
+      const reach = middle.set(aMiddle.getX(i), aRoot.getY(i), aMiddle.getY(i)).distanceTo(cam);
+      const growth = smoothstep(0, 1 - A.stagger, Math.min(enter, (A.far - reach) / (A.far - A.fade)) - A.stagger * aLook.getZ(i));
+      const key = `${aMiddle.getX(i)},${aMiddle.getY(i)}`;
+      if (!streaks.has(key)) streaks.set(key, { reach, stalks: 0, grown: 0, partly: 0, meshes: new Set() });
+      const s = streaks.get(key);
+      s.reach = Math.min(s.reach, reach); s.stalks++;
+      if (growth >= 1) s.grown++; else if (growth > 0) s.partly++;
+      if (growth > 0) s.meshes.add(mesh);
+    }
+  }
+  const order = [...streaks.values()].sort((a, b) => a.reach - b.reach);
+  assert.ok(order.length >= 5, `${order.length} streaks`);
+  for (const s of order.slice(0, 3)) {
+    assert.ok(s.stalks > 500, `a broad streak, not a crumb: ${s.stalks} stalks`);
+    assert.equal(s.grown, s.stalks, `whole streak ${s.reach.toFixed(0)} m out`);
+    for (const mesh of s.meshes) assert.ok(mesh.visible);
+  }
+  for (const s of order.slice(3)) {
+    assert.equal(s.grown + s.partly, 0, `streak ${s.reach.toFixed(0)} m out stays down`);
+    assert.ok(s.reach > A.far);
+  }
+  assert.ok(order[2].reach < A.fade && order[3].reach > A.far, `margins: ${order[2].reach.toFixed(1)} / ${order[3].reach.toFixed(1)} m`);
+  t.diagnostic(JSON.stringify(order.slice(0, 5).map(s => ({ reach: +s.reach.toFixed(1), stalks: s.stalks }))));
+});
+
+test('pieces of one streak across a road share one middle; a streak beyond the link keeps its own', t => {
+  // 2 m cells, 8 rows: a 20 m piece, a 2 m road, a 12 m piece (one streak), 14 m of grass, then a 16 m streak.
+  const grid = { width: 48, height: 16, cell_m: 2 }, surface = new Uint8Array(48 * 16).fill(2);
+  for (let j = 4; j < 12; j++) {
+    surface.fill(0, j * 48 + 2, j * 48 + 12);
+    surface.fill(0, j * 48 + 13, j * 48 + 19);
+    surface.fill(0, j * 48 + 26, j * 48 + 34);
+  }
+  const scene = new THREE.Scene(), data = { meta: { world: 'kotesashi', grid, surface: {} }, surface };
+  const far = createFarSusuki({ scene, data, terrain: { heightAt: () => 0 }, search: '' }, {});
+  t.after(() => far.dispose());
+  const seen = [new Set(), new Set(), new Set()];
+  for (const mesh of scene.getObjectByName('kamakura-far-susuki').children) {
+    const { aRoot, aMiddle } = mesh.geometry.attributes;
+    for (let i = 0; i < aRoot.count; i++) {
+      const x = aRoot.getX(i), piece = x < -24 ? 0 : x < -8 ? 1 : 2;
+      seen[piece].add(`${aMiddle.getX(i).toFixed(3)},${aMiddle.getY(i).toFixed(3)}`);
+    }
+  }
+  assert.ok(seen.every(s => s.size === 1), 'each piece has stalks and a single middle');
+  const [a, b, c] = seen.map(s => [...s][0]);
+  assert.equal(a, b, 'the road does not split the streak');
+  assert.notEqual(a, c);
+  // The middles of the cells: i 2-11 and 13-18 together, and i 26-33; every row from 4 to 11.
+  assert.equal(a, `${((158 / 16 - 23.5) * 2).toFixed(3)},0.000`);
+  assert.equal(c, `${((29.5 - 23.5) * 2).toFixed(3)},0.000`);
+});
+
+// With the first, darker plume on two fifths of the ribbon, the near streak's top stood 36 luma over the grass round it
+// in the overlook (part of it lies in a cloud shadow then); the paler half plume stands about 74 over it.
+test('pale plumes on the top half of every ribbon, 2 to 3 m tall, on a darker stem', t => {
+  const srgb = hex => [(hex >> 16) & 255, (hex >> 8) & 255, hex & 255].map(v => v / 255);
+  const luma = hex => { const [r, g, b] = srgb(hex); return .299 * r + .587 * g + .114 * b; };
+  for (const key of ['head', 'tip']) {
+    const [r, g, b] = srgb(A[key]);
+    assert.ok(luma(A[key]) >= .85, `${key} pale`);
+    assert.ok(r >= g && g >= b, `${key} straw to silver, not green or blue`);
+  }
+  assert.ok(luma(A.root) < luma(A.neck) && luma(A.neck) < luma(A.head));
+  assert.ok(A.minHeight >= 2 && A.maxHeight <= 3 && A.minHeight < A.maxHeight);
+  const scene = new THREE.Scene(), grid = { width: 8, height: 8, cell_m: 2 }, surface = new Uint8Array(64);
+  const far = createFarSusuki({ scene, data: { meta: { world: 'kotesashi', grid, surface: {} }, surface }, terrain: { heightAt: () => 0 }, search: '' }, {});
+  t.after(() => far.dispose());
+  const { position, color } = scene.getObjectByName('kamakura-far-susuki').children[0].geometry.attributes;
+  // The neck pair starts the pale part, at half the height or lower; the tip and shoulders are paler than the stem.
+  assert.ok(position.getY(2) <= .5 && position.getY(3) <= .5);
+  for (const v of [4, 5, 6]) assert.ok(color.getY(v) > color.getY(0) && color.getX(v) > color.getX(0));
 });
