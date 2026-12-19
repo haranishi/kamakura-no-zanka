@@ -6,6 +6,7 @@ import {
   prepareShape, shapeContains, polySignedDistance, distPointToSegment,
 } from './map-geometry.mjs';
 import { prepareClearing, SURFACE_CODE } from './map-landuse.mjs';
+import { cutTracks, overlookEye } from './map-tracks.mjs';
 
 export const SPECIES_CODE = Object.freeze({
   evergreen: 0,
@@ -333,9 +334,38 @@ export function placeTrees(blueprint, coords, state, housePlacements, roadIndex,
     }
   }
 
+  // 3. Tracks (map-tracks.mjs) fell, lower and plant back after every tree is placed, so no other tree moves.
+  // A planted tree may stand only where a scattered one could, and only on the forest floor.
+  const tracks = state.tracks || [];
+  let trackCut = null;
+  if (tracks.length) {
+    const canGrow = (x, y) => {
+      const i = Math.floor((x - coords.west) / cell), j = Math.floor((coords.north - y) / cell);
+      if (i < 0 || j < 0 || i >= w || j >= h) return false;
+      const k = j * w + i;
+      if (inBasin[k] || heights[k] <= 0 || slopes[k] > 42 || surface[k] !== SURFACE_CODE.forest) return false;
+      if (bambooShapes.length && inBambooGrove(x, y)) return false;
+      for (const cl of clearings) if (shapeContains(x, y, cl)) return false;
+      if (Math.hypot(x - spawnX, y - spawnY) <= 3.2) return false;
+      if (nearWater(x, y) || slopeAtPt(x, y) > 42) return false;
+      const rNear = roadIndex.near(x, y);
+      if (rNear && rNear.dist <= rNear.road.width / 2 + margin.road) return false;
+      const vNear = riverIndex.near(x, y);
+      if (vNear && vNear.dist <= vNear.width / 2 + margin.river) return false;
+      if (houseIdx.hits(coords.toGameEast(x), coords.toGameZ(y), margin.house)) return false;
+      return !nearSet(x, y);
+    };
+    trackCut = cutTracks(tracks, { coords, heights, vegRows, authoredCount, eye: overlookEye(blueprint), canGrow, makeRow, seed });
+  }
+
   const bySpecies = { evergreen: 0, pine: 0, cedar: 0, deciduous: 0, maple: 0 };
   if (bambooShapes.length) bySpecies.bamboo = 0;
   for (const row of vegRows) bySpecies[CODE_TO_SPECIES[row[6]]]++;
+  // With tracks the scattered count is what is left of it: rows that are neither authored, bamboo nor planted back.
+  if (trackCut) {
+    const planted = trackCut.stats.reduce((s, t) => s + t.planted, 0);
+    forestCount = vegRows.length - authoredCount - (bySpecies.bamboo ?? 0) - planted;
+  }
 
   const bin = Buffer.alloc(vegRows.length * 16 * 4);
   for (let i = 0; i < vegRows.length; i++) {
@@ -349,10 +379,13 @@ export function placeTrees(blueprint, coords, state, housePlacements, roadIndex,
     fields: VEG_FIELDS,
     count: vegRows.length,
   };
+  const stats = { total: vegRows.length, authored: authoredCount, forest: forestCount, bySpecies };
+  if (trackCut) stats.tracks = trackCut.stats;
   return {
     vegRows,
     bin,
     info,
-    stats: { total: vegRows.length, authored: authoredCount, forest: forestCount, bySpecies },
+    stats,
+    ...(trackCut ? { trackCut } : {}),
   };
 }

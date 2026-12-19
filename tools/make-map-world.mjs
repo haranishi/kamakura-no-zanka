@@ -11,6 +11,7 @@ import { resampleRoads, gradeRoads, buildRoadsJson } from './lib/map-roads.mjs';
 import { checkHouseSites, applyHousePads, PROTECT } from './lib/map-houses.mjs';
 import { buildSurfaceAndGround } from './lib/map-landuse.mjs';
 import { placeTrees, forestMargins } from './lib/map-placement.mjs';
+import { prepareTracks, trackCoverage, finishTracks } from './lib/map-tracks.mjs';
 import { convertWorks, convertSets, buildFiles } from './lib/map-output.mjs';
 import { runChecksAndReport, scanForLocalPaths } from './lib/map-checks.mjs';
 import { write2DPreviews } from './lib/map-preview-2d.mjs';
@@ -81,15 +82,19 @@ async function generateMapWorld(blueprint, { kits } = {}) {
 
   const patches = buildRiverPatches(preRiverHeights, coords, rivers, riverIndex, base.basins, base.heights, blueprint.grid);
 
-  // 3. Surface classes and ground RGB colour.
-  const state = { ...base, inRiverChannel, inRiverMouth, isRoadCell, plotOf: plots.plotOf, isBund: plots.isBund, housePlacements };
+  // 3. Surface classes and ground RGB colour (tracks are painted here but stay off the surface classes until the
+  // trees are placed, because the classes decide where trees may stand).
+  const tracks = prepareTracks(blueprint);
+  const trackCover = tracks.length ? trackCoverage(tracks, coords) : null;
+  const state = { ...base, inRiverChannel, inRiverMouth, isRoadCell, plotOf: plots.plotOf, isBund: plots.isBund, housePlacements, tracks, trackCover };
   const { surface, rgb, slopes, surfaceAreaM2 } = buildSurfaceAndGround(blueprint, coords, state);
   state.surface = surface;
   state.slopes = slopes;
 
-  // 4. Roads JSON (using final graded heights) and vegetation placement.
+  // 4. Roads JSON (using final graded heights) and vegetation placement; then tracks become bare ground.
   const { data: roadsJson, stats: roadStats } = buildRoadsJson(roads, crossings, base.heights, coords, riverIndex);
   const veg = placeTrees(blueprint, coords, state, housePlacements, roadIndex, riverIndex);
+  if (veg.trackCut) finishTracks(tracks, coords, state, rgb, surfaceAreaM2, veg.trackCut);
 
   // 5. Works, sets, and complete file bundle.
   const works = convertWorks(blueprint.works, coords);

@@ -16,6 +16,10 @@
 //   clearings?: [[x, y, r] | poly | {poly|rect|circle}], margin?: { road, river, house, set, water: 0..30 metres } }
 // bamboo?: [{ where: poly inside, density (0, 900] clumps/ha, height: [4..18, min..18], radius?: [0.6..3, min..3] }], total area_ha*density <= 12000
 // trees?: [{ species: evergreen|pine|cedar|deciduous|maple, x, y inside, height > 0, crown >= 0 }]
+// tracks?: [{ id unique, xy: >= 2 points inside, width: 1..20 metres | one per leg (points - 1), clear?: 0..10 (1) metres felled
+//   beyond each edge, view?: { margin?: 0..5 (0.5), floor?: 0..10 (2) } (needs meta.overlook with east, north, height),
+//   shade?: { radius?: 1..30 (6), dim?: 0..1 (0.6) }, fill?: { spacing?: 1.5..20 (3), radius?: 0..30 (6), height?: [min >= 1,
+//   max >= min] <= 40 ([3, 8]), gap?: 0..10 (2) } }] cut after the trees are placed (map-tracks.mjs); other trees keep their rows
 // houses?: { roofs?: {kind: roof key}, apron?: { radius? 0..10 (3), feather? 0..15 (2.5), class? non-paddy class (soil) },
 //   forms?: boolean (true: house kit made in code, map-house-forms.mjs, with or without --kits), list: [[kind, x, y inside, yaw]] }
 // works?: { schema? kz-works/0.1, rocks?, piers?, moorings?, fences?, crags?: arrays of objects with x, y or xy_m inside } content judged by decodeWorks
@@ -53,7 +57,7 @@ export const ALLOWED_META_KEYS = Object.freeze([
 const TOP_KEYS = new Set([
   'id', 'title', 'seed', 'grid', 'terrain', 'rivers', 'roads', 'landuse',
   'forest', 'bamboo', 'trees', 'houses', 'works', 'sets', 'places', 'spawn', 'ground', 'meta',
-  'horses', 'soldiers',
+  'horses', 'soldiers', 'tracks',
 ]);
 // Forest margins are honoured by widening the spatial index padding; beyond this the index would grow unreasonably.
 export const MAX_FOREST_MARGIN = 30;
@@ -486,6 +490,51 @@ function validateHorsesSoldiers(bp, inside) {
   }
 }
 
+function validateTracks(bp, inside) {
+  if (bp.tracks === undefined) return;
+  if (!Array.isArray(bp.tracks)) fail('tracks', 'expected array');
+  const o = bp.meta?.overlook;
+  const freeOverlook = isObj(o) && ['east', 'north', 'height'].every(k => isFiniteNum(o[k]));
+  const ids = new Set();
+  for (let i = 0; i < bp.tracks.length; i++) {
+    const t = bp.tracks[i], p = `tracks[${i}]`;
+    checkKeys(t, new Set(['id', 'xy', 'width', 'clear', 'view', 'shade', 'fill']), p);
+    if (typeof t.id !== 'string' || !t.id.trim()) fail(`${p}.id`, 'expected non-empty string');
+    if (ids.has(t.id)) fail(`${p}.id`, `duplicate track id: ${t.id}`);
+    ids.add(t.id);
+    checkLine(t.xy, `${p}.xy`);
+    inside.line(t.xy, `${p}.xy`);
+    if (Array.isArray(t.width)) {
+      if (t.width.length !== t.xy.length - 1) fail(`${p}.width`, 'expected one width per leg (points - 1)');
+      t.width.forEach((v, j) => checkNum(v, `${p}.width[${j}]`, 1, 20));
+    } else {
+      checkNum(t.width, `${p}.width`, 1, 20);
+    }
+    if (t.clear !== undefined) checkNum(t.clear, `${p}.clear`, 0, 10);
+    if (t.view !== undefined) {
+      checkKeys(t.view, new Set(['margin', 'floor']), `${p}.view`);
+      if (t.view.margin !== undefined) checkNum(t.view.margin, `${p}.view.margin`, 0, 5);
+      if (t.view.floor !== undefined) checkNum(t.view.floor, `${p}.view.floor`, 0, 10);
+      if (!freeOverlook) fail(`${p}.view`, 'needs meta.overlook with east, north and height');
+    }
+    if (t.shade !== undefined) {
+      checkKeys(t.shade, new Set(['radius', 'dim']), `${p}.shade`);
+      if (t.shade.radius !== undefined) checkNum(t.shade.radius, `${p}.shade.radius`, 1, 30);
+      if (t.shade.dim !== undefined) checkNum(t.shade.dim, `${p}.shade.dim`, 0, 1);
+    }
+    if (t.fill !== undefined) {
+      checkKeys(t.fill, new Set(['spacing', 'radius', 'height', 'gap']), `${p}.fill`);
+      if (t.fill.spacing !== undefined) checkNum(t.fill.spacing, `${p}.fill.spacing`, 1.5, 20);
+      if (t.fill.radius !== undefined) checkNum(t.fill.radius, `${p}.fill.radius`, 0, 30);
+      if (t.fill.gap !== undefined) checkNum(t.fill.gap, `${p}.fill.gap`, 0, 10);
+      const fh = t.fill.height;
+      if (fh !== undefined && (!Array.isArray(fh) || fh.length !== 2 || !fh.every(isFiniteNum) || fh[0] < 1 || fh[1] < fh[0] || fh[1] > 40)) {
+        fail(`${p}.fill.height`, 'expected [min, max] in [1, 40] with min <= max');
+      }
+    }
+  }
+}
+
 function validateMetaContainers(meta) {
   checkKeys(meta, new Set(ALLOWED_META_KEYS), 'meta');
   if (meta.title !== undefined && (typeof meta.title !== 'string' || meta.title.length < 1 || meta.title.length > 20)) fail('meta.title', 'expected string of 1..20 chars');
@@ -530,6 +579,7 @@ export function validateBlueprint(bp) {
   validateLanduseForestTrees(bp, inside);
   validateHousesWorksSetsPlaces(bp, inside);
   validateHorsesSoldiers(bp, inside);
+  validateTracks(bp, inside);
   if (bp.ground !== undefined) {
     checkKeys(bp.ground, new Set(GROUND_KEYS), 'ground');
     for (const [k, v] of Object.entries(bp.ground)) {
