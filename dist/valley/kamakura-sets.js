@@ -27,6 +27,8 @@ export const SETS = Object.freeze({
   lumberPitch: .32, lumberRise: .25, lumberMin: .22, lumberMax: .34, // m: peeled log pile.
   tread: .34, // m: rough stone step spacing along the flight line.
   ridgeHeight: 2.4, awningHigh: 2.55, awningLow: 2.2, leanHeight: 2.35, clothSag: .15, // m: canvas tents.
+  shadeFront: 1.9, shadeBack: 3.5, shadeSag: .3, // m: the raked sun shade (W2c-46, style 'shade'): low edge in front, high at the back, and its sag.
+  boldRim: .15, boldTread: .12, boldSpoke: .042, boldHub: .13, // m: the rim, tread, spoke and hub of a larger cart's wheel (W2c-46, &cartwheel).
   bannerCloth: .6, bannerDrop: .65, bannerRod: .72, // m / height fraction / m: nagare-bata war banner.
   noboriWidth: .18, noboriLift: 3, // height fraction / lean of the normal: the nobori of &clothband (W2c-42), its cloth's width and soft light.
   awningStripeFrom: 8, // m: leave small market stalls and the white canopy at the supply base plain.
@@ -129,7 +131,7 @@ function decodeItem(item) {
   };
   if (item.type === 'banner') base.height = optional(item, 'height', v => num(v, 3, 8), 5);
   else if (item.type === 'tent') {
-    base.style = optional(item, 'style', v => (['ridge', 'awning', 'lean'].includes(v) ? v : fail()), 'ridge');
+    base.style = optional(item, 'style', v => (['ridge', 'awning', 'lean', 'shade'].includes(v) ? v : fail()), 'ridge');
     base.size = optional(item, 'size', v => pair(v, 3, 12, 2.5, 8), [7, 4.5]);
   } else if (item.type === 'tower') base.height = optional(item, 'height', v => num(v, 4, 10), 6);
   else if (item.type === 'lookout') {
@@ -494,26 +496,33 @@ function buildTent(ctx) {
     addTri(ctx, [hw, 0, -hd], [-hw, 0, -hd], [0, H, -hd], 'clothShade', 'farSolids');
     return;
   }
-  if (style === 'awning') {
+  // (W2c-46) 'shade': a sun shade of plain linen raked toward the front, low at the front edge and high at the back, so
+  // that a viewer before it sees the whole top of the cloth over the poles. A flat awning seen from 160 m and 11 degrees
+  // above showed as a strip 8 pixels high. With &campshade=0 a shade is built as the awning it replaced.
+  if (style === 'awning' || style === 'shade') {
+    const shade = style === 'shade' && ctx.look.shade;
+    const yFront = shade ? S.shadeFront : S.awningHigh, yBack = shade ? S.shadeBack : S.awningLow;
     const mid = w > 5.8;
     const xs = mid ? [-hw, 0, hw] : [-hw, hw];
-    const hAt = z => S.awningHigh + (S.awningLow - S.awningHigh) * ((z + hd) / d);
+    const hAt = z => yFront + (yBack - yFront) * ((z + hd) / d);
     for (const lx of xs) for (const lz of [-hd, hd]) addLeg(ctx, lx, lz, hAt(lz), .05, 'woodDark', true);
-    addPole(ctx, -hw, S.awningHigh, -hd, hw, S.awningHigh, -hd, .036, .036, 'wood', 'solids', 4);
-    addPole(ctx, -hw, S.awningLow, hd, hw, S.awningLow, hd, .036, .036, 'wood', 'solids', 4);
-    addPole(ctx, -hw, S.awningHigh, -hd, -hw, S.awningLow, hd, .034, .034, 'wood', 'solids', 4);
-    addPole(ctx, hw, S.awningHigh, -hd, hw, S.awningLow, hd, .034, .034, 'wood', 'solids', 4);
+    addPole(ctx, -hw, yFront, -hd, hw, yFront, -hd, .036, .036, 'wood', 'solids', 4);
+    addPole(ctx, -hw, yBack, hd, hw, yBack, hd, .036, .036, 'wood', 'solids', 4);
+    addPole(ctx, -hw, yFront, -hd, -hw, yBack, hd, .034, .034, 'wood', 'solids', 4);
+    addPole(ctx, hw, yFront, -hd, hw, yBack, hd, .034, .034, 'wood', 'solids', 4);
     // Paired indigo and linen strips, about 1.5 m each, distinguish camp canopies from banners in the overlook.
-    const striped = ctx.look.cloth && ctx.look.awningStripes && w >= S.awningStripeFrom;
-    const cols = striped ? 2 * Math.round(w / 3) : 4, rows = 3, grid = [];
-    const panel = i => striped && i % 2 === 0 ? 'clothDye' : 'cloth';
+    const striped = !shade && ctx.look.cloth && ctx.look.awningStripes && w >= S.awningStripeFrom;
+    // A shade's panels are sewn widths of linen, every other one a shade darker: seams that read as cloth, not boards.
+    const cols = striped || shade ? 2 * Math.round(w / 3) : 4, rows = 3, grid = [];
+    const panel = i => (striped && i % 2 === 0 ? 'clothDye' : shade && i % 2 === 0 ? 'clothShade' : 'cloth');
+    const sagDepth = shade ? S.shadeSag : S.clothSag;
     for (let j = 0; j <= rows; j++) {
       const v = j / rows, z = -hd + d * v, line = [];
       for (let i = 0; i <= cols; i++) {
         const u = i / cols, x = -hw + w * u;
         // Pin the entire seam to the valance. Its upper edge has no wind displacement.
-        const pinned = (j === 0 || j === rows) && (striped || i === 0 || i === cols || (mid && i === cols / 2));
-        const sag = Math.sin(Math.PI * u) * Math.sin(Math.PI * v) * S.clothSag;
+        const pinned = (j === 0 || j === rows) && (striped || shade || i === 0 || i === cols || (mid && i === cols / 2));
+        const sag = Math.sin(Math.PI * u) * Math.sin(Math.PI * v) * sagDepth;
         const amp = pinned ? 0 : (i === 0 || i === cols || j === 0 || j === rows) ? .06 : .045;
         line.push([x, hAt(z) - sag, z, [amp, amp * .4, u * 3 + v * 2, 0]]);
       }
@@ -524,7 +533,7 @@ function buildTent(ctx) {
       addQuad(ctx, [e, c, b, a], panel(i), 'cloth', [e[3], c[3], b[3], a[3]]);
     }
     // Short fluttering eave valance along front and back edges.
-    for (const [lz, y0, flip] of [[-hd, S.awningHigh, false], [hd, S.awningLow, true]]) {
+    for (const [lz, y0, flip] of [[-hd, yFront, false], [hd, yBack, true]]) {
       const topL = [-hw, y0, lz], topR = [hw, y0, lz], botL = [-hw, y0 - .22, lz], botR = [hw, y0 - .22, lz];
       const wTop = [0, 0, 0, 1], wBot = [.10, .035, 1.8, 1];
       const pts = flip ? [botL, botR, topR, topL] : [botR, botL, topL, topR];
@@ -535,7 +544,7 @@ function buildTent(ctx) {
     const farCols = striped ? cols : 1;
     for (let i = 1; i <= farCols; i++) {
       const a = -hw + w * ((i - 1) / farCols), b = -hw + w * (i / farCols);
-      addQuad(ctx, [[a, S.awningLow, hd], [b, S.awningLow, hd], [b, S.awningHigh, -hd], [a, S.awningHigh, -hd]], panel(i), 'farSolids');
+      addQuad(ctx, [[a, yBack, hd], [b, yBack, hd], [b, yFront, -hd], [a, yFront, -hd]], panel(i), 'farSolids');
     }
     for (const lx of [-hw, hw]) for (const lz of [-hd, hd]) addBox(ctx, lx, hAt(lz) * .5, lz, .12, hAt(lz), .12, 'woodDark', 'farSolids');
     return;
@@ -793,7 +802,11 @@ function buildCart(ctx) {
   addPole(ctx, -axleX - .06, gL + rW, wheelZ, axleX + .06, gR + rW, wheelZ, .045, .045, 'woodDark', 'solids', 5, true, true);
   for (const [sx, gy] of [[-1, gL], [1, gR]]) {
     const p = ctx.fr.world(sx * axleX, gy + rW, wheelZ);
-    pushPart(ctx, 'solids', { op: 'wheel', x: p.x, y: p.y, z: p.z, rotY: ctx.fr.rotY(), r: rW, role: 'wood', hubRole: 'woodDark' });
+    // (W2c-46, &cartwheel) A cart built larger (seen from far off) has a stout dark rim, tread, spokes and hub: its 6 cm rim
+    // in pale wood drew a ring under a pixel wide from the overlook, and the cart read as a box of bales.
+    const bold = ctx.look.cartWheel && ctx.fr.k > 1;
+    pushPart(ctx, 'solids', { op: 'wheel', x: p.x, y: p.y, z: p.z, rotY: ctx.fr.rotY(), r: rW, role: bold ? 'woodDark' : 'wood', hubRole: 'woodDark',
+      ...(bold ? { rim: S.boldRim, tread: S.boldTread, spoke: S.boldSpoke, hub: S.boldHub } : {}) });
   }
   // Plank bed and low side rails.
   for (let i = 0; i < 4; i++) {
@@ -1509,13 +1522,16 @@ function placeWall(wall, index, terrain, out) {
 // `size` (&setsize) builds carts and bale stacks at their `size` (at 1 when off);
 // `toriiBold` (&toriibold) builds torii posts and beams in proportion to the width (W2c-42, see buildTorii).
 // With a look off, the plan is the one main made.
-export const SETS_LOOK = Object.freeze({ thatch: true, baleWall: true, cloth: true, awningStripes: true, size: true, toriiBold: true });
+// `shade` (&campshade) builds tents of style 'shade' as raked sun shades (W2c-46; as flat awnings when off).
+// `cartWheel` (&cartwheel) gives the wheels of a cart built larger a stout dark rim (W2c-46).
+export const SETS_LOOK = Object.freeze({ thatch: true, baleWall: true, cloth: true, awningStripes: true, size: true, toriiBold: true, shade: true, cartWheel: true });
 export function setsLook(search = '') {
   const q = new URLSearchParams(search);
   return {
     thatch: q.get('shedthatch') !== '0', baleWall: q.get('balewall') !== '0', cloth: q.get('clothband') !== '0',
     awningStripes: q.get('awningstripes') !== '0',
-    size: q.get('setsize') !== '0', toriiBold: q.get('toriibold') !== '0',
+    size: q.get('setsize') !== '0', toriiBold: q.get('toriibold') !== '0', shade: q.get('campshade') !== '0',
+    cartWheel: q.get('cartwheel') !== '0',
   };
 }
 const asPyramid = item => {

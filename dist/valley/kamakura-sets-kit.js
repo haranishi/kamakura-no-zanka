@@ -143,7 +143,9 @@ function makeBuilder(withWind = false, withMeta = true) {
     const cs = Math.cos(rec.rotY), sn = Math.sin(rec.rotY);
     const pt = (lx, ly, lz) => [rec.x + lx * cs + lz * sn, rec.y + ly, rec.z - lx * sn + lz * cs];
     const k = rec.s ?? 1; // a cart built larger (W2c-41) scales the rim, the tread and the hub with the wheel
-    const rOut = rec.r, rIn = rec.r - A.wheelRim * k, hw = A.wheelWidth * k / 2, segs = A.wheelSegs;
+    // (W2c-46) `rim`, `tread`, `spoke` and `hub` (m, before the scale) for a stout wheel; the slim one when absent.
+    const rOut = rec.r, rIn = rec.r - (rec.rim ?? A.wheelRim) * k, hw = (rec.tread ?? A.wheelWidth) * k / 2, segs = A.wheelSegs;
+    const hubR = (rec.hub ?? .085) * k, spokeR = (rec.spoke ?? .024) * k;
     for (let i = 0; i < segs; i++) {
       const a0 = i * Math.PI * 2 / segs, a1 = (i + 1) * Math.PI * 2 / segs;
       const c0 = Math.cos(a0), s0 = Math.sin(a0), c1 = Math.cos(a1), s1 = Math.sin(a1);
@@ -157,10 +159,10 @@ function makeBuilder(withWind = false, withMeta = true) {
       quad(oR0, iR0, iR1, oR1, color, center); // +X face
     }
     // Hub cylinder and wooden spokes.
-    pole(pt(-.075 * k, 0, 0), pt(.075 * k, 0, 0), .085 * k, .085 * k, 6, true, true, hubColor, center);
+    pole(pt(-.075 * k, 0, 0), pt(.075 * k, 0, 0), hubR, hubR, 6, true, true, hubColor, center);
     for (let i = 0; i < A.wheelSpokes; i++) {
       const a = i * Math.PI * 2 / A.wheelSpokes, ca = Math.cos(a), sa = Math.sin(a);
-      pole(pt(0, sa * .07 * k, ca * .07 * k), pt(0, sa * (rIn + .005 * k), ca * (rIn + .005 * k)), .024 * k, .022 * k, 4, false, false, color, center);
+      pole(pt(0, sa * .07 * k, ca * .07 * k), pt(0, sa * (rIn + .005 * k), ca * (rIn + .005 * k)), spokeR, spokeR * .92, 4, false, false, color, center);
     }
   }
   function pot(rec, color, center) {

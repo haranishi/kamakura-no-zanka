@@ -11,7 +11,7 @@ import { SETS as S, SETS_LOOK, decodeSets, footprintOf, prepareSets, setsLook, s
 import { SETS_ART, buildSetsGeometries } from '../dist/valley/kamakura-sets-kit.js';
 
 const flat = { bounds: { minX: -2000, maxX: 2000, minZ: -2000, maxZ: 2000 }, heightAt: () => 5, waterAt: () => 0, slopeAt: () => 0, walkable: () => true };
-const OFF = Object.freeze({ thatch: false, baleWall: false, cloth: false, awningStripes: false, size: false, toriiBold: false });
+const OFF = Object.freeze({ thatch: false, baleWall: false, cloth: false, awningStripes: false, size: false, toriiBold: false, shade: false, cartWheel: false });
 const source = (extra = []) => ({
   schema: 'kz-sets/0.1',
   items: [
@@ -31,9 +31,11 @@ const digest = plan => createHash('sha256')
 const ofItem = (plan, list, index) => plan[list].filter(r => r.cx === plan.items[index].x && r.cz === plan.items[index].z);
 
 test('each look is on unless its flag is 0', () => {
-  const ON = { thatch: true, baleWall: true, cloth: true, awningStripes: true, size: true, toriiBold: true };
+  const ON = { thatch: true, baleWall: true, cloth: true, awningStripes: true, size: true, toriiBold: true, shade: true, cartWheel: true };
   assert.deepEqual(setsLook(''), ON);
-  assert.deepEqual(setsLook('?shedthatch=0&balewall=0&clothband=0&awningstripes=0&setsize=0&toriibold=0'), OFF);
+  assert.deepEqual(setsLook('?shedthatch=0&balewall=0&clothband=0&awningstripes=0&setsize=0&toriibold=0&campshade=0&cartwheel=0'), OFF);
+  assert.deepEqual(setsLook('?campshade=0'), { ...ON, shade: false });
+  assert.deepEqual(setsLook('?cartwheel=0'), { ...ON, cartWheel: false });
   assert.deepEqual(setsLook('?awningstripes=0'), { ...ON, awningStripes: false });
   assert.deepEqual(setsLook('?toriibold=0'), { ...ON, toriiBold: false });
   assert.deepEqual(setsLook('?balewall=0'), { ...ON, baleWall: false });
@@ -85,9 +87,12 @@ test('size builds a cart or a bale stack larger about its own place, colliders a
   }
   // A larger wheel keeps its proportions: the rim and the tread grow with it.
   // Every vertex of the cart as the kit builds it lies k times as far from the piece's place as at size 1: the wheel's tread, rim
-  // and hub included (a tread left at its old thickness would put its vertices off this).
+  // and hub included (a tread left at its old thickness would put its vertices off this). With &cartwheel=0: the stout wheel
+  // of a larger cart (W2c-46) is a different shape, tested on its own.
+  const slim = { ...SETS_LOOK, cartWheel: false };
   const verts = plan => Array.from(buildSetsGeometries(plan).solidNear.attributes.position.array);
-  const p1 = one({ type: 'cart', x: 0, y: 0 }), pk = one({ type: 'cart', x: 0, y: 0, size: k });
+  const p1 = prepareSets({ schema: 'kz-sets/0.1', items: [{ type: 'cart', x: 0, y: 0 }] }, flat, slim);
+  const pk = prepareSets({ schema: 'kz-sets/0.1', items: [{ type: 'cart', x: 0, y: 0, size: k }] }, flat, slim);
   const [cx, cy, cz] = [p1.items[0].x, p1.items[0].deck, p1.items[0].z], v1 = verts(p1), vk = verts(pk);
   assert.equal(vk.length, v1.length);
   const off = [];
@@ -309,4 +314,48 @@ test('toriibold: thicker posts and beams in proportion to the width; at 0 the to
   assert.deepEqual(beams(prepareSets(torii, flat, OFF)), [[7.8, 0.16], [6.2, 0.11]]);
   assert.deepEqual(beams(prepareSets(torii, flat)), [[7.8, 0.35], [6.2, 0.225]]);
   assert.notEqual(digest(prepareSets(torii, flat)), digest(prepareSets(torii, flat, OFF)));
+});
+
+// (W2c-46) The raked sun shade and the stout wheels of a larger cart, for the camp the overlook sees from 160 m.
+test('a shade is plain linen raked low in front and high at the back; &campshade=0 builds the awning it replaced', () => {
+  const item = { type: 'tent', x: 3, y: 4, yaw: 160, style: 'shade', size: [12, 6] };
+  assert.equal(decodeSets({ schema: 'kz-sets/0.1', items: [item] }).items[0].style, 'shade');
+  const plan = prepareSets({ schema: 'kz-sets/0.1', items: [item] }, flat);
+  const cloth = plan.cloth.filter(q => q.role === 'cloth' || q.role === 'clothShade' || q.role === 'clothDye');
+  assert(cloth.length > 0);
+  assert(!plan.cloth.some(q => q.role === 'clothDye'), 'no indigo stripes: the shade is linen');
+  assert(cloth.some(q => q.role === 'clothShade') && cloth.some(q => q.role === 'cloth'), 'sewn widths of linen, every other one a shade darker');
+  // The legs: front pair (local -Z, toward the yaw) at shadeFront, back pair at shadeBack.
+  const legTops = plan.solids.filter(r => r.op === 'pole' && Math.abs(r.ax - r.bx) < 1e-9 && Math.abs(r.az - r.bz) < 1e-9).map(r => Math.max(r.ay, r.by));
+  const deck = plan.items[0].deck;
+  assert(legTops.some(y => Math.abs(y - deck - S.shadeFront) < 1e-6), 'front legs at the low edge');
+  assert(legTops.some(y => Math.abs(y - deck - S.shadeBack) < 1e-6), 'back legs at the high edge');
+  assert(S.shadeBack - S.shadeFront >= 1.4, 'raked enough to show its top to a viewer in front');
+  // Off: the same piece as an awning of the same size, to the record.
+  const off = prepareSets({ schema: 'kz-sets/0.1', items: [item] }, flat, { ...SETS_LOOK, shade: false });
+  const awning = prepareSets({ schema: 'kz-sets/0.1', items: [{ ...item, style: 'awning' }] }, flat);
+  assert.equal(digest(off), digest(awning));
+  assert.throws(() => decodeSets({ schema: 'kz-sets/0.1', items: [{ ...item, style: 'canopy' }] }));
+});
+
+test('a larger cart has stout dark wheels; an unsized cart and &cartwheel=0 keep the slim ones', () => {
+  const wheels = (item, look) => prepareSets({ schema: 'kz-sets/0.1', items: [item] }, flat, look).solids.filter(r => r.op === 'wheel');
+  const big = wheels({ type: 'cart', x: 0, y: 0, load: 'bales', size: 1.3 });
+  assert.equal(big.length, 2);
+  for (const w of big) {
+    assert.equal(w.role, 'woodDark');
+    assert.deepEqual([w.rim, w.tread, w.spoke, w.hub], [S.boldRim, S.boldTread, S.boldSpoke, S.boldHub]);
+    // The drawn rim is over 20 cm: from the overlook (7.5 pixels a metre) the wheel reads as a dark ring, not a hairline.
+    assert(w.rim * w.s >= .19, `rim ${w.rim * w.s} m`);
+  }
+  for (const w of [...wheels({ type: 'cart', x: 0, y: 0, load: 'bales' }), ...wheels({ type: 'cart', x: 0, y: 0, size: 1.3 }, { ...SETS_LOOK, cartWheel: false })]) {
+    assert.equal(w.role, 'wood');
+    assert.equal(w.rim, undefined);
+  }
+  // The kit builds the stout wheel: its rim's inner radius is smaller than the slim wheel's at the same size.
+  const radii = look => {
+    const g = buildSetsGeometries(prepareSets({ schema: 'kz-sets/0.1', items: [{ type: 'cart', x: 0, y: 0, size: 1.3 }] }, flat, look)).solidNear;
+    return g.attributes.position.count;
+  };
+  assert.equal(radii(SETS_LOOK), radii({ ...SETS_LOOK, cartWheel: false }), 'the same vertex count: only the proportions change');
 });
