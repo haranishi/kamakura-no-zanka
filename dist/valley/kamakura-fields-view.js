@@ -1,6 +1,7 @@
 // One opaque crossed-card mesh for the five wild-flower species, plus optional reed and shrub pools when requested by meta.fields.
 import * as THREE from '../vendor/three.module.min.js';
 import { GUST_GLSL } from './kamakura-gust.js';
+import { createFarSusuki } from './kamakura-far-susuki-view.js';
 import { FIELDS, FIELD_KINDS, FIELD_NAMES, fieldOptions, fieldMapConfig, fieldMapDensity, createFieldMap, createFieldCell, stepFieldCell } from './kamakura-fields.js';
 import { fieldPlantKit, fieldReedKit, fieldShrubKit, FIELD_HEIGHTS, FIELD_CARD_WIDTHS, FIELD_LEAF, FIELD_BLOOMS, FIELD_REED_COLORS, FIELD_SHRUB_COLORS } from './kamakura-fields-kit.js';
 
@@ -460,6 +461,7 @@ export function createKamakuraFields(context,options={}) {
   const reedPool=reedsOn?makeReedPool(uniforms):null;
   const shrubPool=shrubsOn?makeShrubPool(uniforms):null;
   const pools=[pool,...(reedPool?[reedPool]:[]),...(shrubPool?[shrubPool]:[])];
+  const farSusuki=createFarSusuki(context,uniforms);
   for(const p of pools)context.scene.add(p.mesh);
   const poolFor=kind=>kind===5?reedPool:kind===6?shrubPool:pool;
   const cells=new Map(),queue=[],matrix=new THREE.Matrix4(),rotation=new THREE.Quaternion(),axis=new THREE.Vector3(0,1,0),scale=new THREE.Vector3(),position=new THREE.Vector3();
@@ -526,6 +528,7 @@ export function createKamakuraFields(context,options={}) {
       const x=frame.pos.x,z=frame.pos.z;
       uniforms.uFieldTime.value=frame.time;uniforms.uFieldWind.value=frame.wind;uniforms.uFieldDir.value.set(frame.windDir[0],frame.windDir[1]);
       uniforms.uFieldViewer.value.set(x,frame.pos.y,z);
+      farSusuki?.update();
       const hp=context.hero?.pos??frame.hero?.pos??frame.pos;uniforms.uFieldHero.value.set(hp.x,hp.y??0,hp.z);
       if(context.sunDir)uniforms.uFieldSun.value.copy(context.sunDir);
       if(context.renderer?.getDrawingBufferSize){context.renderer.getDrawingBufferSize(viewport);uniforms.uFieldViewport.value=viewport.y;}
@@ -596,6 +599,7 @@ export function createKamakuraFields(context,options={}) {
     setAdapt(next) {
       if(disposed)return;step=next;radius=step>=2||context.quality==='light'?45:70;uniforms.uFieldRadius.value=radius;
       density=config.density*(step>=2||context.quality==='light'?.6:1);
+      if(step>=3)farSusuki?.hide();
       for(const p of pools)p.mesh.visible=step<3;
       for(const c of cells.values())evict(c);
       if(job){for(const r of job.records)if(r.slot!==undefined)release(poolFor(r.kind),r.slot);job=null;}
@@ -605,6 +609,7 @@ export function createKamakuraFields(context,options={}) {
     debugText(){if(disposed)return '';let n=0;for(const p of pools)n+=p.used;return `野 ${FIELD_NAMES[FIELD_KINDS.indexOf(here.kind)]??'なし'} 区画${cells.size} 株${(n/1000).toFixed(1)}k${step>=3?' 停止':''}`;},
     dispose() {
       if(disposed)return;disposed=true;
+      farSusuki?.dispose();
       for(const p of pools){context.scene.remove(p.mesh);p.mesh.geometry.dispose();p.mesh.material.dispose();p.mesh.dispose();}
       cells.clear();queue.length=0;job=null;
       if(globalThis.__kzFields===inspect)delete globalThis.__kzFields;
