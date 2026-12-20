@@ -1,0 +1,1540 @@
+{
+  "schema": "zanka-kit/1",
+  "length_unit": "m",
+  "coordinates": [
+    "east",
+    "north",
+    "up"
+  ],
+  "front": "-Y",
+  "uv0_m_per_repeat": 2,
+  "blender": "5.3.1",
+  "origin": "footprint centre at grade, except the test L at its corner",
+  "provenance": "Original procedural geometry. Jochiji is an artistic interpretation.",
+  "models": [
+    {
+      "name": "SM_Test_Axis",
+      "source_type": null,
+      "seed": 0,
+      "target_m": [
+        3,
+        6,
+        1.5
+      ],
+      "xy_error_pct": [
+        0.0,
+        0.0
+      ],
+      "before_fit_xy_m": [
+        3.0,
+        6.0
+      ],
+      "file": "fbx/SM_Test_Axis.fbx",
+      "axis_forward": "-Z",
+      "axis_up": "Y",
+      "bounds_m": [
+        [
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          3.0,
+          6.0,
+          1.5
+        ]
+      ],
+      "dimensions_m": [
+        3.0,
+        6.0,
+        1.5
+      ],
+      "above_ground_m": 1.5,
+      "triangles": 32,
+      "material_slots": [
+        "timber",
+        "metal"
+      ],
+      "uv_range": [
+        [
+          0.0,
+          0.0
+        ],
+        [
+          3.0,
+          3.0
+        ]
+      ],
+      "checks": {
+        "non_manifold_edges": 0,
+        "loose_vertices": 0,
+        "zero_area": 0,
+        "folded_triangles": 0,
+        "collapsed_uv": 0,
+        "inward_shells": 0,
+        "coplanar_shell_pairs": 0
+      },
+      "geometry_sha256": "ce27a7c4cf06bbdba26160359cebc033f5d6e17ea61c18abc54b6616d644bebd",
+      "status": "done",
+      "reason": "",
+      "previews": [
+        "SM_Test_Axis_front.png",
+        "SM_Test_Axis_oblique.png",
+        "SM_Test_Axis_roof.png"
+      ]
+    },
+    {
+      "name": "SM_Jochiji_Sanmon",
+      "source_type": "jochiji:gate",
+      "seed": 1333,
+      "target_m": [
+        7.2,
+        5.2,
+        9
+      ],
+      "xy_error_pct": [
+        0.0,
+        0.0
+      ],
+      "before_fit_xy_m": [
+        7.30767,
+        5.2853
+      ],
+      "file": "fbx/SM_Jochiji_Sanmon.fbx",
+      "axis_forward": "-Z",
+      "axis_up": "Y",
+      "bounds_m": [
+        [
+          -3.6,
+          -2.6,
+          -0.6
+        ],
+        [
+          3.6,
+          2.6,
+          9.131
+        ]
+      ],
+      "dimensions_m": [
+        7.2,
+        5.2,
+        9.731
+      ],
+      "above_ground_m": 9.131,
+      "triangles": 111508,
+      "material_slots": [
+        "stone",
+        "timber",
+        "metal",
+        "plaster",
+        "planks",
+        "roof_tile",
+        "shoji"
+      ],
+      "uv_range": [
+        [
+          -1.8,
+          -2.28602
+        ],
+        [
+          1.8,
+          4.5655
+        ]
+      ],
+      "checks": {
+        "non_manifold_edges": 0,
+        "loose_vertices": 0,
+        "zero_area": 0,
+        "folded_triangles": 0,
+        "collapsed_uv": 0,
+        "inward_shells": 0,
+        "coplanar_shell_pairs": 0
+      },
+      "geometry_sha256": "ee5d3f88986353f7d23d1ce20507beadff35e127a385f06e44a593516cb3b84a",
+      "status": "done",
+      "reason": "",
+      "previews": [
+        "SM_Jochiji_Sanmon_front.png",
+        "SM_Jochiji_Sanmon_oblique.png",
+        "SM_Jochiji_Sanmon_roof.png"
+      ]
+    },
+    {
+      "name": "SM_Jochiji_Butsuden",
+      "source_type": "jochiji:hall",
+      "seed": 1334,
+      "target_m": [
+        16.4,
+        14.4,
+        13
+      ],
+      "xy_error_pct": [
+        0.0,
+        0.0
+      ],
+      "before_fit_xy_m": [
+        16.49798,
+        14.49815
+      ],
+      "file": "fbx/SM_Jochiji_Butsuden.fbx",
+      "axis_forward": "-Z",
+      "axis_up": "Y",
+      "bounds_m": [
+        [
+          -8.2,
+          -7.2,
+          -0.6
+        ],
+        [
+          8.2,
+          7.2,
+          13.004
+        ]
+      ],
+      "dimensions_m": [
+        16.4,
+        14.4,
+        13.604
+      ],
+      "above_ground_m": 13.004,
+      "triangles": 159804,
+      "material_slots": [
+        "stone",
+        "timber",
+        "plaster",
+        "shoji",
+        "planks",
+        "metal",
+        "roof_tile"
+      ],
+      "uv_range": [
+        [
+          -4.1,
+          -5.37966
+        ],
+        [
+          4.1,
+          6.502
+        ]
+      ],
+      "checks": {
+        "non_manifold_edges": 0,
+        "loose_vertices": 0,
+        "zero_area": 0,
+        "folded_triangles": 0,
+        "collapsed_uv": 0,
+        "inward_shells": 0,
+        "coplanar_shell_pairs": 0
+      },
+      "geometry_sha256": "5d571cf4ef3ca07f5ca9589636fcd4b13df80b391eb79204aaee1e95fc428405",
+      "status": "done",
+      "reason": "",
+      "previews": [
+        "SM_Jochiji_Butsuden_front.png",
+        "SM_Jochiji_Butsuden_oblique.png",
+        "SM_Jochiji_Butsuden_roof.png"
+      ]
+    },
+    {
+      "name": "SM_House_Koya_A",
+      "source_type": "koya",
+      "seed": 1530,
+      "target_m": [
+        4.9,
+        5.2,
+        5
+      ],
+      "xy_error_pct": [
+        0.0,
+        0.0
+      ],
+      "before_fit_xy_m": [
+        4.87854,
+        5.32765
+      ],
+      "file": "fbx/SM_House_Koya_A.fbx",
+      "axis_forward": "-Z",
+      "axis_up": "Y",
+      "bounds_m": [
+        [
+          -2.45,
+          -2.6,
+          -0.6
+        ],
+        [
+          2.45,
+          2.6,
+          4.966445
+        ]
+      ],
+      "dimensions_m": [
+        4.9,
+        5.2,
+        5.56644
+      ],
+      "above_ground_m": 4.96644,
+      "triangles": 29456,
+      "material_slots": [
+        "stone",
+        "timber",
+        "clay",
+        "plaster",
+        "bamboo",
+        "shoji",
+        "planks",
+        "thatch",
+        "rope"
+      ],
+      "uv_range": [
+        [
+          -1.29892,
+          -1.28551
+        ],
+        [
+          1.29908,
+          2.48322
+        ]
+      ],
+      "checks": {
+        "non_manifold_edges": 0,
+        "loose_vertices": 0,
+        "zero_area": 0,
+        "folded_triangles": 0,
+        "collapsed_uv": 0,
+        "inward_shells": 0,
+        "coplanar_shell_pairs": 0
+      },
+      "geometry_sha256": "c0d40341bec40a9ff5024d9d971290363f79c3092c34362f47ccdfcc492eb2ab",
+      "status": "done",
+      "reason": "",
+      "previews": [
+        "SM_House_Koya_A_front.png",
+        "SM_House_Koya_A_oblique.png",
+        "SM_House_Koya_A_roof.png"
+      ]
+    },
+    {
+      "name": "SM_House_Machiya_A",
+      "source_type": "machiya",
+      "seed": 1547,
+      "target_m": [
+        7.4,
+        15.6,
+        7
+      ],
+      "xy_error_pct": [
+        0.0,
+        0.0
+      ],
+      "before_fit_xy_m": [
+        7.37504,
+        15.564
+      ],
+      "file": "fbx/SM_House_Machiya_A.fbx",
+      "axis_forward": "-Z",
+      "axis_up": "Y",
+      "bounds_m": [
+        [
+          -3.7,
+          -7.8,
+          -0.6
+        ],
+        [
+          3.7,
+          7.8,
+          5.908
+        ]
+      ],
+      "dimensions_m": [
+        7.4,
+        15.6,
+        6.508
+      ],
+      "above_ground_m": 5.908,
+      "triangles": 40584,
+      "material_slots": [
+        "stone",
+        "timber",
+        "planks",
+        "shoji",
+        "plaster",
+        "clay",
+        "bamboo",
+        "roof_board"
+      ],
+      "uv_range": [
+        [
+          -3.9,
+          -3.9
+        ],
+        [
+          3.9,
+          3.9
+        ]
+      ],
+      "checks": {
+        "non_manifold_edges": 0,
+        "loose_vertices": 0,
+        "zero_area": 0,
+        "folded_triangles": 0,
+        "collapsed_uv": 0,
+        "inward_shells": 0,
+        "coplanar_shell_pairs": 0
+      },
+      "geometry_sha256": "cd337333fd1bf762c8fdb4620b0cd9368a85b1dfedd85abdd86f975a5f6e75d8",
+      "status": "done",
+      "reason": "",
+      "previews": [
+        "SM_House_Machiya_A_front.png",
+        "SM_House_Machiya_A_oblique.png",
+        "SM_House_Machiya_A_roof.png"
+      ]
+    },
+    {
+      "name": "SM_House_Kura_A",
+      "source_type": "kura",
+      "seed": 1564,
+      "target_m": [
+        7,
+        7.4,
+        8
+      ],
+      "xy_error_pct": [
+        0.0,
+        0.0
+      ],
+      "before_fit_xy_m": [
+        7.0933,
+        7.46516
+      ],
+      "file": "fbx/SM_House_Kura_A.fbx",
+      "axis_forward": "-Z",
+      "axis_up": "Y",
+      "bounds_m": [
+        [
+          -3.5,
+          -3.7,
+          -0.6
+        ],
+        [
+          3.5,
+          3.7,
+          7.8296
+        ]
+      ],
+      "dimensions_m": [
+        7.0,
+        7.4,
+        8.4296
+      ],
+      "above_ground_m": 7.8296,
+      "triangles": 36124,
+      "material_slots": [
+        "stone",
+        "timber",
+        "planks",
+        "metal",
+        "roof_board",
+        "clay"
+      ],
+      "uv_range": [
+        [
+          -1.85,
+          -1.85
+        ],
+        [
+          1.85,
+          3.9148
+        ]
+      ],
+      "checks": {
+        "non_manifold_edges": 0,
+        "loose_vertices": 0,
+        "zero_area": 0,
+        "folded_triangles": 0,
+        "collapsed_uv": 0,
+        "inward_shells": 0,
+        "coplanar_shell_pairs": 0
+      },
+      "geometry_sha256": "d1b0a4d763e640af2717272e9b714df2c555c5a86027490397d842a1d18e1545",
+      "status": "done",
+      "reason": "",
+      "previews": [
+        "SM_House_Kura_A_front.png",
+        "SM_House_Kura_A_oblique.png",
+        "SM_House_Kura_A_roof.png"
+      ]
+    },
+    {
+      "name": "SM_House_Banya_A",
+      "source_type": "banya",
+      "seed": 1581,
+      "target_m": [
+        5,
+        10.8,
+        4.6
+      ],
+      "xy_error_pct": [
+        0.0,
+        0.0
+      ],
+      "before_fit_xy_m": [
+        5.13747,
+        10.784
+      ],
+      "file": "fbx/SM_House_Banya_A.fbx",
+      "axis_forward": "-Z",
+      "axis_up": "Y",
+      "bounds_m": [
+        [
+          -2.5,
+          -5.4,
+          -0.6
+        ],
+        [
+          2.5,
+          5.4,
+          4.703445
+        ]
+      ],
+      "dimensions_m": [
+        5.0,
+        10.8,
+        5.30344
+      ],
+      "above_ground_m": 4.70344,
+      "triangles": 40588,
+      "material_slots": [
+        "stone",
+        "timber",
+        "planks",
+        "rope",
+        "reed",
+        "bamboo"
+      ],
+      "uv_range": [
+        [
+          -2.7,
+          -2.7
+        ],
+        [
+          2.7,
+          2.7
+        ]
+      ],
+      "checks": {
+        "non_manifold_edges": 0,
+        "loose_vertices": 0,
+        "zero_area": 0,
+        "folded_triangles": 0,
+        "collapsed_uv": 0,
+        "inward_shells": 0,
+        "coplanar_shell_pairs": 0
+      },
+      "geometry_sha256": "c6d5e3683796d6860fa623848387ec5ae443043b2d8c79792cf0c87c1fd78dbc",
+      "status": "done",
+      "reason": "",
+      "previews": [
+        "SM_House_Banya_A_front.png",
+        "SM_House_Banya_A_oblique.png",
+        "SM_House_Banya_A_roof.png"
+      ]
+    },
+    {
+      "name": "SM_Wall_Fence_A",
+      "source_type": "fence",
+      "seed": 1598,
+      "target_m": [
+        10,
+        1,
+        2.6
+      ],
+      "xy_error_pct": [
+        0.0,
+        0.0
+      ],
+      "before_fit_xy_m": [
+        10.0,
+        0.99851
+      ],
+      "file": "fbx/SM_Wall_Fence_A.fbx",
+      "axis_forward": "-Z",
+      "axis_up": "Y",
+      "bounds_m": [
+        [
+          -5.0,
+          -0.5,
+          -0.6
+        ],
+        [
+          5.0,
+          0.5,
+          2.60188
+        ]
+      ],
+      "dimensions_m": [
+        10.0,
+        1.0,
+        3.20188
+      ],
+      "above_ground_m": 2.60188,
+      "triangles": 16492,
+      "material_slots": [
+        "stone",
+        "clay",
+        "timber",
+        "roof_board"
+      ],
+      "uv_range": [
+        [
+          -2.5,
+          -0.3
+        ],
+        [
+          2.5,
+          1.30094
+        ]
+      ],
+      "checks": {
+        "non_manifold_edges": 0,
+        "loose_vertices": 0,
+        "zero_area": 0,
+        "folded_triangles": 0,
+        "collapsed_uv": 0,
+        "inward_shells": 0,
+        "coplanar_shell_pairs": 0
+      },
+      "geometry_sha256": "4142e8e50d8e35df6ee3bec05014f1ced987564135943e82c1260b3a040d5b72",
+      "status": "done",
+      "reason": "",
+      "previews": [
+        "SM_Wall_Fence_A_front.png",
+        "SM_Wall_Fence_A_oblique.png",
+        "SM_Wall_Fence_A_roof.png"
+      ]
+    },
+    {
+      "name": "SM_Gate_Yashiki",
+      "source_type": "gate",
+      "seed": 1615,
+      "target_m": [
+        5.8,
+        4.2,
+        4.8
+      ],
+      "xy_error_pct": [
+        0.0,
+        0.0
+      ],
+      "before_fit_xy_m": [
+        5.755,
+        4.16983
+      ],
+      "file": "fbx/SM_Gate_Yashiki.fbx",
+      "axis_forward": "-Z",
+      "axis_up": "Y",
+      "bounds_m": [
+        [
+          -2.9,
+          -2.1,
+          -0.6
+        ],
+        [
+          2.9,
+          2.1,
+          4.81
+        ]
+      ],
+      "dimensions_m": [
+        5.8,
+        4.2,
+        5.41
+      ],
+      "above_ground_m": 4.81,
+      "triangles": 19032,
+      "material_slots": [
+        "stone",
+        "timber",
+        "metal",
+        "planks",
+        "roof_board"
+      ],
+      "uv_range": [
+        [
+          -1.45,
+          -1.04129
+        ],
+        [
+          1.45,
+          2.405
+        ]
+      ],
+      "checks": {
+        "non_manifold_edges": 0,
+        "loose_vertices": 0,
+        "zero_area": 0,
+        "folded_triangles": 0,
+        "collapsed_uv": 0,
+        "inward_shells": 0,
+        "coplanar_shell_pairs": 0
+      },
+      "geometry_sha256": "a171e66340c67a07ee69264888b2cc58893d9b10fe201258b402c6ec0261f3b7",
+      "status": "done",
+      "reason": "",
+      "previews": [
+        "SM_Gate_Yashiki_front.png",
+        "SM_Gate_Yashiki_oblique.png",
+        "SM_Gate_Yashiki_roof.png"
+      ]
+    },
+    {
+      "name": "SM_House_Yashiki_A",
+      "source_type": "yashiki",
+      "seed": 1632,
+      "target_m": [
+        18.4,
+        15.1,
+        10
+      ],
+      "xy_error_pct": [
+        0.0,
+        0.0
+      ],
+      "before_fit_xy_m": [
+        18.53344,
+        15.22004
+      ],
+      "file": "fbx/SM_House_Yashiki_A.fbx",
+      "axis_forward": "-Z",
+      "axis_up": "Y",
+      "bounds_m": [
+        [
+          -9.2,
+          -7.55,
+          -0.6
+        ],
+        [
+          9.2,
+          7.55,
+          9.851
+        ]
+      ],
+      "dimensions_m": [
+        18.4,
+        15.1,
+        10.451
+      ],
+      "above_ground_m": 9.851,
+      "triangles": 61560,
+      "material_slots": [
+        "stone",
+        "timber",
+        "planks",
+        "shoji",
+        "plaster",
+        "clay",
+        "bamboo",
+        "roof_board"
+      ],
+      "uv_range": [
+        [
+          -4.6,
+          -4.7033
+        ],
+        [
+          4.6,
+          4.9255
+        ]
+      ],
+      "checks": {
+        "non_manifold_edges": 0,
+        "loose_vertices": 0,
+        "zero_area": 0,
+        "folded_triangles": 0,
+        "collapsed_uv": 0,
+        "inward_shells": 0,
+        "coplanar_shell_pairs": 0
+      },
+      "geometry_sha256": "40ffcefb0299c32b4087f41eed0e2d9a5c65d2b0a48e0a9312e00406cad047bf",
+      "status": "done",
+      "reason": "",
+      "previews": [
+        "SM_House_Yashiki_A_front.png",
+        "SM_House_Yashiki_A_oblique.png",
+        "SM_House_Yashiki_A_roof.png"
+      ]
+    },
+    {
+      "name": "SM_Gate_Nagayamon",
+      "source_type": "nagayamon",
+      "seed": 1649,
+      "target_m": [
+        15,
+        5.8,
+        5.5
+      ],
+      "xy_error_pct": [
+        0.0,
+        0.0
+      ],
+      "before_fit_xy_m": [
+        14.972,
+        5.79412
+      ],
+      "file": "fbx/SM_Gate_Nagayamon.fbx",
+      "axis_forward": "-Z",
+      "axis_up": "Y",
+      "bounds_m": [
+        [
+          -7.5,
+          -2.9,
+          -0.6
+        ],
+        [
+          7.5,
+          2.9,
+          5.513
+        ]
+      ],
+      "dimensions_m": [
+        15.0,
+        5.8,
+        6.113
+      ],
+      "above_ground_m": 5.513,
+      "triangles": 39428,
+      "material_slots": [
+        "stone",
+        "timber",
+        "metal",
+        "planks",
+        "clay",
+        "shoji",
+        "bamboo",
+        "plaster",
+        "roof_board"
+      ],
+      "uv_range": [
+        [
+          -3.75,
+          -1.45
+        ],
+        [
+          3.75,
+          2.7565
+        ]
+      ],
+      "checks": {
+        "non_manifold_edges": 0,
+        "loose_vertices": 0,
+        "zero_area": 0,
+        "folded_triangles": 0,
+        "collapsed_uv": 0,
+        "inward_shells": 0,
+        "coplanar_shell_pairs": 0
+      },
+      "geometry_sha256": "19d33e3edb729c14f554ae2a34c1d64b913a7f2ded039c156b86494992bc768c",
+      "status": "done",
+      "reason": "",
+      "previews": [
+        "SM_Gate_Nagayamon_front.png",
+        "SM_Gate_Nagayamon_oblique.png",
+        "SM_Gate_Nagayamon_roof.png"
+      ]
+    },
+    {
+      "name": "SM_House_Koya_B",
+      "source_type": "koya_b",
+      "seed": 1666,
+      "target_m": [
+        6.5,
+        7.1,
+        6.8
+      ],
+      "xy_error_pct": [
+        0.0,
+        0.0
+      ],
+      "before_fit_xy_m": [
+        6.5956,
+        7.071
+      ],
+      "file": "fbx/SM_House_Koya_B.fbx",
+      "axis_forward": "-Z",
+      "axis_up": "Y",
+      "bounds_m": [
+        [
+          -3.25,
+          -3.55,
+          -0.6
+        ],
+        [
+          3.25,
+          3.55,
+          6.345445
+        ]
+      ],
+      "dimensions_m": [
+        6.5,
+        7.1,
+        6.94544
+      ],
+      "above_ground_m": 6.34544,
+      "triangles": 43728,
+      "material_slots": [
+        "stone",
+        "timber",
+        "planks",
+        "clay",
+        "shoji",
+        "bamboo",
+        "plaster",
+        "thatch",
+        "rope"
+      ],
+      "uv_range": [
+        [
+          -1.775,
+          -1.775
+        ],
+        [
+          1.775,
+          3.17272
+        ]
+      ],
+      "checks": {
+        "non_manifold_edges": 0,
+        "loose_vertices": 0,
+        "zero_area": 0,
+        "folded_triangles": 0,
+        "collapsed_uv": 0,
+        "inward_shells": 0,
+        "coplanar_shell_pairs": 0
+      },
+      "geometry_sha256": "86b478d27a858c64a9ed5243e22a3318c6cbb40ca2649f4e0e5a95937c26c95e",
+      "status": "done",
+      "reason": "",
+      "previews": [
+        "SM_House_Koya_B_front.png",
+        "SM_House_Koya_B_oblique.png",
+        "SM_House_Koya_B_roof.png"
+      ]
+    },
+    {
+      "name": "SM_House_Koya_C",
+      "source_type": "koya_c",
+      "seed": 1683,
+      "target_m": [
+        6.3,
+        5.5,
+        5
+      ],
+      "xy_error_pct": [
+        0.0,
+        0.0
+      ],
+      "before_fit_xy_m": [
+        6.27284,
+        5.65879
+      ],
+      "file": "fbx/SM_House_Koya_C.fbx",
+      "axis_forward": "-Z",
+      "axis_up": "Y",
+      "bounds_m": [
+        [
+          -3.15,
+          -2.75,
+          -0.6
+        ],
+        [
+          3.15,
+          2.75,
+          4.968445
+        ]
+      ],
+      "dimensions_m": [
+        6.3,
+        5.5,
+        5.56844
+      ],
+      "above_ground_m": 4.96844,
+      "triangles": 36080,
+      "material_slots": [
+        "stone",
+        "timber",
+        "planks",
+        "clay",
+        "shoji",
+        "bamboo",
+        "plaster",
+        "thatch",
+        "rope"
+      ],
+      "uv_range": [
+        [
+          -1.575,
+          -1.3592
+        ],
+        [
+          1.575,
+          2.48422
+        ]
+      ],
+      "checks": {
+        "non_manifold_edges": 0,
+        "loose_vertices": 0,
+        "zero_area": 0,
+        "folded_triangles": 0,
+        "collapsed_uv": 0,
+        "inward_shells": 0,
+        "coplanar_shell_pairs": 0
+      },
+      "geometry_sha256": "f58f54e41defc46311fa122fe78543e7c10419d24a002dd5e70fba9f46cde436",
+      "status": "done",
+      "reason": "",
+      "previews": [
+        "SM_House_Koya_C_front.png",
+        "SM_House_Koya_C_oblique.png",
+        "SM_House_Koya_C_roof.png"
+      ]
+    },
+    {
+      "name": "SM_House_Koya_D",
+      "source_type": "koya_d",
+      "seed": 1700,
+      "target_m": [
+        5.1,
+        6.5,
+        5.1
+      ],
+      "xy_error_pct": [
+        0.0,
+        0.0
+      ],
+      "before_fit_xy_m": [
+        5.21186,
+        6.471
+      ],
+      "file": "fbx/SM_House_Koya_D.fbx",
+      "axis_forward": "-Z",
+      "axis_up": "Y",
+      "bounds_m": [
+        [
+          -2.55,
+          -3.25,
+          -0.6
+        ],
+        [
+          2.55,
+          3.25,
+          5.335445
+        ]
+      ],
+      "dimensions_m": [
+        5.1,
+        6.5,
+        5.93544
+      ],
+      "above_ground_m": 5.33544,
+      "triangles": 36988,
+      "material_slots": [
+        "stone",
+        "timber",
+        "planks",
+        "clay",
+        "shoji",
+        "bamboo",
+        "plaster",
+        "thatch",
+        "rope"
+      ],
+      "uv_range": [
+        [
+          -1.625,
+          -1.625
+        ],
+        [
+          1.625,
+          2.66772
+        ]
+      ],
+      "checks": {
+        "non_manifold_edges": 0,
+        "loose_vertices": 0,
+        "zero_area": 0,
+        "folded_triangles": 0,
+        "collapsed_uv": 0,
+        "inward_shells": 0,
+        "coplanar_shell_pairs": 0
+      },
+      "geometry_sha256": "a4b92825960cb058387359fbf10e4764dbb2b681d206642b14eb06a37db08925",
+      "status": "done",
+      "reason": "",
+      "previews": [
+        "SM_House_Koya_D_front.png",
+        "SM_House_Koya_D_oblique.png",
+        "SM_House_Koya_D_roof.png"
+      ]
+    },
+    {
+      "name": "SM_House_Machiya_B",
+      "source_type": "machiya_b",
+      "seed": 1717,
+      "target_m": [
+        7.6,
+        15.7,
+        9.5
+      ],
+      "xy_error_pct": [
+        0.0,
+        0.0
+      ],
+      "before_fit_xy_m": [
+        7.56482,
+        15.664
+      ],
+      "file": "fbx/SM_House_Machiya_B.fbx",
+      "axis_forward": "-Z",
+      "axis_up": "Y",
+      "bounds_m": [
+        [
+          -3.8,
+          -7.849999,
+          -0.6
+        ],
+        [
+          3.8,
+          7.849999,
+          6.942
+        ]
+      ],
+      "dimensions_m": [
+        7.6,
+        15.7,
+        7.542
+      ],
+      "above_ground_m": 6.942,
+      "triangles": 42740,
+      "material_slots": [
+        "stone",
+        "timber",
+        "planks",
+        "shoji",
+        "plaster",
+        "clay",
+        "bamboo",
+        "roof_board"
+      ],
+      "uv_range": [
+        [
+          -3.925,
+          -3.925
+        ],
+        [
+          3.925,
+          3.925
+        ]
+      ],
+      "checks": {
+        "non_manifold_edges": 0,
+        "loose_vertices": 0,
+        "zero_area": 0,
+        "folded_triangles": 0,
+        "collapsed_uv": 0,
+        "inward_shells": 0,
+        "coplanar_shell_pairs": 0
+      },
+      "geometry_sha256": "7d054e79c09a85ee49246b82acfc7ef1ce70a374c9f37650b9769b80c67eb622",
+      "status": "done",
+      "reason": "",
+      "previews": [
+        "SM_House_Machiya_B_front.png",
+        "SM_House_Machiya_B_oblique.png",
+        "SM_House_Machiya_B_roof.png"
+      ]
+    },
+    {
+      "name": "SM_House_Machiya_C",
+      "source_type": "machiya_c",
+      "seed": 1734,
+      "target_m": [
+        8.3,
+        16.4,
+        7.2
+      ],
+      "xy_error_pct": [
+        0.0,
+        0.0
+      ],
+      "before_fit_xy_m": [
+        8.28337,
+        16.3755
+      ],
+      "file": "fbx/SM_House_Machiya_C.fbx",
+      "axis_forward": "-Z",
+      "axis_up": "Y",
+      "bounds_m": [
+        [
+          -4.150001,
+          -8.200001,
+          -0.6
+        ],
+        [
+          4.150001,
+          8.200001,
+          6.335
+        ]
+      ],
+      "dimensions_m": [
+        8.3,
+        16.4,
+        6.935
+      ],
+      "above_ground_m": 6.335,
+      "triangles": 44676,
+      "material_slots": [
+        "stone",
+        "timber",
+        "planks",
+        "shoji",
+        "plaster",
+        "clay",
+        "bamboo",
+        "roof_board"
+      ],
+      "uv_range": [
+        [
+          -4.1,
+          -4.1
+        ],
+        [
+          4.1,
+          4.09436
+        ]
+      ],
+      "checks": {
+        "non_manifold_edges": 0,
+        "loose_vertices": 0,
+        "zero_area": 0,
+        "folded_triangles": 0,
+        "collapsed_uv": 0,
+        "inward_shells": 0,
+        "coplanar_shell_pairs": 0
+      },
+      "geometry_sha256": "b0901d510c6b53f1bd9c21077f4e7e781b65122b37774937c24473e0a8c1855f",
+      "status": "done",
+      "reason": "",
+      "previews": [
+        "SM_House_Machiya_C_front.png",
+        "SM_House_Machiya_C_oblique.png",
+        "SM_House_Machiya_C_roof.png"
+      ]
+    },
+    {
+      "name": "SM_House_Machiya_D",
+      "source_type": "machiya_d",
+      "seed": 1751,
+      "target_m": [
+        8.0,
+        16.7,
+        6.9
+      ],
+      "xy_error_pct": [
+        0.0,
+        0.0
+      ],
+      "before_fit_xy_m": [
+        7.98931,
+        16.664
+      ],
+      "file": "fbx/SM_House_Machiya_D.fbx",
+      "axis_forward": "-Z",
+      "axis_up": "Y",
+      "bounds_m": [
+        [
+          -4.0,
+          -8.35,
+          -0.6
+        ],
+        [
+          4.0,
+          8.35,
+          5.814
+        ]
+      ],
+      "dimensions_m": [
+        8.0,
+        16.7,
+        6.414
+      ],
+      "above_ground_m": 5.814,
+      "triangles": 45116,
+      "material_slots": [
+        "stone",
+        "timber",
+        "planks",
+        "shoji",
+        "plaster",
+        "clay",
+        "bamboo",
+        "roof_board"
+      ],
+      "uv_range": [
+        [
+          -4.175,
+          -4.175
+        ],
+        [
+          4.175,
+          4.175
+        ]
+      ],
+      "checks": {
+        "non_manifold_edges": 0,
+        "loose_vertices": 0,
+        "zero_area": 0,
+        "folded_triangles": 0,
+        "collapsed_uv": 0,
+        "inward_shells": 0,
+        "coplanar_shell_pairs": 0
+      },
+      "geometry_sha256": "373f0c3a45d9370db9ca2f62c40f586961d16ca8b6df96142b871fbed76bfd1f",
+      "status": "done",
+      "reason": "",
+      "previews": [
+        "SM_House_Machiya_D_front.png",
+        "SM_House_Machiya_D_oblique.png",
+        "SM_House_Machiya_D_roof.png"
+      ]
+    },
+    {
+      "name": "SM_House_Kura_B",
+      "source_type": "kura_b",
+      "seed": 1768,
+      "target_m": [
+        8.7,
+        10.3,
+        11.5
+      ],
+      "xy_error_pct": [
+        0.0,
+        0.0
+      ],
+      "before_fit_xy_m": [
+        8.79045,
+        10.36312
+      ],
+      "file": "fbx/SM_House_Kura_B.fbx",
+      "axis_forward": "-Z",
+      "axis_up": "Y",
+      "bounds_m": [
+        [
+          -4.35,
+          -5.15,
+          -0.6
+        ],
+        [
+          4.35,
+          5.15,
+          9.7076
+        ]
+      ],
+      "dimensions_m": [
+        8.7,
+        10.3,
+        10.3076
+      ],
+      "above_ground_m": 9.7076,
+      "triangles": 46852,
+      "material_slots": [
+        "stone",
+        "timber",
+        "planks",
+        "metal",
+        "roof_board",
+        "clay"
+      ],
+      "uv_range": [
+        [
+          -2.575,
+          -2.575
+        ],
+        [
+          2.57225,
+          4.8538
+        ]
+      ],
+      "checks": {
+        "non_manifold_edges": 0,
+        "loose_vertices": 0,
+        "zero_area": 0,
+        "folded_triangles": 0,
+        "collapsed_uv": 0,
+        "inward_shells": 0,
+        "coplanar_shell_pairs": 0
+      },
+      "geometry_sha256": "28683597f73ee865e842fbb6ba6fc49436e5f0732147aa69d7ef7b8cc98179e4",
+      "status": "done",
+      "reason": "",
+      "previews": [
+        "SM_House_Kura_B_front.png",
+        "SM_House_Kura_B_oblique.png",
+        "SM_House_Kura_B_roof.png"
+      ]
+    },
+    {
+      "name": "SM_House_Banya_B",
+      "source_type": "banya_b",
+      "seed": 1785,
+      "target_m": [
+        5.6,
+        11.8,
+        9
+      ],
+      "xy_error_pct": [
+        0.0,
+        0.0
+      ],
+      "before_fit_xy_m": [
+        5.71526,
+        11.784
+      ],
+      "file": "fbx/SM_House_Banya_B.fbx",
+      "axis_forward": "-Z",
+      "axis_up": "Y",
+      "bounds_m": [
+        [
+          -2.8,
+          -5.9,
+          -0.6
+        ],
+        [
+          2.8,
+          5.9,
+          6.097445
+        ]
+      ],
+      "dimensions_m": [
+        5.6,
+        11.8,
+        6.69745
+      ],
+      "above_ground_m": 6.09745,
+      "triangles": 46936,
+      "material_slots": [
+        "stone",
+        "timber",
+        "planks",
+        "clay",
+        "shoji",
+        "bamboo",
+        "rope",
+        "reed"
+      ],
+      "uv_range": [
+        [
+          -2.95,
+          -2.95
+        ],
+        [
+          2.95,
+          3.04872
+        ]
+      ],
+      "checks": {
+        "non_manifold_edges": 0,
+        "loose_vertices": 0,
+        "zero_area": 0,
+        "folded_triangles": 0,
+        "collapsed_uv": 0,
+        "inward_shells": 0,
+        "coplanar_shell_pairs": 0
+      },
+      "geometry_sha256": "8852aa7d3e299df6e18b7e1e1c30ee161ba645bf7f446ca46a195c79e6331f90",
+      "status": "done",
+      "reason": "",
+      "previews": [
+        "SM_House_Banya_B_front.png",
+        "SM_House_Banya_B_oblique.png",
+        "SM_House_Banya_B_roof.png"
+      ]
+    },
+    {
+      "name": "SM_House_Yashiki_B",
+      "source_type": "yashiki_b",
+      "seed": 1802,
+      "target_m": [
+        19.4,
+        18.6,
+        10.5
+      ],
+      "xy_error_pct": [
+        0.0,
+        0.0
+      ],
+      "before_fit_xy_m": [
+        19.53764,
+        18.71019
+      ],
+      "file": "fbx/SM_House_Yashiki_B.fbx",
+      "axis_forward": "-Z",
+      "axis_up": "Y",
+      "bounds_m": [
+        [
+          -9.7,
+          -9.3,
+          -0.6
+        ],
+        [
+          9.7,
+          9.3,
+          10.451
+        ]
+      ],
+      "dimensions_m": [
+        19.4,
+        18.6,
+        11.051
+      ],
+      "above_ground_m": 10.451,
+      "triangles": 68952,
+      "material_slots": [
+        "stone",
+        "timber",
+        "planks",
+        "shoji",
+        "plaster",
+        "clay",
+        "bamboo",
+        "roof_board"
+      ],
+      "uv_range": [
+        [
+          -4.85,
+          -5.484
+        ],
+        [
+          4.85,
+          5.2255
+        ]
+      ],
+      "checks": {
+        "non_manifold_edges": 0,
+        "loose_vertices": 0,
+        "zero_area": 0,
+        "folded_triangles": 0,
+        "collapsed_uv": 0,
+        "inward_shells": 0,
+        "coplanar_shell_pairs": 0
+      },
+      "geometry_sha256": "3c3fa8dbb3859c0f78131a9d97bbdd8fb22aa027b37e319cae5ac764d9b59bee",
+      "status": "done",
+      "reason": "",
+      "previews": [
+        "SM_House_Yashiki_B_front.png",
+        "SM_House_Yashiki_B_oblique.png",
+        "SM_House_Yashiki_B_roof.png"
+      ]
+    }
+  ]
+}
