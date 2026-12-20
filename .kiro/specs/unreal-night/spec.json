@@ -1,0 +1,30 @@
+{
+  "feature_name": "unreal-night",
+  "created_at": "2026-12-13T21:45:00+09:00",
+  "updated_at": "2026-12-20T23:29:45+09:00",
+  "language": "ja",
+  "phase": "implementing",
+  "approvals": {
+    "requirements": {
+      "generated": true,
+      "approved": true
+    },
+    "design": {
+      "generated": true,
+      "approved": true
+    },
+    "tasks": {
+      "generated": true,
+      "approved": true
+    }
+  },
+  "ready_for_implementation": true,
+  "approval_basis": "本人の2026-12-19の再開指示（見た目を先に）と、2026-12-20の依頼（Unreal版を作る・グラフィック・操作性・モーションの強化・課題の報告）。",
+  "related": [
+    "campaign-through",
+    "world-map",
+    "hidden-valley-slice"
+  ],
+  "task_review": "not independent: 作者が自分で点検。別系統のレビューは実装の区切りで行う",
+  "paused": false
+}
