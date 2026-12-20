@@ -25,3 +25,7 @@ Evidence/tests/
 Evidence/params.json
 Evidence/python-result.json
 Evidence/scatter_plants.json
+# 実行のたびに作り直される補助ファイル（絶対パスを含む）
+Tools/_console_runner.py
+__pycache__/
+*.pyc
