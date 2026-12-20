@@ -1,0 +1,47 @@
+#pragma once
+
+#include "CoreMinimal.h"
+#include "GameFramework/Character.h"
+#include "ZankaCharacter.generated.h"
+
+class AZankaWalkBot;
+class UCameraComponent;
+class USpringArmComponent;
+class UZankaLocomotionComponent;
+class UZankaSafeReturnComponent;
+
+DECLARE_DYNAMIC_MULTICAST_DELEGATE(FZankaRollPressed);
+
+UCLASS()
+class ZANKA_API AZankaCharacter : public ACharacter
+{
+	GENERATED_BODY()
+
+public:
+	AZankaCharacter();
+	virtual void Tick(float DeltaSeconds) override;
+	virtual void OnStartCrouch(float HalfHeightAdjust, float ScaledHalfHeightAdjust) override;
+	virtual void OnEndCrouch(float HalfHeightAdjust, float ScaledHalfHeightAdjust) override;
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Zanka") TObjectPtr<USpringArmComponent> CameraBoom;
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Zanka") TObjectPtr<UCameraComponent> FollowCamera;
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Zanka") TObjectPtr<UZankaLocomotionComponent> Locomotion;
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Zanka") TObjectPtr<UZankaSafeReturnComponent> SafeReturn;
+	UPROPERTY(BlueprintReadWrite, Category="Zanka") bool bInputLocked = false;
+	UPROPERTY(BlueprintAssignable, Category="Zanka") FZankaRollPressed OnRollPressed;
+
+	void ApplyTuning();
+	void MoveInDirection(const FVector& Direction, float Amount, bool bRun, bool bStick, float Dt);
+	void StopInput(bool bImmediate);
+	void Interact();
+	bool IsInputLocked() const;
+
+protected:
+	virtual void BeginPlay() override;
+
+private:
+	friend class AZankaWalkBot;
+	TWeakObjectPtr<AZankaWalkBot> WalkBot;
+	void FitBody();
+	bool bRunning = false;
+};

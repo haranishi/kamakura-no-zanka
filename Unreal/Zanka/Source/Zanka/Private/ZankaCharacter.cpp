@@ -1,0 +1,213 @@
+#include "ZankaCharacter.h"
+
+#include "Zanka.h"
+#include "ZankaInteractable.h"
+#include "ZankaLocomotionComponent.h"
+#include "ZankaMotionMath.h"
+#include "ZankaSafeReturnComponent.h"
+#include "ZankaSettings.h"
+#include "Camera/CameraComponent.h"
+#include "CollisionQueryParams.h"
+#include "CollisionShape.h"
+#include "Components/CapsuleComponent.h"
+#include "Components/SkeletalMeshComponent.h"
+#include "Engine/Engine.h"
+#include "Engine/OverlapResult.h"
+#include "Engine/SkeletalMesh.h"
+#include "Engine/World.h"
+#include "GameFramework/CharacterMovementComponent.h"
+#include "GameFramework/SpringArmComponent.h"
+#include "HAL/IConsoleManager.h"
+#include "Kismet/GameplayStatics.h"
+
+static TAutoConsoleVariable<int32> CVarZankaHud(TEXT("zanka.hud"), 0, TEXT("Show movement and camera stats"));
+
+AZankaCharacter::AZankaCharacter()
+{
+	PrimaryActorTick.bCanEverTick = true;
+	bUseControllerRotationYaw = false;
+	GetCapsuleComponent()->InitCapsuleSize(34.f, 90.f);
+	GetCharacterMovement()->bOrientRotationToMovement = false;
+	GetCharacterMovement()->GetNavAgentPropertiesRef().bCanCrouch = true;
+
+	CameraBoom = CreateDefaultSubobject<USpringArmComponent>(TEXT("CameraBoom"));
+	CameraBoom->SetupAttachment(GetRootComponent());
+	CameraBoom->bUsePawnControlRotation = true;
+	CameraBoom->bDoCollisionTest = true;
+	CameraBoom->ProbeChannel = ECC_Camera;
+
+	FollowCamera = CreateDefaultSubobject<UCameraComponent>(TEXT("FollowCamera"));
+	FollowCamera->SetupAttachment(CameraBoom, USpringArmComponent::SocketName);
+	FollowCamera->bUsePawnControlRotation = false;
+	Locomotion = CreateDefaultSubobject<UZankaLocomotionComponent>(TEXT("Locomotion"));
+	SafeReturn = CreateDefaultSubobject<UZankaSafeReturnComponent>(TEXT("SafeReturn"));
+}
+
+void AZankaCharacter::BeginPlay()
+{
+	Super::BeginPlay();
+	Locomotion->AddTickPrerequisiteComponent(GetCharacterMovement());
+	GetMesh()->AddTickPrerequisiteComponent(Locomotion);
+	UZankaSettings::Get()->Apply(this);
+}
+
+void AZankaCharacter::ApplyTuning()
+{
+	const UZankaSettings& S = *UZankaSettings::Get();
+	UCharacterMovementComponent* Movement = GetCharacterMovement();
+	Movement->MaxWalkSpeed = S.WalkSpeedCm;
+	Movement->MaxWalkSpeedCrouched = S.CrouchSpeedCm;
+	Movement->MaxAcceleration = S.AccelCmS2;
+	Movement->BrakingDecelerationWalking = S.BrakeCmS2;
+	Movement->GroundFriction = S.GroundFriction;
+	Movement->bUseSeparateBrakingFriction = true;
+	Movement->BrakingFriction = S.BrakingFriction;
+	Movement->SetWalkableFloorAngle(S.WalkableFloorAngle);
+	Movement->MaxStepHeight = S.MaxStepHeight;
+	Movement->SetCrouchedHalfHeight(FMath::Clamp(S.CrouchedHalfHeight,
+		GetCapsuleComponent()->GetUnscaledCapsuleRadius(), S.CapsuleHalfHeightCm));
+
+	CameraBoom->TargetArmLength = S.CameraDistanceCm;
+	CameraBoom->SocketOffset = S.CameraShoulderOffsetCm;
+	CameraBoom->bEnableCameraLag = S.CameraLagSpeed > 0.f;
+	CameraBoom->CameraLagSpeed = S.CameraLagSpeed;
+	CameraBoom->ProbeSize = S.CameraProbeRadiusCm;
+	FollowCamera->SetFieldOfView(S.HorizontalFovDeg);
+
+	USkeletalMesh* Body = S.DefaultBodyMesh.LoadSynchronous();
+	if (!Body && !S.DefaultBodyMesh.IsNull())
+	{
+		UE_LOG(LogZanka, Warning, TEXT("DefaultBodyMesh could not be loaded"));
+	}
+	if (Body != GetMesh()->GetSkeletalMeshAsset())
+	{
+		GetMesh()->SetSkeletalMeshAsset(Body);
+	}
+	FitBody();
+	Locomotion->Refresh();
+}
+
+void AZankaCharacter::FitBody()
+{
+	const UZankaSettings& S = *UZankaSettings::Get();
+	UCapsuleComponent* Capsule = GetCapsuleComponent();
+	// 屈み解除で既定の高さに戻されるため、足元を保って設定値へ合わせ直す。
+	if (!bIsCrouched)
+	{
+		const float Height = FMath::Max(S.CapsuleHalfHeightCm, Capsule->GetUnscaledCapsuleRadius());
+		const float Delta = Height - Capsule->GetUnscaledCapsuleHalfHeight();
+		if (!FMath::IsNearlyZero(Delta))
+		{
+			const FVector Center = GetActorLocation() + FVector::UpVector * Delta * Capsule->GetShapeScale();
+			const FCollisionShape Shape = FCollisionShape::MakeCapsule(Capsule->GetScaledCapsuleRadius(), Height * Capsule->GetShapeScale());
+			if (Delta < 0.f || !GetWorld()->OverlapBlockingTestByProfile(Center, FQuat::Identity,
+				Capsule->GetCollisionProfileName(), Shape, FCollisionQueryParams(NAME_None, false, this)))
+			{
+				SetActorLocation(Center, false, nullptr, ETeleportType::TeleportPhysics);
+				Capsule->SetCapsuleHalfHeight(Height);
+			}
+		}
+	}
+	GetMesh()->SetRelativeLocationAndRotation(FVector(0, 0, -Capsule->GetUnscaledCapsuleHalfHeight()),
+		FRotator(0, S.BodyYawOffsetDeg, 0));
+	CacheInitialMeshOffset(GetMesh()->GetRelativeLocation(), GetMesh()->GetRelativeRotation());
+}
+
+void AZankaCharacter::OnStartCrouch(float HalfHeightAdjust, float ScaledHalfHeightAdjust)
+{
+	Super::OnStartCrouch(HalfHeightAdjust, ScaledHalfHeightAdjust);
+	FitBody();
+}
+
+void AZankaCharacter::OnEndCrouch(float HalfHeightAdjust, float ScaledHalfHeightAdjust)
+{
+	Super::OnEndCrouch(HalfHeightAdjust, ScaledHalfHeightAdjust);
+	FitBody();
+}
+
+bool AZankaCharacter::IsInputLocked() const
+{
+	return bInputLocked || UGameplayStatics::IsGamePaused(this);
+}
+
+void AZankaCharacter::StopInput(bool bImmediate)
+{
+	bRunning = false;
+	ConsumeMovementInputVector();
+	GetCharacterMovement()->BrakingDecelerationWalking = UZankaSettings::Get()->BrakeCmS2;
+	if (bImmediate)
+	{
+		GetCharacterMovement()->StopMovementImmediately();
+	}
+}
+
+void AZankaCharacter::MoveInDirection(const FVector& Direction, float Amount, bool bRun, bool bStick, float Dt)
+{
+	if (IsInputLocked() || Amount <= 0.f || Direction.IsNearlyZero())
+	{
+		StopInput(false);
+		return;
+	}
+	const UZankaSettings& S = *UZankaSettings::Get();
+	const FZankaGaitTuning Tuning{S.WalkSpeedCm, S.RunSpeedCm, S.CrouchSpeedCm, S.RunStickThreshold, bStick};
+	bRunning = !bIsCrouched && (bRun || (bStick && Amount >= S.RunStickThreshold));
+	UCharacterMovementComponent* Movement = GetCharacterMovement();
+	// 傾きは上限速度だけに掛け、加速入力で二重に掛けない。
+	Movement->MaxWalkSpeed = FZankaMotionMath::GaitSpeed(Amount, bRun, false, Tuning);
+	Movement->MaxWalkSpeedCrouched = FZankaMotionMath::GaitSpeed(Amount, bRun, true, Tuning);
+	const FVector Unit = Direction.GetSafeNormal2D();
+	const FVector Velocity2D = GetVelocity().GetSafeNormal2D();
+	const bool bTurning = !Velocity2D.IsNearlyZero() && FVector::DotProduct(Unit, Velocity2D) < .99;
+	const float Speed = GetVelocity().Size2D();
+	Movement->BrakingDecelerationWalking = bTurning ? S.TurnBrakeCmS2 : S.BrakeCmS2;
+	// 方向転換時の摩擦による速度変化にも同じ減速上限を使う。
+	Movement->GroundFriction = bTurning
+		? FMath::Min(S.GroundFriction, S.TurnBrakeCmS2 / FMath::Max(1.f, Speed * float((Velocity2D - Unit).Size())))
+		: S.GroundFriction;
+	const float Ratio = FMath::Clamp(Speed / FMath::Max(1.f, S.RunSpeedCm), 0.f, 1.f);
+	const float Rate = FMath::Lerp(S.TurnRateDegS, S.RunTurnRateDegS, Ratio);
+	const float Yaw = FZankaMotionMath::TurnToward(GetActorRotation().Yaw, Unit.Rotation().Yaw, Rate, Dt);
+	SetActorRotation(FRotator(0, Yaw, 0));
+	AddMovementInput(Unit, 1.f);
+}
+
+void AZankaCharacter::Interact()
+{
+	if (IsInputLocked()) return;
+	const float Radius = UZankaSettings::Get()->InteractRangeCm * .5f;
+	if (Radius <= 0.f) return;
+	const FVector Origin = GetActorLocation();
+	const FVector Center = Origin + GetActorForwardVector() * Radius;
+	TArray<FOverlapResult> Hits;
+	GetWorld()->OverlapMultiByObjectType(Hits, Center, FQuat::Identity,
+		FCollisionObjectQueryParams(FCollisionObjectQueryParams::AllObjects),
+		FCollisionShape::MakeSphere(Radius), FCollisionQueryParams(NAME_None, false, this));
+	AActor* Closest = nullptr;
+	double Best = FMath::Square(2.0 * Radius);
+	for (const FOverlapResult& Hit : Hits)
+	{
+		AActor* Other = Hit.GetActor();
+		if (!IsValid(Other) || !Other->Implements<UZankaInteractable>()) continue;
+		const FVector Offset = Other->GetActorLocation() - Origin;
+		if (Offset.SizeSquared() <= Best && FVector::DotProduct(Offset, GetActorForwardVector()) > 0)
+		{
+			Best = Offset.SizeSquared();
+			Closest = Other;
+		}
+	}
+	if (Closest) IZankaInteractable::Execute_Interact(Closest, this);
+}
+
+void AZankaCharacter::Tick(float DeltaSeconds)
+{
+	Super::Tick(DeltaSeconds);
+	if (bInputLocked) StopInput(false);
+	if (IsLocallyControlled() && GEngine && CVarZankaHud.GetValueOnGameThread() != 0)
+	{
+		const double Distance = FVector::Distance(CameraBoom->GetComponentLocation(), FollowCamera->GetComponentLocation());
+		GEngine->AddOnScreenDebugMessage(15390, 0.f, FColor::White,
+			FString::Printf(TEXT("%.0f cm/s  %s  %.1f FPS  Camera %.0f cm"), GetVelocity().Size2D(),
+				bIsCrouched ? TEXT("Crouch") : bRunning ? TEXT("Run") : TEXT("Walk"),
+				DeltaSeconds > 0.f ? 1.f / DeltaSeconds : 0.f, Distance));
+	}
+}

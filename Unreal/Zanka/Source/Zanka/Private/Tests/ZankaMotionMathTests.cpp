@@ -1,0 +1,83 @@
+#include "ZankaMotionMath.h"
+
+#if WITH_DEV_AUTOMATION_TESTS
+#include "Misc/AutomationTest.h"
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FZankaAcceleration, "Zanka.MotionMath.Acceleration",
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
+bool FZankaAcceleration::RunTest(const FString& Parameters)
+{
+	TestEqual(TEXT("100 ms acceleration cap"), FZankaMotionMath::ApproachSpeed(0, 380, 1200, 1600, .1f), 120.f);
+	TestEqual(TEXT("No overshoot"), FZankaMotionMath::ApproachSpeed(370, 380, 1200, 1600, .1f), 380.f);
+	TestEqual(TEXT("Paused"), FZankaMotionMath::ApproachSpeed(70, 380, 1200, 1600, 0), 70.f);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FZankaStopping, "Zanka.MotionMath.StoppingTime",
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
+bool FZankaStopping::RunTest(const FString& Parameters)
+{
+	float Speed = 380.f;
+	for (int32 Frame = 0; Frame < 14; ++Frame)
+	{
+		Speed = FZankaMotionMath::ApproachSpeed(Speed, 0, 1200, 1600, 1.f / 60);
+	}
+	TestTrue(TEXT("Still moving at 14/60 s"), Speed > 0.f && Speed < 7.f);
+	TestEqual(TEXT("Stopped at 15/60 s"), FZankaMotionMath::ApproachSpeed(Speed, 0, 1200, 1600, 1.f / 60), 0.f);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FZankaTurn, "Zanka.MotionMath.ShortestTurn",
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
+bool FZankaTurn::RunTest(const FString& Parameters)
+{
+	TestEqual(TEXT("Cross +180"), FZankaMotionMath::TurnToward(179, -175, 30, .1f), -178.f);
+	TestEqual(TEXT("Cross -180"), FZankaMotionMath::TurnToward(-179, 175, 30, .1f), 178.f);
+	TestEqual(TEXT("Stop on target"), FZankaMotionMath::TurnToward(-179, 179, 540, .1f), 179.f);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FZankaDeadZone, "Zanka.MotionMath.DeadZone",
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
+bool FZankaDeadZone::RunTest(const FString& Parameters)
+{
+	TestEqual(TEXT("On boundary"), FZankaMotionMath::StickResponse(-.15f, .15f, 1.6f), 0.f);
+	TestEqual(TEXT("Saturated"), FZankaMotionMath::StickResponse(1.2f, .15f, 1.6f), 1.f);
+	TestTrue(TEXT("Signed curve"), FMath::IsNearlyEqual(FZankaMotionMath::StickResponse(-.6f, .2f, 2), -.25f, .0001f));
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FZankaRunThreshold, "Zanka.MotionMath.RunThreshold",
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
+bool FZankaRunThreshold::RunTest(const FString& Parameters)
+{
+	FZankaGaitTuning Tuning;
+	Tuning.bStick = true;
+	TestEqual(TEXT("Below threshold"), FZankaMotionMath::GaitSpeed(.8f, false, false, Tuning), 120.f);
+	TestEqual(TEXT("At threshold"), FZankaMotionMath::GaitSpeed(.9f, false, false, Tuning), 342.f);
+	TestEqual(TEXT("Run pressed"), FZankaMotionMath::GaitSpeed(.5f, true, false, Tuning), 190.f);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FZankaCrouch, "Zanka.MotionMath.Crouch",
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
+bool FZankaCrouch::RunTest(const FString& Parameters)
+{
+	FZankaGaitTuning Tuning;
+	Tuning.bStick = true;
+	TestEqual(TEXT("Overrides run"), FZankaMotionMath::GaitSpeed(1, true, true, Tuning), 90.f);
+	TestEqual(TEXT("Partial tilt"), FZankaMotionMath::GaitSpeed(.5f, false, true, Tuning), 45.f);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FZankaKeyboard, "Zanka.MotionMath.Keyboard",
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
+bool FZankaKeyboard::RunTest(const FString& Parameters)
+{
+	const FZankaGaitTuning Tuning;
+	TestEqual(TEXT("Diagonal walk"), FZankaMotionMath::GaitSpeed(1.414f, false, false, Tuning), 150.f);
+	TestEqual(TEXT("Shift"), FZankaMotionMath::GaitSpeed(1, true, false, Tuning), 380.f);
+	TestEqual(TEXT("Released"), FZankaMotionMath::GaitSpeed(0, true, false, Tuning), 0.f);
+	return true;
+}
+#endif

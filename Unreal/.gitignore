@@ -16,6 +16,7 @@ Zanka/Build/
 *.wasm
 # 素材と撮影物は手順（Tools・Scripts・Studio）で作り直す。来歴は provenance/ に残す。
 Assets/ThirdParty/
+Assets/Characters/
 Assets/Authored/kit/fbx/
 Assets/Procedural/
 Evidence/stills/

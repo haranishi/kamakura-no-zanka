@@ -9,7 +9,7 @@ public class ZankaEditor : ModuleRules
 			"Core", "CoreUObject", "Engine", "Landscape"
 		});
 		PrivateDependencyModuleNames.AddRange(new string[] {
-			"AssetRegistry", "ImageCore", "ImageWrapper", "UnrealEd"
+			"AssetRegistry", "AssetTools", "ImageCore", "ImageWrapper", "UnrealEd"
 		});
 	}
 }

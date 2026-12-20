@@ -1,0 +1,83 @@
+{
+  "export_date": "2026-12-21",
+  "generation": "Meshy 有料契約中の生成（2026-11-27）",
+  "assets": [
+    {
+      "id": "tokiyuki",
+      "name": "北条時行（少年）",
+      "meshy_task_id": "01a21a7e-ed3a-70ec-b556-f9faec15ba30",
+      "route": "meshy-7 t-pose",
+      "credits_3d": 30,
+      "glb_sha256": {
+        "models/tokiyuki/tokiyuki.glb": "8c4615610b92fcbee38e45d04f9843f4b946bb5c661e00e56b625babaec0df6a",
+        "animate_v3/humans/tokiyuki/tokiyuki_anim.glb": "4c3bc9b1857b7f7f921fd8061ace23bdcb58b5d8955601c5204cd36f5beebf13"
+      }
+    },
+    {
+      "id": "yorishige",
+      "name": "諏訪頼重",
+      "meshy_task_id": "01a21a7e-f463-7629-8bbd-5d02eff3e548",
+      "route": "meshy-7 t-pose",
+      "credits_3d": 30,
+      "glb_sha256": {
+        "models/yorishige/yorishige.glb": "78e72a0c5ee22c613a37402322118647881faa8e3dc278d01065844c02bc005f",
+        "animate_v3/humans/yorishige/yorishige_anim.glb": "2b57f83b0ad7d4c1daf1ee4c5eb0f46c50aa730797bc267c542fd33cdfbcf4da"
+      }
+    },
+    {
+      "id": "ooyoroi_musha",
+      "name": "大鎧の武者",
+      "meshy_task_id": "01a21a80-eff2-7031-8150-a277f0d335bd",
+      "route": "meshy-7 t-pose",
+      "credits_3d": 30,
+      "glb_sha256": {
+        "models/ooyoroi_musha/ooyoroi_musha.glb": "e899100fad7ead40682761e075e65dc1c962b2291cb5007f2c885b937dcecec7",
+        "animate_v3/humans/ooyoroi_musha/ooyoroi_musha_anim.glb": "056d7c7411b4bfcb9a4d63f6bbc8799832a468e4c8faf5a8cf749f08bea89c0b"
+      }
+    },
+    {
+      "id": "naginata_hei",
+      "name": "薙刀の雑兵",
+      "meshy_task_id": "01a21a80-f660-7709-93df-c84288a490b7",
+      "route": "meshy-7 t-pose",
+      "credits_3d": 30,
+      "glb_sha256": {
+        "models/naginata_hei/naginata_hei.glb": "42f57f34a670b123f0cd642381301b288cede5c1fa34525d3ef1ea36fccc7766",
+        "animate_v3/humans/naginata_hei/naginata_hei_anim.glb": "f11988ecfa6c50526c9c535c4a17388a3fc2047281f987c12a41b5a76402848a"
+      }
+    },
+    {
+      "id": "tabisou",
+      "name": "旅の僧",
+      "meshy_task_id": "01a21a7f-a12c-7530-b525-8cb0f82451a9",
+      "route": "meshy-7 t-pose",
+      "credits_3d": 30,
+      "glb_sha256": {
+        "models/tabisou/tabisou.glb": "407aa8e8b7969dcf24bc2a3cb56ef9bcfb908a371ccf82c485d9196bfd21d890",
+        "animate_v3/humans/tabisou/tabisou_anim.glb": "a90f506d21326ddf1b3d3378185bdd8843bd08c8244a8fc4ca60cd8405e7b11c"
+      }
+    },
+    {
+      "id": "tabi_onna",
+      "name": "旅の女（市女笠）",
+      "meshy_task_id": "01a21a80-fbfa-748e-8fd6-cd1645447468",
+      "route": "meshy-7 t-pose",
+      "credits_3d": 30,
+      "glb_sha256": {
+        "models/tabi_onna/tabi_onna.glb": "479cabd42a5c27fd4e6b50c3a338b730589019c73740b0e7ecede8d1dfb2105b",
+        "animate_v3/humans/tabi_onna/tabi_onna_anim.glb": "fa470560e4e305d95f717d792d787564148ecee9e219e75549a6c9f35bbc124f"
+      }
+    },
+    {
+      "id": "nibakobi",
+      "name": "荷運び（背負子）",
+      "meshy_task_id": "01a21a80-1c5b-7555-934a-3f7e5c401bba",
+      "route": "meshy-7 t-pose",
+      "credits_3d": 30,
+      "glb_sha256": {
+        "models/nibakobi/nibakobi.glb": "57d4b815ed2fd948e623b4593472c40911dc7e73bdf760901cae61091a21939e",
+        "animate_v3/humans/nibakobi/nibakobi_anim.glb": "d8ff4c292985204f0e0c3727d3dc765dae4aceb0d53d6a1e364d52c389e7a636"
+      }
+    }
+  ]
+}

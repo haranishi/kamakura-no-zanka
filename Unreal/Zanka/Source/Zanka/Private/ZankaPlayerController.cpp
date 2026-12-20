@@ -1,0 +1,151 @@
+#include "ZankaPlayerController.h"
+
+#include "Zanka.h"
+#include "ZankaCharacter.h"
+#include "ZankaInputSetup.h"
+#include "ZankaMotionMath.h"
+#include "ZankaSettings.h"
+#include "ZankaWalkBot.h"
+#include "Camera/PlayerCameraManager.h"
+#include "Engine/LocalPlayer.h"
+#include "EnhancedInputComponent.h"
+#include "EnhancedInputSubsystems.h"
+#include "GameFramework/CharacterMovementComponent.h"
+#include "InputAction.h"
+#include "InputMappingContext.h"
+
+void AZankaPlayerController::SetupInputComponent()
+{
+	Super::SetupInputComponent();
+	UEnhancedInputComponent* Enhanced = Cast<UEnhancedInputComponent>(InputComponent);
+	if (!Enhanced)
+	{
+		UE_LOG(LogZanka, Error, TEXT("EnhancedInputComponent is required"));
+		return;
+	}
+	Actions = NewObject<UZankaInputSetup>(this);
+	Actions->Build();
+	Enhanced->BindActionValue(Actions->Move);
+	Enhanced->BindActionValue(Actions->Look);
+	Enhanced->BindActionValue(Actions->Run);
+	Enhanced->BindActionValue(Actions->Crouch);
+	Enhanced->BindActionValue(Actions->Roll);
+	Enhanced->BindActionValue(Actions->Interact);
+	Enhanced->BindActionValue(Actions->Pause);
+}
+
+void AZankaPlayerController::BeginPlay()
+{
+	Super::BeginPlay();
+	ApplyPitchLimits();
+	if (Actions && IsLocalController())
+	{
+		if (auto* Subsystem = ULocalPlayer::GetSubsystem<UEnhancedInputLocalPlayerSubsystem>(GetLocalPlayer()))
+		{
+			Subsystem->AddMappingContext(Actions->Context, 0);
+		}
+	}
+}
+
+void AZankaPlayerController::EndPlay(const EEndPlayReason::Type Reason)
+{
+	if (Actions && GetLocalPlayer())
+	{
+		if (auto* Subsystem = ULocalPlayer::GetSubsystem<UEnhancedInputLocalPlayerSubsystem>(GetLocalPlayer()))
+		{
+			Subsystem->RemoveMappingContext(Actions->Context);
+		}
+	}
+	Super::EndPlay(Reason);
+}
+
+void AZankaPlayerController::ApplyPitchLimits()
+{
+	if (PlayerCameraManager)
+	{
+		PlayerCameraManager->ViewPitchMin = UZankaSettings::Get()->PitchMinDeg;
+		PlayerCameraManager->ViewPitchMax = UZankaSettings::Get()->PitchMaxDeg;
+	}
+}
+
+void AZankaPlayerController::PostProcessInput(const float DeltaTime, const bool bGamePaused)
+{
+	Super::PostProcessInput(DeltaTime, bGamePaused);
+	if (!Actions || !IsLocalController()) return;
+	UEnhancedInputComponent* Enhanced = Cast<UEnhancedInputComponent>(InputComponent);
+	if (!Enhanced) return;
+	auto Pressed = [Enhanced](UInputAction* Action, bool& bWasDown)
+	{
+		const bool bDown = Enhanced->GetBoundActionValue(Action).Get<bool>();
+		const bool bPressed = bDown && !bWasDown;
+		bWasDown = bDown;
+		return bPressed;
+	};
+	const bool bPause = Pressed(Actions->Pause, bPauseDown);
+	const bool bCrouch = Pressed(Actions->Crouch, bCrouchDown);
+	const bool bRoll = Pressed(Actions->Roll, bRollDown);
+	const bool bInteract = Pressed(Actions->Interact, bInteractDown);
+	AZankaCharacter* Hero = Cast<AZankaCharacter>(GetPawn());
+	if (!Hero) return;
+	if (bPause && (bGamePaused || !Hero->bInputLocked)) SetPause(!bGamePaused);
+
+	const UZankaSettings& S = *UZankaSettings::Get();
+	FVector2D Move = Enhanced->GetBoundActionValue(Actions->Move).Get<FVector2D>();
+	// 微小なドリフトで休止後の解除待ちが続かないようにする。
+	if (Move.SizeSquared() <= FMath::Square(S.PadDeadZone)) Move = FVector2D::ZeroVector;
+	const FVector2D Look = Enhanced->GetBoundActionValue(Actions->Look).Get<FVector2D>();
+	const bool bRun = Enhanced->GetBoundActionValue(Actions->Run).Get<bool>();
+	const bool bLocked = bGamePaused || bPause || Hero->IsInputLocked();
+	bBlockMove = (bLocked || bBlockMove) && !Move.IsNearlyZero();
+	bBlockRun = (bLocked || bBlockRun) && bRun;
+	const FVector2D RightStick(GetInputAnalogKeyState(EKeys::Gamepad_RightX), GetInputAnalogKeyState(EKeys::Gamepad_RightY));
+	bBlockLook = (bLocked || bBlockLook) && (!Look.IsNearlyZero() || RightStick.SizeSquared() > FMath::Square(S.PadDeadZone));
+	if (bLocked)
+	{
+		NoLookTime = 0.f;
+		Hero->StopInput(!Hero->GetCharacterMovement()->IsFalling());
+		return;
+	}
+	if (bInteract) Hero->Interact();
+	if (Hero->IsInputLocked())
+	{
+		bBlockMove = bBlockRun = bBlockLook = true;
+		Hero->StopInput(!Hero->GetCharacterMovement()->IsFalling());
+		return;
+	}
+	if (bRoll) Hero->OnRollPressed.Broadcast();
+	if (bCrouch)
+	{
+		if (Hero->GetCharacterMovement()->bWantsToCrouch) Hero->UnCrouch();
+		else Hero->Crouch();
+	}
+
+	const bool bBot = AZankaWalkBot::IsDriving(Hero);
+	FRotator View = GetControlRotation();
+	if (!bBlockLook && !Look.IsNearlyZero())
+	{
+		NoLookTime = 0.f;
+		View.Yaw = FRotator::NormalizeAxis(View.Yaw + Look.X);
+		View.Pitch = FMath::Clamp(FRotator::NormalizeAxis(View.Pitch) + Look.Y, double(S.PitchMinDeg), double(S.PitchMaxDeg));
+	}
+	else
+	{
+		NoLookTime += DeltaTime;
+		if (S.bCameraAutoRecenter && !bBot && !bBlockMove && Move.Y > .1 && FMath::Abs(Move.X) < .1 && NoLookTime >= S.RecenterDelayS)
+		{
+			View.Yaw = FZankaMotionMath::TurnToward(View.Yaw, Hero->GetActorRotation().Yaw, S.RecenterRateDegS, DeltaTime);
+		}
+	}
+	SetControlRotation(View);
+	if (bBot) return;
+	if (bBlockMove || Move.IsNearlyZero())
+	{
+		Hero->StopInput(false);
+		return;
+	}
+	const bool bKeyboard = IsInputKeyDown(EKeys::W) || IsInputKeyDown(EKeys::A) || IsInputKeyDown(EKeys::S)
+		|| IsInputKeyDown(EKeys::D) || IsInputKeyDown(EKeys::Up) || IsInputKeyDown(EKeys::Down)
+		|| IsInputKeyDown(EKeys::Left) || IsInputKeyDown(EKeys::Right);
+	const FVector Direction = FRotator(0, View.Yaw, 0).RotateVector(FVector(Move.Y, Move.X, 0));
+	Hero->MoveInDirection(Direction, bKeyboard ? 1.f : FMath::Min(1.0, Move.Size()), bRun && !bBlockRun, !bKeyboard, DeltaTime);
+}
