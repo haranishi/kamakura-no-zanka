@@ -23,13 +23,13 @@
 ## 2. 見た目 S1
 
 - [x] 2.1 Landscape ＋地表の材質（草・土・岩・道・田）を書き出しから組み立てる。
-  証拠: 1009×1009 頂点・8 層の地形。組み立て `Unreal/Scripts/Editor/build_s1.py`・`build_landscape_material.py`。画は `Unreal/Evidence/stills/final_*.png`（Drive へ納品）。
+  証拠: 1009×1009 頂点・8 層の地形。組み立て `Unreal/Scripts/Editor/build_s1.py`・`build_landscape_material.py`。画は `Unreal/Evidence/stills/fin3_*.png`（Drive へ納品）。
   _Depends: 1.1_ _Boundary: 組み立て_ _Requirements: 1.1, 6.1_
 - [x] 2.2 空・夕日・雲・霧・海・遠景の山を作り、時刻と光を決める。
-  証拠: 同上の `final_overlook.png`。太陽高度 1.6°・自動露出。物理に沿った空（SkyAtmosphere＋雲）で、Web 版の紫がかった色までは寄せていない。
+  証拠: 同上の `fin3_overlook.png`。太陽高度 1.6°・自動露出。物理に沿った空（SkyAtmosphere＋雲）で、Web 版の紫がかった色までは寄せていない。
   _Depends: 1.1_ _Boundary: 組み立て_ _Requirements: 1.1_
 - [x] 2.3 木・草・低木・岩を、権利の確認できた素材か自作で入れる（PVE または CC0）。
-  証拠: Poly Haven（CC0）の木・草・羊歯を `provenance/polyhaven_ledger.json` に記録。木 12,922 本と草 約3万株を配置。木は代用（広葉は island_tree、松・杉は樅）で、実写級には PVE か Megascans（Fab のログインが要る）が必要。
+  証拠: Poly Haven（CC0）の木・草・羊歯を `provenance/polyhaven_ledger.json` に記録。木 12,918 本と草 約5.8万株を配置。木は代用（広葉は island_tree、松・杉は樅）で、実写級には PVE か Megascans（Fab のログインが要る）が必要。
   _Depends: 2.1_ _Boundary: 造形, 組み立て_ _Requirements: 1.1, 1.5, 6.2_
 - [x] 2.4 家の型（茅葺き・板葺き・町家）と浄智寺の門と堂を Blender で作り、配置する。
   証拠: 20 モデル `Unreal/Studio/blender/`・点検 `Unreal/Evidence/kit_previews/verification.md`。別系統（Antigravity）の見直しで江戸期の意匠（白漆喰の蔵・瓦の塀ほか）を指摘され、13 モデルを直して再取り込み。寺は想像復元。169 軒＋寺を配置。
@@ -38,8 +38,10 @@
   進み: 火 4 か所・煙の柱・点光源は置いた（`build_fx.py`、材質で描く仮のもの。粒子は未）。人物は未着手。
   _Depends: 2.2_ _Boundary: 組み立て_ _Requirements: 1.1_
 - [x] 2.6 固定画角4つを撮り、Web 版と並べ、5軸の採点を残す。
-  証拠: `Unreal/Evidence/stills/fin_*.png`・`compare_web_vs_ue_fin.png`。採点は別系統（Grok の画像読み取り）。1回目 UE 実写らしさ 4/5・Web 2/5、構図の読みやすさは Web 4・UE 3。2回目は `Unreal/Evidence/vision_score_2.md`。途中で材質のコンパイル失敗（市松）を見つけて直し、撮り直した。人物なしの比較で、人物の有無は採点に入れていない。
-  _Depends: 2.1, 2.2, 2.3, 2.4, 2.5_ _Boundary: 証拠_ _Requirements: 1.2, 1.3, 1.4_
+  証拠: `Unreal/Evidence/stills/fin3_*.png`・`compare_web_vs_ue_fin3.png`（Drive へ納品）。採点は別系統（Grok の画像読み取り）で3回、記録は `Unreal/Evidence/vision_score_1〜3.md`。
+  UE は実写らしさ 4→4→3、夕暮れと炎 4、地形・建物・植物 3、構図 3、時代 3。Web は 2・2〜3・2・3〜4・2。同じ画でも1点ほど揺れる。
+  1回目の後に、材質のコンパイル失敗（市松）を見つけて直し、草を増やして撮り直した。人物なしの比較で、人物の有無は採点に入れていない。改善は3周で打ち切った。
+  残る欠点: 草が同じ形で並ぶ・長老の手前の土が引き伸ばされる・浄智寺の周りが更地に見える。
 - [ ] 2.7 本人が並べた画を見て、S2 の序幕への載せ替えへ進むかを決める。
   _Depends: 2.6_ _Requirements: 1.2_
 

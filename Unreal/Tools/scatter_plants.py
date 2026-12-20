@@ -55,9 +55,13 @@ for zname, ze, zn, zr in ZONES:
         es, ns = es[free], ns[free]
     row = np.clip(np.round((es - org['east']) / sp).astype(int), 0, 1008)
     col = np.clip(np.round((ns - org['north']) / sp).astype(int), 0, 1008)
+    # 草むらの濃淡: 緩やかな波を2つ重ねて、密に茂る所と疎な所を作る（等間隔に見えないように）
+    n1 = 0.5 + 0.5 * np.sin(0.13 * es + 1.7) * np.sin(0.11 * ns + 0.4)
+    n2 = 0.5 + 0.5 * np.sin(0.37 * es + 0.9 * np.sin(0.21 * ns)) * np.cos(0.29 * ns + 2.1)
+    patch = np.clip(0.2 + 1.7 * (0.6 * n1 + 0.4 * n2), 0.1, 2.0).astype(np.float32)
     for layer, key, rate, (smin, smax) in RULES:
         w = M[layer][row, col]
-        lam = rate * w
+        lam = rate * w * (patch if key.startswith('grass_medium') else 1.0) * (1.8 if key.startswith('grass_medium') else 1.0)
         cnt = rng.poisson(lam)
         idx = np.repeat(np.arange(len(es)), cnt)
         if not len(idx):
