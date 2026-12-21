@@ -90,6 +90,10 @@
 - [ ] 4.1 実際に遊んで往復し、入力・再開・壊れた記録・画角を確かめる。
   _Depends: 3.4_ _Requirements: 2.5, 4.1, 4.2, 4.3, 4.4_
 - [ ] 4.2 Mac でのパッケージ化を試す（Xcode 27 は公式の推奨外）。結果と未確認の環境を記録する。
+  進み（2026-12-21・`Unreal/Tools/package_mac.sh`）: UE 5.8.3・Xcode 27（公式の推奨は 26.1.1 なので推奨外）・macOS 27.3・M4 Pro で、Development 構成のビルド → クック → ステージ → pak が通った（初回のクック 10 分・温まったあと全体で 2 分・クックしたのは 845 パッケージ）。ステージ済みの `Saved/StagedBuilds/Mac/Zanka.app` は 1.6 GB（内容の入れ物 `Zanka-Mac.ucas` が 1.0 GB）。
+  描画なしの起動で、`/Game/Zanka/Maps/Kamakura_Escape` を 0.12 秒で読み込み、序幕の準備完了（`warmup done in 1.0 s`）と、`zanka.at 25 quit` での正常終了を確かめた（`Evidence/tests/packaged_headless.log` は空＝`-ABSLOG` が効かないため標準出力で取った）。台詞の JSON（`Content/Zanka/Data/story_prologue.json`）は `DefaultGame.ini` の `DirectoriesToAlwaysStageAsNonUFS` で入った。
+  落とし穴 2 つ: ①クックが「エラー 2 件」で失敗扱い＝ゲーム機能のプラグインが要求する資産の種類の規則が無かった（`AssetManagerSettings` に `GameFeatureData` を足して解決）。②ステージが `oplog NotFound` で失敗＝クックは `-LocalDataCachePath` の置き場、ステージは既定の置き場の Zen を見て食い違った。コマンドラインの指定をやめ、内蔵の `Common/Zen/Data` を外付け SSD への記号リンクにして解決（内蔵が 3.2 GB 空いた）。
+  未確認: 窓つきの描画（Metal の事前コンパイル済みシェーダーでの見た目と歩く速さ）、Shipping 構成、署名・公証、書き出し先（`-archive`）には実行ファイルしか入らず、内容の入れ物を含む `Zanka.app` はステージ済みの側を使う必要があること。
   _Depends: 3.4_ _Requirements: 5.4_
 - [ ] 4.3 素材の台帳・権利・未確認の項目を `provenance/` と検証記録へまとめる。
   進み（2026-12-21）: Antigravity が `provenance/ASSET_LEDGER.md`・`asset_ledger.json`・`check_ledger.py` を作成。15 グループ・125 件（確認済み 95・要確認 30）。有料素材・Fab・Megascans・Epic ログイン必須素材の混入は 0 件。親が `.uasset` の件数（695）と Poly Haven の 53 件の一致、証拠のファイルを検算した。`check_ledger.py` は要確認が残る間は終了コード 1。
