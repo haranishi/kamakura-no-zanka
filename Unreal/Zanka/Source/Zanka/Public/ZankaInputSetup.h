@@ -31,6 +31,7 @@ public:
 	UPROPERTY(Transient) TObjectPtr<UInputAction> Run;
 	UPROPERTY(Transient) TObjectPtr<UInputAction> Crouch;
 	UPROPERTY(Transient) TObjectPtr<UInputAction> Roll;
+	UPROPERTY(Transient) TObjectPtr<UInputAction> Attack;
 	UPROPERTY(Transient) TObjectPtr<UInputAction> Interact;
 	UPROPERTY(Transient) TObjectPtr<UInputAction> Pause;
 };

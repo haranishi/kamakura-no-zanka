@@ -3,16 +3,21 @@
 #include "CoreMinimal.h"
 #include "GameFramework/Character.h"
 #include "ZankaMotionMath.h"
+#include "ZankaSwordMath.h"
 #include "ZankaCharacter.generated.h"
 
 class AZankaWalkBot;
 class UAnimSequence;
 class UCameraComponent;
+class UStaticMeshComponent;
+struct FRootMotionSource_ConstantForce;
 class USpringArmComponent;
 class UZankaLocomotionComponent;
 class UZankaSafeReturnComponent;
 
 DECLARE_DYNAMIC_MULTICAST_DELEGATE(FZankaRollPressed);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE(FZankaAttackPressed);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_FourParams(FZankaSwordContact, int32, CutIndex, FVector, BladeRoot, FVector, BladeTip, FVector, Forward);
 /** 操作の「話す／送る」を押した（入力を止めている間、会話の送りにも使う。休止中は出さない）。 */
 DECLARE_DYNAMIC_MULTICAST_DELEGATE(FZankaInteractPressed);
 
@@ -33,6 +38,9 @@ public:
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Zanka") TObjectPtr<UZankaSafeReturnComponent> SafeReturn;
 	UPROPERTY(BlueprintReadWrite, Category="Zanka") bool bInputLocked = false;
 	UPROPERTY(BlueprintAssignable, Category="Zanka") FZankaRollPressed OnRollPressed;
+	UPROPERTY(BlueprintAssignable, Category="Zanka") FZankaAttackPressed OnAttackPressed;
+	UPROPERTY(BlueprintAssignable, Category="Zanka") FZankaSwordContact OnSwordContact;
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Zanka") TObjectPtr<UStaticMeshComponent> Katana;
 	UPROPERTY(BlueprintAssignable, Category="Zanka") FZankaInteractPressed OnInteractPressed;
 
 	void ApplyTuning();
@@ -42,8 +50,16 @@ public:
 	bool IsInputLocked() const;
 	bool IsRolling() const { return Roll.IsRolling(); }
 
+	bool IsCutting() const { return Sword.Cutting(); }
+	bool WantsGuardPose() const { return Sword.UseGuardPose(); }
+	int32 CurrentCut() const { return Sword.Cut; }
+	void PrepareSwordInput(const FVector& Move, bool bAttack, bool bRoll, float Dt);
+	void CancelSword();
+	void UpdateKatana();
+
 protected:
 	virtual void BeginPlay() override;
+	virtual void EndPlay(const EEndPlayReason::Type Reason) override;
 
 private:
 	friend class AZankaWalkBot;
@@ -55,4 +71,22 @@ private:
 	FZankaRollState Roll;
 	uint16 RollSourceId = 0;
 	bool bRunning = false;
+
+	UFUNCTION() void HandleAttackPressed();
+	void StartCut();
+	FDelegateHandle BonesFinalizedHandle;
+	void AdvanceSword(float Dt);
+	void StopSwordTravel();
+	void LoadSword();
+	UPROPERTY(Transient) TObjectPtr<UAnimSequence> GuardClip;
+	UPROPERTY(Transient) TObjectPtr<UAnimSequence> CutAClip;
+	UPROPERTY(Transient) TObjectPtr<UAnimSequence> CutBClip;
+	ZankaSword::FState Sword;
+	FVector SwordInput = FVector::ZeroVector;
+	FVector CutForward = FVector::ForwardVector;
+	FVector TailForward = FVector::ZeroVector;
+	double TailTime = 0.;
+	TSharedPtr<FRootMotionSource_ConstantForce> SwordSource;
+	uint16 SwordSourceId = 0;
+	int32 PendingContact = INDEX_NONE;
 };

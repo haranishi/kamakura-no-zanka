@@ -322,9 +322,10 @@ void UZankaUi::ShowPause()
 	if (!View) return;
 	APlayerController* PC = GetGameInstance()->GetFirstLocalPlayerController();
 	if (!PC || UGameplayStatics::IsGamePaused(PC)) return;
-	const AZankaCharacter* Hero = Cast<AZankaCharacter>(PC->GetPawn());
+	AZankaCharacter* Hero = Cast<AZankaCharacter>(PC->GetPawn());
 	if (Hero && Hero->bInputLocked) return;
 	if (!UGameplayStatics::SetGamePaused(PC, true)) return;
+	if (Hero) Hero->CancelSword();
 	View->Caption->SetPaused(true);
 	View->Pause = ZankaWidgets::MakePause(*this, View->PauseFocus);
 	View->PauseSlot->SetContent(View->Pause.ToSharedRef());

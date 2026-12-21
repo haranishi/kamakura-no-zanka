@@ -42,5 +42,13 @@ private:
 	int32 Phase = 0;
 	int32 Frame = 0;
 	int32 RecoveryFrames = 0;
+	int32 RollFrames = 0;
+	int32 Contacts[2] = {};
+	double MaxGripError[2] = {};
+	// 刀が1コマ遅れていないかの診断。前のコマの手のひらとの距離（遅れていればこちらが0に近い）。
+	double MaxGripToPrevious[2] = {};
+	FVector PreviousPalm = FVector::ZeroVector;
+	bool bHavePreviousPalm = false;
+	UFUNCTION() void RecordContact(int32 CutIndex, FVector BladeRoot, FVector BladeTip, FVector Forward);
 	bool bInputSent = false;
 };

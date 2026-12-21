@@ -43,6 +43,7 @@ void UZankaInputSetup::Build()
 	Move->AccumulationBehavior = EInputActionAccumulationBehavior::Cumulative;
 	Run = MakeAction(EInputActionValueType::Boolean);
 	Crouch = MakeAction(EInputActionValueType::Boolean);
+	Attack = MakeAction(EInputActionValueType::Boolean);
 	Roll = MakeAction(EInputActionValueType::Boolean);
 	Interact = MakeAction(EInputActionValueType::Boolean);
 	Pause = MakeAction(EInputActionValueType::Boolean);
@@ -82,7 +83,9 @@ void UZankaInputSetup::Build()
 	Context->MapKey(Roll, EKeys::Gamepad_FaceButton_Left);
 	Context->MapKey(Interact, EKeys::E);
 	Context->MapKey(Interact, EKeys::Enter);
-	Context->MapKey(Interact, EKeys::LeftMouseButton);
+	Context->MapKey(Attack, EKeys::LeftMouseButton);
+	Context->MapKey(Attack, EKeys::Gamepad_RightShoulder);
+	Context->MapKey(Attack, EKeys::Gamepad_FaceButton_Top);
 	Context->MapKey(Interact, EKeys::Gamepad_FaceButton_Bottom);
 	Context->MapKey(Pause, EKeys::Escape);
 	Context->MapKey(Pause, EKeys::Gamepad_Special_Right);

@@ -32,6 +32,7 @@ void AZankaPlayerController::SetupInputComponent()
 	Enhanced->BindActionValue(Actions->Run);
 	Enhanced->BindActionValue(Actions->Crouch);
 	Enhanced->BindActionValue(Actions->Roll);
+	Enhanced->BindActionValue(Actions->Attack);
 	Enhanced->BindActionValue(Actions->Interact);
 	Enhanced->BindActionValue(Actions->Pause);
 }
@@ -89,6 +90,7 @@ void AZankaPlayerController::PostProcessInput(const float DeltaTime, const bool 
 	};
 	const bool bPause = Pressed(Actions->Pause, bPauseDown);
 	const bool bCrouch = Pressed(Actions->Crouch, bCrouchDown);
+	const bool bAttack = Pressed(Actions->Attack, bAttackDown);
 	const bool bRoll = Pressed(Actions->Roll, bRollDown);
 	const bool bInteract = Pressed(Actions->Interact, bInteractDown);
 	AZankaCharacter* Hero = Cast<AZankaCharacter>(GetPawn());
@@ -103,7 +105,8 @@ void AZankaPlayerController::PostProcessInput(const float DeltaTime, const bool 
 	}
 	const bool bUiOpen = Ui && (Ui->IsPauseOpen() || Ui->IsBannerOpen());
 	// 会話の送りのため、入力を止めているときも「押した」を伝える（休止中は出さない）。
-	if (bInteract && !bGamePaused && !bUiOpen) Hero->OnInteractPressed.Broadcast();
+	const bool bSendClick = Hero->bInputLocked && WasInputKeyJustPressed(EKeys::LeftMouseButton);
+	if ((bInteract || bSendClick) && !bGamePaused && !bUiOpen) Hero->OnInteractPressed.Broadcast();
 
 	const UZankaSettings& S = *UZankaSettings::Get();
 	FVector2D Move = Enhanced->GetBoundActionValue(Actions->Move).Get<FVector2D>();
@@ -148,12 +151,14 @@ void AZankaPlayerController::PostProcessInput(const float DeltaTime, const bool 
 	}
 	SetControlRotation(View);
 	if (Hero->IsRolling()) return;
-	if (!bBot && !bBlockMove && !Move.IsNearlyZero())
+	const FVector Direction = bBot || bBlockMove ? FVector::ZeroVector
+		: FRotator(0, View.Yaw, 0).RotateVector(FVector(Move.Y, Move.X, 0));
+	Hero->PrepareSwordInput(Direction, bAttack, bRoll, DeltaTime);
+	if (!bBot && !Direction.IsNearlyZero())
 	{
 		const bool bKeyboard = IsInputKeyDown(EKeys::W) || IsInputKeyDown(EKeys::A) || IsInputKeyDown(EKeys::S)
 			|| IsInputKeyDown(EKeys::D) || IsInputKeyDown(EKeys::Up) || IsInputKeyDown(EKeys::Down)
 			|| IsInputKeyDown(EKeys::Left) || IsInputKeyDown(EKeys::Right);
-		const FVector Direction = FRotator(0, View.Yaw, 0).RotateVector(FVector(Move.Y, Move.X, 0));
 		Hero->MoveInDirection(Direction, bKeyboard ? 1.f : FMath::Min(1.0, Move.Size()), bRun && !bBlockRun, !bKeyboard, DeltaTime);
 	}
 	else if (!bBot)
@@ -162,7 +167,7 @@ void AZankaPlayerController::PostProcessInput(const float DeltaTime, const bool 
 	}
 	// 同じフレームの移動入力が確定してから、転がる向きを決める。
 	if (bRoll) Hero->OnRollPressed.Broadcast();
-	if (bCrouch && !Hero->IsRolling())
+	if (bCrouch && !Hero->IsRolling() && !Hero->IsCutting())
 	{
 		if (Hero->GetCharacterMovement()->bWantsToCrouch) Hero->UnCrouch();
 		else Hero->Crouch();

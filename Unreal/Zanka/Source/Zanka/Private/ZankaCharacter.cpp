@@ -13,6 +13,7 @@
 #include "CollisionShape.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/SkeletalMeshComponent.h"
+#include "Components/StaticMeshComponent.h"
 #include "Engine/Engine.h"
 #include "Engine/OverlapResult.h"
 #include "Engine/SkeletalMesh.h"
@@ -34,6 +35,13 @@ AZankaCharacter::AZankaCharacter()
 	GetCharacterMovement()->bOrientRotationToMovement = false;
 	GetCharacterMovement()->GetNavAgentPropertiesRef().bCanCrouch = true;
 
+	Katana = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("Katana"));
+	Katana->SetupAttachment(GetRootComponent());
+	Katana->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	Katana->SetGenerateOverlapEvents(false);
+	Katana->SetCastShadow(true);
+	Katana->SetVisibility(false);
+
 	CameraBoom = CreateDefaultSubobject<USpringArmComponent>(TEXT("CameraBoom"));
 	CameraBoom->SetupAttachment(GetRootComponent());
 	CameraBoom->bUsePawnControlRotation = true;
@@ -50,11 +58,27 @@ AZankaCharacter::AZankaCharacter()
 void AZankaCharacter::BeginPlay()
 {
 	Super::BeginPlay();
+	OnAttackPressed.AddDynamic(this, &AZankaCharacter::HandleAttackPressed);
 	OnRollPressed.AddDynamic(this, &AZankaCharacter::HandleRollPressed);
 	AddTickPrerequisiteComponent(GetCharacterMovement());
 	Locomotion->AddTickPrerequisiteComponent(GetCharacterMovement());
 	GetMesh()->AddTickPrerequisiteComponent(Locomotion);
+	GetMesh()->AddTickPrerequisiteActor(this);
 	UZankaSettings::Get()->Apply(this);
+	// 刀は、骨が確定したそのコマの手に付ける。評価直後の通知では前のコマの姿勢が読まれ、速い振りで刀が手より1コマ遅れる
+	// （測定器の診断: 前のコマの手との距離 1.3cm・今の手との距離 5.5〜6.1cm）。
+	BonesFinalizedHandle = GetMesh()->RegisterOnBoneTransformsFinalizedDelegate(
+		FOnBoneTransformsFinalizedMultiCast::FDelegate::CreateUObject(this, &AZankaCharacter::UpdateKatana));
+}
+
+void AZankaCharacter::EndPlay(const EEndPlayReason::Type Reason)
+{
+	if (BonesFinalizedHandle.IsValid())
+	{
+		GetMesh()->UnregisterOnBoneTransformsFinalizedDelegate(BonesFinalizedHandle);
+		BonesFinalizedHandle.Reset();
+	}
+	Super::EndPlay(Reason);
 }
 
 void AZankaCharacter::ApplyTuning()
@@ -93,6 +117,7 @@ void AZankaCharacter::ApplyTuning()
 	Locomotion->Refresh();
 	RollClip = Body ? S.RollDodge.LoadSynchronous() : nullptr;
 	if (RollClip && RollClip->GetSkeleton() != Body->GetSkeleton()) RollClip = nullptr;
+	LoadSword();
 }
 
 void AZankaCharacter::FitBody()
@@ -143,6 +168,7 @@ bool AZankaCharacter::IsInputLocked() const
 
 void AZankaCharacter::StopInput(bool bImmediate)
 {
+	if (IsInputLocked()) CancelSword();
 	bRunning = false;
 	ConsumeMovementInputVector();
 	// 休止や画面が開いただけでは転がりを打ち切らない（再開後に続ける）。物語の入力停止だけが打ち切る。
@@ -156,7 +182,7 @@ void AZankaCharacter::StopInput(bool bImmediate)
 
 void AZankaCharacter::MoveInDirection(const FVector& Direction, float Amount, bool bRun, bool bStick, float Dt)
 {
-	if (IsRolling()) return;
+	if (IsRolling() || (IsCutting() && !Sword.bMovingOut)) return;
 	if (IsInputLocked() || Amount <= 0.f || Direction.IsNearlyZero())
 	{
 		StopInput(false);
@@ -190,17 +216,19 @@ void AZankaCharacter::HandleRollPressed()
 	UCharacterMovementComponent* Movement = GetCharacterMovement();
 	const float Distance = UZankaSettings::Get()->RollDistanceCm;
 	UZankaAnimInstance* Anim = Cast<UZankaAnimInstance>(GetMesh()->GetAnimInstance());
-	if (!Anim || !RollClip || Distance <= 0.f ||
+	if (!Sword.CanRoll() || !Anim || !RollClip || Distance <= 0.f ||
 		Roll.Check(IsInputLocked(), Movement->IsMovingOnGround(), true) != EZankaRollDecision::Ready) return;
 
 	// 通常の屈み解除と同じ天井・床判定を使う。失敗時は次のフレームでも屈みを保つ。
 	if (bIsCrouched) Movement->UnCrouch(false);
 	if (Roll.Check(IsInputLocked(), Movement->IsMovingOnGround(), !bIsCrouched) != EZankaRollDecision::Ready) return;
 	UnCrouch();
+	const FVector RollInput = IsCutting() ? SwordInput : GetPendingMovementInputVector();
+	CancelSword();
 	const float Duration = Anim->PlayAction(RollClip, .1f, .15f, FMath::Clamp(UZankaSettings::Get()->RollPlayRate, .25f, 4.f), true);
 	if (Duration <= 0.f) return;
 
-	FVector Direction = GetPendingMovementInputVector().GetSafeNormal2D();
+	FVector Direction = RollInput.GetSafeNormal2D();
 	if (Direction.IsNearlyZero()) Direction = GetActorForwardVector().GetSafeNormal2D();
 	StopInput(true);
 	SetActorRotation(Direction.Rotation());
@@ -264,6 +292,7 @@ void AZankaCharacter::Tick(float DeltaSeconds)
 	Super::Tick(DeltaSeconds);
 	if (IsRolling() && (bInputLocked || !GetCharacterMovement()->IsMovingOnGround())) EndRoll(true);
 	else if (Roll.Advance(DeltaSeconds)) EndRoll(false);
+	AdvanceSword(DeltaSeconds);
 	if (bInputLocked) StopInput(false);
 	if (IsLocallyControlled() && GEngine && CVarZankaHud.GetValueOnGameThread() != 0)
 	{

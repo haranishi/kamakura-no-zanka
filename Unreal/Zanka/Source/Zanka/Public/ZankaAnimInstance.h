@@ -14,6 +14,7 @@ class ZANKA_API UZankaAnimInstance : public UAnimInstance
 
 public:
 	void Configure(UBlendSpace* Blend, UAnimSequence* CrouchWalk);
+	void SetGuardClip(UAnimSequence* Clip);
 	void SetGait(float Speed, float Rate, float CrouchWeight, float CrouchRate);
 	float GaitTime();
 	float PlayAction(UAnimSequence* Clip, float BlendIn, float BlendOut, float PlayRate, bool bLockHorizontal = false);
@@ -34,6 +35,7 @@ private:
 	UPROPERTY(Transient) TObjectPtr<UAnimSequence> CrouchAsset;
 
 	// 外から呼ばれる関数は、評価と同時に走りうるので、プロキシを直接は書かない。ここへためる。
+	UPROPERTY(Transient) TObjectPtr<UAnimSequence> GuardAsset;
 	float PendingSpeed = 0.f;
 	float PendingRate = 1.f;
 	float PendingCrouchWeight = 0.f;

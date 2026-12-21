@@ -2,6 +2,7 @@
 
 #include "Zanka.h"
 #include "ZankaFootIk.h"
+#include "ZankaCharacter.h"
 #include "ZankaSettings.h"
 #include "Animation/AnimInstanceProxy.h"
 #include "Animation/AnimMontage.h"
@@ -109,7 +110,11 @@ struct FZankaAnimProxy final : FAnimInstanceProxy
 		Gait.Alpha = 0.f;
 		Slot.SlotName = ZankaActionSlot;
 		Slot.bAlwaysUpdateSourcePose = true;
-		Slot.Source.SetLinkNode(&Gait);
+		// 斬りが戻る先を構えにして、つなぎに通常の立ち姿が一瞬入るのを防ぐ。
+		Stance.A.SetLinkNode(&Gait);
+		Stance.B.SetLinkNode(&Guard);
+		Stance.Alpha = 0.f;
+		Slot.Source.SetLinkNode(&Stance);
 	}
 
 	virtual FAnimNode_Base* GetCustomRootNode() override { return &Slot; }
@@ -137,6 +142,8 @@ struct FZankaAnimProxy final : FAnimInstanceProxy
 	FAnimNode_BlendSpacePlayer_Standalone Standing;
 	FAnimNode_SequencePlayer_Standalone Crouching;
 	FAnimNode_TwoWayBlend Gait;
+	FAnimNode_SequencePlayer_Standalone Guard;
+	FAnimNode_TwoWayBlend Stance;
 	FAnimNode_Slot Slot;
 	bool bLockHorizontal = false;
 	ZankaFootIk::FInput FootInput;
@@ -162,6 +169,12 @@ void UZankaAnimInstance::Configure(UBlendSpace* Blend, UAnimSequence* CrouchWalk
 	bAssetsChanged = true;
 }
 
+void UZankaAnimInstance::SetGuardClip(UAnimSequence* Clip)
+{
+	GuardAsset = Clip;
+	bAssetsChanged = true;
+}
+
 void UZankaAnimInstance::NativeUpdateAnimation(float DeltaSeconds)
 {
 	Super::NativeUpdateAnimation(DeltaSeconds);
@@ -173,6 +186,8 @@ void UZankaAnimInstance::NativeUpdateAnimation(float DeltaSeconds)
 		Proxy.Standing.SetLoop(true);
 		Proxy.Crouching.SetSequence(CrouchAsset);
 		Proxy.Crouching.SetLoopAnimation(true);
+		Proxy.Guard.SetSequence(GuardAsset);
+		Proxy.Guard.SetLoopAnimation(true);
 		bAssetsChanged = false;
 	}
 	Proxy.bLockHorizontal = bPendingLock;
@@ -186,6 +201,10 @@ void UZankaAnimInstance::NativeUpdateAnimation(float DeltaSeconds)
 	const UZankaSettings& Settings = *UZankaSettings::Get();
 	const USkeletalMeshComponent* Mesh = GetOwningComponent();
 	const ACharacter* Person = Mesh ? Cast<ACharacter>(Mesh->GetOwner()) : nullptr;
+	const AZankaCharacter* Hero = Cast<AZankaCharacter>(Person);
+	// 差し込み口が斬りで埋まった時点で、下の動きを構えのループへ替える。
+	if (Hero && GuardAsset && Hero->WantsGuardPose()) Proxy.Stance.Alpha = 1.f;
+	else Proxy.Stance.Alpha = FMath::Max(0.f, Proxy.Stance.Alpha - DeltaSeconds / .3f);
 	const UCharacterMovementComponent* Move = Person ? Person->GetCharacterMovement() : nullptr;
 	Feet.DeltaSeconds = FMath::IsFinite(DeltaSeconds) && DeltaSeconds > 0.f ? DeltaSeconds : 0.;
 	// 前転中だけは開始コマから腰の水平固定を優先する。
@@ -194,7 +213,8 @@ void UZankaAnimInstance::NativeUpdateAnimation(float DeltaSeconds)
 		Feet.Alpha = 0.;
 		return;
 	}
-	const bool bWalking = !Action && Move->MovementMode == MOVE_Walking;
+	// 斬りはその場の動作。踏み込み中も足場の追従と支持脚の固定を続ける。
+	const bool bWalking = (!Action || (Hero && Hero->IsCutting())) && Move->MovementMode == MOVE_Walking;
 	Feet.Alpha = FMath::Clamp(Feet.Alpha + (bWalking ? 1. : -1.) * Feet.DeltaSeconds / .1, 0., 1.);
 	if (Feet.Alpha <= 0.) return;
 	Feet.ComponentToWorld = Mesh->GetComponentTransform();

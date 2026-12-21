@@ -8,6 +8,7 @@
 class AZankaCharacter;
 class UAnimSequence;
 class USkeletalMesh;
+class UStaticMesh;
 class UBlendSpace;
 
 namespace ZankaDefaults
@@ -49,6 +50,14 @@ public:
 	UPROPERTY(Config) float RollDistanceCm = 320.f;
 	// 転がりの動きの再生倍率。元の動きは約 1.9 秒で、等倍だと歩く速さの這いになる（2026-12-21 実測）。
 	UPROPERTY(Config) float RollPlayRate = 1.8f;
+
+	UPROPERTY(Config) TSoftObjectPtr<UAnimSequence> SwordGuard;
+	UPROPERTY(Config) TSoftObjectPtr<UAnimSequence> SwordCutA;
+	UPROPERTY(Config) TSoftObjectPtr<UAnimSequence> SwordCutB;
+	UPROPERTY(Config) TSoftObjectPtr<UStaticMesh> KatanaMesh;
+	UPROPERTY(Config) float KatanaPalmForwardCm = 5.f;
+	UPROPERTY(Config) float KatanaKashiraBackCm = 3.f;
+	UPROPERTY(Config) float CombatLingerS = 2.5f;
 
 	UPROPERTY(Config) bool FootIk = true;
 	UPROPERTY(Config) bool FootLock = true;

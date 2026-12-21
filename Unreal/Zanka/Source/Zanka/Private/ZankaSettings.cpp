@@ -6,6 +6,7 @@
 #include "Animation/AnimSequence.h"
 #include "Animation/BlendSpace.h"
 #include "Engine/SkeletalMesh.h"
+#include "Engine/StaticMesh.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
 #include "HAL/IConsoleManager.h"
@@ -101,10 +102,16 @@ namespace ZankaConfig
 			Settings->LocomotionBlendSpace = TSoftObjectPtr<UBlendSpace>(Path);
 			return true;
 		}
-		if (Property->GetFName() == TEXT("CrouchWalk") || Property->GetFName() == TEXT("RollDodge"))
+		if (Property->GetFName() == TEXT("KatanaMesh"))
 		{
-			auto& Clip = Property->GetFName() == TEXT("CrouchWalk") ? Settings->CrouchWalk : Settings->RollDodge;
-			Clip = TSoftObjectPtr<UAnimSequence>(Path);
+			Settings->KatanaMesh = TSoftObjectPtr<UStaticMesh>(Path);
+			return true;
+		}
+		const FName Key = Property->GetFName();
+		if (Key == TEXT("CrouchWalk") || Key == TEXT("RollDodge") || Key == TEXT("SwordGuard")
+			|| Key == TEXT("SwordCutA") || Key == TEXT("SwordCutB"))
+		{
+			*Property->ContainerPtrToValuePtr<TSoftObjectPtr<UAnimSequence>>(Settings) = TSoftObjectPtr<UAnimSequence>(Path);
 			return true;
 		}
 		return false;

@@ -25,6 +25,7 @@ private:
 	bool bPauseDown = false;
 	bool bCrouchDown = false;
 	bool bRollDown = false;
+	bool bAttackDown = false;
 	bool bInteractDown = false;
 	bool bBlockMove = false;
 	bool bBlockRun = false;
