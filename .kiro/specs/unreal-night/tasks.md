@@ -93,7 +93,7 @@
   _Depends: 3.1_ _Boundary: 組み立て, 遊び_ _Requirements: 2.2, 5.1_
 
 - [ ] 3.7 歩き・走り・刀で斬る動きを、自然に見えるものへ作り直す（2026-12-21・本人の指示）。
-  理由: 本人「ブラウザ版の刀で斬る・歩く・走るが不自然」。主人公の動きはすべて Web 版由来（Meshy の動作ライブラリ・Meshy の文章生成・CMU の写し替え）。画面なしの Blender 描画（`tools/blender/motion_sheet.py`）で見ると、走り・ジョグは腕が体に巻き付く（元の BVH との誤差: 手 6.7〜8.5cm・肘 5.8〜6.4cm・手が中心へ寄る深さ 元 0.12 → 0.23。脚は 2cm で合う）、歩き（Samurai_Walk）は片手が腰に付いたまま、ライブラリの歩きと屈み歩きは腕が真横に開いたまま、屈み歩きは左右非対称で接地中の足が 22〜25cm 滑る、刀の動き（Katana_*）は切る道筋が乱れる。
+  理由: 本人「ブラウザ版の刀で斬る・歩く・走るが不自然」。主人公の動きはすべて Web 版由来（Meshy の動作ライブラリ・Meshy の文章生成・CMU の写し替え）。画面なしの Blender 描画（`tools/blender/motion_sheet.py`）で見ると、走り・ジョグは腕が体に巻き付く（元の BVH との誤差: 手 6.7〜8.5cm・肘 5.8〜6.4cm・手が中心へ寄る深さ 元 0.12 → 0.23。脚は 2cm で合う）、歩き（Samurai_Walk）は片手が腰に付いたまま、ライブラリの歩きと屈み歩きは腕が真横に開いたまま、屈み歩きは左右非対称で接地中の足が 22〜25cm 滑る、刀の動き（Katana_*）は Meshy の文章生成由来で、刃の軌道を刀の目印つきの台紙で確認中（斬りの途中で体が深く折れ、刃が体の後ろへ回るコマがある）。立ち待ち（Alert）は腕が前へ垂れ、会話の立ち姿（Stand_and_Chat）は腕が横へ開く。
   方針: 本人の許可（Unity 版の素材・一から作る・Blender 製のどれでもよい）に沿い、CMU モーションキャプチャ（商用を含む全用途で使える・クレジットに謝辞）を主人公の骨へ正しく写し替える。元データは Unity 版「湊の残火」（GitHub の非公開 LFS）から取得（`/Volumes/Projects-4TB/development/_ref/minato-no-zanka`・CMU の BVH と刀の FBX）。Unity 版の動き FBX は CMU 骨 31 本のため主人公（24 本）へはそのまま使えない。
   合格基準（数字）: 元の BVH との誤差 手・肘 平均 ≤ 3cm／足首 ≤ 2.5cm／膝 ≤ 3cm、接地中の足首の地面での動き ≤ 2cm、継ぎ目の姿勢差 ≤ 0.5°。道具: `tools/blender/retarget_fidelity.py`・`motion_sheet.py`（`--render 0` で数字だけ・`--sword 1` で刀の目印）。
   進み: 依頼書 `.agent-harness/runs/_prompt_impl_cmu_retarget.md`（Codex・歩き 07_07／ジョグ 02_03／走り 09_08 と屈み歩き）。刀の動き（Unity 版の CMU 刀 v2＝02_07 から足の IK 付きで作り直した構え・踏み込みの斬り・受け、`docs/research/cmu-swordplay-clips-v2.md`）は、写し替えの道具ができてから。取り込みは `Scripts/Editor/import_characters.py`（ブレンドスペースの標本を 歩き 150／ジョグ 260／走り 380cm/s に）。
