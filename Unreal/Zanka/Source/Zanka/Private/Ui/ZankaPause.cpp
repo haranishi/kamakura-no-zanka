@@ -146,9 +146,9 @@ namespace ZankaWidgets
 				.Text_Lambda([]
 				{
 					static const TCHAR* const Names[] = {
-						TEXT("画質: 標準（約 36 コマ/秒）"),
+						TEXT("画質: 標準（絵の細かさ優先）"),
 						TEXT("画質: 高（静止画向け・重い）"),
-						TEXT("画質: なめらか（60 コマ/秒を目指す）")};
+						TEXT("画質: なめらか（動き優先・内部の解像度を下げる）")};
 					return FText::FromString(Names[FMath::Clamp(UZankaSettings::Get()->QualityTier, 0, 2)]);
 				})
 			]
