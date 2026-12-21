@@ -71,6 +71,9 @@ private:
 	FZankaRollState Roll;
 	uint16 RollSourceId = 0;
 	bool bRunning = false;
+	float YawVelDegS = 0.f;
+	// 体を進行方向へ向けている状態。入るときは速め、出るときは遅めの閾値にして、境目でちらつかせない。
+	bool bFacingVelocity = false;
 
 	UFUNCTION() void HandleAttackPressed();
 	void StartCut();

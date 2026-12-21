@@ -300,6 +300,7 @@ void AZankaMotionProbe::Finish(const FString& Error)
 	Report->SetNumberField(TEXT("hz"), Hz);
 	Report->SetNumberField(TEXT("frames"), Samples.Num());
 	Report->SetNumberField(TEXT("slide_limit_cm"), FZankaFootMetrics::SlideLimitCm);
+	Report->SetNumberField(TEXT("transition_slide_limit_cm"), FZankaFootMetrics::TransitionSlideLimitCm);
 	Report->SetNumberField(TEXT("angle_limit_deg"), FZankaFootMetrics::AngleLimitDeg);
 	Report->SetNumberField(TEXT("drift_limit_cm"), FZankaFootMetrics::DriftLimitCm);
 	Report->SetNumberField(TEXT("stop_frames"), FZankaFootMetrics::StopFrames);
@@ -348,18 +349,21 @@ void AZankaMotionProbe::Finish(const FString& Error)
 				const double TargetSpeed = bSneak ? Tuned.CrouchSpeedCm : 0.;
 				const double SteadySpeed = bSneak ? Tuned.CrouchSpeedCm : (Step.Input == EInput::Run ? Tuned.RunSpeedCm : Tuned.WalkSpeedCm);
 				const auto Feet = FZankaFootMetrics::Contacts(All.Slice(StartIndex, Count + Steps[I + 1].Frames), TargetSpeed, SteadySpeed);
-				bSlide = bSlide && Feet.Passed();
+				bSlide = bSlide && Feet.GaitPassed();
 				bValid = bValid && Feet.Count[0] > 0 && Feet.Count[1] > 0;
 				Row->SetNumberField(TEXT("contacts_left"), Feet.Count[0]);
 				Row->SetNumberField(TEXT("contacts_right"), Feet.Count[1]);
-				Row->SetNumberField(TEXT("max_slide_cm"), Feet.MaxSlideCm);
-				Detail = FString::Printf(TEXT(" contacts_left=%d contacts_right=%d max_slide_cm=%.3f"),
-					Feet.Count[0], Feet.Count[1], Feet.MaxSlideCm);
+				// max_slide_cm は等速の接地だけ（上限 3cm）。歩き出し・止まりの途中は別の欄（上限 20cm）。
+				Row->SetNumberField(TEXT("max_slide_cm"), Feet.MaxSteadySlideCm);
+				Row->SetNumberField(TEXT("max_transition_slide_cm"), Feet.MaxTransitionSlideCm);
+				Detail = FString::Printf(TEXT(" contacts_left=%d contacts_right=%d max_slide_cm=%.3f max_transition_slide_cm=%.3f"),
+					Feet.Count[0], Feet.Count[1], Feet.MaxSteadySlideCm, Feet.MaxTransitionSlideCm);
 				for (const auto& Interval : Feet.Intervals)
 				{
 					if (Interval.SlideCm <= FZankaFootMetrics::SlideLimitCm) continue;
-					UE_LOG(LogZanka, Display, TEXT("ZANKA_MOTION_CONTACT %s foot=%d start=%d frames=%d slide_cm=%.2f speed_at_start=%.1f"),
-						Step.Name, Interval.Foot, Interval.Start, Interval.Frames, Interval.SlideCm, Interval.StartSpeedCmS);
+					UE_LOG(LogZanka, Display, TEXT("ZANKA_MOTION_CONTACT %s kind=%s foot=%d start=%d frames=%d slide_cm=%.2f speed_at_start=%.1f speed_span=%.1f"),
+						Step.Name, Interval.IsTransition() ? TEXT("transition") : TEXT("steady"), Interval.Foot, Interval.Start, Interval.Frames,
+						Interval.SlideCm, Interval.StartSpeedCmS, Interval.MaxSpeedCmS - Interval.MinSpeedCmS);
 				}
 				if (!bSneak && Feet.RatioSamples > 0 && Feet.StanceRatio > .05)
 				{
@@ -463,12 +467,14 @@ void AZankaMotionProbe::Finish(const FString& Error)
 				int32 First = 0;
 				while (First < Segment.Num() && Segment[First].SpeedCmS > FZankaFootMetrics::StoppedCmS) ++First;
 				FString Trace;
-				for (int32 Offset = 0; Offset <= 45 && First + Offset < Segment.Num(); Offset += 5)
+				// 止まる前の 3 コマと後の 8 コマは 1 コマずつ、その先は 5 コマおき。「コマ:足の動き(cm)/体の速さ(cm/s)」。
+				for (int32 Offset = -3; Offset <= 45 && First + Offset < Segment.Num(); Offset += (Offset < 8 ? 1 : 5))
 				{
+					if (First + Offset < 0) continue;
 					double Drift = 0.;
 					for (int32 Foot = 0; Foot < 2; ++Foot)
 						Drift = FMath::Max(Drift, FVector::Distance(Segment[First].Feet[Foot].GetLocation(), Segment[First + Offset].Feet[Foot].GetLocation()));
-					Trace += FString::Printf(TEXT(" %d:%.2f"), Offset, Drift);
+					Trace += FString::Printf(TEXT(" %d:%.2f/%.1f"), Offset, Drift, Segment[First + Offset].SpeedCmS);
 				}
 				UE_LOG(LogZanka, Display, TEXT("ZANKA_MOTION_STOPTRACE %s first_stopped=%d drift_by_frame%s"), Step.Name, First, *Trace);
 				bValid = bValid && Stopped.bComplete;

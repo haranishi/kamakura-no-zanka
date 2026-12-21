@@ -15,9 +15,11 @@ atk="LeftMouseButton:0.08 wait:0.9 LeftMouseButton:0.08"
 seq1="zanka.at 5 zanka.keyseq ${open_seq} wait:0.5 D:0.4 wait:1.4 where:0 ${atk} wait:5.4 ${atk} wait:1.0 where:0"
 yaw="${ZK_CAM_YAW:+ ${ZK_CAM_YAW}}"
 cam="zanka.at 8.0 zanka.cam ${ZK_CAM_PITCH:--3}${yaw}"
-# 1 回目の斬りの開始は約 9.99 秒、2 回目は約 16.45 秒（上の台本の足し算）。
+# 1 回目の斬りの開始は約 10.1 秒、2 回目は約 16.9 秒（実測。台本の足し算より入力の処理で少し遅れる）。
 shots=""
 for k in 0 1 2 3 4 5 6 7 8 9; do shots+="$(printf '%.3f' $((10.09 + k * 0.25))),"; done
 shots+="13.2,14.4,"
 for k in 0 1 2 3 4 5 6 7 8 9; do shots+="$(printf '%.3f' $((16.675 + k * 0.25))),"; done
-ZK_NOBOT=1 ZK_EXTRA_CMDS="${cam},${seq1}" exec "${0:A:h}/story_test.sh" "$label" 28 "$res" "${shots%,}"
+# 2 回目の B が終わるのは約 19.1 秒、構えの保持は約 21.6 秒まで。保持の終わりと立ち姿への戻りを 0.5 秒おきに撮る。
+shots+="21.2,21.7,22.2,22.7,23.2,23.7,"
+ZK_NOBOT=1 ZK_EXTRA_CMDS="${cam},${seq1}" exec "${0:A:h}/story_test.sh" "$label" 30 "$res" "${shots%,}"

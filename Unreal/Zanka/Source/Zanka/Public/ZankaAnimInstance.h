@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "Animation/AnimInstance.h"
+#include "ZankaLeanMath.h"
 #include "ZankaAnimInstance.generated.h"
 
 class UAnimSequence;
@@ -42,6 +43,13 @@ private:
 	float PendingCrouchRate = 0.f;
 	bool bPendingLock = false;
 	bool bAssetsChanged = true;
+	// 体の傾き（前傾・曲がりの内傾・上半身の遅れ）。ゲームスレッドでなめらかに追い、結果だけを評価側へ渡す。
+	FZankaLean LeanPose;
+	FZankaLean LeanVelocity;
+	float LeanWeight = 0.f;
+	float LeanPrevSpeed = 0.f;
+	float LeanPrevYaw = 0.f;
+	bool bLeanPrimed = false;
 	float CachedGaitTime = 0.f;
 	double IkDebugElapsed = 0.;
 };

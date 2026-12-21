@@ -170,6 +170,8 @@ void AZankaCharacter::StopInput(bool bImmediate)
 {
 	if (IsInputLocked()) CancelSword();
 	bRunning = false;
+	YawVelDegS = 0.f;
+	bFacingVelocity = false;
 	ConsumeMovementInputVector();
 	// 休止や画面が開いただけでは転がりを打ち切らない（再開後に続ける）。物語の入力停止だけが打ち切る。
 	if (bImmediate && IsRolling() && bInputLocked) EndRoll(true);
@@ -199,6 +201,12 @@ void AZankaCharacter::MoveInDirection(const FVector& Direction, float Amount, bo
 	const FVector Velocity2D = GetVelocity().GetSafeNormal2D();
 	const bool bTurning = !Velocity2D.IsNearlyZero() && FVector::DotProduct(Unit, Velocity2D) < .99;
 	const float Speed = GetVelocity().Size2D();
+	// 動き出しは素早く、最高速に近づくほどゆるやかに（人は一歩目で速度の半分近くまで出し、あとはなだらかに伸びる）。
+	// 体の向きが進みたい向きと大きくずれているあいだは加速を弱める（向きを変えきる前に走り出して横滑りしない）。
+	const float Align = FVector::DotProduct(GetActorForwardVector().GetSafeNormal2D(), Unit);
+	const float AlignScale = FMath::Lerp(S.TurnAlignAccelMin, 1.f, FMath::SmoothStep(0.f, 1.f, FMath::Clamp((Align + .2f) / .9f, 0.f, 1.f)));
+	Movement->MaxAcceleration = S.AccelCmS2 * AlignScale
+		* (1.f - S.AccelFalloff * FMath::Clamp(Speed / FMath::Max(1.f, S.RunSpeedCm), 0.f, 1.f));
 	Movement->BrakingDecelerationWalking = bTurning ? S.TurnBrakeCmS2 : S.BrakeCmS2;
 	// 方向転換時の摩擦による速度変化にも同じ減速上限を使う。
 	Movement->GroundFriction = bTurning
@@ -206,7 +214,10 @@ void AZankaCharacter::MoveInDirection(const FVector& Direction, float Amount, bo
 		: S.GroundFriction;
 	const float Ratio = FMath::Clamp(Speed / FMath::Max(1.f, S.RunSpeedCm), 0.f, 1.f);
 	const float Rate = FMath::Lerp(S.TurnRateDegS, S.RunTurnRateDegS, Ratio);
-	const float Yaw = FZankaMotionMath::TurnToward(GetActorRotation().Yaw, Unit.Rotation().Yaw, Rate, Dt);
+	// 動いているあいだは進行方向へ、止まっているあいだは入力の向きへ体を向ける。
+	bFacingVelocity = Speed >= S.FaceVelocityMinCmS * (bFacingVelocity ? .65f : 1.25f);
+	const float TargetYaw = bFacingVelocity ? Velocity2D.Rotation().Yaw : Unit.Rotation().Yaw;
+	const float Yaw = FZankaMotionMath::SmoothTurn(GetActorRotation().Yaw, TargetYaw, YawVelDegS, Rate, S.TurnAccelDegS2, S.TurnEaseS, Dt);
 	SetActorRotation(FRotator(0, Yaw, 0));
 	AddMovementInput(Unit, 1.f);
 }

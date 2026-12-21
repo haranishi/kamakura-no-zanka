@@ -90,6 +90,42 @@ bool FZankaFootContactTest::RunTest(const FString&)
 	return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FZankaFootTransitionTest, "Zanka.Motion.FootTransition",
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
+bool FZankaFootTransitionTest::RunTest(const FString&)
+{
+	// 体が 0→150cm/s と加速する間に、接地した足が 10cm 体と一緒に運ばれた場合。
+	TArray<FZankaFootSample> Frames;
+	Frames.SetNum(12);
+	for (int32 I = 0; I < Frames.Num(); ++I)
+	{
+		Frames[I].Center.X = 2. * I;
+		Frames[I].SpeedCmS = 10. + 12. * I;
+		Frames[I].Feet[0].SetTranslation(FVector(FMath::Min(10., 1.5 * I), 0, 0));
+		Frames[I].Feet[1].SetTranslation(FVector(0, 0, 50));
+	}
+	const auto Start = FZankaFootMetrics::Contacts(Frames);
+	TestTrue(TEXT("加速の間の接地は加減速として数える"), Start.MaxTransitionSlideCm > 3. && Start.MaxSteadySlideCm == 0.);
+	TestEqual(TEXT("全体の最大は両方を含む"), Start.MaxSlideCm, FMath::Max(Start.MaxSteadySlideCm, Start.MaxTransitionSlideCm));
+	TestTrue(TEXT("10cm の滑りは加減速としては許す"), Start.Count[0] > 0 && Start.MaxTransitionSlideCm <= FZankaFootMetrics::TransitionSlideLimitCm);
+	// 同じ滑りでも、速さが一定の間なら不合格。
+	for (FZankaFootSample& Frame : Frames) Frame.SpeedCmS = 150.;
+	const auto Steady = FZankaFootMetrics::Contacts(Frames);
+	TestTrue(TEXT("等速の滑りは 3cm まで"), Steady.MaxSteadySlideCm > 3. && Steady.MaxTransitionSlideCm == 0.);
+	TestFalse(TEXT("等速で滑れば歩きは不合格"), Steady.GaitPassed());
+	// 加減速でも 20cm を越えれば不合格。1 コマ 1.9cm（秒速 114cm）は、接地とみなす足の速さ（秒速 120cm）の内側。
+	for (int32 I = 0; I < Frames.Num(); ++I)
+	{
+		Frames[I].SpeedCmS = 10. + 12. * I;
+		Frames[I].Feet[0].SetTranslation(FVector(1.9 * I, 0, 0));
+		Frames[I].Feet[1].SetTranslation(FVector(1.9 * I, 0, 0));
+	}
+	const auto Far = FZankaFootMetrics::Contacts(Frames);
+	TestTrue(TEXT("20cm を越える加減速の滑りを数える"), Far.MaxTransitionSlideCm > FZankaFootMetrics::TransitionSlideLimitCm);
+	TestFalse(TEXT("加減速でも 20cm を越えれば不合格"), Far.GaitPassed());
+	return true;
+}
+
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FZankaFootAngleTest, "Zanka.Motion.FootAngles",
 	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
 bool FZankaFootAngleTest::RunTest(const FString&)
@@ -122,8 +158,10 @@ bool FZankaFootStopTest::RunTest(const FString&)
 	const auto Stop = FZankaFootMetrics::Stop(Frames);
 	TestEqual(TEXT("制動後の45区間だけ上下動も含めて測る"), Stop.MaxDriftCm, 2.);
 	TestTrue(TEXT("停止後 2 cm は合格"), Stop.Passed());
-	Frames[3].Feet[0].SetTranslation(FVector(0, 2.01, 0));
-	TestFalse(TEXT("途中で 2 cm を越えると不合格"), FZankaFootMetrics::Stop(Frames).Passed());
+	Frames[3].Feet[0].SetTranslation(FVector(0, FZankaFootMetrics::DriftLimitCm, 0));
+	TestTrue(TEXT("上限ちょうどは合格"), FZankaFootMetrics::Stop(Frames).Passed());
+	Frames[3].Feet[0].SetTranslation(FVector(0, FZankaFootMetrics::DriftLimitCm + .01, 0));
+	TestFalse(TEXT("途中で上限を越えると不合格"), FZankaFootMetrics::Stop(Frames).Passed());
 	Frames.SetNum(46);
 	TestFalse(TEXT("停止後の標本が足りない"), FZankaFootMetrics::Stop(Frames).bComplete);
 	return true;

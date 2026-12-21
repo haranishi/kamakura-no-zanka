@@ -38,6 +38,9 @@ struct ZANKA_API FZankaMotionMath
 	static float StrideScale(float SpeedCm, float WalkSpeedCm, float RunSpeedCm, float WalkScale, float RunScale);
 	static float ApproachSpeed(float Current, float Target, float Accel, float Decel, float Dt);
 	static float TurnToward(float CurrentYawDeg, float TargetYawDeg, float MaxRateDegS, float Dt);
+	// 向きをなめらかに変える。角速度に角加速度の上限を掛け、目標が近づくと残り角度 ÷ EaseS の速さまで落とす（始まりも終わりも急に動かない）。
+	// YawVelDegS は呼び出し側が持つ状態。行き過ぎず、目標に着いたら角速度を 0 にする。
+	static float SmoothTurn(float CurrentYawDeg, float TargetYawDeg, float& YawVelDegS, float MaxRateDegS, float AccelDegS2, float EaseS, float Dt);
 	static float StickResponse(float Raw, float DeadZone, float Expo);
 	static float GaitSpeed(float Magnitude, bool bRun, bool bCrouch, const FZankaGaitTuning& Tuning);
 	// 会話のカメラの向き（度）。主人公から相手への方角を基準に、横へ OffsetDeg ずらす（相手が主人公の陰に隠れないため）。

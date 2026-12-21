@@ -2,6 +2,7 @@
 
 #include "Zanka.h"
 #include "ZankaFootIk.h"
+#include "ZankaLeanMath.h"
 #include "ZankaCharacter.h"
 #include "ZankaSettings.h"
 #include "Animation/AnimInstanceProxy.h"
@@ -98,6 +99,61 @@ bool ApplyZankaFeet(FPoseContext& Output, const ZankaFootIk::FInput& Input, Zank
 	return true;
 }
 
+// 背骨から首・頭へ、傾きを配る比率。首と頭は逆向きに戻して、頭を水平・正面寄りに保つ（目線は走っても揺れにくい）。
+struct FZankaLeanBone
+{
+	const TCHAR* Name;
+	float Pitch, Roll, Twist, Lead;
+};
+constexpr FZankaLeanBone ZankaLeanChain[] = {
+	{TEXT("Spine02"), .30f, .30f, .30f, 0.f},
+	{TEXT("Spine01"), .35f, .35f, .35f, 0.f},
+	{TEXT("Spine"), .35f, .35f, .35f, 0.f},
+	{TEXT("neck"), -.35f, -.45f, -.45f, .35f},
+	{TEXT("Head"), -.40f, -.45f, -.45f, .65f},
+};
+
+// 体の座標系（X が前・Y が右・Z が上）で骨を回す。親の回転を挟んで局所の回転へ直し、子は動かさず親について行かせる。
+// 前へ倒す = Y 軸まわりの正、右へ倒す = X 軸まわりの負、右を向く = Z 軸まわりの正（UE の左手系）。
+bool ApplyZankaLean(FPoseContext& Output, const FZankaLean& Lean, float Weight, float AxisYawDeg)
+{
+	if (Weight <= 0.f || Output.Pose.GetNumBones() == 0) return false;
+	const FBoneContainer& Bones = Output.Pose.GetBoneContainer();
+	const FCompactPoseBoneIndex Root = ZankaPoseIndex(Bones, ZankaHipsName);
+	if (Root.GetInt() != 0) return false;
+	constexpr int32 Count = UE_ARRAY_COUNT(ZankaLeanChain);
+	FCompactPoseBoneIndex Indices[Count];
+	FCompactPoseBoneIndex Parent = Root;
+	for (int32 I = 0; I < Count; ++I)
+	{
+		const FCompactPoseBoneIndex Index = ZankaPoseIndex(Bones, FName(ZankaLeanChain[I].Name));
+		if (Index.GetInt() == INDEX_NONE || Bones.GetParentBoneIndex(Index) != Parent) return false;
+		Indices[I] = Index;
+		Parent = Index;
+	}
+	using FRot = std::decay_t<decltype(Output.Pose[Root].GetRotation())>;
+	FQuat ParentCs = FQuat(Output.Pose[Root].GetRotation());
+	const float W = FMath::DegreesToRadians(1.f) * FMath::Clamp(Weight, 0.f, 1.f);
+	// 人物の前（X）と右（Y）を、体の座標系で表した軸。
+	const FQuat Frame(FVector::ZAxisVector, FMath::DegreesToRadians(AxisYawDeg));
+	const FVector ForwardAxis = Frame.RotateVector(FVector::XAxisVector);
+	const FVector RightAxis = Frame.RotateVector(FVector::YAxisVector);
+	for (int32 I = 0; I < Count; ++I)
+	{
+		const FZankaLeanBone& B = ZankaLeanChain[I];
+		const FQuat Delta = FQuat(FVector::ZAxisVector, W * (Lean.TwistDeg * B.Twist + Lean.LeadDeg * B.Lead))
+			* FQuat(ForwardAxis, -W * Lean.RollDeg * B.Roll)
+			* FQuat(RightAxis, W * Lean.PitchDeg * B.Pitch);
+		auto& Bone = Output.Pose[Indices[I]];
+		const FQuat Local = FQuat(Bone.GetRotation());
+		FQuat NewLocal = ParentCs.Inverse() * Delta * ParentCs * Local;
+		NewLocal.Normalize();
+		Bone.SetRotation(FRot(NewLocal));
+		ParentCs = ParentCs * NewLocal;
+	}
+	return true;
+}
+
 // UE 5.8 の前提。生成クラスを持たないため、値を自身で保持する Standalone のプレイヤーを使う。
 // GetCustomRootNode から通常の初期化・骨キャッシュ・同期付き更新を通す。ノードへの書き込みは
 // UZankaAnimInstance::NativeUpdateAnimation（評価の直前・ゲームスレッド）だけに限る。
@@ -122,6 +178,8 @@ struct FZankaAnimProxy final : FAnimInstanceProxy
 	virtual bool Evaluate(FPoseContext& Output) override
 	{
 		Slot.Evaluate_AnyThread(Output);
+		// 走り・曲がりの傾きは、足の補正より前に上半身へ載せる（足の接地には関わらない）。
+		if (!bLockHorizontal) ApplyZankaLean(Output, Lean, LeanWeight, LeanAxisYawDeg);
 		// Roll_Dodge の親骨 Hips は約 360 cm 進む。カプセルと二重に進まないよう、
 		// 前転の回転と上下動だけを残す。通常の歩きや刀の動きには適用しない。
 		if (bLockHorizontal && Output.Pose.GetNumBones() > 0)
@@ -146,6 +204,9 @@ struct FZankaAnimProxy final : FAnimInstanceProxy
 	FAnimNode_TwoWayBlend Stance;
 	FAnimNode_Slot Slot;
 	bool bLockHorizontal = false;
+	FZankaLean Lean;
+	float LeanWeight = 0.f;
+	float LeanAxisYawDeg = 0.f;
 	ZankaFootIk::FInput FootInput;
 	ZankaFootIk::FState FootState;
 };
@@ -192,6 +253,8 @@ void UZankaAnimInstance::NativeUpdateAnimation(float DeltaSeconds)
 	}
 	Proxy.bLockHorizontal = bPendingLock;
 	// 転がりの移動速度で歩かせると、静止していても終わり際だけ一歩出る。
+	// 速さは遅らせずにそのまま渡す。遅らせると、加減速のあいだ脚の動きが体の速さに合わず、足が地面を滑る
+	// （2026-12-21 の測定: 歩きの滑り 0.7→5.8cm・走り 1.8→11.5cm・止まりの足の流れ 0→14cm。止まる最後の 1 コマの足の飛びは約 2cm）。
 	Proxy.Standing.SetPosition(FVector(bPendingLock ? 0.f : PendingSpeed, 0, 0));
 	Proxy.Standing.SetPlayRate(PendingRate);
 	Proxy.Crouching.SetPlayRate(bPendingLock ? 0.f : PendingCrouchRate);
@@ -206,6 +269,39 @@ void UZankaAnimInstance::NativeUpdateAnimation(float DeltaSeconds)
 	if (Hero && GuardAsset && Hero->WantsGuardPose()) Proxy.Stance.Alpha = 1.f;
 	else Proxy.Stance.Alpha = FMath::Max(0.f, Proxy.Stance.Alpha - DeltaSeconds / .3f);
 	const UCharacterMovementComponent* Move = Person ? Person->GetCharacterMovement() : nullptr;
+	if (Person)
+	{
+		// 速さ・加減速・向きの変わる速さから傾きの目標を出し、臨界減衰でなめらかに追う。斬り・構え・前転のあいだは載せない。
+		// 時間が進んでいないコマ（初期化・休止）では傾きを動かさない。
+		const bool bAdvance = FMath::IsFinite(DeltaSeconds) && DeltaSeconds > 1e-4f;
+		const float Dt = bAdvance ? DeltaSeconds : 1.f / 60.f;
+		const float Speed = Person->GetVelocity().Size2D();
+		const float Yaw = Person->GetActorRotation().Yaw;
+		const float TurnStep = bLeanPrimed ? FMath::FindDeltaAngleDegrees(LeanPrevYaw, Yaw) : 0.f;
+		// 1 コマで 40 度を超える向きの変化は、斬りの開始などの瞬間移動。回る動きとは見ないで捻りを起こさない。
+		const float Accel = (bLeanPrimed && bAdvance) ? FMath::Clamp((Speed - LeanPrevSpeed) / Dt, -3000.f, 3000.f) : 0.f;
+		const float YawRate = (bLeanPrimed && bAdvance && FMath::Abs(TurnStep) <= 40.f) ? FMath::Clamp(TurnStep / Dt, -900.f, 900.f) : 0.f;
+		LeanPrevSpeed = Speed;
+		LeanPrevYaw = Yaw;
+		bLeanPrimed = true;
+		FZankaLeanTuning Tuning;
+		Tuning.RunSpeedCm = Settings.RunSpeedCm;
+		const FZankaLean Goal = FZankaLeanMath::Target(Speed, Accel, YawRate, Tuning);
+		constexpr float SmoothS = .14f;
+		const float StepS = bAdvance ? Dt : 0.f;
+		LeanPose.PitchDeg = FZankaLeanMath::SmoothDamp(LeanPose.PitchDeg, Goal.PitchDeg, LeanVelocity.PitchDeg, SmoothS, StepS);
+		LeanPose.RollDeg = FZankaLeanMath::SmoothDamp(LeanPose.RollDeg, Goal.RollDeg, LeanVelocity.RollDeg, SmoothS, StepS);
+		LeanPose.TwistDeg = FZankaLeanMath::SmoothDamp(LeanPose.TwistDeg, Goal.TwistDeg, LeanVelocity.TwistDeg, SmoothS * .8f, StepS);
+		LeanPose.LeadDeg = FZankaLeanMath::SmoothDamp(LeanPose.LeadDeg, Goal.LeadDeg, LeanVelocity.LeadDeg, SmoothS * .6f, StepS);
+		// 斬りや前転が始まったら 0.1 秒で外す（頭と首の捻りが斬りの動きに残らないように）。戻すときは 0.25 秒。
+		const bool bBusy = Action || bPendingLock;
+		const float Wanted = bBusy ? 0.f : FMath::Clamp(1.f - Proxy.Stance.Alpha, 0.f, 1.f);
+		LeanWeight = FMath::FInterpConstantTo(LeanWeight, Wanted, StepS, bBusy ? 1.f / .1f : 1.f / .25f);
+		Proxy.Lean = LeanPose;
+		Proxy.LeanWeight = LeanWeight * FMath::Clamp(Settings.LeanScale, 0.f, 2.f);
+		// 体の座標系の「前」は、体を人物の向きに合わせる回転（BodyYawOffsetDeg）の逆。既定の 0 度なら +X。
+		Proxy.LeanAxisYawDeg = Mesh ? -Mesh->GetRelativeRotation().Yaw : 0.f;
+	}
 	Feet.DeltaSeconds = FMath::IsFinite(DeltaSeconds) && DeltaSeconds > 0.f ? DeltaSeconds : 0.;
 	// 前転中だけは開始コマから腰の水平固定を優先する。
 	if (!Settings.FootIk || bPendingLock || !Move)

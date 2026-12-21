@@ -18,12 +18,38 @@ UZankaSettings* UZankaSettings::Get()
 	return GetMutableDefault<UZankaSettings>();
 }
 
+bool UZankaSettings::MigrateSavedValues()
+{
+	if (Version >= ZankaDefaults::SettingsVersion) return false;
+	const auto Move = [](float& Value, float OldDefault, float NewDefault)
+	{
+		if (FMath::IsNearlyEqual(Value, OldDefault)) Value = NewDefault;
+	};
+	if (Version < 2)
+	{
+		// 版 2: 歩き出し・止まり・曲がりをゆるやかにした（旧: 1200 / 1600 / 900 / 300）。
+		Move(AccelCmS2, 1200.f, ZankaDefaults::AccelCmS2);
+		Move(BrakeCmS2, 1600.f, ZankaDefaults::BrakeCmS2);
+		Move(TurnBrakeCmS2, 900.f, ZankaDefaults::TurnBrakeCmS2);
+		Move(RunTurnRateDegS, 300.f, ZankaDefaults::RunTurnRateDegS);
+	}
+	Version = ZankaDefaults::SettingsVersion;
+	return true;
+}
+
 void UZankaSettings::Apply(AZankaCharacter* Character)
 {
+	// 版が上がったら保存し、次の起動で同じ移しを繰り返さない。
+	if (MigrateSavedValues()) SaveToDisk();
 	HorizontalFovDeg = FMath::Clamp(HorizontalFovDeg, 60.f, 110.f);
 	PitchMinDeg = FMath::Clamp(PitchMinDeg, -89.f, 89.f);
 	PitchMaxDeg = FMath::Clamp(PitchMaxDeg, PitchMinDeg, 89.f);
 	RunStickThreshold = FMath::Clamp(RunStickThreshold, 0.f, 1.f);
+	AccelFalloff = FMath::Clamp(AccelFalloff, 0.f, .9f);
+	TurnAccelDegS2 = FMath::Max(TurnAccelDegS2, 60.f);
+	TurnEaseS = FMath::Max(TurnEaseS, .01f);
+	TurnAlignAccelMin = FMath::Clamp(TurnAlignAccelMin, 0.f, 1.f);
+	FaceVelocityMinCmS = FMath::Max(FaceVelocityMinCmS, 1.f);
 	PadDeadZone = FMath::Clamp(PadDeadZone, 0.f, .99f);
 	PadExpo = FMath::Max(PadExpo, .01f);
 	WalkableFloorAngle = FMath::Clamp(WalkableFloorAngle, 0.f, 89.f);

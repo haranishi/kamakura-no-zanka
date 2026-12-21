@@ -3,6 +3,7 @@
 # 使い方: Tools/story_test.sh <ラベル> [最大秒=480] [解像度=1920x1080] [撮る秒（カンマ区切り）]
 # 前の保存の記録を消してから始める（保存が残っていると「つづきから」の幕が出て、ボットが進めない）。
 # 環境変数: ZK_SAVE_FIXTURE=保存の記録の見本 / ZK_LEGS=down,back（歩く道の順）/ ZK_EXTRA_CMDS=追加の命令 / ZK_NOBOT=1（ボットを起動しない。人の入力を流す試験用で、zanka.keyseq などを ZK_EXTRA_CMDS で渡す）。
+#   ZK_MAP=/Game/Zanka/Maps/LightLab（開く地図。既定は序幕）/ ZK_HUD=0（ZK_NOBOT のときの zanka.hud の値。既定 1）/ ZK_FIXED_FPS=60（-benchmark -fps=N の固定刻み。実時間より遅くなる代わりに、1 画面ごとの撮影でも時間が飛ばない。連続画像の撮影用）。
 # 結果: ログの ZANKA_STORY 行（台詞・字幕・目的・保存）と ZANKA_STORY_COMPLETED / ZANKA_STORY_BOT_DONE。画は Saved/Evidence/shot_<ラベル>_<秒>.png。
 set -u
 source "${0:A:h}/ue_env.sh" || exit 1
@@ -17,9 +18,10 @@ legs="${ZK_LEGS:-down,back}"; legargs=""; for l in ${(s:,:)legs}; do legargs+=" 
 log="$ZK_EVIDENCE/tests/story_${label}.log"; mkdir -p "${log:h}"; : > "$log"
 id="story_${label}_$$"
 shots=""; for t in ${(s:,:)times}; do shots+=",zanka.shot.at $t ${label}_${t}"; done
-botcmd="zanka.at 3 zanka.walkbot.story${legargs}"; [[ "${ZK_NOBOT:-0}" == "1" ]] && botcmd="zanka.hud 1"
-open -g -n -a "$ZK_EDITOR_APP" --args "$ZK_PROJECT" /Game/Zanka/Maps/Kamakura_Escape -game -windowed "-ResX=${res%x*}" "-ResY=${res#*x}" -ForceRes \
-  -NoSplash -nosound -DisablePython "-WalkTestId=$id" "-ABSLOG=$log" \
+botcmd="zanka.at 3 zanka.walkbot.story${legargs}"; [[ "${ZK_NOBOT:-0}" == "1" ]] && botcmd="zanka.hud ${ZK_HUD:-1}"
+fixed=(); [[ -n "${ZK_FIXED_FPS:-}" ]] && fixed=(-benchmark "-fps=${ZK_FIXED_FPS}")
+open -g -n -a "$ZK_EDITOR_APP" --args "$ZK_PROJECT" "${ZK_MAP:-/Game/Zanka/Maps/Kamakura_Escape}" -game -windowed "-ResX=${res%x*}" "-ResY=${res#*x}" -ForceRes \
+  -NoSplash -nosound -DisablePython "${fixed[@]}" "-WalkTestId=$id" "-ABSLOG=$log" \
   "-ExecCmds=zanka.hud 1,zanka.story.log 1,${auto}${ZK_EXTRA_CMDS:+$ZK_EXTRA_CMDS,}${botcmd}${shots}"
 sleep 3
 pid="$(pgrep -f "UnrealEditor.*-WalkTestId=$id" | head -1)"
@@ -27,9 +29,10 @@ pid="$(pgrep -f "UnrealEditor.*-WalkTestId=$id" | head -1)"
 elapsed=0
 while kill -0 $pid 2>/dev/null; do
   if grep -q "ZANKA_STORY_BOT_DONE" "$log"; then sleep 8; break; fi
+  if grep -q "ZANKA_REC_DONE" "$log"; then sleep 4; break; fi
   sleep 3; elapsed=$((elapsed+3))
   if (( elapsed >= maxsec )); then print "タイムアウト（${elapsed}秒）"; break; fi
 done
 kill $pid 2>/dev/null; sleep 1; kill -9 $pid 2>/dev/null
 print "ログ: $log  （${elapsed}秒）"
-grep -E "ZANKA_STORY|ZANKA_SHOT|Fatal|appError|LogZanka: (Error|Warning)" "$log" | sed -e 's/^\[[^]]*\]\[[^]]*\]//' | cut -c1-240 | head -120
+grep -E "ZANKA_STORY|ZANKA_SHOT|ZANKA_REC|Fatal|appError|LogZanka: (Error|Warning)" "$log" | sed -e 's/^\[[^]]*\]\[[^]]*\]//' | cut -c1-240 | head -120

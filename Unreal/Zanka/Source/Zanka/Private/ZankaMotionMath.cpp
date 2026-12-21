@@ -72,6 +72,38 @@ float FZankaMotionMath::TurnToward(float CurrentYawDeg, float TargetYawDeg, floa
 	return FRotator::NormalizeAxis(CurrentYawDeg + FMath::Clamp(Delta, -Step, Step));
 }
 
+float FZankaMotionMath::SmoothTurn(float CurrentYawDeg, float TargetYawDeg, float& YawVelDegS, float MaxRateDegS, float AccelDegS2, float EaseS, float Dt)
+{
+	// 数でない値や無限大が入っても、状態（角速度）を汚さない。
+	if (!FMath::IsFinite(CurrentYawDeg) || !FMath::IsFinite(TargetYawDeg) || !FMath::IsFinite(Dt) || !FMath::IsFinite(MaxRateDegS)
+		|| !FMath::IsFinite(AccelDegS2) || !FMath::IsFinite(EaseS))
+	{
+		YawVelDegS = 0.f;
+		return FMath::IsFinite(CurrentYawDeg) ? CurrentYawDeg : 0.f;
+	}
+	if (!FMath::IsFinite(YawVelDegS)) YawVelDegS = 0.f;
+	const float Step = FMath::Max(0.f, Dt);
+	const float Delta = FMath::FindDeltaAngleDegrees(CurrentYawDeg, TargetYawDeg);
+	if (Step <= 0.f) return CurrentYawDeg;
+	const float MaxRate = FMath::Max(0.f, MaxRateDegS);
+	const float Accel = FMath::Max(0.f, AccelDegS2);
+	const float Dist = FMath::Abs(Delta);
+	const float Sign = Delta < 0.f ? -1.f : 1.f;
+	// 目標へ向かう速さの上限は 3 つの最小値。最高の角速度、いま減速を始めれば止まれる速さ（√(角加速度×残り角度)）、
+	// 残り角度に比例する速さ（終わりをなだらかにする）。2 つ目のおかげで目標を行き過ぎない。
+	const float Wanted = Sign * FMath::Min3(MaxRate, FMath::Sqrt(Accel * Dist), Dist / FMath::Max(EaseS, .01f));
+	const float Change = Accel * Step;
+	YawVelDegS = FMath::Clamp(YawVelDegS + FMath::Clamp(Wanted - YawVelDegS, -Change, Change), -MaxRate, MaxRate);
+	float Move = YawVelDegS * Step;
+	// 目標の目の前なら、行き過ぎる動きと、見えないほど小さな残りはそこで終える。
+	if ((Move * Delta > 0.f && FMath::Abs(Move) >= Dist) || (Dist < .05f && FMath::Abs(YawVelDegS) < 8.f))
+	{
+		Move = Delta;
+		YawVelDegS = 0.f;
+	}
+	return FRotator::NormalizeAxis(CurrentYawDeg + Move);
+}
+
 float FZankaMotionMath::StickResponse(float Raw, float DeadZone, float Expo)
 {
 	const float Zone = FMath::Clamp(DeadZone, 0.f, 1.f);

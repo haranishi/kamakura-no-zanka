@@ -16,8 +16,15 @@ namespace ZankaDefaults
 	inline constexpr float MouseSensitivityDegPerCount = .10f;
 	inline constexpr float PadLookDegS = 150.f;
 	inline constexpr float HorizontalFovDeg = 80.f;
-	inline constexpr float AccelCmS2 = 1200.f;
-	inline constexpr float BrakeCmS2 = 1600.f;
+	// 0 → 歩き(150) が約 0.25 秒、0 → 走り(380) が約 0.8 秒。止まりは歩きから約 0.25 秒・走りから約 0.6 秒
+	// （Web 版の 1200/1600 は 0.1 秒で止まり、姿勢が飛んで見えた）。
+	inline constexpr float AccelCmS2 = 700.f;
+	inline constexpr float BrakeCmS2 = 640.f;
+	inline constexpr float TurnBrakeCmS2 = 650.f;
+	inline constexpr float RunTurnRateDegS = 240.f;
+	// 動きの手触りの既定値を変えるたびに上げる。保存済みの設定のうち、旧い既定値のままの項目だけ新しい既定値へ移す
+	// （保存値が優先されるため、そのままでは新しい手触りに切り替わらない）。
+	inline constexpr int32 SettingsVersion = 2;
 	inline constexpr float TurnRateDegS = 540.f;
 	inline constexpr bool bInvertY = false;
 	inline constexpr bool bCameraAutoRecenter = false;
@@ -32,9 +39,15 @@ class ZANKA_API UZankaSettings : public UObject
 
 public:
 	static UZankaSettings* Get();
+	// 保存済みの設定が旧い既定値のままなら、新しい既定値へ移す（利用者が変えた値は残す）。何度呼んでも同じ。
+	// 移した（版が上がった）ときだけ true。
+	bool MigrateSavedValues();
 	void Apply(AZankaCharacter* Character);
 	void SaveToDisk();
 
+	UPROPERTY(Config) int32 Version = 0;
+	// 走り・曲がりで体を傾ける量の倍率（0 で無効）。
+	UPROPERTY(Config) float LeanScale = 1.f;
 	UPROPERTY(Config) TSoftObjectPtr<USkeletalMesh> DefaultBodyMesh;
 	UPROPERTY(Config) float BodyYawOffsetDeg = -90.f;
 	UPROPERTY(Config) float CapsuleHalfHeightCm = 90.f;
@@ -72,11 +85,20 @@ public:
 	UPROPERTY(Config) float RunStickThreshold = .9f;
 	UPROPERTY(Config) float AccelCmS2 = ZankaDefaults::AccelCmS2;
 	UPROPERTY(Config) float BrakeCmS2 = ZankaDefaults::BrakeCmS2;
-	UPROPERTY(Config) float TurnBrakeCmS2 = 900.f;
+	UPROPERTY(Config) float TurnBrakeCmS2 = ZankaDefaults::TurnBrakeCmS2;
+	// 速いほど加速を弱める割合（0〜0.9）。最高速に近いほど、最後の伸びがゆるやかになる。
+	UPROPERTY(Config) float AccelFalloff = .55f;
+	// 向きを変える速さの立ち上がり（度/秒²）と、目標に近づくときのなだらかさ（秒。大きいほど手前から減速）。
+	UPROPERTY(Config) float TurnAccelDegS2 = 4000.f;
+	UPROPERTY(Config) float TurnEaseS = .06f;
+	// 体の向きと進みたい向きが逆に近いとき、加速をここまで弱める（0〜1）。向きを変えきる前に走り出して、横滑りして見えるのを防ぐ。
+	UPROPERTY(Config) float TurnAlignAccelMin = .15f;
+	// この速さ（cm/s）以上で動いているあいだは、体を入力の向きでなく実際の進行方向へ向ける（逆向きの進みのまま後ろ向きに走るのを防ぐ）。
+	UPROPERTY(Config) float FaceVelocityMinCmS = 40.f;
 	UPROPERTY(Config) float GroundFriction = 8.f;
 	UPROPERTY(Config) float BrakingFriction = 0.f;
 	UPROPERTY(Config) float TurnRateDegS = ZankaDefaults::TurnRateDegS;
-	UPROPERTY(Config) float RunTurnRateDegS = 300.f;
+	UPROPERTY(Config) float RunTurnRateDegS = ZankaDefaults::RunTurnRateDegS;
 	UPROPERTY(Config) float WalkableFloorAngle = 50.f;
 	UPROPERTY(Config) float MaxStepHeight = 40.f;
 	UPROPERTY(Config) float InteractRangeCm = 250.f;

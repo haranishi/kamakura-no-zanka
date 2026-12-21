@@ -7,6 +7,29 @@
 #include "Misc/AutomationTest.h"
 #include "ZankaSettings.h"
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FZankaSettingsMigration, "Zanka.Ui.SettingsMigration",
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
+bool FZankaSettingsMigration::RunTest(const FString& Parameters)
+{
+	// 旧い既定値のまま保存されていた項目は新しい既定値へ移り、利用者が変えた値は残る。2 回目以降は何も動かない。
+	UZankaSettings* Saved = NewObject<UZankaSettings>(GetTransientPackage());
+	Saved->Version = 0;
+	Saved->AccelCmS2 = 1200.f;
+	Saved->BrakeCmS2 = 1500.f;
+	Saved->TurnBrakeCmS2 = 900.f;
+	Saved->RunTurnRateDegS = 300.f;
+	Saved->MigrateSavedValues();
+	TestEqual(TEXT("加速は新しい既定値"), Saved->AccelCmS2, ZankaDefaults::AccelCmS2);
+	TestEqual(TEXT("減速は利用者の値を残す"), Saved->BrakeCmS2, 1500.f);
+	TestEqual(TEXT("曲がりの減速は新しい既定値"), Saved->TurnBrakeCmS2, ZankaDefaults::TurnBrakeCmS2);
+	TestEqual(TEXT("走りの回る速さは新しい既定値"), Saved->RunTurnRateDegS, ZankaDefaults::RunTurnRateDegS);
+	TestEqual(TEXT("版が上がる"), Saved->Version, ZankaDefaults::SettingsVersion);
+	Saved->AccelCmS2 = 1200.f;
+	Saved->MigrateSavedValues();
+	TestEqual(TEXT("版が最新なら動かさない"), Saved->AccelCmS2, 1200.f);
+	return true;
+}
+
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FZankaUiBounds, "Zanka.Ui.Bounds",
 	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
 bool FZankaUiBounds::RunTest(const FString& Parameters)
@@ -64,8 +87,8 @@ bool FZankaUiDefaults::RunTest(const FString& Parameters)
 	TestEqual(TEXT("マウス感度"), ZankaDefaults::MouseSensitivityDegPerCount, .10f);
 	TestEqual(TEXT("パッドの視点速さ"), ZankaDefaults::PadLookDegS, 150.f);
 	TestEqual(TEXT("視野角"), ZankaDefaults::HorizontalFovDeg, 80.f);
-	TestEqual(TEXT("加速"), ZankaDefaults::AccelCmS2, 1200.f);
-	TestEqual(TEXT("減速"), ZankaDefaults::BrakeCmS2, 1600.f);
+	TestEqual(TEXT("加速"), ZankaDefaults::AccelCmS2, 700.f);
+	TestEqual(TEXT("減速"), ZankaDefaults::BrakeCmS2, 640.f);
 	TestEqual(TEXT("旋回"), ZankaDefaults::TurnRateDegS, 540.f);
 	TestFalse(TEXT("上下反転なし"), ZankaDefaults::bInvertY);
 	TestFalse(TEXT("自動戻しなし"), ZankaDefaults::bCameraAutoRecenter);

@@ -3,7 +3,9 @@
 //     （休止中はゲームの時計が止まるので、待ちは実時間の ticker で行う）
 //   zanka.ui.curtain <名前>  読み込み中の幕を出し、0.5 秒後に UI を含む画面を撮り、1.5 秒後に消す
 //   zanka.ui.shot <名前>    UI を含む画面を Saved/Evidence/<名前>.png へ撮る
-//   zanka.keyseq <キー:秒> ...   キーを順に押して離す。キー名は UE の名前（W・LeftShift・Escape・E…）。「wait:秒」は待ち、「where:0」は位置の記録、「軸名=値:秒」はスティックなどの軸（例 Gamepad_LeftY=0.5:2）。実時間で進む（休止中も動く）
+//   zanka.keyseq <キー:秒> ...   キーを順に押して離す。キー名は UE の名前（W・LeftShift・Escape・E…）。「LeftShift+D:3」のように + でつなぐと同時押し。「wait:秒」は待ち、「where:0」は位置の記録、「軸名=値:秒」はスティックなどの軸（例 Gamepad_LeftY=0.5:2）。
+//     エンジンの更新が刻む時間（FTSTicker の経過）で進むので、休止中も動き、-benchmark -fps=N の固定刻みでも画面の時間とそろう
+//   zanka.rec <秒> <名前> [N=1] [UI=0]   今から <秒>（ゲームの時間）のあいだ、N 画面ごとに 1 枚を Saved/Evidence/rec_<名前>/f00000.png… へ撮る。-benchmark -fps=60 と N=2 で 30 コマ/秒の連続画像になる
 //   zanka.look <dx> <dy> <フレーム数>   マウスの動き（カウント）をフレームごとに流す
 //   zanka.where            主人公の位置・速さ・向き・しゃがみを ZANKA_WHERE として記録する
 //   zanka.cam <ピッチ度> [ヨー度]   カメラの向きを直接置く（試験用。ピッチは 0 が水平、負が見下ろし。横から動きを見るときに使う）
@@ -16,6 +18,9 @@
 #include "InputCoreTypes.h"
 #include "Kismet/GameplayStatics.h"
 #include "HAL/PlatformTime.h"
+#include "HAL/FileManager.h"
+#include "Components/SkeletalMeshComponent.h"
+#include "GameFramework/Character.h"
 #include "Containers/Ticker.h"
 #include "Engine/GameInstance.h"
 #include "Engine/World.h"
@@ -83,7 +88,8 @@ namespace
 	{
 		int32 Index = -1;
 		double Until = 0.;
-		FKey Down;
+		double Clock = 0.;
+		TArray<FKey> Downs;
 		FKey Axis;
 		float AxisValue = 0.f;
 	};
@@ -118,11 +124,12 @@ static FAutoConsoleCommandWithWorldAndArgs ZankaKeySeq(TEXT("zanka.keyseq"), TEX
 		if (!World || Steps.IsEmpty()) return;
 		const TWeakObjectPtr<UWorld> WeakWorld(World);
 		const TSharedRef<FKeyRun> Run = MakeShared<FKeyRun>();
-		FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateLambda([WeakWorld, Steps, Run](float) -> bool
+		FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateLambda([WeakWorld, Steps, Run](float Dt) -> bool
 		{
 			APlayerController* PC = FirstController(WeakWorld.Get());
 			if (!PC) return false;
-			const double Now = FPlatformTime::Seconds();
+			Run->Clock += Dt;
+			const double Now = Run->Clock;
 			if (Run->Index >= 0 && Now < Run->Until)
 			{
 				// 軸（スティック）は毎フレーム流す。流さないとその回の値は 0 になる。
@@ -130,11 +137,11 @@ static FAutoConsoleCommandWithWorldAndArgs ZankaKeySeq(TEXT("zanka.keyseq"), TEX
 				return true;
 			}
 			Run->Axis = FKey();
-			if (Run->Down.IsValid())
+			for (const FKey& Down : Run->Downs)
 			{
-				PC->InputKey(FInputKeyEventArgs::CreateSimulated(Run->Down, IE_Released, 0.f));
-				Run->Down = FKey();
+				PC->InputKey(FInputKeyEventArgs::CreateSimulated(Down, IE_Released, 0.f));
 			}
+			Run->Downs.Reset();
 			if (!Steps.IsValidIndex(++Run->Index)) return false;
 			const FKeyStep& Step = Steps[Run->Index];
 			Run->Until = Now + Step.Seconds;
@@ -152,14 +159,20 @@ static FAutoConsoleCommandWithWorldAndArgs ZankaKeySeq(TEXT("zanka.keyseq"), TEX
 			}
 			else if (!Step.Key.Equals(TEXT("wait"), ESearchCase::IgnoreCase))
 			{
-				Run->Down = FKey(*Step.Key);
-				if (Run->Down.IsValid())
+				TArray<FString> Names;
+				Step.Key.ParseIntoArray(Names, TEXT("+"));
+				for (const FString& Name : Names)
 				{
-					PC->InputKey(FInputKeyEventArgs::CreateSimulated(Run->Down, IE_Pressed, 1.f));
-				}
-				else
-				{
-					UE_LOG(LogZanka, Warning, TEXT("zanka.keyseq: unknown key %s"), *Step.Key);
+					const FKey Key(*Name);
+					if (Key.IsValid())
+					{
+						Run->Downs.Add(Key);
+						PC->InputKey(FInputKeyEventArgs::CreateSimulated(Key, IE_Pressed, 1.f));
+					}
+					else
+					{
+						UE_LOG(LogZanka, Warning, TEXT("zanka.keyseq: unknown key %s"), *Name);
+					}
 				}
 			}
 			return true;
@@ -200,3 +213,53 @@ static FAutoConsoleCommandWithWorldAndArgs ZankaCam(TEXT("zanka.cam"), TEXT("<pi
 
 static FAutoConsoleCommandWithWorldAndArgs ZankaWhere(TEXT("zanka.where"), TEXT("log the hero's position, speed, view yaw and stance (tests)"),
 	FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>&, UWorld* World) { LogWhere(World); }));
+
+static FAutoConsoleCommandWithWorldAndArgs ZankaRec(TEXT("zanka.rec"),
+	TEXT("<seconds> <name> [everyNthFrame=1] [ui=0] save screenshots every N frames into Saved/Evidence/rec_<name>/ (tests)"),
+	FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
+	{
+		if (!World || Args.Num() < 2 || !Args[0].IsNumeric()) return;
+		const double Seconds = FCString::Atod(*Args[0]);
+		const FString Dir = FPaths::ConvertRelativePathToFull(FPaths::ProjectSavedDir() / TEXT("Evidence") / (TEXT("rec_") + FPaths::MakeValidFileName(Args[1].Left(64), TEXT('_'))));
+		const int32 Every = Args.Num() > 2 ? FMath::Max(1, FCString::Atoi(*Args[2])) : 1;
+		const bool bUi = Args.Num() > 3 && FCString::Atoi(*Args[3]) != 0;
+		IFileManager::Get().MakeDirectory(*Dir, true);
+		struct FRec
+		{
+			int32 Tick = 0;
+			int32 Saved = 0;
+			double Clock = 0.;
+		};
+		const TSharedRef<FRec> Rec = MakeShared<FRec>();
+		const TWeakObjectPtr<UWorld> WeakWorld(World);
+		UE_LOG(LogZanka, Display, TEXT("ZANKA_REC start dir=%s seconds=%.2f every=%d"), *Dir, Seconds, Every);
+		FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateLambda([WeakWorld, Dir, Seconds, Every, bUi, Rec](float Dt) -> bool
+		{
+			if (Rec->Clock >= Seconds)
+			{
+				UE_LOG(LogZanka, Display, TEXT("ZANKA_REC_DONE frames=%d dir=%s"), Rec->Saved, *Dir);
+				return false;
+			}
+			Rec->Clock += Dt;
+			// 毎刻み、主人公の動きを 1 行で記録する（連続の滑らかさを数字で見る用）。骨は体の座標系、足だけは世界の座標も。
+			if (const ACharacter* Hero = Cast<ACharacter>(UGameplayStatics::GetPlayerPawn(WeakWorld.Get(), 0)))
+			{
+				const USkeletalMeshComponent* Body = Hero->GetMesh();
+				const auto Bone = [Body](const TCHAR* Name) { return Body->GetBoneLocation(Name, EBoneSpaces::ComponentSpace); };
+				const auto World3 = [Body](const TCHAR* Name) { return Body->GetBoneLocation(Name, EBoneSpaces::WorldSpace); };
+				const FVector P = Hero->GetActorLocation(), V = Hero->GetVelocity();
+				const FVector H = Bone(TEXT("Hips")), Hd = Bone(TEXT("Head")), LH = Bone(TEXT("LeftHand")), RH = Bone(TEXT("RightHand"));
+				const FVector LF = World3(TEXT("LeftFoot")), RF = World3(TEXT("RightFoot"));
+				UE_LOG(LogZanka, Display, TEXT("ZANKA_REC_TRACE t=%.4f dt=%.4f cap=%d p=%.2f,%.2f,%.2f v=%.1f,%.1f,%.1f yaw=%.2f hips=%.2f,%.2f,%.2f head=%.2f,%.2f,%.2f lh=%.2f,%.2f,%.2f rh=%.2f,%.2f,%.2f lf=%.2f,%.2f,%.2f rf=%.2f,%.2f,%.2f mv=%.0f,%.0f,%.2f,%.0f"),
+					Rec->Clock, Dt, int32(Rec->Tick % Every == 0), P.X, P.Y, P.Z, V.X, V.Y, V.Z, Hero->GetActorRotation().Yaw,
+					H.X, H.Y, H.Z, Hd.X, Hd.Y, Hd.Z, LH.X, LH.Y, LH.Z, RH.X, RH.Y, RH.Z, LF.X, LF.Y, LF.Z, RF.X, RF.Y, RF.Z,
+					Hero->GetCharacterMovement()->MaxAcceleration, Hero->GetCharacterMovement()->BrakingDecelerationWalking,
+					Hero->GetCharacterMovement()->GroundFriction, Hero->GetCharacterMovement()->MaxWalkSpeed);
+			}
+			if (Rec->Tick++ % Every == 0)
+			{
+				FScreenshotRequest::RequestScreenshot(FString::Printf(TEXT("%s/f%05d.png"), *Dir, Rec->Saved++), bUi, false);
+			}
+			return true;
+		}), 0.f);
+	}));

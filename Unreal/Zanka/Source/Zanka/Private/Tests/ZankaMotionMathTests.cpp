@@ -1,4 +1,5 @@
 #include "ZankaMotionMath.h"
+#include <limits>
 
 #if WITH_DEV_AUTOMATION_TESTS
 #include "Misc/AutomationTest.h"
@@ -47,6 +48,71 @@ bool FZankaTurn::RunTest(const FString& Parameters)
 	TestEqual(TEXT("Cross +180"), FZankaMotionMath::TurnToward(179, -175, 30, .1f), -178.f);
 	TestEqual(TEXT("Cross -180"), FZankaMotionMath::TurnToward(-179, 175, 30, .1f), 178.f);
 	TestEqual(TEXT("Stop on target"), FZankaMotionMath::TurnToward(-179, 179, 540, .1f), 179.f);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FZankaSmoothTurn, "Zanka.MotionMath.SmoothTurn",
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
+bool FZankaSmoothTurn::RunTest(const FString& Parameters)
+{
+	const float Dt = 1.f / 60;
+	const float Rate = 400.f, Accel = 4000.f, Ease = .06f;
+	// 起こりはなだらか: 最初の 1 コマで出る角速度は、角加速度×Dt まで。
+	float Vel = 0.f;
+	const float First = FZankaMotionMath::SmoothTurn(0.f, 90.f, Vel, Rate, Accel, Ease, Dt);
+	TestTrue(TEXT("First frame is gentle"), Vel > 0.f && Vel <= Accel * Dt + .01f && First > 0.f && First < 2.f);
+
+	// 90 度: 行き過ぎず、角速度は上限内、1 コマの角速度の変化は角加速度×Dt 以内で、1 秒以内に目標へ着いて止まる。
+	float Yaw = 0.f, PrevVel = 0.f, MaxYaw = 0.f, MaxStep = 0.f, MaxVel = 0.f;
+	Vel = 0.f;
+	int32 Frame = 0;
+	for (; Frame < 60; ++Frame)
+	{
+		Yaw = FZankaMotionMath::SmoothTurn(Yaw, 90.f, Vel, Rate, Accel, Ease, Dt);
+		MaxYaw = FMath::Max(MaxYaw, Yaw);
+		MaxVel = FMath::Max(MaxVel, FMath::Abs(Vel));
+		if (Vel != 0.f) MaxStep = FMath::Max(MaxStep, FMath::Abs(Vel - PrevVel));
+		PrevVel = Vel;
+	}
+	TestTrue(TEXT("No overshoot"), MaxYaw <= 90.f + .001f);
+	TestTrue(TEXT("Rate limit"), MaxVel <= Rate + .01f);
+	TestTrue(TEXT("Acceleration limit"), MaxStep <= Accel * Dt + .01f);
+	TestEqual(TEXT("Arrives"), Yaw, 90.f);
+	TestEqual(TEXT("Stopped"), Vel, 0.f);
+
+	// 反対向き（±180 をまたぐ）: 近いほうへ回る。目標が 179 度で今 -179 度なら 2 度だけ負へ。
+	Vel = 0.f;
+	Yaw = -179.f;
+	for (int32 I = 0; I < 40; ++I) Yaw = FZankaMotionMath::SmoothTurn(Yaw, 179.f, Vel, Rate, Accel, Ease, Dt);
+	TestTrue(TEXT("Short way round"), FMath::Abs(FMath::FindDeltaAngleDegrees(Yaw, 179.f)) < .01f);
+
+	// 動いている最中に向きが逆になっても、角速度は滑らかに変わる（1 コマの変化が角加速度×Dt 以内）。
+	Vel = 0.f;
+	Yaw = 0.f;
+	PrevVel = 0.f;
+	MaxStep = 0.f;
+	for (int32 I = 0; I < 30; ++I)
+	{
+		Yaw = FZankaMotionMath::SmoothTurn(Yaw, I < 8 ? 120.f : -60.f, Vel, Rate, Accel, Ease, Dt);
+		MaxStep = FMath::Max(MaxStep, FMath::Abs(Vel - PrevVel));
+		PrevVel = Vel;
+	}
+	TestTrue(TEXT("Reversal stays smooth"), MaxStep <= Accel * Dt + .01f);
+	// 止まった時刻 0 では動かさない。
+	Vel = 55.f;
+	TestEqual(TEXT("Paused"), FZankaMotionMath::SmoothTurn(10.f, 80.f, Vel, Rate, Accel, Ease, 0.f), 10.f);
+	// 数でない値や無限大が入っても、角速度の状態を汚さない。
+	Vel = 55.f;
+	const float NotNumber = std::numeric_limits<float>::quiet_NaN();
+	TestEqual(TEXT("NaN の時間は動かさず状態を捨てる"), FZankaMotionMath::SmoothTurn(10.f, 80.f, Vel, Rate, Accel, Ease, NotNumber), 10.f);
+	TestEqual(TEXT("NaN の後は角速度 0"), Vel, 0.f);
+	Vel = NotNumber;
+	const float After = FZankaMotionMath::SmoothTurn(0.f, 90.f, Vel, Rate, Accel, Ease, Dt);
+	TestTrue(TEXT("壊れた角速度から立ち直る"), FMath::IsFinite(After) && FMath::IsFinite(Vel) && After > 0.f);
+	// 0.2 秒の引っかかり（大きな Dt）でも行き過ぎない。
+	Vel = 0.f;
+	Yaw = FZankaMotionMath::SmoothTurn(0.f, 90.f, Vel, Rate, Accel, Ease, .2f);
+	TestTrue(TEXT("引っかかりでも行き過ぎない"), Yaw >= 0.f && Yaw <= 90.f);
 	return true;
 }
 

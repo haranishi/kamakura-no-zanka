@@ -32,6 +32,8 @@ FZankaFootMetrics::FContacts FZankaFootMetrics::Contacts(TConstArrayView<FZankaF
 				Interval.Foot = Foot;
 				Interval.Start = I;
 				Interval.StartSpeedCmS = Now.SpeedCmS;
+				Interval.MinSpeedCmS = Now.SpeedCmS;
+				Interval.MaxSpeedCmS = Now.SpeedCmS;
 				continue;
 			}
 			// 1 コマだけでは移動量を測れない。着地点から途中で滑って戻る場合も最大値を残す。
@@ -41,6 +43,8 @@ FZankaFootMetrics::FContacts FZankaFootMetrics::Contacts(TConstArrayView<FZankaF
 			FInterval& Interval = Result.Intervals.Last();
 			Interval.Frames = I - Start + 1;
 			Interval.SlideCm = FMath::Max(Interval.SlideCm, Slide);
+			Interval.MinSpeedCmS = FMath::Min(Interval.MinSpeedCmS, Now.SpeedCmS);
+			Interval.MaxSpeedCmS = FMath::Max(Interval.MaxSpeedCmS, Now.SpeedCmS);
 
 			const FZankaFootSample& Before = GaitAndBrake[I - 1];
 			const FVector Travel = Now.Center - Before.Center;
@@ -59,6 +63,11 @@ FZankaFootMetrics::FContacts FZankaFootMetrics::Contacts(TConstArrayView<FZankaF
 			Result.NaturalCmS += Back * Hz / Now.CrouchRate;
 			++Result.RateSamples;
 		}
+	}
+	for (const FInterval& Interval : Result.Intervals)
+	{
+		double& Max = Interval.IsTransition() ? Result.MaxTransitionSlideCm : Result.MaxSteadySlideCm;
+		Max = FMath::Max(Max, Interval.SlideCm);
 	}
 	if (Result.RateSamples > 0) Result.NaturalCmS /= Result.RateSamples;
 	if (Result.RatioSamples > 0) Result.StanceRatio /= Result.RatioSamples;
