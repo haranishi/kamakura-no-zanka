@@ -24,11 +24,12 @@ namespace ZankaDefaults
 	inline constexpr float RunTurnRateDegS = 240.f;
 	// 動きの手触りの既定値を変えるたびに上げる。保存済みの設定のうち、旧い既定値のままの項目だけ新しい既定値へ移す
 	// （保存値が優先されるため、そのままでは新しい手触りに切り替わらない）。
-	inline constexpr int32 SettingsVersion = 2;
+	inline constexpr int32 SettingsVersion = 3;
 	inline constexpr float TurnRateDegS = 540.f;
 	inline constexpr bool bInvertY = false;
 	inline constexpr bool bCameraAutoRecenter = false;
-	inline constexpr int32 QualityTier = 0;
+	// 画質の段。0=標準・1=高（静止画向け・重い）・2=なめらか（内部の解像度を下げて動きを優先）。既定は 2（版 3 から）。
+	inline constexpr int32 QualityTier = 2;
 	inline constexpr float RenderBudgetPercent = 125.f;
 }
 

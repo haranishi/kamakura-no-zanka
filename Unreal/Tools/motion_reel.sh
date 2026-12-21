@@ -6,6 +6,7 @@
 # 窓が開くので、本人の作業中に流さない: Tools/when_idle.sh 1 30 Tools/motion_reel.sh <ラベル>（本人が離れると言った時は直接でよい）
 # 環境変数: ZK_REEL（流す章。空白区切り。既定は walk run turn rev crouch sword roll。cancel＝斬りの途中で前転）/ ZK_CAM_PITCH（既定 -3）/ ZK_CAM_YAW（既定 0。主人公の右が東＝画面の右）
 #   ZK_REEL_PRE=<命令,命令…> を最初に流す（例: 画質の段 zanka.q.tier 2）。
+#   既定の画質の段は 2（なめらか・内部の解像度が約半分）。標準で撮るなら ZK_REEL_PRE="zanka.q.tier 0"（lab1〜5 は標準の段で撮った）。
 #   ZK_REEL_MAP=story なら序幕の地図（斜面があり、足の補正が混ざる）。既定は平らな LightLab（地面の高さの影響なしで動きだけを見る）。
 # 結果: Saved/Evidence/rec_<ラベル>/f00000.png… と Saved/Evidence/reel_<ラベル>.mp4、ログ Evidence/tests/story_<ラベル>.log（ZANKA_REC_TRACE が 1 刻み 1 行）。
 set -u

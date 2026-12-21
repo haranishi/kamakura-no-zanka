@@ -27,6 +27,19 @@ bool FZankaSettingsMigration::RunTest(const FString& Parameters)
 	Saved->AccelCmS2 = 1200.f;
 	Saved->MigrateSavedValues();
 	TestEqual(TEXT("版が最新なら動かさない"), Saved->AccelCmS2, 1200.f);
+	// 版 3: 保存されていた画質「標準」だけが新しい既定（なめらか）へ移り、「高」と「なめらか」はそのまま。
+	Saved->Version = 2;
+	Saved->QualityTier = 0;
+	Saved->MigrateSavedValues();
+	TestEqual(TEXT("保存の「標準」は既定へ移る"), Saved->QualityTier, ZankaDefaults::QualityTier);
+	Saved->Version = 2;
+	Saved->QualityTier = 1;
+	Saved->MigrateSavedValues();
+	TestEqual(TEXT("保存の「高」は残す"), Saved->QualityTier, 1);
+	Saved->Version = ZankaDefaults::SettingsVersion;
+	Saved->QualityTier = 0;
+	Saved->MigrateSavedValues();
+	TestEqual(TEXT("版 3 以降に選んだ「標準」は残す"), Saved->QualityTier, 0);
 	return true;
 }
 

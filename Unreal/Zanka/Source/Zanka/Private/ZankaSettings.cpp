@@ -33,6 +33,11 @@ bool UZankaSettings::MigrateSavedValues()
 		Move(TurnBrakeCmS2, 900.f, ZankaDefaults::TurnBrakeCmS2);
 		Move(RunTurnRateDegS, 300.f, ZankaDefaults::RunTurnRateDegS);
 	}
+	if (Version < 3)
+	{
+		// 版 3: 既定の画質を「標準」から「なめらか」へ。保存されていた「標準」だけ移す（「高」を選んでいた場合はそのまま）。
+		if (QualityTier == 0) QualityTier = ZankaDefaults::QualityTier;
+	}
 	Version = ZankaDefaults::SettingsVersion;
 	return true;
 }
