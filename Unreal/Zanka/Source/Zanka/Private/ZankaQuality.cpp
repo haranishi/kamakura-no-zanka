@@ -34,6 +34,15 @@ namespace
 		{TEXT("r.ScreenPercentage"), 100.f},
 	};
 
+	// なめらか: 1080p の窓で毎秒 60 コマを目指す（2026-12-21 の測定）。内部の解像度は画素数の予算（SmoothBudgetFactor）で決め、
+	// Nanite の辺をさらに粗くする。画は標準よりやや柔らかい。
+	constexpr FCVarValue Smooth[] = {
+		{TEXT("r.Nanite.MaxPixelsPerEdge"), 3.f},
+	};
+
+	// なめらかの段が使う画素数の予算の倍率（標準＝1）。1080p で約 50%（約 52 万画素）になる。
+	constexpr float SmoothBudgetFactor = 0.44f;
+
 	// 景色の調整（標準／高）。草の消える距離は cm。雲の標本数の倍率と、光を止める透過率の下限は、高の段が元のレベルの値。
 	// 標準は 2026-12-21 の測定（1080p・縮小率 67%）で、空の撮り直しを止め・雲の影を切り・雲の標本を半分にした組み合わせが 33→40fps。見た目は撮影した画で差が見えなかった。
 	struct FSceneTier
@@ -47,6 +56,7 @@ namespace
 	};
 	constexpr FSceneTier StandardScene{0, 7000, 0.5f, 0.05f, false, true};
 	constexpr FSceneTier HighScene{0, 7000, 1.f, 0.005f, true, false};
+	constexpr FSceneTier SmoothScene{0, 7000, 0.25f, 0.05f, false, true};
 
 	// 空の撮り直しを止めるまでの秒数。起動直後の数秒で最初の撮影が終わるのを待つ。
 	constexpr float SkyFreezeDelaySeconds = 4.f;
@@ -128,7 +138,7 @@ namespace
 
 	void ApplyScene(UWorld* World, int32 Tier)
 	{
-		const FSceneTier& Scene = Tier == 0 ? StandardScene : HighScene;
+		const FSceneTier& Scene = Tier == 1 ? HighScene : (Tier == 2 ? SmoothScene : StandardScene);
 		SetPlantCull(World, PlantTag, Scene.PlantCullStartCm, Scene.PlantCullEndCm);
 		SetCloud(World, Scene.CloudViewScale, Scene.CloudStopThreshold);
 		SetSunCloudShadows(World, Scene.bSunCloudShadows);
@@ -155,12 +165,18 @@ float ZankaQuality::ScreenPercentageFor(int32 WidthPx, int32 HeightPx, float Bud
 	return float(FMath::Clamp(FMath::Sqrt(Target / Pixels) * 100.0, 35.0, 100.0));
 }
 
+float ZankaQuality::BudgetPercentFor(int32 Tier, float BudgetPercent)
+{
+	return Tier == 2 ? BudgetPercent * SmoothBudgetFactor : BudgetPercent;
+}
+
 void ZankaQuality::UpdateRenderScale()
 {
 	const UZankaSettings& S = *UZankaSettings::Get();
-	if (S.QualityTier != 0 || !GEngine || !GEngine->GameViewport || !GEngine->GameViewport->Viewport) return;
+	if (S.QualityTier == 1 || !GEngine || !GEngine->GameViewport || !GEngine->GameViewport->Viewport) return;
 	const FIntPoint Size = GEngine->GameViewport->Viewport->GetSizeXY();
-	const float Percent = ScreenPercentageFor(Size.X, Size.Y, S.RenderBudgetPercent);
+	const float Budget = BudgetPercentFor(S.QualityTier, S.RenderBudgetPercent);
+	const float Percent = ScreenPercentageFor(Size.X, Size.Y, Budget);
 	if (IConsoleVariable* Var = IConsoleManager::Get().FindConsoleVariable(TEXT("r.ScreenPercentage")))
 	{
 		Var->Set(Percent, ECVF_SetByGameSetting);
@@ -170,14 +186,18 @@ void ZankaQuality::UpdateRenderScale()
 void ZankaQuality::Apply(UWorld* World)
 {
 	if (FParse::Param(FCommandLine::Get(), TEXT("ZankaNoQuality"))) return;
-	const int32 Tier = FMath::Clamp(UZankaSettings::Get()->QualityTier, 0, 1);
-	if (Tier == 0)
+	const int32 Tier = FMath::Clamp(UZankaSettings::Get()->QualityTier, 0, 2);
+	if (Tier == 1)
 	{
-		for (const FCVarValue& Item : Standard) SetCVar(Item);
+		for (const FCVarValue& Item : High) SetCVar(Item);
+	}
+	else if (Tier == 2)
+	{
+		for (const FCVarValue& Item : Smooth) SetCVar(Item);
 	}
 	else
 	{
-		for (const FCVarValue& Item : High) SetCVar(Item);
+		for (const FCVarValue& Item : Standard) SetCVar(Item);
 	}
 	UpdateRenderScale();
 	ApplyScene(World, Tier);
@@ -235,11 +255,11 @@ void ZankaQuality::LogState(UWorld* World)
 static FAutoConsoleCommandWithWorldAndArgs ZankaQualityDump(TEXT("zanka.q.dump"), TEXT("log the quality state"),
 	FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>&, UWorld* World) { ZankaQuality::LogState(World); }));
 
-static FAutoConsoleCommandWithWorldAndArgs ZankaQualityTier(TEXT("zanka.q.tier"), TEXT("<0|1> switch the quality tier"),
+static FAutoConsoleCommandWithWorldAndArgs ZankaQualityTier(TEXT("zanka.q.tier"), TEXT("<0|1|2> switch the quality tier (0 standard, 1 high, 2 smooth)"),
 	FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
 	{
 		if (Args.Num() < 1) return;
-		UZankaSettings::Get()->QualityTier = FMath::Clamp(FCString::Atoi(*Args[0]), 0, 1);
+		UZankaSettings::Get()->QualityTier = FMath::Clamp(FCString::Atoi(*Args[0]), 0, 2);
 		ZankaQuality::Apply(World);
 	}));
 

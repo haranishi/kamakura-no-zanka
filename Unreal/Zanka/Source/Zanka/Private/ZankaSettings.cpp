@@ -43,6 +43,8 @@ void UZankaSettings::Apply(AZankaCharacter* Character)
 	if (MigrateSavedValues()) SaveToDisk();
 	HorizontalFovDeg = FMath::Clamp(HorizontalFovDeg, 60.f, 110.f);
 	RunFovKickDeg = FMath::Clamp(RunFovKickDeg, 0.f, 15.f);
+	MotionBlurAmount = FMath::Clamp(MotionBlurAmount, 0.f, 1.f);
+	MotionBlurMaxPercent = FMath::Clamp(MotionBlurMaxPercent, 0.f, 20.f);
 	BendLimitKneeDeg = FMath::Clamp(BendLimitKneeDeg, 0.f, 90.f);
 	BendLimitCompress = FMath::Clamp(BendLimitCompress, 0.f, 1.f);
 	DrawS = FMath::Max(DrawS, .04f);

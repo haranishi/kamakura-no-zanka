@@ -5,6 +5,7 @@
 # 使い方: Tools/motion_reel.sh <ラベル> [解像度=1280x720]
 # 窓が開くので、本人の作業中に流さない: Tools/when_idle.sh 1 30 Tools/motion_reel.sh <ラベル>（本人が離れると言った時は直接でよい）
 # 環境変数: ZK_REEL（流す章。空白区切り。既定は walk run turn rev crouch sword roll）/ ZK_CAM_PITCH（既定 -3）/ ZK_CAM_YAW（既定 0。主人公の右が東＝画面の右）
+#   ZK_REEL_PRE=<命令,命令…> を最初に流す（例: 画質の段 zanka.q.tier 2）。
 #   ZK_REEL_MAP=story なら序幕の地図（斜面があり、足の補正が混ざる）。既定は平らな LightLab（地面の高さの影響なしで動きだけを見る）。
 # 結果: Saved/Evidence/rec_<ラベル>/f00000.png… と Saved/Evidence/reel_<ラベル>.mp4、ログ Evidence/tests/story_<ラベル>.log（ZANKA_REC_TRACE が 1 刻み 1 行）。
 set -u
@@ -38,7 +39,7 @@ fi
 cam="zanka.at ${t_cam} zanka.cam ${ZK_CAM_PITCH:--3}${yaw}"
 rec="zanka.at ${t_rec} zanka.rec $(printf '%.1f' $(( secs + 0.9 ))) ${label} 2 0"
 [[ -e "${here:h}/Zanka/Saved/Evidence/rec_${label}" ]] && { print -u2 "同じラベルの撮影済みの画があります（消さずに止めます）: rec_${label}"; exit 2; }
-ZK_NOBOT=1 ZK_HUD=0 ZK_FIXED_FPS=60 ZK_EXTRA_CMDS="${cam},${seq1},${rec}" "${here}/story_test.sh" "$label" 1500 "$res" "9999" || exit $?
+ZK_NOBOT=1 ZK_HUD=0 ZK_FIXED_FPS=60 ZK_EXTRA_CMDS="${ZK_REEL_PRE:+${ZK_REEL_PRE},}${cam},${seq1},${rec}" "${here}/story_test.sh" "$label" 1500 "$res" "9999" || exit $?
 dir="${here:h}/Zanka/Saved/Evidence/rec_${label}"
 frames=$(ls "$dir"/f*.png 2>/dev/null | wc -l | tr -d ' ')
 print "撮れた画: ${frames} 枚（${dir}）"

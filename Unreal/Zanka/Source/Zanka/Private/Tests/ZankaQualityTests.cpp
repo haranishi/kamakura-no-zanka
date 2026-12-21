@@ -1,0 +1,30 @@
+#include "ZankaQuality.h"
+
+#if WITH_DEV_AUTOMATION_TESTS
+#include "Misc/AutomationTest.h"
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FZankaQualityRenderScale, "Zanka.Quality.RenderScale",
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
+bool FZankaQualityRenderScale::RunTest(const FString& Parameters)
+{
+	// 標準（既定の予算 125%）は 1080p で約 75%。測定の記録（r.ScreenPercentage=74.87）と同じ。
+	TestEqual(TEXT("標準の 1080p"), ZankaQuality::ScreenPercentageFor(1920, 1080, 125.f), 74.87f, 0.1f);
+	// なめらかは約 50%（約 52 万画素）。
+	const float Smooth = ZankaQuality::ScreenPercentageFor(1920, 1080, ZankaQuality::BudgetPercentFor(2, 125.f));
+	TestEqual(TEXT("なめらかの 1080p"), Smooth, 49.7f, 0.3f);
+	TestTrue(TEXT("なめらかは標準より小さく描く"), Smooth < ZankaQuality::ScreenPercentageFor(1920, 1080, ZankaQuality::BudgetPercentFor(0, 125.f)));
+	TestEqual(TEXT("標準の予算は変えない"), ZankaQuality::BudgetPercentFor(0, 125.f), 125.f);
+	TestEqual(TEXT("高の予算は変えない"), ZankaQuality::BudgetPercentFor(1, 125.f), 125.f);
+
+	// 画面が大きいほど縮小率は下がり、描く画素数は予算で一定になる。
+	const double Pixels1080 = 1920.0 * 1080.0 * FMath::Square(ZankaQuality::ScreenPercentageFor(1920, 1080, 125.f) / 100.0);
+	const double Pixels4k = 3840.0 * 2160.0 * FMath::Square(ZankaQuality::ScreenPercentageFor(3840, 2160, 125.f) / 100.0);
+	TestTrue(TEXT("画面が大きくても描く画素数は近い"), FMath::IsNearlyEqual(Pixels1080, Pixels4k, Pixels1080 * .05));
+
+	// 小さな窓は縮小しない・極端な予算でも下限（35%）で止める・数でない値でも落ちない。
+	TestEqual(TEXT("小さな窓は 100%"), ZankaQuality::ScreenPercentageFor(640, 360, 125.f), 100.f);
+	TestEqual(TEXT("下限"), ZankaQuality::ScreenPercentageFor(7680, 4320, 25.f), 35.f);
+	TestEqual(TEXT("窓が無いときは 100%"), ZankaQuality::ScreenPercentageFor(0, 0, 125.f), 100.f);
+	return true;
+}
+#endif

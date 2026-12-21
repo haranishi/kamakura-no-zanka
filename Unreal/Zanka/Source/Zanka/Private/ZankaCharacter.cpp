@@ -110,6 +110,15 @@ void AZankaCharacter::ApplyTuning()
 	CameraBoom->CameraLagSpeed = S.CameraLagSpeed;
 	CameraBoom->ProbeSize = S.CameraProbeRadiusCm;
 	FollowCamera->SetFieldOfView(S.HorizontalFovDeg);
+	// プロジェクトの既定は動きのぼかしなし（静止画の撮影用）。遊ぶときはカメラ側で上書きして、動きをなめらかに見せる。
+	FPostProcessSettings& Post = FollowCamera->PostProcessSettings;
+	Post.bOverride_MotionBlurAmount = true;
+	Post.MotionBlurAmount = S.MotionBlurAmount;
+	Post.bOverride_MotionBlurMax = true;
+	Post.MotionBlurMax = S.MotionBlurMaxPercent;
+	Post.bOverride_MotionBlurTargetFPS = true;
+	Post.MotionBlurTargetFPS = 30;
+	FollowCamera->PostProcessBlendWeight = 1.f;
 
 	USkeletalMesh* Body = S.DefaultBodyMesh.LoadSynchronous();
 	if (!Body && !S.DefaultBodyMesh.IsNull())

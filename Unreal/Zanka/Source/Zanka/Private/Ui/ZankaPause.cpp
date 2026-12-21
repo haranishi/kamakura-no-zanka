@@ -127,18 +127,30 @@ namespace ZankaWidgets
 			];
 		}
 
-		// 画質の段（標準／高）。高は静止画向けで重い。切り替えると、その場で段の設定を当て直す。
+		// 画質の段（なめらか／標準／高）。押すたびに順に切り替え、その場で段の設定を当て直す。
+		// 番号は 0=標準・1=高（静止画向けで重い）・2=なめらか（毎秒 60 コマを目指す）。
 		Rows->AddSlot().AutoHeight().HAlign(HAlign_Left).Padding(0.f, 6.f)
 		[
-			SNew(SCheckBox)
-			.IsChecked_Lambda([] { return UZankaSettings::Get()->QualityTier == 1 ? ECheckBoxState::Checked : ECheckBoxState::Unchecked; })
-			.OnCheckStateChanged_Lambda([Owner](ECheckBoxState State)
+			SNew(SButton).ButtonColorAndOpacity(Ink(255)).ContentPadding(FMargin(16.f, 8.f))
+			.OnClicked_Lambda([Owner]
 			{
-				UZankaSettings::Get()->QualityTier = State == ECheckBoxState::Checked ? 1 : 0;
+				UZankaSettings* Settings = UZankaSettings::Get();
+				static const int32 Next[] = {1, 2, 0};
+				Settings->QualityTier = Next[FMath::Clamp(Settings->QualityTier, 0, 2)];
 				if (Owner.IsValid()) ZankaQuality::Apply(Owner->GetGameInstance()->GetWorld());
+				return FReply::Handled();
 			})
 			[
-				SNew(SBox).Padding(FMargin(12.f, 0.f))[Label(FText::FromString(TEXT("高画質（静止画向け・重い）")), 20)]
+				SNew(STextBlock).Font(Font(20)).ColorAndOpacity(Paper())
+				.ShadowOffset(FVector2D(1, 1)).ShadowColorAndOpacity(Ink(176))
+				.Text_Lambda([]
+				{
+					static const TCHAR* const Names[] = {
+						TEXT("画質: 標準（約 36 コマ/秒）"),
+						TEXT("画質: 高（静止画向け・重い）"),
+						TEXT("画質: なめらか（60 コマ/秒を目指す）")};
+					return FText::FromString(Names[FMath::Clamp(UZankaSettings::Get()->QualityTier, 0, 2)]);
+				})
 			]
 		];
 

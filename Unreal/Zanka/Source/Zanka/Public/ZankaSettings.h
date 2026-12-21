@@ -135,6 +135,10 @@ public:
 	// 走るほど画角を広げる量（度）。0 で無効。歩きでは小さく、走りで最大。速さの手応えを出す。
 	UPROPERTY(Config, meta=(ClampMin="0", ClampMax="15")) float RunFovKickDeg = 5.f;
 	UPROPERTY(Config) float CameraProbeRadiusCm = 14.f;
+	// 動きのぼかし（映画のシャッターのぼかし）。毎秒 30 コマ前後でも動きがつながって見える。量 0 で無効、1 でシャッター全開。
+	// 目標コマ率 30 は、実際の速さによらず同じぼけ幅にする（60fps でも同じ見え方）。上限は画面の幅に対する割合（％）。
+	UPROPERTY(Config, meta=(ClampMin="0", ClampMax="1")) float MotionBlurAmount = 0.5f;
+	UPROPERTY(Config, meta=(ClampMin="0", ClampMax="20")) float MotionBlurMaxPercent = 5.f;
 
 	UPROPERTY(Config) FVector FallbackStartCm = FVector(0, 0, 200);
 	UPROPERTY(Config) float FallLimitCm = 1500.f;
