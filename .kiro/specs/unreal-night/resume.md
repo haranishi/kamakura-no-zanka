@@ -28,7 +28,7 @@
 
 ## 落とし穴（コードを消すと失われる知識）
 
-- **エディタの自動操作は「命令箱」で行い、マウス・キー入力・前面化を使わない（2026-12-21）。** 旧方式は MCP でエディタの Cmd 欄をクリックしており、本人の別作業のカーソルを約 2000px 飛ばしていた。今は `Tools/ue_run.py <スクリプト>` が `Evidence/inbox/` へ命令ファイルを置き、エディタ内の `inbox_listener.py` が実行して結果ファイルを返す。生きている印は `inbox/listener.alive`（「時刻 pid」）。静止画は `Tools/stills.py`（HighResShot・ファイルだけ）。**`-ExecutePythonScript` は実行後にエディタを終了するので使わず**、起動は `Tools/launch_editor.sh`（`-ExecCmds="py …"` で係を読ませる）。既に開いたエディタに係が居ないときだけ `ue_run.py --gui Scripts/Editor/inbox_listener.py` を 1 回。起動の約 10 秒後に UE が前面へ出る点は残る。実測用に `Tools/mouse_watch.py`。
+- **エディタの自動操作は「命令箱」で行い、マウス・キー入力・前面化を使わない（2026-12-21）。** 旧方式は MCP でエディタの Cmd 欄をクリックしており、本人の別作業のカーソルを約 2000px 飛ばしていた。今は `Tools/ue_run.py <スクリプト>` が `Evidence/inbox/` へ命令ファイルを置き、エディタ内の `inbox_listener.py` が実行して結果ファイルを返す。生きている印は `inbox/listener.alive`（「時刻 pid」）。静止画は `Tools/stills.py`（HighResShot・ファイルだけ。画像処理に PIL が要るので `python3 -I` ではなく `python3` で流す）。命令ごとの引数は `ue_run.py --params '{"キー":値}'`（係が実行の直前に `Evidence/params.json` へ書く。2 本を同時に出しても混ざらない）。**`-ExecutePythonScript` は実行後にエディタを終了するので使わず**、起動は `Tools/launch_editor.sh`（`-ExecCmds="py …"` で係を読ませる）。既に開いたエディタに係が居ないときだけ `ue_run.py --gui Scripts/Editor/inbox_listener.py` を 1 回。起動の約 10 秒後に UE が前面へ出る点は残る。実測用に `Tools/mouse_watch.py`。
 - **浮いて見える草の群れは Landscape Grass の古いキャッシュ。** `grass.FlushCache`（`Scripts/Editor/cvars.py` に `{"cvars":{"grass.FlushCache":""}}`）で消え、保存・再起動しても戻らない。
 
 - **親材質の質感パラメータに既定の質感が空だと、材質がコンパイルに失敗する。** UE が色用の既定質感で検査し、法線・白黒のノードが「Sampler type is Normal, should be Color」で落ちる。子の MI も標準の市松材質で描かれ、壁がブロック状・草や木が黒茶色になる。直しは `fix_master_defaults.py`。`get_statistics` の `ps_instr` が 0 なら失敗している。

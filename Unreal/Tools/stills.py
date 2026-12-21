@@ -40,8 +40,8 @@ def main():
             run('python3', '-I', 'Tools/shot.py', str(out), *map(str, loc), str(rot[0]), str(rot[1]), '0')
         else:
             # 既定: ファイルだけで撮る（命令箱 → HighResShot）。MCP も localhost も画面操作も使わない。
-            (ROOT/'Evidence'/'params.json').write_text(json.dumps({'loc': loc, 'rot': rot, 'fov_h': round(hfov, 3), 'out': str(out), 'mult': 1}))
-            run('python3', '-I', 'Tools/ue_run.py', 'Scripts/Editor/shot_hr.py')
+            params = {'loc': loc, 'rot': rot, 'fov_h': round(hfov, 3), 'out': str(out), 'mult': 1}
+            run('python3', '-I', 'Tools/ue_run.py', '--params', json.dumps(params), 'Scripts/Editor/shot_hr.py')
             for _ in range(240):      # 撮影は次のフレーム。最長60秒待つ
                 if out.exists() and out.stat().st_size > 100000:
                     time.sleep(0.5)    # 書き込みの完了を待つ

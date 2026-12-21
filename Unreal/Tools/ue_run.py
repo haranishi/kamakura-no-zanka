@@ -5,8 +5,9 @@
 旧方式（--gui）は、MCP で Cmd 欄をクリックして文字を打つ。本物のマウスカーソルを動かし、エディタを最前面に出すので、
 係をまだ読み込んでいないエディタに一度だけ入れるとき（inbox_listener.py を --gui で実行）にだけ使う。
 
-使い方: ue_run.py <Unreal/ 配下の .py> [--gui]    結果は Evidence/python-result.json（標準出力にも出す）
-終了コード: 0=成功 / 1=スクリプトが失敗 / 6=命令箱の係が動いていない
+使い方: ue_run.py <Unreal/ 配下の .py> [--params '{"キー":値}'] [--gui]    結果は Evidence/python-result.json（標準出力にも出す）
+--params は、その命令だけの引数。係が実行の直前に Evidence/params.json へ書く（同時に2本出しても上書きし合わない）。
+終了コード: 0=成功 / 1=スクリプトが失敗・結果が出ないまま命令が消えた / 6=命令箱の係が動いていない・待つ間にエディタが終了
 """
 import json
 from pathlib import Path
@@ -145,7 +146,7 @@ def _editor_pid_alive():
         return True
 
 
-def run_inbox(path):
+def run_inbox(path, params=None):
     """命令ファイルを置いて、結果ファイルが出るのを待つ。画面には一切触らない。"""
     path = Path(path).resolve()
     if not path.is_relative_to(ROOT):
@@ -169,8 +170,14 @@ def run_inbox(path):
     job = INBOX/(stem + '.job.json')
     output = INBOX/(stem + '.result.json')
     tmp = job.with_name(job.name + '.tmp')
-    tmp.write_text(json.dumps({'script': str(path), 'output': str(output)}), encoding='utf-8')
+    spec = {'script': str(path), 'output': str(output)}
+    if params is not None:
+        spec['params'] = params
+    tmp.write_text(json.dumps(spec, ensure_ascii=False), encoding='utf-8')
+    compat.unlink(missing_ok=True)            # 前回の結果を、今回の結果と見間違えない
     os.replace(tmp, job)                      # 置き換えで出す（係が書きかけを読まないように）
+    running = INBOX/(stem + '.running')
+    lost = 0
     for tick in range(7200):                  # 最長 1 時間（重い取り込み用）
         if tick % 10 == 9 and not output.exists() and _editor_pid_alive() is False:
             job.unlink(missing_ok=True)       # 待っている間にエディタが終了した（落ちた）。いつまでも待たない。
@@ -184,18 +191,30 @@ def run_inbox(path):
             output.unlink(missing_ok=True)
             print(json.dumps(result, ensure_ascii=False, indent=2))
             return 0 if result['ok'] else 1
+        if not job.exists() and not running.exists():
+            lost += 1
+            if lost >= 6:                     # 3 秒続けて、命令も実行中の印も結果も無い＝係が結果を出せないまま命令を消した
+                print('結果ファイルが出ないまま、命令が消えました（係が結果を書けなかった）。エディタのログで ZANKA_INBOX_ERROR を探してください。', file=sys.stderr)
+                return 1
+        else:
+            lost = 0
         time.sleep(0.5)
     raise TimeoutError('No Python result; inspect editor console/log')
 
 
 def main():
-    args = [a for a in sys.argv[1:] if not a.startswith('--')]
-    if len(args) != 1:
+    import argparse
+    ap = argparse.ArgumentParser(add_help=False)
+    ap.add_argument('script', nargs='?')
+    ap.add_argument('--gui', action='store_true')
+    ap.add_argument('--params')
+    a = ap.parse_args()
+    if not a.script:
         print(__doc__)
         return 2
-    if '--gui' in sys.argv:
-        return run_gui(args[0])
-    return run_inbox(args[0])
+    if a.gui:
+        return run_gui(a.script)
+    return run_inbox(a.script, json.loads(a.params) if a.params else None)
 
 
 if __name__ == '__main__':
