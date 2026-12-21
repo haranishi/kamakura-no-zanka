@@ -35,6 +35,13 @@ struct UZankaUi::FImpl
 	TSharedPtr<SVerticalBox> ToastColumn;
 	TArray<TSharedPtr<SZankaTimedPanel>> Toasts;
 	TArray<FZankaUiButton> Choices;
+	// 読み込み中の幕。ビューポートが替わると FImpl が作り直されるので、描画側が読む値は共有にしておく。
+	TSharedRef<float> CurtainAlpha = MakeShared<float>(0.f);
+	TSharedPtr<SBox> CurtainSlot;
+	TSharedPtr<STextBlock> CurtainText;
+	float CurtainFade = 0.f;
+	float CurtainFadeTotal = 1.f;
+	bool bCurtain = false;
 
 	static FImpl* Get(UZankaUi& Ui)
 	{
@@ -111,7 +118,26 @@ struct UZankaUi::FImpl
 			+ SOverlay::Slot()[Hud]
 			+ SOverlay::Slot()[SAssignNew(BannerSlot, SBox).Visibility(EVisibility::SelfHitTestInvisible)]
 			+ SOverlay::Slot()[SAssignNew(PauseSlot, SBox).Visibility(EVisibility::SelfHitTestInvisible)]
-			+ SOverlay::Slot()[Notices];
+			+ SOverlay::Slot()[Notices]
+			+ SOverlay::Slot()[BuildCurtain()];
+	}
+
+	TSharedRef<SWidget> BuildCurtain()
+	{
+		using namespace ZankaWidgets;
+		const TSharedRef<float> Alpha = CurtainAlpha;
+		const FLinearColor Text = Paper();
+		SAssignNew(CurtainText, STextBlock).Font(Font(24))
+			.ColorAndOpacity_Lambda([Alpha, Text] { return FLinearColor(Text.R, Text.G, Text.B, *Alpha); });
+		SAssignNew(CurtainSlot, SBox).Visibility(EVisibility::Collapsed)
+		[
+			SNew(SBorder).BorderImage(FCoreStyle::Get().GetBrush(TEXT("WhiteBrush"))).Padding(0.f)
+			.BorderBackgroundColor_Lambda([Alpha] { return FLinearColor(0.f, 0.f, 0.f, *Alpha); })
+			[
+				Fit(SNew(SBox).HAlign(HAlign_Center).VAlign(VAlign_Center)[CurtainText.ToSharedRef()])
+			]
+		];
+		return CurtainSlot.ToSharedRef();
 	}
 
 	void Focus(APlayerController* PC, TSharedPtr<SWidget> Target)
@@ -278,6 +304,43 @@ void UZankaUi::HidePause()
 bool UZankaUi::IsPauseOpen() const
 {
 	return Impl && Impl->Pause.IsValid();
+}
+
+void UZankaUi::ShowCurtain(const FText& Message)
+{
+	FImpl* View = FImpl::Get(*this);
+	if (!View) return;
+	*View->CurtainAlpha = 1.f;
+	View->CurtainFade = 0.f;
+	View->bCurtain = true;
+	View->CurtainText->SetText(Message);
+	View->CurtainSlot->SetVisibility(EVisibility::HitTestInvisible);
+}
+
+void UZankaUi::HideCurtain(float FadeSeconds)
+{
+	if (!IsCurtainUp()) return;
+	if (FadeSeconds <= 0.f)
+	{
+		*Impl->CurtainAlpha = 0.f;
+		Impl->CurtainSlot->SetVisibility(EVisibility::Collapsed);
+		Impl->bCurtain = false;
+		return;
+	}
+	Impl->CurtainFade = Impl->CurtainFadeTotal = FadeSeconds;
+}
+
+void UZankaUi::TickCurtain(float DeltaSeconds)
+{
+	if (!IsCurtainUp() || Impl->CurtainFade <= 0.f) return;
+	Impl->CurtainFade -= DeltaSeconds;
+	*Impl->CurtainAlpha = FMath::Clamp(Impl->CurtainFade / Impl->CurtainFadeTotal, 0.f, 1.f);
+	if (Impl->CurtainFade <= 0.f) HideCurtain(0.f);
+}
+
+bool UZankaUi::IsCurtainUp() const
+{
+	return Impl && Impl->bCurtain;
 }
 
 void UZankaUi::ShowToast(const FText& Text, float Seconds)

@@ -47,6 +47,13 @@ public:
 	void HidePause();
 	bool IsPauseOpen() const;
 
+	/** 読み込み中の幕。画面全体を黒で覆い、Message を中央に出す（もう一度呼ぶと文だけ替わる）。入力は奪わない。 */
+	void ShowCurtain(const FText& Message);
+	/** 幕を FadeSeconds かけて消す。消えるまで、毎フレーム TickCurtain を呼ぶ。0 以下ならすぐ消す。 */
+	void HideCurtain(float FadeSeconds);
+	void TickCurtain(float DeltaSeconds);
+	bool IsCurtainUp() const;
+
 	/** 数秒で消える知らせ（「保存できませんでした」など）。 */
 	void ShowToast(const FText& Text, float Seconds);
 

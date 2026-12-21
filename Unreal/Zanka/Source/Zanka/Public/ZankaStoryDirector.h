@@ -32,11 +32,15 @@ private:
 	const FZankaStoryLine* OnScreen = nullptr;
 	FString Objective;
 	FString Prompt;
-	enum class EStage { Init, Menu, Resume, Restart, Play, End, Closed };
+	enum class EStage { Init, Warmup, Menu, Resume, Restart, Play, End, Closed };
 	EStage Stage = EStage::Init;
 	bool bPressed = false;
 	float LogClock = 0.f;
 	// 会話中のカメラ。近くの相手を主人公の陰に隠さない二人の構図へ、向きをなめらかに寄せる。
+	// 起動直後の準備待ち（テクスチャ・シェーダーなどの用意）。終わるまで幕で覆い、主人公も止める。
+	float WarmClock = 0.f;
+	float WarmQuiet = 0.f;
+	int32 WarmShown = -1;
 	bool bFrameConversation = false;
 	float ConversationYaw = 0.f;
 
@@ -44,6 +48,8 @@ private:
 	UFUNCTION() void ReturnedToSafe();
 	void BindHero(AZankaCharacter* Player);
 	void InitializeStory();
+	void TickWarmup(float DeltaSeconds);
+	void FinishWarmup();
 	void Start(bool bResume);
 	bool PlaceHero(FVector Location, double Yaw);
 	void Lock(bool bLocked);

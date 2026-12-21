@@ -7,6 +7,7 @@
 #include "ZankaSafeReturnComponent.h"
 #include "ZankaUi.h"
 #include "ZankaWalkBot.h"
+#include "AssetCompilingManager.h"
 #include "CollisionQueryParams.h"
 #include "Components/CapsuleComponent.h"
 #include "Engine/GameInstance.h"
@@ -103,6 +104,35 @@ void AZankaStoryDirector::InitializeStory()
 	BindHero(Player);
 	StartLocation = Hero->GetActorLocation();
 	StartYaw = Hero->GetActorRotation().Yaw;
+	// 準備（テクスチャ・シェーダーなど）が終わるまで幕で覆う。終わったら FinishWarmup が保存を調べて、始まりの幕か序幕を出す。
+	Stage = EStage::Warmup;
+	Lock(true);
+	Ui->ShowCurtain(FText::FromString(TEXT("読み込み中")));
+}
+
+void AZankaStoryDirector::TickWarmup(float DeltaSeconds)
+{
+	// 準備の残りが 0 になって 0.5 秒続くまで待つ。長くても 2 分で打ち切る（初回の用意は時間がかかる）。
+	constexpr float MinSeconds = 1.f;
+	constexpr float MaxSeconds = 120.f;
+	WarmClock += DeltaSeconds;
+	const int32 Remaining = FAssetCompilingManager::Get().GetNumRemainingAssets();
+	WarmQuiet = Remaining == 0 ? WarmQuiet + DeltaSeconds : 0.f;
+	if (Remaining != WarmShown)
+	{
+		WarmShown = Remaining;
+		Ui->ShowCurtain(Remaining > 0
+			? FText::Format(FText::FromString(TEXT("読み込み中　残り {0}（初回は時間がかかります）")), FText::AsNumber(Remaining))
+			: FText::FromString(TEXT("読み込み中")));
+	}
+	if ((WarmClock < MinSeconds || WarmQuiet < .5f) && WarmClock < MaxSeconds) return;
+	UE_LOG(LogZanka, Display, TEXT("ZANKA_STORY warmup done in %.1f s remaining=%d"), WarmClock, Remaining);
+	Ui->HideCurtain(1.f);
+	FinishWarmup();
+}
+
+void AZankaStoryDirector::FinishWarmup()
+{
 	EZankaLoad Status = FZankaSave::Read(Story, Checkpoint);
 	if (Status == EZankaLoad::Ready && Story.DoneAt(Checkpoint.Beat) == 0
 		&& FVector::Dist(Checkpoint.Hero, StartLocation) > 150.) Status = EZankaLoad::Invalid;
@@ -334,6 +364,12 @@ void AZankaStoryDirector::Tick(float DeltaSeconds)
 		if (!IsValid(Player)) return;
 		BindHero(Player);
 		Lock(OnScreen != nullptr || Ui->IsBannerOpen());
+	}
+	Ui->TickCurtain(DeltaSeconds);
+	if (Stage == EStage::Warmup)
+	{
+		TickWarmup(DeltaSeconds);
+		return;
 	}
 	if (Ui->IsPauseOpen()) return;
 	if (!bInitializing && (Stage == EStage::Menu || Stage == EStage::End) && !Ui->IsBannerOpen())
