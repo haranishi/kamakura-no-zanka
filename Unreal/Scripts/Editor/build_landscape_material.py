@@ -15,7 +15,7 @@ LAYERS = [
     # 層名, 質感 id, 1 枚の長さ m, 色の掛け率（Poly Haven の草は枯れ色なので、鎌倉の夕方の緑に寄せる）
     ('grass', 'leafy_grass', 3.0, (0.60, 0.98, 0.40)),
     ('forest', 'forest_ground_04', 4.0, (0.62, 0.92, 0.52)),
-    ('soil', 'park_dirt', 4.0, (0.95, 0.88, 0.78)),
+    ('soil', 'rocky_trail', 2.8, (0.66, 0.59, 0.39)),
     ('wet', 'brown_mud_leaves_01', 4.0, (0.80, 0.90, 0.70)),
     ('gravel', 'stony_dirt_path', 4.0, (1.0, 1.0, 1.0)),
     ('sand', 'coast_sand_01', 6.0, (0.92, 0.88, 0.84)),
@@ -23,10 +23,22 @@ LAYERS = [
     ('rock', 'rock_face', 6.0, (0.85, 0.85, 0.90)),
 ]
 
+# AO の平均の違いで境界全体が片側へ寄らないようにする（元の ARM の R、8 bit）。
+AO_MEAN = dict(grass=189, forest=220, soil=160, wet=198, gravel=227, sand=240, riverbed=245, rock=247)
+
+# 材質を編集する前に全層分を確認する。未設定のままコンパイルすると市松になる。
+textures = {}
+for lname, tid, _, _ in LAYERS:
+    for kind in ('D', 'N', 'ARM'):
+        path = '/Game/Zanka/Textures/PH/%s/T_%s_%s' % (tid, tid, kind)
+        textures[lname, kind] = eal.load_asset(path)
+        if textures[lname, kind] is None:
+            raise RuntimeError('Missing texture: ' + path)
+
 # 大きな色むらの画像（左上が南西、右へ北、下へ東）を取り込む
 macro_path = '/Game/Zanka/Textures/T_Zanka_GroundColor'
 src = os.path.join(SCENE_DIR, 'ground_color.png')
-if os.path.exists(src):
+if not eal.does_asset_exist(macro_path) and os.path.exists(src):
     t = unreal.AssetImportTask()
     t.set_editor_property('filename', src)
     t.set_editor_property('destination_path', '/Game/Zanka/Textures')
@@ -35,31 +47,75 @@ if os.path.exists(src):
     t.set_editor_property('automated', True)
     t.set_editor_property('save', False)
     atools.import_asset_tasks([t])
+    macro_tex = eal.load_asset(macro_path)
+    if macro_tex:
+        macro_tex.set_editor_property('srgb', True)
+        macro_tex.set_editor_property('address_x', unreal.TextureAddress.TA_CLAMP)
+        macro_tex.set_editor_property('address_y', unreal.TextureAddress.TA_CLAMP)
+        if not eal.save_loaded_asset(macro_tex):
+            raise RuntimeError('Could not save ' + macro_path)
 macro_tex = eal.load_asset(macro_path)
-if macro_tex:
-    macro_tex.set_editor_property('srgb', True)
-    macro_tex.set_editor_property('address_x', unreal.TextureAddress.TA_CLAMP)
-    macro_tex.set_editor_property('address_y', unreal.TextureAddress.TA_CLAMP)
-else:
-    notes.append('ground_color.png が無い')
+if not macro_tex:
+    raise RuntimeError('Missing ground_color.png')
 
 full = '%s/%s' % (PATH_DIR, NAME)
 if eal.does_asset_exist(full):
-    eal.delete_asset(full)
-mat = atools.create_asset(NAME, PATH_DIR, unreal.Material, unreal.MaterialFactoryNew())
+    mat = eal.load_asset(full)
+    # 5.8.3 では delete_all_material_expressions が旧ノードを一つおきに残した。
+    # 材質本体と Landscape の参照を保ち、削除前の一覧を末尾からたどる。
+    for expr in reversed(list(mel.get_material_expressions(mat))):
+        mel.delete_material_expression(mat, expr)
+    if mel.get_num_material_expressions(mat):
+        raise RuntimeError('Previous material nodes remain')
+else:
+    mat = atools.create_asset(NAME, PATH_DIR, unreal.Material, unreal.MaterialFactoryNew())
 
-def node(cls, x, y):
+
+def node(cls, x=0, y=0):
     return mel.create_material_expression(mat, cls, x, y)
 
-def link(a, b, bin_, aout=''):
-    mel.connect_material_expressions(a, aout, b, bin_)
 
-def tex_node(path, x, y, kind, uv):
-    n = node(unreal.MaterialExpressionTextureSample, x, y)
-    tex = eal.load_asset(path)
-    if tex is None:
-        notes.append('質感なし ' + path)
-        return None
+def link(a, b, pin, out=''):
+    if not mel.connect_material_expressions(a, out, b, pin):
+        raise RuntimeError('Cannot connect ' + b.get_name() + '.' + pin)
+
+
+def custom(title, code, channels, **inputs):
+    n = node(unreal.MaterialExpressionCustom)
+    n.set_editor_property('description', title)
+    n.set_editor_property('code', code)
+    n.set_editor_property('output_type', getattr(unreal.CustomMaterialOutputType, 'CMOT_FLOAT%d' % channels))
+    pins = []
+    for name in inputs:
+        pin = unreal.CustomInput()
+        pin.set_editor_property('input_name', name)
+        pins.append(pin)
+    n.set_editor_property('inputs', pins)
+    for name, value in inputs.items():
+        link(value, n, name)
+    return n
+
+
+def mask(value, channels):
+    n = node(unreal.MaterialExpressionComponentMask)
+    for key in 'rgba':
+        n.set_editor_property(key, key in channels)
+    link(value, n, '')
+    return n
+
+
+def mul(a, b):
+    n = node(unreal.MaterialExpressionMultiply)
+    link(a, n, 'A')
+    if isinstance(b, float):
+        n.set_editor_property('const_b', b)
+    else:
+        link(b, n, 'B')
+    return n
+
+
+def sample(tex, kind, uv):
+    n = node(unreal.MaterialExpressionTextureSample)
     n.set_editor_property('texture', tex)
     n.set_editor_property('sampler_source', unreal.SamplerSourceMode.SSM_WRAP_WORLD_GROUP_SETTINGS)
     n.set_editor_property('sampler_type', {'D': unreal.MaterialSamplerType.SAMPLERTYPE_COLOR,
@@ -68,76 +124,76 @@ def tex_node(path, x, y, kind, uv):
     link(uv, n, 'UVs')
     return n
 
-# 世界座標 → 東西南北の位置（cm）
-wp = node(unreal.MaterialExpressionWorldPosition, -2400, 0)
-xy = node(unreal.MaterialExpressionComponentMask, -2200, 0)
-xy.set_editor_property('r', True); xy.set_editor_property('g', True); xy.set_editor_property('b', False); xy.set_editor_property('a', False)
-link(wp, xy, '')
 
-color_prev = normal_prev = arm_prev = None
-y0 = -1800
+# 約 50・29・22 m 周期の波を重ねる。UV のゆがみは全層で共有し、地図と草の位置は動かさない。
+xy = mask(node(unreal.MaterialExpressionWorldPosition), 'rg')
+field = custom('Ground variation (metres)', """
+float2 p = PosCm * 0.01;
+float3 broad = sin(p.x * float3(0.116, -0.17, 0.083) + p.y * float3(0.047, 0.131, -0.28));
+float macro = clamp(dot(broad, float3(0.48, 0.42, 0.36)), -1.0, 1.0);
+float2 drift = sin(float2(dot(p, float2(0.24, 0.51)), dot(p, float2(-0.42, 0.17))) + broad.xy);
+return float4(p + 0.54 * drift, 0.27 + 0.10 * (drift.x + drift.y), macro);
+""", 4, PosCm=xy)
+detail = mask(field, 'rg')
+amount = mask(field, 'b')
+variation = mask(field, 'a')
+# 黄金角で回した 0.27 倍の座標。法線は向きと細部を保つため元の縮尺だけで読む。
+wide = custom('Wide albedo', """
+return float2(-0.19909 * P.x - 0.18238 * P.y, 0.18238 * P.x - 0.19909 * P.y);
+""", 2, P=detail)
+
+sums = {}
 for i, (lname, tid, tile_m, tint) in enumerate(LAYERS):
-    y = y0 + i * 520
-    uv = node(unreal.MaterialExpressionMultiply, -1900, y)
-    uv.set_editor_property('const_b', 1.0 / (tile_m * 100.0))
-    link(xy, uv, 'A')
-    base = '/Game/Zanka/Textures/PH/%s/T_%s_' % (tid, tid)
-    d = tex_node(base + 'D', -1500, y, 'D', uv)
-    n = tex_node(base + 'N', -1500, y + 160, 'N', uv)
-    a = tex_node(base + 'ARM', -1500, y + 320, 'ARM', uv)
-    if d is None or n is None or a is None:
-        continue
-    if tuple(tint) != (1.0, 1.0, 1.0):
-        tc = node(unreal.MaterialExpressionConstant3Vector, -1700, y)
-        tc.set_editor_property('constant', unreal.LinearColor(tint[0], tint[1], tint[2], 1.0))
-        tm = node(unreal.MaterialExpressionMultiply, -1100, y)
-        link(d, tm, 'A'); link(tc, tm, 'B')
-        d = tm
-    for prev, cur, label, ox in ((color_prev, d, 'c', -900), (normal_prev, n, 'n', -600), (arm_prev, a, 'a', -300)):
-        lw = node(unreal.MaterialExpressionLandscapeLayerWeight, ox, y + 100)
+    uv = mul(detail, 1.0 / tile_m)
+    d = sample(textures[lname, 'D'], 'D', uv)
+    d2 = sample(textures[lname, 'D'], 'D', mul(wide, 1.0 / tile_m))
+    n = sample(textures[lname, 'N'], 'N', uv)
+    arm = sample(textures[lname, 'ARM'], 'ARM', uv)
+    if tid == 'rocky_trail':
+        # 逆光で道だけ濡れて見える。粗さを旧来の土と同程度に戻す。
+        arm = custom('Dry trail', 'return Packed + float3(0, 0.11, 0);', 3, Packed=arm)
+    mix = node(unreal.MaterialExpressionLinearInterpolate)
+    link(d, mix, 'A')
+    link(d2, mix, 'B')
+    link(amount, mix, 'Alpha')
+    tc = node(unreal.MaterialExpressionConstant3Vector)
+    tc.set_editor_property('constant', unreal.LinearColor(*tint, 1.0))
+
+    # 有効な層だけを LandscapeLayerWeight で加算。重みが 0 の層は入らず、
+    # 色と ARM は補正後の重みの合計で割る。法線は向きだけを使う。
+    preview = 1.0 if i == 0 else 0.0
+    weight = node(unreal.MaterialExpressionLandscapeLayerSample)
+    weight.set_editor_property('parameter_name', lname)
+    weight.set_editor_property('preview_weight', preview)
+    gain = custom(lname + ' relief',
+                  'return 0.04 + W * (0.10 + saturate(0.50 + (AO - %.6f) * 3.8));' % (AO_MEAN[lname] / 255),
+                  1, W=weight, AO=mask(arm, 'r'))
+    for key, value in (('color', mul(mix, tc)), ('normal', n), ('arm', arm), ('total', None)):
+        lw = node(unreal.MaterialExpressionLandscapeLayerWeight)
         lw.set_editor_property('parameter_name', lname)
-        lw.set_editor_property('preview_weight', 1.0 if i == 0 else 0.0)
-        if prev is None:
-            lw.set_editor_property('const_base', unreal.Vector(0, 0, 0))
-        else:
-            link(prev, lw, 'Base')
-        link(cur, lw, 'Layer')
-        if label == 'c': color_prev = lw
-        elif label == 'n': normal_prev = lw
-        else: arm_prev = lw
+        lw.set_editor_property('preview_weight', preview)
+        if key in sums:
+            link(sums[key], lw, 'Base')
+        link(gain if value is None else mul(value, gain), lw, 'Layer')
+        sums[key] = lw
 
-# 大きな色むら: 地図 880 m を 1 枚で覆う。X=北→u、Y=東→v
-if macro_tex:
-    origin = node(unreal.MaterialExpressionConstant2Vector, -2200, 700)
-    origin.set_editor_property('r', -44000.0); origin.set_editor_property('g', -44000.0)
-    sub = node(unreal.MaterialExpressionSubtract, -2000, 700)
-    link(xy, sub, 'A'); link(origin, sub, 'B')
-    muv = node(unreal.MaterialExpressionMultiply, -1800, 700)
-    muv.set_editor_property('const_b', 1.0 / 88000.0)
-    link(sub, muv, 'A')
-    mt = tex_node(macro_path.replace('/T_Zanka_GroundColor', '') + '/T_Zanka_GroundColor', -1500, 3000, 'D', muv)
-    twice = node(unreal.MaterialExpressionMultiply, -600, 3000)
-    twice.set_editor_property('const_b', 2.0)
-    link(mt, twice, 'A')
-    tinted = node(unreal.MaterialExpressionMultiply, -400, 3000)
-    link(color_prev, tinted, 'A'); link(twice, tinted, 'B')
-    mix = node(unreal.MaterialExpressionLinearInterpolate, -200, 3000)
-    mix.set_editor_property('const_alpha', 0.30)
-    link(color_prev, mix, 'A'); link(tinted, mix, 'B')
-    final_color = mix
-else:
-    final_color = color_prev
-
-mel.connect_material_property(final_color, '', unreal.MaterialProperty.MP_BASE_COLOR)
-mel.connect_material_property(normal_prev, '', unreal.MaterialProperty.MP_NORMAL)
-g = node(unreal.MaterialExpressionComponentMask, 100, 400)
-g.set_editor_property('r', False); g.set_editor_property('g', True); g.set_editor_property('b', False); g.set_editor_property('a', False)
-link(arm_prev, g, '')
-mel.connect_material_property(g, '', unreal.MaterialProperty.MP_ROUGHNESS)
-ao = node(unreal.MaterialExpressionComponentMask, 100, 600)
-ao.set_editor_property('r', True); ao.set_editor_property('g', False); ao.set_editor_property('b', False); ao.set_editor_property('a', False)
-link(arm_prev, ao, '')
-mel.connect_material_property(ao, '', unreal.MaterialProperty.MP_AMBIENT_OCCLUSION)
+inv = custom('Normalize layer weights', 'return rcp(max(Total, 0.0001));', 1, Total=mask(sums['total'], 'r'))
+normal = node(unreal.MaterialExpressionNormalize)
+link(sums['normal'], normal, '')
+arm = mul(sums['arm'], inv)
+muv = custom('880 m map', 'return PosCm / 88000.0 + 0.5;', 2, PosCm=xy)
+ground = sample(macro_tex, 'D', muv)
+color = custom('Map tint and exposure', """
+return Albedo * (0.70 + 0.60 * Ground) * (1.0 + 0.15 * Variation);
+""", 3, Albedo=mul(sums['color'], inv), Ground=ground, Variation=variation)
+rough = custom('Surface roughness', 'return saturate(Rough * (1.0 + 0.055 * Variation));',
+               1, Rough=mask(arm, 'g'), Variation=variation)
+for value, prop in ((color, unreal.MaterialProperty.MP_BASE_COLOR),
+                    (normal, unreal.MaterialProperty.MP_NORMAL),
+                    (rough, unreal.MaterialProperty.MP_ROUGHNESS),
+                    (mask(arm, 'r'), unreal.MaterialProperty.MP_AMBIENT_OCCLUSION)):
+    if not mel.connect_material_property(value, '', prop):
+        raise RuntimeError('Cannot connect ' + str(prop))
 
 # 草: 層 grass と forest の重みに応じて、Landscape Grass が草・羊歯・低木を撒く（build_grass.py が先）
 gi_list = []
@@ -157,9 +213,10 @@ if gi_list:
         ls = node(unreal.MaterialExpressionLandscapeLayerSample, 300, 1400 + k * 200)
         ls.set_editor_property('parameter_name', lname)
         ls.set_editor_property('preview_weight', 0.0)
-        ok = mel.connect_material_expressions(ls, '', go, gname)
-        notes.append('草の接続 %s <- %s: %s' % (gname, lname, ok))
+        link(ls, go, gname)
 
+mel.layout_material_expressions(mat)
 mel.recompile_material(mat)
-eal.save_loaded_asset(mat)
+if not eal.save_loaded_asset(mat):
+    raise RuntimeError('Cannot save ' + full)
 RESULT = {'material': full, 'notes': notes, 'layers': [l[0] for l in LAYERS]}

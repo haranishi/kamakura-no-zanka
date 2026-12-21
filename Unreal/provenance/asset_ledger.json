@@ -48,7 +48,7 @@
     },
     {
       "id": "ph_tex_park_dirt",
-      "group": "Poly Haven 地面質感（地形8層使用）",
+      "group": "Poly Haven その他質感（取込済・未参照）",
       "ue_path": "/Game/Zanka/Textures/PH/park_dirt",
       "ue_content_patterns": [
         "/Game/Zanka/Textures/PH/park_dirt/*"
@@ -58,11 +58,10 @@
       "attribution_required": false,
       "commercial_ok": true,
       "ai_generated": false,
-      "shipped": true,
+      "shipped": false,
       "evidence": [
         "Unreal/provenance/polyhaven_ledger.json",
-        "Unreal/Assets/polyhaven_manifest.json",
-        "Unreal/Scripts/Editor/build_landscape_material.py"
+        "Unreal/Assets/polyhaven_manifest.json"
       ],
       "status": "confirmed"
     },
@@ -2629,7 +2628,7 @@
     },
     {
       "id": "ph_tex_rocky_trail",
-      "group": "Poly Haven その他質感（取込済・未参照）",
+      "group": "Poly Haven 地面質感（地形8層使用）",
       "ue_path": "/Game/Zanka/Textures/PH/rocky_trail",
       "ue_content_patterns": [
         "/Game/Zanka/Textures/PH/rocky_trail/*"
@@ -2639,13 +2638,13 @@
       "attribution_required": false,
       "commercial_ok": true,
       "ai_generated": false,
-      "shipped": false,
+      "shipped": true,
       "evidence": [
         "Unreal/provenance/polyhaven_ledger.json",
-        "Unreal/Assets/polyhaven_manifest.json"
+        "Unreal/Assets/polyhaven_manifest.json",
+        "Unreal/Scripts/Editor/build_landscape_material.py"
       ],
-      "status": "confirmed",
-      "notes": "2026-12-21 取得済み・UE へは未取込（V2 の候補。取り込んで配置したら shipped と ue_path を更新する）。"
+      "status": "confirmed"
     },
     {
       "id": "ph_tex_sandy_gravel_02",

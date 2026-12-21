@@ -59,7 +59,11 @@ for tid in sorted(os.listdir(PH)):
             tex.set_editor_property('srgb', False)
             tex.set_editor_property('compression_settings', unreal.TextureCompressionSettings.TC_MASKS)
             tex.set_editor_property('lod_group', unreal.TextureGroup.TEXTUREGROUP_WORLD)
+        if ONLY and not unreal.EditorAssetLibrary.save_loaded_asset(tex, only_if_is_dirty=False):
+            failed.append(name)
+            continue
         done.append(name)
 
-unreal.EditorAssetLibrary.save_directory(DEST, only_if_is_dirty=False, recursive=True)
+if not ONLY:
+    unreal.EditorAssetLibrary.save_directory(DEST, only_if_is_dirty=False, recursive=True)
 RESULT = {'imported': len(done), 'skipped_models': skipped, 'failed': failed}
