@@ -2,6 +2,7 @@
 params.json: {"kit": ["SM_Test_Axis", ...]}（省略で manifest の全部）。結果は各メッシュの実寸(cm)とスロット。"""
 import json
 import os
+import runpy
 import unreal
 
 eal = unreal.EditorAssetLibrary
@@ -132,6 +133,7 @@ def build_materials():
 names = P.get('kit') or [m['name'] for m in manifest['models']] if 'models' in manifest else P.get('kit')
 if P.get('materials', True):
     build_materials()
+    runpy.run_path(os.path.join(os.path.dirname(__file__), 'build_kit_weather.py'))
 result = {}
 for name in names:
     fbx = os.path.join(KIT, 'fbx', name + '.fbx')

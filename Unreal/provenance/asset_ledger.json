@@ -2526,6 +2526,26 @@
       "verified": "2026-12-21 親が国土地理院の公式ページで確認（maps.gsi.go.jp/development/ichiran.html の分類・www.gsi.go.jp/kikakuchousei/kikakuchousei40182.html の PDL1.0 と加工の記載例）"
     },
     {
+      "id": "terrain_kit_ground",
+      "group": "地形・地図データ（外部KZ_WORLDS_DIR由来）",
+      "ue_path": "/Game/Zanka/Textures/T_KitGround",
+      "ue_content_patterns": [
+        "/Game/Zanka/Textures/T_KitGround"
+      ],
+      "source": "terrain_kamakura_escape_map と同じ国土地理院 標高タイル DEM5A(z15) の加工済み height_r16.raw を建物の接地判定用に RG へ分割",
+      "license": "国土地理院コンテンツ利用規約（公共データ利用規約 PDL1.0）",
+      "attribution_required": true,
+      "commercial_ok": true,
+      "ai_generated": false,
+      "shipped": true,
+      "evidence": [
+        "Unreal/Generated/kamakura-escape/manifest.json",
+        "Unreal/Scripts/Editor/build_kit_weather.py"
+      ],
+      "status": "confirmed",
+      "attribution_text": "地理院タイル（標高タイル（基盤地図情報数値標高モデル））を加工して作成"
+    },
+    {
       "id": "terrain_ground_color",
       "group": "地形・地図データ（外部KZ_WORLDS_DIR由来）",
       "ue_path": "/Game/Zanka/Textures/T_Zanka_GroundColor",
