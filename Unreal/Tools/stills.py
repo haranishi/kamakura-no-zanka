@@ -1,6 +1,8 @@
 """固定カメラの静止画を撮る（Web版と同じ位置・向き・縦画角、16:9 に切り抜く）。
 
-使い方: python3 Tools/stills.py <出力の接頭辞> <カメラid>... [--mcp]   例: stills.py s1a walk stragglers
+使い方: python3 Tools/stills.py <出力の接頭辞> <カメラid>... [--settle 秒] [--mcp]   例: stills.py s1a walk stragglers --settle 12
+--settle は、カメラを置いてから撮るまでの待ち（既定 12 秒）。置いた直後に撮ると、地面の草（Landscape の草）がまだ生えていない・光が落ち着いていない
+画になる（2026-12-21 に実測: 遠い画角で草が丸ごと無かった）。0 にすると待たずに撮る。
 既定は、命令箱（Evidence/inbox）経由の HighResShot で撮る＝ファイルだけで動く。--mcp なら旧方式（MCP の CaptureViewport）。
 カメラは Generated/kamakura-escape/scene.json の cameras。UE の Yaw = bearing、Pitch = -pitch、
 水平画角は 16:9 で縦画角が合うように 2·atan(tan(vfov/2)·16/9)。撮った画像は縦を切り抜いて 16:9 にする。
@@ -26,7 +28,13 @@ def run(*args):
 
 
 def main():
-    prefix, ids = sys.argv[1], [a for a in sys.argv[2:] if not a.startswith('--')]
+    argv = sys.argv[1:]
+    settle = 12.0
+    if '--settle' in argv:
+        i = argv.index('--settle')
+        settle = float(argv[i + 1])
+        del argv[i:i + 2]
+    prefix, ids = argv[0], [a for a in argv[1:] if not a.startswith('--')]
     for cid in ids:
         c = cams[cid]
         hfov = math.degrees(2 * math.atan(math.tan(math.radians(c['fov']) / 2) * 16 / 9))
@@ -41,6 +49,9 @@ def main():
         else:
             # 既定: ファイルだけで撮る（命令箱 → HighResShot）。MCP も localhost も画面操作も使わない。
             params = {'loc': loc, 'rot': rot, 'fov_h': round(hfov, 3), 'out': str(out), 'mult': 1}
+            if settle > 0:        # 先にカメラだけ置いて待つ（草の生成・光の落ち着き）。撮る命令でもう一度同じ場所に置く
+                run('python3', '-I', 'Tools/ue_run.py', '--params', json.dumps(dict(params, shoot=False)), 'Scripts/Editor/shot_hr.py')
+                time.sleep(settle)
             run('python3', '-I', 'Tools/ue_run.py', '--params', json.dumps(params), 'Scripts/Editor/shot_hr.py')
             for _ in range(240):      # 撮影は次のフレーム。最長60秒待つ
                 if out.exists() and out.stat().st_size > 100000:
