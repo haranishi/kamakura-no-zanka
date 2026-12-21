@@ -8,6 +8,8 @@ struct FZankaFootSample
 	FTransform Feet[2] = {FTransform::Identity, FTransform::Identity};
 	double SpeedCmS = 0.;
 	double CrouchRate = 0.;
+	// メッシュの原点と、カプセル底面の高さの差。足元が合っていれば 0。
+	double BodyOffsetCm = 0.;
 };
 
 struct ZANKA_API FZankaFootMetrics

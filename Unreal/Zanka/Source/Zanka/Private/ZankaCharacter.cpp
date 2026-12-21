@@ -116,6 +116,9 @@ void AZankaCharacter::FitBody()
 			}
 		}
 	}
+	// 屈み始めはエンジンが相対位置だけを直接書き換える（既定の足元が 0 のため +35 cm になる）。
+	// 世界行列が古いままだと、設定先が今の位置と同じに見えて SetRelativeLocation が何もしない。先に行列を合わせる。
+	GetMesh()->UpdateComponentToWorld();
 	GetMesh()->SetRelativeLocationAndRotation(FVector(0, 0, -Capsule->GetUnscaledCapsuleHalfHeight()),
 		FRotator(0, S.BodyYawOffsetDeg, 0));
 	CacheInitialMeshOffset(GetMesh()->GetRelativeLocation(), GetMesh()->GetRelativeRotation());

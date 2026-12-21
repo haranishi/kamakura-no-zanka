@@ -34,6 +34,8 @@ struct FStep
 };
 
 constexpr int32 Hz = FZankaFootMetrics::Hz;
+// 足元の高さのずれの許容（cm）。床へのめり込みや浮きを 1 cm 以内に。
+constexpr double BodyOffsetLimitCm = 1.;
 constexpr FStep Steps[] = {
 	{TEXT("idle"), EInput::Idle, 6 * Hz},
 	{TEXT("walk"), EInput::Walk, 4 * Hz},
@@ -190,6 +192,8 @@ void AZankaMotionProbe::Tick(float Dt)
 	Now.Feet[1] = Mesh->GetSocketTransform(RightFoot, RTS_World);
 	Now.SpeedCmS = Hero->GetVelocity().Size2D();
 	Now.CrouchRate = Hero->Locomotion->GetCrouchRate();
+	Now.BodyOffsetCm = FMath::Abs(Mesh->GetComponentLocation().Z -
+		(Hero->GetActorLocation().Z - Hero->GetCapsuleComponent()->GetScaledCapsuleHalfHeight()));
 	if (Now.Feet[0].ContainsNaN() || Now.Feet[1].ContainsNaN() || !Hero->GetCharacterMovement()->IsMovingOnGround())
 	{
 		Finish(TEXT("足首の座標が不正か、主人公が足場を離れました"));
@@ -242,6 +246,7 @@ void AZankaMotionProbe::Finish(const FString& Error)
 	bool bSlide = Error.IsEmpty();
 	bool bAngles = Error.IsEmpty();
 	bool bStop = Error.IsEmpty();
+	bool bBody = Error.IsEmpty();
 	bool bValid = Error.IsEmpty();
 	if (!bValid)
 	{
@@ -252,6 +257,12 @@ void AZankaMotionProbe::Finish(const FString& Error)
 	{
 		const TSharedRef<FJsonObject> Stages = MakeShared<FJsonObject>();
 		const TConstArrayView<FZankaFootSample> All(Samples);
+		// 屈みの開始でエンジンが体の高さを書き換え、足元が 90 cm 浮いたことがある。足元の高さが全コマで合っていること。
+		double MaxBodyOffset = 0.;
+		for (const FZankaFootSample& Sample : All) MaxBodyOffset = FMath::Max(MaxBodyOffset, Sample.BodyOffsetCm);
+		bBody = MaxBodyOffset <= BodyOffsetLimitCm;
+		Report->SetNumberField(TEXT("max_body_offset_cm"), MaxBodyOffset);
+		Report->SetNumberField(TEXT("body_offset_limit_cm"), BodyOffsetLimitCm);
 		int32 StartIndex = 0;
 		for (int32 I = 0; I < int32(UE_ARRAY_COUNT(Steps)); ++I)
 		{
@@ -361,7 +372,8 @@ void AZankaMotionProbe::Finish(const FString& Error)
 	Report->SetBoolField(TEXT("slide_pass"), bSlide);
 	Report->SetBoolField(TEXT("angle_pass"), bAngles);
 	Report->SetBoolField(TEXT("stop_pass"), bStop);
-	const bool bPassed = bValid && bSlide && bAngles && bStop;
+	Report->SetBoolField(TEXT("body_pass"), bBody);
+	const bool bPassed = bValid && bSlide && bAngles && bStop && bBody;
 	Report->SetBoolField(TEXT("pass"), bPassed);
 	FString Json;
 	const FString Directory = FPaths::Combine(FPaths::ProjectSavedDir(), TEXT("Evidence"));
@@ -371,8 +383,8 @@ void AZankaMotionProbe::Finish(const FString& Error)
 		IFileManager::Get().MakeDirectory(*Directory, true) &&
 		FFileHelper::SaveStringToFile(Json, *File, FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM);
 	if (!bSaved) UE_LOG(LogZanka, Error, TEXT("動きの測定結果を保存できません"));
-	UE_LOG(LogZanka, Display, TEXT("ZANKA_MOTION_RESULT %s slide=%d angle=%d stop=%d valid=%d saved=%d"),
-		bPassed && bSaved ? TEXT("pass") : TEXT("fail"), int32(bSlide), int32(bAngles), int32(bStop), int32(bValid), int32(bSaved));
+	UE_LOG(LogZanka, Display, TEXT("ZANKA_MOTION_RESULT %s slide=%d angle=%d stop=%d body=%d valid=%d saved=%d"),
+		bPassed && bSaved ? TEXT("pass") : TEXT("fail"), int32(bSlide), int32(bAngles), int32(bStop), int32(bBody), int32(bValid), int32(bSaved));
 	Destroy();
 }
 

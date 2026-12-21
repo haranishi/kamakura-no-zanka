@@ -48,8 +48,8 @@ float FZankaMotionMath::StepCrouch(float Alpha, bool bCrouched, float Dt)
 float FZankaMotionMath::CrouchRate(float SpeedCm, float CrouchSpeedCm, float FullRate)
 {
 	if (CrouchSpeedCm <= 0.f) return 0.f;
-	// hero.json の Cautious_Crouch_Walk_Forward.avgSpeed は 1.7062 m/s。
-	const float Rate = FullRate > 0.f ? FullRate : CrouchSpeedCm / 170.62f;
+	// hero.json の CMU_CrouchWalk.avgSpeed は 0.784 m/s（接地中の足が滑らない速さ）。
+	const float Rate = FullRate > 0.f ? FullRate : CrouchSpeedCm / 78.4f;
 	return Rate * FMath::Clamp(SpeedCm / CrouchSpeedCm, 0.f, 1.f);
 }
 

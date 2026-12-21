@@ -3,6 +3,7 @@
 params.json（Evidence/params.json）: {"ids": ["hero", ...], "scale": 1.0,
   "blend": {"id": "hero", "samples": [["Alert", 0], ["Samurai_Walk", 150], ["CMU_Jog", 260], ["CMU_Run", 380]]}}
   blend は 1 件でも配列でもよい。"only_blend": true を足すと、取り込みは飛ばしてブレンドスペースだけ作る。
+  "only_anims": ["CMU_Walk", ...] を足すと、体と質感は触らず、その動き（A_<id>_<名前>.fbx）だけを取り込み直し、blend があればブレンドスペースも作り直す（ids の人物ぶん）。
   blend の samples は [動きの名前, 割り当てる速さ cm/s]。再生速度の倍率は 割り当てた速さ ÷ 動きの自然な速さ（JSON の speed / avgSpeed）で自動に入れる。
 ue_py.sh で流す。結果は Evidence/tmp/import_characters_result.json。
 注意: 親材質の質感パラメータには必ず既定の質感を入れる（空だと材質ごとコンパイルに失敗し、子まで市松になる）。"""
@@ -199,6 +200,27 @@ def blend_one(bl):
 
 
 def main():
+    if P.get('only_anims'):
+        for cid in (P.get('ids') or ['hero']):
+            sk = eal.load_asset('%s/%s/SK_%s' % (DEST, cid, cid))
+            if sk is None:
+                notes.append('体が無い: ' + cid)
+                continue
+            skeleton = sk.get_editor_property('skeleton')
+            got = {}
+            for clip in P['only_anims']:
+                f = os.path.join(CHARS, cid, 'A_%s_%s.fbx' % (cid, clip))
+                a = import_anim(cid, f, 'A_%s_%s' % (cid, clip), skeleton) if os.path.exists(f) else None
+                if a is None:
+                    notes.append('動きを取り込めない: ' + f)
+                    continue
+                got[clip] = round(float(a.get_editor_property('sequence_length')), 4)
+            result.setdefault('anims_imported', {})[cid] = got
+        if P.get('blend'):
+            for one in (P['blend'] if isinstance(P['blend'], list) else [P['blend']]):
+                blend_one(one)
+        eal.save_directory(DEST, only_if_is_dirty=True, recursive=True)
+        return
     if P.get('only_blend'):
         for one in (P['blend'] if isinstance(P['blend'], list) else [P['blend']]):
             blend_one(one)

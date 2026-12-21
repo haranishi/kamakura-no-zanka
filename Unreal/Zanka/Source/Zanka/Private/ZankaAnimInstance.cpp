@@ -224,9 +224,18 @@ void UZankaAnimInstance::NativePostEvaluateAnimation()
 		{
 			const auto& Left = Proxy.FootState.Feet[0];
 			const auto& Right = Proxy.FootState.Feet[1];
-			UE_LOG(LogZanka, Display, TEXT("ZANKA_IK %s left_cm=%.2f left_lock=%d left_alpha=%.2f right_cm=%.2f right_lock=%d right_alpha=%.2f"),
+			UE_LOG(LogZanka, Display, TEXT("ZANKA_IK %s left_cm=%.2f left_lock=%d left_alpha=%.2f right_cm=%.2f right_lock=%d right_alpha=%.2f drop_cm=%.2f floor_left_cm=%.2f floor_right_cm=%.2f"),
 				*GetNameSafe(GetOwningActor()), Left.MovedCm, int32(Left.Plant.bLocked), Left.Strength,
-				Right.MovedCm, int32(Right.Plant.bLocked), Right.Strength);
+				Right.MovedCm, int32(Right.Plant.bLocked), Right.Strength,
+				Proxy.FootState.DropCm, Left.FloorDeltaCm, Right.FloorDeltaCm);
+			if (const USkeletalMeshComponent* Body = GetOwningComponent())
+			{
+				const ACharacter* Owner = Cast<ACharacter>(Body->GetOwner());
+				UE_LOG(LogZanka, Display, TEXT("ZANKA_IK_BODY mesh_z=%.2f actor_z=%.2f mesh_rel_z=%.2f capsule_hh=%.2f crouched=%d move_mode=%d"),
+					Body->GetComponentLocation().Z, Owner ? Owner->GetActorLocation().Z : 0., Body->GetRelativeLocation().Z,
+					Owner ? Owner->GetCapsuleComponent()->GetScaledCapsuleHalfHeight() : 0., Owner ? int32(Owner->bIsCrouched) : -1,
+					Owner && Owner->GetCharacterMovement() ? int32(Owner->GetCharacterMovement()->MovementMode.GetValue()) : -1);
+			}
 		}
 	}
 }

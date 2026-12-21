@@ -43,7 +43,7 @@ bool FZankaCrouchBlendTest::RunTest(const FString&)
 	TestEqual(TEXT("立ち姿を越えない"), FZankaMotionMath::StepCrouch(Weight, false, 1.f), 0.f);
 	TestEqual(TEXT("停止中は屈みの姿勢を保持する"), FZankaMotionMath::CrouchRate(0, 90, .5f), 0.f);
 	TestEqual(TEXT("半速で歩けば倍率も半分"), FZankaMotionMath::CrouchRate(45, 90, .5f), .25f);
-	TestEqual(TEXT("自動なら速度変更に合わせる"), FZankaMotionMath::CrouchRate(120, 120, 0), 120.f / 170.62f, .0001f);
+	TestEqual(TEXT("自動なら速度変更に合わせる"), FZankaMotionMath::CrouchRate(120, 120, 0), 120.f / 78.4f, .0001f);
 	TestEqual(TEXT("設定速度がゼロでも有限"), FZankaMotionMath::CrouchRate(90, 0, .5f), 0.f);
 	return true;
 }
