@@ -154,8 +154,9 @@ tm = gs.n(unreal.MaterialExpressionTime)
 z_ = gs.ch(wp, 'b')
 t = gs.sat(gs.div(gs.sub(z_, gs.param('BaseZ', 0.0)), gs.param('PlumeH', 10000.0)))
 rise = gs.mul(tm, gs.vec(0, 0, -0.30))                       # 上へ流れる
-p1 = gs.add(gs.mul(wp, 0.0011), rise)
-p2 = gs.add(gs.mul(wp, 0.0029), gs.mul(rise, 2.2))
+seed3 = gs.mul(gs.vec(1.0, 0.63, 0.37), gs.param('Seed', 0.0))  # 煙の柱ごとにノイズの模様をずらす
+p1 = gs.add(gs.add(gs.mul(wp, 0.0011), rise), seed3)
+p2 = gs.add(gs.add(gs.mul(wp, 0.0029), gs.mul(rise, 2.2)), gs.mul(seed3, 1.7))
 n1 = gs.noise(p1, 1.0, 4)
 n2 = gs.noise(gs.add(p2, gs.vec(7.3, 3.1, 0)), 1.0, 3)
 n = gs.add(gs.mul(n1, 0.6), gs.mul(n2, 0.4))
@@ -164,7 +165,7 @@ fres = gs.n(unreal.MaterialExpressionFresnel)
 setp(fres, 'exponent', 1.35)
 soft = gs.pw(gs.one_minus(fres), 1.25)
 hfade = gs.mul(gs.sat(gs.mul(t, 14.0)), gs.sat(gs.mul(gs.one_minus(t), 2.6)))
-op_s = gs.mul(gs.sat(gs.mul(gs.mul(puff, soft), hfade)), 0.55)
+op_s = gs.mul(gs.sat(gs.mul(gs.mul(puff, soft), hfade)), gs.param('Density', 0.55))
 glow = gs.vec(1.6, 0.52, 0.14)
 grey = gs.vec(0.020, 0.016, 0.017)
 sunlit = gs.vec(0.22, 0.095, 0.066)
@@ -234,7 +235,19 @@ for i, f in enumerate(scene['atmosphere']['fires']):
     east, north, r, s = f['x'], f['y'], f['radius_m'], f['strength']
     z = ground(north, east)
     x_cm, y_cm = north * 100.0, east * 100.0
-    H = smoke_h * (0.55 + 0.45 * s)
+    def hv(salt):
+        """柱ごとに決まる 0〜1 の疑似乱数（作り直しても同じ）"""
+        hh = math.sin(i * 12.9898 + salt * 78.233) * 43758.5453
+        return hh - math.floor(hh)
+    vary = PARAMS.get('smoke_variation', 1.0)
+    # 煙の柱ごとに高さ・傾き・曲がり方・太さ・濃さを変える。三本が同じ型の複製に見えないように。
+    H = smoke_h * (0.55 + 0.45 * s) * (1.0 + vary * (hv(1) - 0.5) * 0.7)
+    lean_k = PARAMS.get('smoke_lean', 0.28) * (1.0 + vary * (hv(2) - 0.35) * 1.6)
+    lean_pow = 1.35 + vary * hv(3) * 0.9
+    wind_deg = PARAMS.get('smoke_wind_deg', 90.0) + vary * (hv(4) - 0.5) * 50.0      # 0=北 90=東
+    top_k = 0.07 + vary * hv(5) * 0.09
+    dens = PARAMS.get('smoke_density', 0.55) * (1.0 + vary * (hv(6) - 0.5) * 0.6)
+    wx, wy = math.cos(math.radians(wind_deg)), math.sin(math.radians(wind_deg))   # 北=+X(UE) 東=+Y(UE)
     mi_path = '/Game/Zanka/Materials/FX'
     mi_name = 'MI_Smoke_%d' % i
     if eal.does_asset_exist('%s/%s' % (mi_path, mi_name)):
@@ -243,18 +256,24 @@ for i, f in enumerate(scene['atmosphere']['fires']):
     mi.set_editor_property('parent', msmoke)
     mel.set_material_instance_scalar_parameter_value(mi, 'BaseZ', float(z))
     mel.set_material_instance_scalar_parameter_value(mi, 'PlumeH', float(H))
+    mel.set_material_instance_scalar_parameter_value(mi, 'Seed', float(hv(7) * 97.0))
+    mel.set_material_instance_scalar_parameter_value(mi, 'Density', float(dens))
     mel.update_material_instance(mi)
     eal.save_loaded_asset(mi)
-    npuff = PARAMS.get('puffs', 16)
+    npuff = PARAMS.get('puffs', 22)
     for k in range(npuff):
         tk = (k / float(npuff - 1)) ** 1.1
         h1 = math.sin(i * 12.9898 + k * 78.233) * 43758.5453
         h2 = math.sin(i * 39.346 + k * 11.135) * 24634.6345
+        h3 = math.sin(i * 7.77 + k * 3.91) * 12345.6789
         j1, j2 = (h1 - math.floor(h1)) - 0.5, (h2 - math.floor(h2)) - 0.5
-        rad = (r * 100.0 * 0.45 + (H * 0.11 - r * 100.0 * 0.45) * (tk ** 0.85)) * (0.8 + 0.5 * (j1 + 0.5))
-        lean = H * PARAMS.get('smoke_lean', 0.28) * (tk ** 1.7)
-        px = x_cm + j1 * rad * 0.9
-        py = y_cm + lean + j2 * rad * 0.9
+        j3 = (h3 - math.floor(h3))
+        rad = (r * 100.0 * 0.45 + (H * top_k - r * 100.0 * 0.45) * (tk ** 0.85)) * (0.7 + 0.7 * j3)
+        lean = H * lean_k * (tk ** lean_pow)
+        # 上のほうほど、風の向きに横へ流れて薄くなる。横揺れも上ほど大きい。
+        sway = rad * (0.9 + 0.8 * tk)
+        px = x_cm + lean * wx + j1 * sway
+        py = y_cm + lean * wy + j2 * sway
         pz = z + tk * H
         mesh_actor('Smoke_%d_%02d' % (i, k), sphere, mi, (px, py, pz), (0, 0, 0), (2 * rad / 100.0, 2 * rad / 100.0, 2 * rad / 100.0))
     fw = r * 100.0 * 1.9 * flame_k

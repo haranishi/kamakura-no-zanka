@@ -167,66 +167,133 @@ if 'sky' in STAGES:
     done['sky'] = {'sun_bearing': sun_bearing, 'light_yaw': light_yaw, 'elevation': elev}
 
 # ---------------------------------------------------------------- sea
+# 海は「光らせるだけの材質」で描く（照明の計算に任せない）。波の傾きの和（解像できる波だけ）から、
+#  ① 空の映り込み（空の光の立体図を引く）② 低い夕日のきらめきの道（傾きがガウス分布のときの鏡面反射）③ 水の底の暗い色
+# を足す。遠くで画素より小さくなる波は消して、その分の傾きのばらつきを「きらめきの幅」へ回す（砂嵐のちらつきを出さない）。
 if 'sea' in STAGES:
     clear_stage('sea')
     path = '/Game/Zanka/Materials/M_Sea'
     if eal.does_asset_exist(path):
         eal.delete_asset(path)
-    ntex_path = '/Game/Zanka/Textures/T_Sea_N'
-    src = os.path.join(PROJ, 'Assets', 'Procedural', 'T_Sea_N.png')
-    if not eal.does_asset_exist(ntex_path):
-        t = unreal.AssetImportTask()
-        t.set_editor_property('filename', src)
-        t.set_editor_property('destination_path', '/Game/Zanka/Textures')
-        t.set_editor_property('destination_name', 'T_Sea_N')
-        t.set_editor_property('automated', True)
-        t.set_editor_property('save', False)
-        atools.import_asset_tasks([t])
-    ntex = load(ntex_path)
-    if ntex:
-        setp(ntex, 'srgb', False)
-        setp(ntex, 'compression_settings', unreal.TextureCompressionSettings.TC_NORMALMAP)
     m = atools.create_asset('M_Sea', '/Game/Zanka/Materials', unreal.Material, unreal.MaterialFactoryNew())
+    setp(m, 'shading_model', unreal.MaterialShadingModel.MSM_UNLIT)
+    setp(m, 'blend_mode', unreal.BlendMode.BLEND_OPAQUE)
+    setp(m, 'two_sided', True)
 
     def mn(cls, x, y):
         return mel.create_material_expression(m, cls, x, y)
 
-    wp = mn(unreal.MaterialExpressionWorldPosition, -1400, 0)
-    xy = mn(unreal.MaterialExpressionComponentMask, -1200, 0)
-    xy.set_editor_property('r', True); xy.set_editor_property('g', True)
-    mel.connect_material_expressions(wp, '', xy, '')
-    uv1 = mn(unreal.MaterialExpressionMultiply, -1000, -100); uv1.set_editor_property('const_b', 1.0 / 900.0)
-    uv2 = mn(unreal.MaterialExpressionMultiply, -1000, 150); uv2.set_editor_property('const_b', 1.0 / 210.0)
-    mel.connect_material_expressions(xy, '', uv1, 'A'); mel.connect_material_expressions(xy, '', uv2, 'A')
-    s1 = mn(unreal.MaterialExpressionTextureSample, -700, -100)
-    s2 = mn(unreal.MaterialExpressionTextureSample, -700, 150)
-    for s_, u_ in ((s1, uv1), (s2, uv2)):
-        s_.set_editor_property('texture', ntex)
-        s_.set_editor_property('sampler_type', unreal.MaterialSamplerType.SAMPLERTYPE_NORMAL)
-        s_.set_editor_property('sampler_source', unreal.SamplerSourceMode.SSM_WRAP_WORLD_GROUP_SETTINGS)
-        mel.connect_material_expressions(u_, '', s_, 'UVs')
-    mix = mn(unreal.MaterialExpressionLinearInterpolate, -450, 0); mix.set_editor_property('const_alpha', 0.4)
-    mel.connect_material_expressions(s1, 'RGB', mix, 'A'); mel.connect_material_expressions(s2, 'RGB', mix, 'B')
-    flat_a = mn(unreal.MaterialExpressionConstant3Vector, -450, 220); flat_a.set_editor_property('constant', unreal.LinearColor(0, 0, 1, 1))
-    flat = mn(unreal.MaterialExpressionLinearInterpolate, -250, 0)
-    mel.connect_material_expressions(flat_a, '', flat, 'A'); mel.connect_material_expressions(mix, '', flat, 'B')
-    flat.set_editor_property('const_alpha', PARAMS.get('sea_wave', 0.55))
-    mel.connect_material_property(flat, '', unreal.MaterialProperty.MP_NORMAL)
-    rough = mn(unreal.MaterialExpressionConstant, -250, 300); rough.set_editor_property('r', PARAMS.get('sea_roughness', 0.07))
-    mel.connect_material_property(rough, '', unreal.MaterialProperty.MP_ROUGHNESS)
-    spec = mn(unreal.MaterialExpressionConstant, -250, 400); spec.set_editor_property('r', 0.5)
-    mel.connect_material_property(spec, '', unreal.MaterialProperty.MP_SPECULAR)
-    bc = mn(unreal.MaterialExpressionConstant3Vector, -250, -250)
-    bc.set_editor_property('constant', unreal.LinearColor(0.006, 0.02, 0.026, 1))
-    mel.connect_material_property(bc, '', unreal.MaterialProperty.MP_BASE_COLOR)
+    def custom(code, names, out_type, x, y, desc):
+        node = mn(unreal.MaterialExpressionCustom, x, y)
+        node.set_editor_property('code', code)
+        node.set_editor_property('output_type', out_type)
+        node.set_editor_property('description', desc)
+        ins = []
+        for nm in names:
+            ci = unreal.CustomInput()
+            ci.set_editor_property('input_name', nm)
+            ins.append(ci)
+        node.set_editor_property('inputs', ins)
+        return node
+
+    def link(src, dst, pin, out=''):
+        ok = mel.connect_material_expressions(src, out, dst, pin)
+        if not ok:
+            notes.append('海の材質: 接続に失敗 -> %s' % pin)
+
+    SP = {
+        'slope': PARAMS.get('sea_slope_rms', 0.13),          # 波の傾きの標準偏差（0.13 ≒ 風 6 m/s）
+        'swell': math.radians(PARAMS.get('sea_swell_to_deg', 5.0)),   # 波が進む向き（北=+X, 東=+Y）
+        'lmin': PARAMS.get('sea_lmin_cm', 250.0),
+        'lmax': PARAMS.get('sea_lmax_cm', 60000.0),
+        'pix': PARAMS.get('sea_pix_angle', 0.0012),           # 一画素の見込み角（ラジアン）
+        'sigmin': PARAMS.get('sea_sig_min', 0.05),            # 解像しない細かいさざ波の傾きのばらつき
+        'sigref': PARAMS.get('sea_sig_ref', 0.13),
+        'glint': PARAMS.get('sea_glint_k', 3.0),
+        'f0': PARAMS.get('sea_f0', 0.02),
+        'sky_gain': PARAMS.get('sea_sky_gain', 0.1),   # 空の光の強さ12で調整（強さに比例して海が明るくなる）
+        'body': PARAMS.get('sea_body', [0.004, 0.012, 0.018]),
+        'sky_rough': PARAMS.get('sea_sky_rough', 0.12),
+    }
+    WAVE_CODE = """
+float3 Vn = normalize(CamPos - WPos);
+float graze = max(abs(Vn.z), 0.02);
+float foot = max(PixDepth, 1.0) * %(pix)f / graze;
+float2 slope = float2(0.0, 0.0);
+float lost = 0.0;
+float Tm = fmod(TimeS, 3600.0);
+for (int i = 0; i < 14; i++)
+{
+    float fi = (float)i;
+    float lambda = %(lmin)f * pow(%(lmax)f / %(lmin)f, fi / 13.0);
+    float k = 6.2831853 / lambda;
+    float ang = %(swell)f + (frac(sin(fi * 12.9898 + 1.7) * 43758.5453) - 0.5) * 1.5;
+    float2 d = float2(cos(ang), sin(ang));
+    float om = sqrt(981.0 * k);
+    float ph = frac(sin(fi * 78.233 + 3.1) * 12345.6789) * 6.2831853;
+    float A = %(slope)f * sqrt(2.0 / 14.0);
+    float vis = saturate((0.5 - foot / lambda) / 0.25);
+    float arg = k * dot(d, WPos.xy) - om * Tm + ph;
+    slope += d * (A * cos(arg) * vis);
+    lost += 0.5 * A * A * (1.0 - vis * vis);
+}
+""" % SP
+    wp = mn(unreal.MaterialExpressionWorldPosition, -1500, 0)
+    cam = mn(unreal.MaterialExpressionCameraPositionWS, -1500, 120)
+    tm = mn(unreal.MaterialExpressionTime, -1500, 240)
+    pd = mn(unreal.MaterialExpressionPixelDepth, -1500, 360)
+    cv = mn(unreal.MaterialExpressionCameraVectorWS, -1500, 480)
+    sdir = mn(unreal.MaterialExpressionSkyAtmosphereLightDirection, -1500, 600)
+    sill = mn(unreal.MaterialExpressionSkyAtmosphereLightIlluminance, -1500, 720)
+    # 波: 出力 = (傾き x, 傾き y, 解像できずに失った分の分散, 0)
+    wv = custom(WAVE_CODE + "return float4(slope, lost, 0.0);",
+                ['WPos', 'CamPos', 'TimeS', 'PixDepth'], unreal.CustomMaterialOutputType.CMOT_FLOAT4, -1100, 200, 'sea waves')
+    link(wp, wv, 'WPos'); link(cam, wv, 'CamPos'); link(tm, wv, 'TimeS'); link(pd, wv, 'PixDepth')
+    # 反射の向き（空の光の立体図を引くために）
+    rdir = custom("""
+float3 n = normalize(float3(-Wv.x, -Wv.y, 1.0));
+float3 R = reflect(-normalize(ViewV), n);
+R.z = max(R.z, 0.02);
+return normalize(R);
+""", ['Wv', 'ViewV'], unreal.CustomMaterialOutputType.CMOT_FLOAT3, -800, 200, 'sea reflect dir')
+    link(wv, rdir, 'Wv'); link(cv, rdir, 'ViewV')
+    sky = mn(unreal.MaterialExpressionSkyLightEnvMapSample, -500, 200)
+    rr = mn(unreal.MaterialExpressionConstant, -800, 340); rr.set_editor_property('r', SP['sky_rough'])
+    link(rdir, sky, 'Direction'); link(rr, sky, 'Roughness')
+    final = custom("""
+float3 V = normalize(ViewV);
+float3 S = normalize(SunDir);
+if (S.z < 0.0) S = -S;
+float3 n = normalize(float3(-Wv.x, -Wv.y, 1.0));
+float NV = saturate(dot(n, V));
+float fres = %(f0)f + (1.0 - %(f0)f) * pow(1.0 - NV, 5.0);
+float3 col = SkyCol * fres * %(sky_gain)f;
+col += float3(%(b0)f, %(b1)f, %(b2)f) * (1.0 - fres);
+float3 H = normalize(V + S);
+float2 sReq = -H.xy / max(H.z, 0.05);
+float2 dl = sReq - Wv.xy;
+float sig2 = %(sigmin)f * %(sigmin)f + Wv.z;
+float g = exp(-dot(dl, dl) / (2.0 * sig2)) * (%(sigref)f * %(sigref)f) / sig2;
+float fh = %(f0)f + (1.0 - %(f0)f) * pow(1.0 - saturate(dot(V, H)), 5.0);
+col += SunCol * (g * fh * %(glint)f);
+return col;
+""" % dict(SP, b0=SP['body'][0], b1=SP['body'][1], b2=SP['body'][2]),
+        ['Wv', 'ViewV', 'SunDir', 'SunCol', 'SkyCol'], unreal.CustomMaterialOutputType.CMOT_FLOAT3, -150, 200, 'sea color')
+    link(wv, final, 'Wv'); link(cv, final, 'ViewV'); link(sdir, final, 'SunDir'); link(sill, final, 'SunCol'); link(sky, final, 'SkyCol')
+    mel.connect_material_property(final, '', unreal.MaterialProperty.MP_EMISSIVE_COLOR)
     mel.recompile_material(m)
     eal.save_loaded_asset(m)
     plane = load('/Engine/BasicShapes/Plane.Plane')
     sea = spawn(unreal.StaticMeshActor, 'sea', 'Sea', loc=(0, 0, 0))
     sea.static_mesh_component.set_static_mesh(plane)
-    sea.set_actor_scale3d(unreal.Vector(PARAMS.get('sea_scale', 3000.0), PARAMS.get('sea_scale', 3000.0), 1.0))
+    sea.set_actor_scale3d(unreal.Vector(PARAMS.get('sea_scale', 120000.0), PARAMS.get('sea_scale', 120000.0), 1.0))
     sea.static_mesh_component.set_material(0, m)
     sea.static_mesh_component.set_editor_property('cast_shadow', False)
+    # 光る海を Lumen の照明源にしない（巨大な発光面が岸の丘を正面から照らし、逆光の陰影が消える）。
+    setp(sea.static_mesh_component, 'affect_dynamic_indirect_lighting', PARAMS.get('sea_lights_scene', False))
+    setp(sea.static_mesh_component, 'affect_distance_field_lighting', False)
+    # 空の光の取り込み（リアルタイム撮影）にも映さない。映すと光る海が「明るい足元」になり、丘の影の面まで照らす。
+    setp(sea.static_mesh_component, 'visible_in_real_time_sky_captures', PARAMS.get('sea_in_sky_capture', False))
     done['sea'] = 'ok'
 
 # ---------------------------------------------------------------- trees
