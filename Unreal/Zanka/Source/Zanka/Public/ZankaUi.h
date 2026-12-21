@@ -27,6 +27,8 @@ public:
 	/** 会話。入力を止めて読む用。話し手と本文（1 画面ぶん）を出す。bLast なら「送る」の表示を「閉じる」にする。送る入力は呼び出し側が受ける。 */
 	void ShowDialogue(const FText& Speaker, const FText& Body, bool bLast);
 	void HideDialogue();
+	/** 会話の枠が画面下端から占める論理高さの割合（0〜1）。未表示やレイアウト前は既定の割合を返す。 */
+	float DialogueBottomRatio() const;
 
 	/** 掛け合いの字幕。入力を止めない。Seconds 秒で自動で消える。重なったら後のものが前を置き換える。 */
 	void ShowCaption(const FText& Speaker, const FText& Body, float Seconds);

@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Ui/ZankaUiMath.h"
 #include "Ui/ZankaWidgets.h"
 #include "ZankaUi.h"
 #include "InputCoreTypes.h"
@@ -53,6 +54,7 @@ namespace ZankaWidgets
 			];
 		}
 
+		const TSharedRef<FZankaUiMath::FStickAxis> StickY = MakeShared<FZankaUiMath::FStickAxis>();
 		return SNew(SZankaModal)
 			.KeyHandler([Choose, Selected, Count](const FKeyEvent& Event)
 			{
@@ -63,6 +65,14 @@ namespace ZankaWidgets
 					*Selected = (*Selected + 1) % Count;
 				else if (!Event.IsRepeat() && (Key == EKeys::Enter || Key == EKeys::Gamepad_FaceButton_Bottom))
 					Choose(*Selected);
+				return FReply::Handled();
+			})
+			.AnalogHandler([Selected, Count, StickY](const FAnalogInputEvent& Event)
+			{
+				if (Event.GetKey() != EKeys::Gamepad_LeftY) return FReply::Unhandled();
+				const int Direction = StickY->Step(Event.GetAnalogValue());
+				if (Direction > 0) *Selected = (*Selected + Count - 1) % Count;
+				else if (Direction < 0) *Selected = (*Selected + 1) % Count;
 				return FReply::Handled();
 			})
 			[

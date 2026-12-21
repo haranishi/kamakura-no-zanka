@@ -187,7 +187,12 @@ FZankaStoryFrame FZankaStoryFlow::Step(FVector2D Hero, const TMap<FString, FVect
 			if (++Line == Lines.Num())
 			{
 				Line = INDEX_NONE;
-				if (!bArrival) Frame.SaveBeat = Data->Beat(++Done);
+				if (!bArrival)
+				{
+					Frame.SaveBeat = Data->Beat(++Done);
+					Frame.bHasTalkStart = true;
+					Frame.TalkStart = TalkStart;
+				}
 				bArrival = false;
 			}
 		}
@@ -213,7 +218,11 @@ FZankaStoryFrame FZankaStoryFlow::Step(FVector2D Hero, const TMap<FString, FVect
 		else Frame.bWait = true;
 		if (bNear && Frame.FollowTargets.Num() != 2) Frame.bWait = true;
 	}
-	if (Line == INDEX_NONE && bNear && !Frame.bWait && bPressed) Line = 0;
+	if (Line == INDEX_NONE && bNear && !Frame.bWait && bPressed)
+	{
+		Line = 0;
+		TalkStart = Hero;
+	}
 	if (Line != INDEX_NONE)
 	{
 		const auto& Lines = bArrival ? Data->Arrival : Stop.Lines;

@@ -1,5 +1,7 @@
 #include "Ui/ZankaUiMath.h"
 #include "CoreMinimal.h"
+#include <cmath>
+#include <limits>
 
 #if WITH_DEV_AUTOMATION_TESTS
 #include "Misc/AutomationTest.h"
@@ -87,6 +89,167 @@ bool FZankaUiPadStep::RunTest(const FString& Parameters)
 	const auto Brake = FZankaUiMath::Brake;
 	TestEqual(TEXT("減速は一押しで180増える"), Brake.FromSlider(Brake.PadStep()), Brake.Low + 180.f);
 	TestEqual(TEXT("マウスは最小単位を保つ"), Brake.FromSlider(1.f / 3600.f), Brake.Low + 1.f);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FZankaUiStickStep, "Zanka.Ui.StickStep",
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
+bool FZankaUiStickStep::RunTest(const FString& Parameters)
+{
+	FZankaUiMath::FStickAxis Stick;
+	TestEqual(TEXT("しきい値未満は動かない"), Stick.Step(.59f), 0);
+	TestEqual(TEXT("負のしきい値未満も動かない"), Stick.Step(-.59f), 0);
+	TestEqual(TEXT("上に倒すと一度だけ動く"), Stick.Step(.6f), 1);
+	TestEqual(TEXT("倒しっぱなしでは進まない"), Stick.Step(.95f), 0);
+	TestEqual(TEXT("戻りしきい値の外では解除されない"), Stick.Step(.31f), 0);
+	TestEqual(TEXT("未解除のまま再度倒しても動かない"), Stick.Step(.8f), 0);
+	TestEqual(TEXT("中央へ戻すと解除される"), Stick.Step(.3f), 0);
+	TestEqual(TEXT("解除後は再び上へ動く"), Stick.Step(.6f), 1);
+	TestEqual(TEXT("中央へ戻す"), Stick.Step(0.f), 0);
+	TestEqual(TEXT("下に倒すと一度だけ動く"), Stick.Step(-.6f), -1);
+	TestEqual(TEXT("下へ倒しっぱなしでは進まない"), Stick.Step(-1.f), 0);
+	TestEqual(TEXT("負側も戻りしきい値の外では解除されない"), Stick.Step(-.31f), 0);
+	TestEqual(TEXT("未解除のまま再度下へ倒しても動かない"), Stick.Step(-.9f), 0);
+	TestEqual(TEXT("負側も中央へ戻すと解除される"), Stick.Step(-.3f), 0);
+	TestEqual(TEXT("解除後は再び下へ動く"), Stick.Step(-.7f), -1);
+	TestEqual(TEXT("中央へ戻す"), Stick.Step(0.f), 0);
+	TestEqual(TEXT("非数では動かない"), Stick.Step(std::numeric_limits<float>::quiet_NaN()), 0);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FZankaUiConversationFrame, "Zanka.Ui.ConversationFrame",
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
+bool FZankaUiConversationFrame::RunTest(const FString& Parameters)
+{
+	constexpr float Pi = 3.14159265358979323846f;
+	TestEqual(TEXT("16:9 は論理割合そのまま"), FZankaUiMath::ScreenBottomRatio(.32f, 16.f / 9.f), .32f);
+	TestTrue(TEXT("16:10 は下余白分だけ上がる"), FZankaUiMath::ScreenBottomRatio(.32f, 16.f / 10.f) > .32f);
+	for (const float Aspect : {16.f / 9.f, 16.f / 10.f})
+	{
+		const float BoxTop = FZankaUiMath::ScreenBottomRatio(FZankaUiMath::DefaultDialogueBottomRatio, Aspect);
+		for (const float Fov : {60.f, 80.f, 110.f})
+		{
+			const float HalfH = 90.f;
+			const auto Cam = FZankaUiMath::ConversationFrame(
+				FZankaUiMath::DefaultDialogueBottomRatio, Fov, Aspect, HalfH, 320.f);
+			const float PitchRad = Cam.PitchDeg * (Pi / 180.f);
+			const float CosP = std::cos(PitchRad);
+			const float SinP = std::sin(PitchRad);
+			const float TanHalfV = std::tan(Fov * .5f * (Pi / 180.f)) / Aspect;
+			const float FootRatio = .5f * (1.f + (-HalfH * CosP - Cam.SocketOffsetZCm) / ((Cam.DistanceCm - HalfH * SinP) * TanHalfV));
+			const float HeadRatio = .5f * (1.f + (HalfH * CosP - Cam.SocketOffsetZCm) / ((Cam.DistanceCm + HalfH * SinP) * TanHalfV));
+			const float CamHeight = HalfH - Cam.DistanceCm * SinP + Cam.SocketOffsetZCm * CosP;
+			TestTrue(TEXT("足元が会話枠の上端より上"), FootRatio > BoxTop + .02f);
+			TestTrue(TEXT("頭頂が画面の上端より下"), HeadRatio < .92f);
+			TestTrue(TEXT("カメラが地面より上に保たれる"), CamHeight > 100.f);
+		}
+	}
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FZankaUiStickReverse, "Zanka.Ui.StickReverse",
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
+bool FZankaUiStickReverse::RunTest(const FString& Parameters)
+{
+	FZankaUiMath::FStickAxis Stick;
+	TestEqual(TEXT("上へ倒すと 1 回動く"), Stick.Step(.8f), 1);
+	TestEqual(TEXT("中央を通らず下へ一気に反転するとそのコマで 1 回だけ下へ動く"), Stick.Step(-.8f), -1);
+	TestEqual(TEXT("反転後に下へ倒しっぱなしなら連続しない"), Stick.Step(-.8f), 0);
+	TestEqual(TEXT("中央を通らず上へ一気に反転するとそのコマで 1 回だけ上へ動く"), Stick.Step(.8f), 1);
+	TestEqual(TEXT("再反転後に上へ倒しっぱなしなら連続しない"), Stick.Step(.8f), 0);
+	TestEqual(TEXT("反対側のしきい値未満まで戻すと保持を解除する"), Stick.Step(-.4f), 0);
+	TestEqual(TEXT("解除後に下しきい値で 1 回動く"), Stick.Step(-.6f), -1);
+	TestEqual(TEXT("保持中の非数では動かず解除もしない"), Stick.Step(std::numeric_limits<float>::quiet_NaN()), 0);
+	TestEqual(TEXT("非数の直後も同じ側の倒しっぱなしは抑える"), Stick.Step(-.8f), 0);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FZankaUiConversationPartnerHeight, "Zanka.Ui.ConversationPartnerHeight",
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
+bool FZankaUiConversationPartnerHeight::RunTest(const FString& Parameters)
+{
+	const float Aspect = 16.f / 9.f;
+	const float FovDeg = 80.f;
+	const float BoxTop = FZankaUiMath::ScreenBottomRatio(FZankaUiMath::DefaultDialogueBottomRatio, Aspect);
+	for (const float HalfH : {86.f, 90.f})
+	{
+		for (const float DeltaZ : {-200.f, -100.f, 100.f, 200.f})
+		{
+			for (const float Forward : {164.f, 200.f})
+			{
+				const FZankaUiMath::FConversationSubject Partner{Forward, DeltaZ, HalfH};
+				const auto Cam = FZankaUiMath::ConversationFrame(
+					FZankaUiMath::DefaultDialogueBottomRatio, FovDeg, Aspect, HalfH, 320.f, &Partner, 1);
+				const float HeroFoot = FZankaUiMath::ProjectConversationRatio(Cam, FovDeg, Aspect, 0.f, -HalfH);
+				const float HeroHead = FZankaUiMath::ProjectConversationRatio(Cam, FovDeg, Aspect, 0.f, HalfH);
+				const float PartnerFoot = FZankaUiMath::ProjectConversationRatio(Cam, FovDeg, Aspect, Forward, DeltaZ - HalfH);
+				const float PartnerHead = FZankaUiMath::ProjectConversationRatio(Cam, FovDeg, Aspect, Forward, DeltaZ + HalfH);
+				TestTrue(TEXT("主人公の足元が会話枠の上端より上"), HeroFoot > BoxTop);
+				TestTrue(TEXT("相手の足元が会話枠の上端より上"), PartnerFoot > BoxTop);
+				TestTrue(TEXT("主人公の頭頂が画面内に収まる"), HeroHead > 0.f && HeroHead < 1.f);
+				TestTrue(TEXT("相手の頭頂が画面内に収まる"), PartnerHead > 0.f && PartnerHead < 1.f);
+			}
+		}
+	}
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FZankaUiConversationUltraWide, "Zanka.Ui.ConversationUltraWide",
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
+bool FZankaUiConversationUltraWide::RunTest(const FString& Parameters)
+{
+	for (const float Aspect : {4.f / 3.f, 16.f / 9.f, 21.f / 9.f, 32.f / 9.f})
+	{
+		const float BoxTop = FZankaUiMath::ScreenBottomRatio(FZankaUiMath::DefaultDialogueBottomRatio, Aspect);
+		for (const float FovDeg : {60.f, 80.f, 100.f})
+		{
+			for (const float HalfH : {86.f, 90.f})
+			{
+				const auto Cam = FZankaUiMath::ConversationFrame(
+					FZankaUiMath::DefaultDialogueBottomRatio, FovDeg, Aspect, HalfH, 320.f);
+				const float HeadRatio = FZankaUiMath::ProjectConversationRatio(Cam, FovDeg, Aspect, 0.f, HalfH);
+				const float FootRatio = FZankaUiMath::ProjectConversationRatio(Cam, FovDeg, Aspect, 0.f, -HalfH);
+				TestTrue(TEXT("頭頂が画面内（0〜100%）に収まる"), HeadRatio > 0.f && HeadRatio < 1.f);
+				TestTrue(TEXT("距離が上限以内"), Cam.DistanceCm <= FZankaUiMath::MaxConversationDistanceCm);
+				if (Cam.DistanceCm < FZankaUiMath::MaxConversationDistanceCm - .1f)
+				{
+					TestTrue(TEXT("距離上限未満なら足元も枠の上"), FootRatio > BoxTop);
+				}
+			}
+		}
+	}
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FZankaUiConversationBounds, "Zanka.Ui.ConversationBounds",
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
+bool FZankaUiConversationBounds::RunTest(const FString& Parameters)
+{
+	const float Nan = std::numeric_limits<float>::quiet_NaN();
+	const float Inf = std::numeric_limits<float>::infinity();
+	const float Cases[] = {0.f, -1.f, -1e6f, Nan, Inf, -Inf, 1e30f, -1e30f};
+	auto CheckFinite = [this](const FZankaUiMath::FConversationCamera& Cam)
+	{
+		TestTrue(TEXT("ピッチが有限"), std::isfinite(Cam.PitchDeg));
+		TestTrue(TEXT("距離が有限かつ正で上限以内"),
+			std::isfinite(Cam.DistanceCm) && Cam.DistanceCm > 0.f
+			&& Cam.DistanceCm <= FZankaUiMath::MaxConversationDistanceCm);
+		TestTrue(TEXT("縦ずらしが有限"), std::isfinite(Cam.SocketOffsetZCm));
+	};
+	for (const float Bad : Cases)
+	{
+		CheckFinite(FZankaUiMath::ConversationFrame(Bad, 80.f, 16.f / 9.f, 90.f, 320.f));
+		CheckFinite(FZankaUiMath::ConversationFrame(.32f, Bad, 16.f / 9.f, 90.f, 320.f));
+		CheckFinite(FZankaUiMath::ConversationFrame(.32f, 80.f, Bad, 90.f, 320.f));
+		CheckFinite(FZankaUiMath::ConversationFrame(.32f, 80.f, 16.f / 9.f, Bad, 320.f));
+		CheckFinite(FZankaUiMath::ConversationFrame(.32f, 80.f, 16.f / 9.f, 90.f, Bad));
+		CheckFinite(FZankaUiMath::ConversationFrame(Bad, Bad, Bad, Bad, Bad));
+		const FZankaUiMath::FConversationSubject BadPartner{Bad, Bad, Bad};
+		CheckFinite(FZankaUiMath::ConversationFrame(.32f, 80.f, 16.f / 9.f, 90.f, 320.f, &BadPartner, 1));
+	}
+	const FZankaUiMath::FConversationSubject ValidPartner{200.f, 0.f, 90.f};
+	CheckFinite(FZankaUiMath::ConversationFrame(.32f, 80.f, 16.f / 9.f, 90.f, 320.f, nullptr, 5));
+	CheckFinite(FZankaUiMath::ConversationFrame(.32f, 80.f, 16.f / 9.f, 90.f, 320.f, &ValidPartner, -1));
 	return true;
 }
 #endif

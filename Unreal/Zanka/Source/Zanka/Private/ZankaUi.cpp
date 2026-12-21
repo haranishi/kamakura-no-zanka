@@ -3,6 +3,7 @@
 #include "Ui/ZankaBanner.h"
 #include "Ui/ZankaPause.h"
 #include "Ui/ZankaTimedPanel.h"
+#include "Ui/ZankaUiMath.h"
 #include "Ui/ZankaWidgets.h"
 #include "ZankaCharacter.h"
 #include "ZankaSettings.h"
@@ -19,8 +20,12 @@
 
 struct UZankaUi::FImpl
 {
+	static constexpr float DialogueBottomPadding = 28.f;
+	static constexpr float DialogueTopPadding = 12.f;
+
 	TWeakObjectPtr<UGameViewportClient> Viewport;
 	TWeakObjectPtr<APlayerController> InputOwner;
+	FDelegateHandle ActivationHandle;
 	bool bPreviousCursor = false;
 	TSharedPtr<SOverlay> Root;
 	TSharedPtr<STextBlock> Objective;
@@ -54,30 +59,54 @@ struct UZankaUi::FImpl
 			// 会話や幕は変化した時しか送られないので、表示中の内容と残り時間を引き継ぐ。
 			Ui.Impl->Detach();
 			Ui.Impl = MakeShared<FImpl>(MoveTemp(*Ui.Impl));
-			Ui.Impl->Attach(Client);
+			Ui.Impl->Attach(Ui, Client);
 			if (APlayerController* PC = Ui.Impl->InputOwner.Get())
 				Ui.Impl->Focus(PC, Ui.Impl->Pause ? Ui.Impl->PauseFocus : Ui.Impl->Banner);
 		}
 		if (!Ui.Impl)
 		{
 			Ui.Impl = MakeShared<FImpl>();
-			Ui.Impl->Attach(Client);
+			Ui.Impl->Attach(Ui, Client);
 		}
 		return Ui.Impl.Get();
 	}
 
 	void Detach()
 	{
+		if (ActivationHandle.IsValid())
+		{
+			if (FSlateApplication::IsInitialized())
+				FSlateApplication::Get().OnApplicationActivationStateChanged().Remove(ActivationHandle);
+			ActivationHandle.Reset();
+		}
 		if (UGameViewportClient* Client = Viewport.Get())
 			Client->RemoveViewportWidgetContent(Root.ToSharedRef());
 		Viewport.Reset();
 	}
 
-	void Attach(UGameViewportClient* Client)
+	void Attach(UZankaUi& Ui, UGameViewportClient* Client)
 	{
 		Viewport = Client;
 		if (!Root) BuildRoot();
 		Client->AddViewportWidgetContent(Root.ToSharedRef(), 100);
+		if (!ActivationHandle.IsValid() && FSlateApplication::IsInitialized())
+		{
+			const TWeakObjectPtr<UZankaUi> Owner(&Ui);
+			ActivationHandle = FSlateApplication::Get().OnApplicationActivationStateChanged().AddLambda(
+				[Owner](const bool bIsActive)
+				{
+					if (!bIsActive || !Owner.IsValid() || !Owner->Impl) return;
+					FImpl& View = *Owner->Impl;
+					const TSharedPtr<SWidget> Target = View.Pause ? View.PauseFocus : View.Banner;
+					if (!Target) return;
+					APlayerController* PC = View.InputOwner.Get();
+					if (!IsValid(PC) && Owner->GetGameInstance())
+						PC = Owner->GetGameInstance()->GetFirstLocalPlayerController();
+					if (IsValid(PC)) View.Focus(PC, Target);
+					if (FSlateApplication::IsInitialized())
+						FSlateApplication::Get().SetKeyboardFocus(Target, EFocusCause::SetDirectly);
+				});
+		}
 	}
 
 	void BuildRoot()
@@ -97,14 +126,14 @@ struct UZankaUi::FImpl
 			[
 				SNew(SBox).MaxDesiredWidth(640.f)[Objective.ToSharedRef()]
 			]
-			+ SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Bottom).Padding(36.f, 28.f)
+			+ SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Bottom).Padding(36.f, DialogueBottomPadding)
 			[
 				SNew(SVerticalBox)
 				+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center)[Prompt.ToSharedRef()]
 				+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center)[SAssignNew(Caption, SZankaTimedPanel)]
 				+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center)
 				[
-					SAssignNew(Dialogue, SBox).Padding(FMargin(0.f, 12.f, 0.f, 0.f))
+					SAssignNew(Dialogue, SBox).Padding(FMargin(0.f, DialogueTopPadding, 0.f, 0.f))
 				]
 			]);
 		Hud->SetVisibility(EVisibility::HitTestInvisible);
@@ -199,6 +228,21 @@ void UZankaUi::ShowDialogue(const FText& Speaker, const FText& Body, bool bLast)
 void UZankaUi::HideDialogue()
 {
 	if (Impl) Impl->Dialogue->SetVisibility(EVisibility::Collapsed);
+}
+
+float UZankaUi::DialogueBottomRatio() const
+{
+	if (Impl && Impl->Dialogue && Impl->Dialogue->GetVisibility() != EVisibility::Collapsed)
+	{
+		const float Height = static_cast<float>(Impl->Dialogue->GetDesiredSize().Y);
+		if (Height > FImpl::DialogueTopPadding)
+		{
+			const float Ratio = (FImpl::DialogueBottomPadding + Height - FImpl::DialogueTopPadding)
+				/ ZankaWidgets::LogicalHeight;
+			return FMath::Clamp(Ratio, .15f, .5f);
+		}
+	}
+	return FZankaUiMath::DefaultDialogueBottomRatio;
 }
 
 void UZankaUi::ShowCaption(const FText& Speaker, const FText& Body, float Seconds)

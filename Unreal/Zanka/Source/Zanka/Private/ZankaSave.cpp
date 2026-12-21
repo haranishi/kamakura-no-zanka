@@ -41,12 +41,22 @@ static bool Decode(const FString& Json, const FZankaStoryData& Data, FZankaSave&
 		|| !Number((*Values)[0], Save.Hero.X) || !Number((*Values)[1], Save.Hero.Y)
 		|| !Number((*Values)[2], Save.Hero.Z) || !Number((*Values)[3], Save.Yaw)
 		|| Save.Hero.GetAbsMax() > 50000. || FMath::Abs(Save.Yaw) > 360.) return false;
+	if (Root->HasField(TEXT("talk_start")))
+	{
+		const TArray<TSharedPtr<FJsonValue>>* TalkStart = nullptr;
+		if (!Root->TryGetArrayField(TEXT("talk_start"), TalkStart) || TalkStart->Num() != 2
+			|| !Number((*TalkStart)[0], Save.TalkStart.X) || !Number((*TalkStart)[1], Save.TalkStart.Y)
+			|| FMath::Max(FMath::Abs(Save.TalkStart.X), FMath::Abs(Save.TalkStart.Y)) > 50000.) return false;
+		Save.bHasTalkStart = true;
+	}
 	const int32 Done = Data.DoneAt(Save.Beat);
 	if (Done == INDEX_NONE || !Root->TryGetArrayField(TEXT("banter_played"), Values)) return false;
 	if (Done > 0)
 	{
 		const auto& Stop = Data.Stops[Done - 1];
-		if (FVector2D::Distance(FVector2D(Save.Hero), Stop.Center) > Stop.Radius + 100.) return false;
+		// 会話中の斜面滑りがあっても、開始位置が節目の近くかつ再開位置が開始位置から許容距離内であることを確かめる。
+		if (!FZankaSave::IsStopPositionValid(FVector2D(Save.Hero), Save.bHasTalkStart, Save.TalkStart,
+			Stop.Center, Stop.Radius)) return false;
 	}
 	for (const auto& V : *Values)
 	{
@@ -57,6 +67,19 @@ static bool Decode(const FString& Json, const FZankaStoryData& Data, FZankaSave&
 	}
 	return true;
 }
+}
+
+bool FZankaSave::IsStopPositionValid(FVector2D HeroPos, bool bHasStart, FVector2D StartPos,
+	FVector2D StopCenter, double StopRadius)
+{
+	if (!FMath::IsFinite(HeroPos.X) || !FMath::IsFinite(HeroPos.Y)
+		|| !FMath::IsFinite(StopCenter.X) || !FMath::IsFinite(StopCenter.Y)
+		|| !FMath::IsFinite(StopRadius) || StopRadius < 0.) return false;
+	const double StopLimit = StopRadius + 100.;
+	if (!bHasStart) return FVector2D::Distance(HeroPos, StopCenter) <= StopLimit;
+	if (!FMath::IsFinite(StartPos.X) || !FMath::IsFinite(StartPos.Y)) return false;
+	return FVector2D::Distance(StartPos, StopCenter) <= StopLimit
+		&& FVector2D::Distance(HeroPos, StartPos) <= MaxSlideAfterTalkCm;
 }
 
 bool FZankaSave::Decode(const FString& Json, const FZankaStoryData& Data, FZankaSave& Out)
@@ -90,6 +113,13 @@ bool FZankaSave::Write() const
 	Writer->WriteValue(Hero.Z);
 	Writer->WriteValue(Yaw);
 	Writer->WriteArrayEnd();
+	if (bHasTalkStart)
+	{
+		Writer->WriteArrayStart(TEXT("talk_start"));
+		Writer->WriteValue(TalkStart.X);
+		Writer->WriteValue(TalkStart.Y);
+		Writer->WriteArrayEnd();
+	}
 	Writer->WriteArrayStart(TEXT("banter_played"));
 	for (int32 Index : Played) Writer->WriteValue(Index);
 	Writer->WriteArrayEnd();

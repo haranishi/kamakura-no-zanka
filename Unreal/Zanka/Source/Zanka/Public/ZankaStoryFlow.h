@@ -15,6 +15,8 @@ struct FZankaStoryFrame
 	bool bWait = false;
 	bool bCompleted = false;
 	FString SaveBeat;
+	bool bHasTalkStart = false;
+	FVector2D TalkStart = FVector2D::ZeroVector;
 	bool bSaveBanter = false;
 	TArray<FString> Visible;
 	TMap<FString, FVector2D> FollowTargets;
@@ -51,6 +53,7 @@ private:
 	float LineAge = 0;
 	bool bArrival = false;
 	bool bFirst = true;
+	FVector2D TalkStart = FVector2D::ZeroVector;
 
 	TArray<float> Waited;
 	TArray<int32> PlayedIndices;

@@ -42,7 +42,12 @@ private:
 	float WarmQuiet = 0.f;
 	int32 WarmShown = -1;
 	bool bFrameConversation = false;
+	bool bRestoreCamera = false;
+	bool bHasSavedCameraPitch = false;
+	bool bHasLastRestoredPitch = false;
 	float ConversationYaw = 0.f;
+	float SavedCameraPitch = 0.f;
+	float LastRestoredPitch = 0.f;
 
 	UFUNCTION() void InteractPressed();
 	UFUNCTION() void ReturnedToSafe();
@@ -59,4 +64,6 @@ private:
 	void Save(const FZankaStoryFrame& Frame);
 	void AimConversationCamera();
 	void FrameConversation(float DeltaSeconds);
+	void RestoreConversationCamera(float DeltaSeconds);
+	void ResetConversationCamera();
 };

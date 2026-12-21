@@ -1,13 +1,16 @@
 #include "ZankaStoryDirector.h"
 
+#include "Ui/ZankaUiMath.h"
 #include "Zanka.h"
 #include "ZankaCharacter.h"
 #include "ZankaMotionMath.h"
 #include "ZankaNpc.h"
 #include "ZankaSafeReturnComponent.h"
+#include "ZankaSettings.h"
 #include "ZankaUi.h"
 #include "ZankaWalkBot.h"
 #include "AssetCompilingManager.h"
+#include "Camera/CameraComponent.h"
 #include "CollisionQueryParams.h"
 #include "Components/CapsuleComponent.h"
 #include "Engine/GameInstance.h"
@@ -16,6 +19,7 @@
 #include "GameFramework/CharacterMovementComponent.h"
 #include "GameFramework/Controller.h"
 #include "GameFramework/PlayerController.h"
+#include "GameFramework/SpringArmComponent.h"
 #include "Kismet/GameplayStatics.h"
 #include "HAL/IConsoleManager.h"
 #include "Misc/CommandLine.h"
@@ -68,6 +72,7 @@ void AZankaStoryDirector::ReturnedToSafe()
 
 void AZankaStoryDirector::BindHero(AZankaCharacter* Player)
 {
+	ResetConversationCamera();
 	if (Hero)
 	{
 		Hero->OnInteractPressed.RemoveDynamic(this, &AZankaStoryDirector::InteractPressed);
@@ -148,6 +153,7 @@ void AZankaStoryDirector::FinishWarmup()
 
 void AZankaStoryDirector::ShowMenu(bool bEnd)
 {
+	ResetConversationCamera();
 	Stage = bEnd ? EStage::End : EStage::Menu;
 	TArray<FZankaUiButton> Buttons;
 	const TWeakObjectPtr<AZankaStoryDirector> Weak(this);
@@ -280,7 +286,9 @@ void AZankaStoryDirector::Present(const FZankaStoryFrame& Frame)
 		else
 		{
 			Ui->HideDialogue();
+			if (bFrameConversation) bRestoreCamera = true;
 			bFrameConversation = false;
+			bHasLastRestoredPitch = false;
 		}
 	}
 	if (Frame.Caption)
@@ -325,6 +333,14 @@ void AZankaStoryDirector::AimConversationCamera()
 	const APlayerController* Controller = UGameplayStatics::GetPlayerController(this, 0);
 	bFrameConversation = Count > 0 && Controller;
 	if (!bFrameConversation) return;
+	if (!bHasSavedCameraPitch)
+	{
+		const UZankaSettings& S = *UZankaSettings::Get();
+		SavedCameraPitch = FMath::Clamp(float(FRotator::NormalizeAxis(Controller->GetControlRotation().Pitch)),
+			S.PitchMinDeg, S.PitchMaxDeg);
+		bHasSavedCameraPitch = true;
+	}
+	bHasLastRestoredPitch = false;
 	ConversationYaw = FZankaMotionMath::ConversationYaw(HeroPos, Sum / Count, Controller->GetControlRotation().Yaw, 35.f);
 	UE_LOG(LogZanka, Display, TEXT("ZANKA_STORY camera two-shot yaw=%.0f people=%d"), ConversationYaw, Count);
 }
@@ -333,8 +349,122 @@ void AZankaStoryDirector::FrameConversation(float DeltaSeconds)
 {
 	APlayerController* Controller = UGameplayStatics::GetPlayerController(this, 0);
 	if (!Controller) return;
-	const FRotator Target(-8., ConversationYaw, 0.);
+	int32 ViewW = 0, ViewH = 0;
+	Controller->GetViewportSize(ViewW, ViewH);
+	const float Aspect = ViewW > 0 && ViewH > 0 ? float(ViewW) / float(ViewH) : (1280.f / 720.f);
+	const UZankaSettings& S = *UZankaSettings::Get();
+	const float FovDeg = Hero->FollowCamera ? Hero->FollowCamera->FieldOfView : S.HorizontalFovDeg;
+	const float HalfHeight = Hero->GetCapsuleComponent()
+		? Hero->GetCapsuleComponent()->GetScaledCapsuleHalfHeight() : S.CapsuleHalfHeightCm;
+	const FVector HeroLoc = Hero->GetActorLocation();
+	const float YawRad = FMath::DegreesToRadians(ConversationYaw);
+	const FVector2D CamForward(FMath::Cos(YawRad), FMath::Sin(YawRad));
+	TArray<FZankaUiMath::FConversationSubject> Partners;
+	for (const auto& Pair : People)
+	{
+		const AZankaNpc* Person = Pair.Value.Get();
+		if (!IsValid(Person)) continue;
+		const FVector PersonLoc = Person->GetActorLocation();
+		if (FVector::Dist2D(PersonLoc, HeroLoc) > 1000.) continue;
+		const float ForwardCm = float(FVector2D::DotProduct(FVector2D(PersonLoc - HeroLoc), CamForward));
+		const float PersonHalf = Person->GetCapsuleComponent()
+			? Person->GetCapsuleComponent()->GetScaledCapsuleHalfHeight() : S.CapsuleHalfHeightCm;
+		Partners.Add(FZankaUiMath::FConversationSubject{
+			ForwardCm, float(PersonLoc.Z - HeroLoc.Z), PersonHalf});
+	}
+	const auto Goal = FZankaUiMath::ConversationFrame(Ui->DialogueBottomRatio(), FovDeg, Aspect, HalfHeight,
+		S.CameraDistanceCm, Partners.GetData(), Partners.Num());
+	const FRotator Target(Goal.PitchDeg, ConversationYaw, 0.);
 	Controller->SetControlRotation(FMath::RInterpTo(Controller->GetControlRotation(), Target, DeltaSeconds, 2.5f));
+	if (Hero->CameraBoom)
+	{
+		// ピッチと距離だけでは通常時の肩上オフセット（+55cm）により足元が会話枠の下に残るため、縦ずらしも合わせる。
+		Hero->CameraBoom->TargetArmLength = FMath::FInterpTo(Hero->CameraBoom->TargetArmLength, Goal.DistanceCm, DeltaSeconds, 2.5f);
+		const FVector TargetOffset(S.CameraShoulderOffsetCm.X, S.CameraShoulderOffsetCm.Y, Goal.SocketOffsetZCm);
+		Hero->CameraBoom->SocketOffset = FMath::VInterpTo(Hero->CameraBoom->SocketOffset, TargetOffset, DeltaSeconds, 2.5f);
+		bRestoreCamera = true;
+	}
+}
+
+void AZankaStoryDirector::RestoreConversationCamera(float DeltaSeconds)
+{
+	const UZankaSettings& S = *UZankaSettings::Get();
+	bool bBoomDone = true;
+	if (Hero->CameraBoom)
+	{
+		Hero->CameraBoom->TargetArmLength = FMath::FInterpTo(Hero->CameraBoom->TargetArmLength, S.CameraDistanceCm, DeltaSeconds, 3.5f);
+		Hero->CameraBoom->SocketOffset = FMath::VInterpTo(Hero->CameraBoom->SocketOffset, S.CameraShoulderOffsetCm, DeltaSeconds, 3.5f);
+		if (FMath::IsNearlyEqual(Hero->CameraBoom->TargetArmLength, S.CameraDistanceCm, .5f)
+			&& Hero->CameraBoom->SocketOffset.Equals(S.CameraShoulderOffsetCm, .5))
+		{
+			Hero->CameraBoom->TargetArmLength = S.CameraDistanceCm;
+			Hero->CameraBoom->SocketOffset = S.CameraShoulderOffsetCm;
+		}
+		else bBoomDone = false;
+	}
+	bool bPitchDone = true;
+	if (bHasSavedCameraPitch)
+	{
+		if (APlayerController* Controller = GetWorld() ? UGameplayStatics::GetPlayerController(this, 0) : nullptr)
+		{
+			FRotator Rot = Controller->GetControlRotation();
+			const float CurrentPitch = float(FRotator::NormalizeAxis(Rot.Pitch));
+			// 復帰の途中で操作者が上下へ視点を動かしたら、そちらを優先してピッチ復帰を切り上げる。
+			if (bHasLastRestoredPitch && FMath::Abs(CurrentPitch - LastRestoredPitch) > 1.f)
+			{
+				bHasSavedCameraPitch = false;
+				bHasLastRestoredPitch = false;
+			}
+			else
+			{
+				float NextPitch = FMath::FInterpTo(CurrentPitch, SavedCameraPitch, DeltaSeconds, 3.5f);
+				if (FMath::IsNearlyEqual(NextPitch, SavedCameraPitch, .25f))
+				{
+					NextPitch = SavedCameraPitch;
+					bHasSavedCameraPitch = false;
+					bHasLastRestoredPitch = false;
+				}
+				else
+				{
+					bPitchDone = false;
+					LastRestoredPitch = NextPitch;
+					bHasLastRestoredPitch = true;
+				}
+				Rot.Pitch = NextPitch;
+				Controller->SetControlRotation(Rot);
+			}
+		}
+		else
+		{
+			bHasSavedCameraPitch = false;
+			bHasLastRestoredPitch = false;
+		}
+	}
+	if (bBoomDone && bPitchDone) bRestoreCamera = false;
+}
+
+void AZankaStoryDirector::ResetConversationCamera()
+{
+	if (!bFrameConversation && !bRestoreCamera && !bHasSavedCameraPitch) return;
+	const UZankaSettings& S = *UZankaSettings::Get();
+	if (IsValid(Hero.Get()) && Hero->CameraBoom)
+	{
+		Hero->CameraBoom->TargetArmLength = S.CameraDistanceCm;
+		Hero->CameraBoom->SocketOffset = S.CameraShoulderOffsetCm;
+	}
+	if (bHasSavedCameraPitch)
+	{
+		if (APlayerController* Controller = GetWorld() ? UGameplayStatics::GetPlayerController(this, 0) : nullptr)
+		{
+			FRotator Rot = Controller->GetControlRotation();
+			Rot.Pitch = SavedCameraPitch;
+			Controller->SetControlRotation(Rot);
+		}
+	}
+	bFrameConversation = false;
+	bRestoreCamera = false;
+	bHasSavedCameraPitch = false;
+	bHasLastRestoredPitch = false;
 }
 
 void AZankaStoryDirector::Save(const FZankaStoryFrame& Frame)
@@ -346,6 +476,8 @@ void AZankaStoryDirector::Save(const FZankaStoryFrame& Frame)
 		Checkpoint.Beat = Frame.SaveBeat;
 		Checkpoint.Hero = Hero->GetActorLocation();
 		Checkpoint.Yaw = Hero->GetActorRotation().Yaw;
+		Checkpoint.bHasTalkStart = Frame.bHasTalkStart;
+		Checkpoint.TalkStart = Frame.TalkStart;
 	}
 	Checkpoint.Played = Flow.PlayedBanter();
 	UE_LOG(LogZanka, Display, TEXT("ZANKA_STORY save beat=%s"), *Checkpoint.Beat);
@@ -360,6 +492,7 @@ void AZankaStoryDirector::Tick(float DeltaSeconds)
 	if (Stage == EStage::Init || !Ui) return;
 	if (!IsValid(Hero.Get()))
 	{
+		ResetConversationCamera();
 		auto* Player = Cast<AZankaCharacter>(UGameplayStatics::GetPlayerPawn(this, 0));
 		if (!IsValid(Player)) return;
 		BindHero(Player);
@@ -371,7 +504,11 @@ void AZankaStoryDirector::Tick(float DeltaSeconds)
 		TickWarmup(DeltaSeconds);
 		return;
 	}
-	if (Ui->IsPauseOpen()) return;
+	if (Ui->IsPauseOpen())
+	{
+		ResetConversationCamera();
+		return;
+	}
 	if (!bInitializing && (Stage == EStage::Menu || Stage == EStage::End) && !Ui->IsBannerOpen())
 		ShowMenu(Stage == EStage::End);
 	if (Stage == EStage::Closed)
@@ -409,10 +546,12 @@ void AZankaStoryDirector::Tick(float DeltaSeconds)
 	Save(Frame);
 	Present(Frame);
 	if (bFrameConversation) FrameConversation(DeltaSeconds);
+	else if (bRestoreCamera) RestoreConversationCamera(DeltaSeconds);
 }
 
 void AZankaStoryDirector::EndPlay(const EEndPlayReason::Type Reason)
 {
+	ResetConversationCamera();
 	if (IsValid(Hero.Get())) Lock(false);
 	BindHero(nullptr);
 	for (const auto& Pair : People)

@@ -3,6 +3,7 @@
 #if WITH_DEV_AUTOMATION_TESTS
 #include "Misc/AutomationTest.h"
 #include "ZankaSave.h"
+#include <limits>
 
 namespace ZankaFlowTests
 {
@@ -345,6 +346,97 @@ bool FZankaSaveDecode::RunTest(const FString& Parameters)
 		TestFalse(TEXT("掛け合いの添字が不正"), Decode(1, Valid, Invalid));
 	TestFalse(TEXT("未解放の掛け合い"), Decode(1, TEXT("0,0,0,0"), TEXT("0"), 1));
 	TestTrue(TEXT("失敗時も直前の正常な記録を保つ"), Out.Beat == D.Beat(2) && Out.Played.Num() == 2);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FZankaSaveTalkStart, "Zanka.Save.TalkStart",
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
+bool FZankaSaveTalkStart::RunTest(const FString& Parameters)
+{
+	const auto D = ZankaFlowTests::Script();
+	FZankaSave Out;
+	auto Decode = [&D, &Out](const TCHAR* Hero, const TCHAR* Extra)
+	{
+		const FString Json = FString::Printf(
+			TEXT("{\"version\":1,\"updated_utc\":\"2026-12-21T00:00:00Z\",\"beat\":\"%s\",\"hero\":[%s]%s,\"banter_played\":[]}"),
+			*D.Beat(2), Hero, Extra);
+		return FZankaSave::Decode(Json, D, Out);
+	};
+	TestTrue(TEXT("会話中に滑っても開始位置が範囲内なら読める"),
+		Decode(TEXT("5000,0,120,-90"), TEXT(",\"talk_start\":[4000,0]"))
+		&& Out.bHasTalkStart && Out.TalkStart.Equals(FVector2D(4000, 0), .1)
+		&& Out.Hero.Equals(FVector(5000, 0, 120), .1));
+	TestTrue(TEXT("古い保存（欄が無い）は今の検証で読める"),
+		Decode(TEXT("4000,0,0,0"), TEXT("")) && !Out.bHasTalkStart);
+	TestFalse(TEXT("欄が無いまま範囲外なら拒否する"),
+		Decode(TEXT("5000,0,0,0"), TEXT("")));
+	TestFalse(TEXT("開始位置が節目から遠すぎる"),
+		Decode(TEXT("4000,0,0,0"), TEXT(",\"talk_start\":[4601,0]")));
+	TestFalse(TEXT("開始位置が座標の上限外"),
+		Decode(TEXT("4000,0,0,0"), TEXT(",\"talk_start\":[50001,0]")));
+	TestFalse(TEXT("開始位置が非数"),
+		Decode(TEXT("4000,0,0,0"), TEXT(",\"talk_start\":[4000,NaN]")));
+	TestFalse(TEXT("開始位置の要素数違い"),
+		Decode(TEXT("4000,0,0,0"), TEXT(",\"talk_start\":[4000]")));
+	TestFalse(TEXT("開始位置の型違い"),
+		Decode(TEXT("4000,0,0,0"), TEXT(",\"talk_start\":\"bad\"")));
+
+	FZankaStoryFlow F;
+	F.Begin(D, 1);
+	const FVector2D StartPos = D.Stops[1].Center + FVector2D(0, 400);
+	const FVector2D SlidPos = D.Stops[1].Center + FVector2D(0, 900);
+	TestTrue(TEXT("範囲内で会話開始"), F.Step(StartPos, {}, true, 0).Dialogue != nullptr);
+	const auto Done = F.Step(SlidPos, {}, true, 0);
+	TestTrue(TEXT("会話中に滑っても開始位置を保存用フレームへ渡す"),
+		Done.SaveBeat == D.Beat(2) && Done.bHasTalkStart && Done.TalkStart.Equals(StartPos, .1));
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FZankaSaveStopPosition, "Zanka.Save.StopPosition",
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
+bool FZankaSaveStopPosition::RunTest(const FString& Parameters)
+{
+	const FVector2D ElderCenter(14400., -9600.);
+	const double Radius = 500.;
+	TestFalse(TEXT("talk_start が老人の位置・hero が出発点なら拒否する"),
+		FZankaSave::IsStopPositionValid(FVector2D(0., 0.), true, ElderCenter, ElderCenter, Radius));
+	TestTrue(TEXT("talk_start が近く・hero が 3000 cm 滑った場合は受理する"),
+		FZankaSave::IsStopPositionValid(ElderCenter + FVector2D(3100., 0.), true,
+			ElderCenter + FVector2D(100., 0.), ElderCenter, Radius));
+	TestTrue(TEXT("滑りの許容上限ちょうどは受理する"),
+		FZankaSave::IsStopPositionValid(ElderCenter + FVector2D(FZankaSave::MaxSlideAfterTalkCm, 0.),
+			true, ElderCenter, ElderCenter, Radius));
+	TestFalse(TEXT("滑りの許容上限を超えたら拒否する"),
+		FZankaSave::IsStopPositionValid(ElderCenter + FVector2D(FZankaSave::MaxSlideAfterTalkCm + 1., 0.),
+			true, ElderCenter, ElderCenter, Radius));
+	TestFalse(TEXT("talk_start が節目から遠すぎるなら拒否する"),
+		FZankaSave::IsStopPositionValid(ElderCenter, true, ElderCenter + FVector2D(Radius + 101., 0.),
+			ElderCenter, Radius));
+	TestTrue(TEXT("古い保存（欄なし）は主人公の位置が近ければ受理する"),
+		FZankaSave::IsStopPositionValid(ElderCenter + FVector2D(Radius + 100., 0.), false,
+			FVector2D::ZeroVector, ElderCenter, Radius));
+	TestFalse(TEXT("古い保存（欄なし）で主人公の位置が遠いなら拒否する"),
+		FZankaSave::IsStopPositionValid(ElderCenter + FVector2D(Radius + 101., 0.), false,
+			FVector2D::ZeroVector, ElderCenter, Radius));
+	const double Nan = std::numeric_limits<double>::quiet_NaN();
+	TestFalse(TEXT("非数は拒否する"),
+		FZankaSave::IsStopPositionValid(FVector2D(Nan, 0.), true, ElderCenter, ElderCenter, Radius));
+	TestFalse(TEXT("負の半径は拒否する"),
+		FZankaSave::IsStopPositionValid(ElderCenter, true, ElderCenter, ElderCenter, -1.));
+
+	const auto D = ZankaFlowTests::Script();
+	FZankaSave Out;
+	auto Decode = [&D, &Out](const TCHAR* HeroText, const TCHAR* StartText)
+	{
+		const FString Json = FString::Printf(
+			TEXT("{\"version\":1,\"updated_utc\":\"2026-12-21T00:00:00Z\",\"beat\":\"%s\",\"hero\":[%s],\"talk_start\":[%s],\"banter_played\":[]}"),
+			*D.Beat(2), HeroText, StartText);
+		return FZankaSave::Decode(Json, D, Out);
+	};
+	TestTrue(TEXT("保存読み込みでも 3000 cm の滑りは受理する"),
+		Decode(TEXT("7000,0,120,0"), TEXT("4000,0")));
+	TestFalse(TEXT("保存読み込みでも 5000 cm を超える乖離は拒否する"),
+		Decode(TEXT("-1001,0,120,0"), TEXT("4000,0")));
 	return true;
 }
 #endif

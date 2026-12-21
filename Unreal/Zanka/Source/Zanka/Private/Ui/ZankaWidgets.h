@@ -43,12 +43,15 @@ namespace ZankaWidgets
 		];
 	}
 
+	inline constexpr float LogicalWidth = 1280.f;
+	inline constexpr float LogicalHeight = 720.f;
+
 	// レイアウトは論理座標で揃え、DPI 適用後に残った領域に合わせる。
 	inline TSharedRef<SWidget> Fit(TSharedRef<SWidget> Content)
 	{
 		return SNew(SScaleBox).Stretch(EStretch::ScaleToFit)
 		[
-			SNew(SBox).WidthOverride(1280.f).HeightOverride(720.f)[Content]
+			SNew(SBox).WidthOverride(LogicalWidth).HeightOverride(LogicalHeight)[Content]
 		];
 	}
 
@@ -59,11 +62,13 @@ namespace ZankaWidgets
 		SLATE_BEGIN_ARGS(SZankaModal) {}
 			SLATE_DEFAULT_SLOT(FArguments, Content)
 			SLATE_ARGUMENT(TFunction<FReply(const FKeyEvent&)>, KeyHandler)
+			SLATE_ARGUMENT(TFunction<FReply(const FAnalogInputEvent&)>, AnalogHandler)
 		SLATE_END_ARGS()
 
 		void Construct(const FArguments& Args)
 		{
 			KeyHandler = Args._KeyHandler;
+			AnalogHandler = Args._AnalogHandler;
 			ChildSlot
 			[
 				SNew(SBorder).BorderImage(FCoreStyle::Get().GetBrush(TEXT("WhiteBrush")))
@@ -79,7 +84,12 @@ namespace ZankaWidgets
 
 		virtual FReply OnKeyDown(const FGeometry& Geometry, const FKeyEvent& Event) override
 		{
-			return KeyHandler(Event);
+			return KeyHandler ? KeyHandler(Event) : FReply::Unhandled();
+		}
+
+		virtual FReply OnAnalogValueChanged(const FGeometry& Geometry, const FAnalogInputEvent& Event) override
+		{
+			return AnalogHandler ? AnalogHandler(Event) : FReply::Unhandled();
 		}
 
 		virtual FReply OnMouseButtonDown(const FGeometry& Geometry, const FPointerEvent& Event) override
@@ -89,5 +99,6 @@ namespace ZankaWidgets
 
 	private:
 		TFunction<FReply(const FKeyEvent&)> KeyHandler;
+		TFunction<FReply(const FAnalogInputEvent&)> AnalogHandler;
 	};
 }
