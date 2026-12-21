@@ -1,11 +1,12 @@
 #!/bin/zsh
 # UE の場所と、Unreal/ 配下のパスを決める共通設定（他のスクリプトが source する）。
-# UE_ROOT（環境変数）、標準の場所の順に探し、読める候補をリンク先の実体パスへ揃える。UE_ENGINE_VERSION で 5.8 / 5.9 を選ぶ（既定 5.8）。
+# UE_ROOT（環境変数）、標準の場所の順に探し、読める候補をリンク先の実体パスへ揃える。UE_ENGINE_VERSION で版を選ぶ（既定 5.9。2026-12-22 に 5.8 から切り替えた）。
+# 5.9 で保存した資産は 5.8 では開けない。5.8 へ戻すときは、切り替え前の Content の控えと Zanka.uproject の EngineAssociation も戻す。
 ZK_UNREAL_DIR="${${(%):-%x}:A:h:h}"
 ZK_PROJECT_DIR="$ZK_UNREAL_DIR/Zanka"
 ZK_PROJECT="$ZK_PROJECT_DIR/Zanka.uproject"
 ZK_EVIDENCE="$ZK_UNREAL_DIR/Evidence"
-ZK_VER="${UE_ENGINE_VERSION:-5.8}"
+ZK_VER="${UE_ENGINE_VERSION:-5.9}"
 ZK_CANDIDATES=(
   "${UE_ROOT:-}"
   "/Users/Shared/Epic Games/UE_${ZK_VER}"
