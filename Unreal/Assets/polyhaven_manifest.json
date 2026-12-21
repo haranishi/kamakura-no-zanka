@@ -271,6 +271,86 @@
       "id": "bamboo_wall",
       "kind": "texture",
       "role": "竹(bamboo)"
+    },
+    {
+      "id": "forest_floor",
+      "kind": "texture",
+      "role": "地面 林床の落ち葉と小枝（森の道の脇・V2）"
+    },
+    {
+      "id": "mud_forest",
+      "kind": "texture",
+      "role": "地面 湿った森の土（V2）"
+    },
+    {
+      "id": "rocky_trail",
+      "kind": "texture",
+      "role": "地面 石まじりの山道（V2）"
+    },
+    {
+      "id": "sandy_gravel_02",
+      "kind": "texture",
+      "role": "地面 乾いた砂利まじりの土の道（V2）"
+    },
+    {
+      "id": "sand_03",
+      "kind": "texture",
+      "role": "地面 砂浜の細かな波紋（V2）"
+    },
+    {
+      "id": "grass_bermuda_01",
+      "kind": "model",
+      "role": "草 細い葉の草株（同じ形の繰り返しを減らす候補・V2）"
+    },
+    {
+      "id": "weed_plant_02",
+      "kind": "model",
+      "role": "下草 葉色の変化がある雑草（V2）"
+    },
+    {
+      "id": "nettle_plant",
+      "kind": "model",
+      "role": "下草 鋸歯状の葉の低木（V2）"
+    },
+    {
+      "id": "japanese_hackberry_bark",
+      "kind": "texture",
+      "role": "樹皮 広葉樹の苔つき（V2）"
+    },
+    {
+      "id": "dry_branches_medium_01",
+      "kind": "model",
+      "role": "枯れ枝 写真スキャン・林床へ散らす（V2）"
+    },
+    {
+      "id": "tree_stump_02",
+      "kind": "model",
+      "role": "切り株 腐食・林床と道端（V2）"
+    },
+    {
+      "id": "rock_face_02",
+      "kind": "model",
+      "role": "岩 岩肌の地層と苔（V2）"
+    },
+    {
+      "id": "black_painted_planks",
+      "kind": "texture",
+      "role": "板戸 塗装の摩耗（V2）"
+    },
+    {
+      "id": "roof_09",
+      "kind": "texture",
+      "role": "屋根 瓦の欠けと汚れ（V2）"
+    },
+    {
+      "id": "white_plaster_rough_02",
+      "kind": "texture",
+      "role": "壁 漆喰風のひび（V2）"
+    },
+    {
+      "id": "rock_wall_03",
+      "kind": "texture",
+      "role": "石垣 不規則な石（V2）"
     }
   ]
 }

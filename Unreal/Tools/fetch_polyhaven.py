@@ -8,7 +8,7 @@
 - 保存先: Unreal/Assets/ThirdParty/polyhaven/<id>/（Git の対象外・一覧から再取得できる）
 - 台帳: Unreal/provenance/polyhaven_ledger.json（id・種類・解像度・URL・ライセンス・取得日・SHA-256）
 - 通信は curl（Python の証明書設定に左右されない）。User-Agent は Poly Haven の API 規約に従い、
-  用途がわかる固定の名前にする（個人名やメールは入れない）。
+  用途がわかる汎用の名前にする（個人名・メール・プロジェクト名は入れない）。
 """
 import argparse
 import datetime
@@ -19,7 +19,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-UA = "ZankaUEPrototype/0.1 (offline asset prep for a game prototype)"
+UA = "ue-asset-prep/1.0 (offline asset download for a game prototype)"
 API = "https://api.polyhaven.com"
 
 
