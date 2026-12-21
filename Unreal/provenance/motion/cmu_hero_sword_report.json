@@ -1,0 +1,1395 @@
+{
+  "blender": "5.3.1",
+  "passed": false,
+  "scale": {
+    "formula": "mean(hero thigh + shin) / mean(mirrored source thigh + shin, frame 2)",
+    "hero_leg_m": 0.7163887055985085,
+    "source_leg_m": 0.8377309142144831,
+    "value": 0.8551537175517108,
+    "hero_lengths_m": {
+      "Left": {
+        "arm": [
+          0.19162418794170838,
+          0.22571651469610177
+        ],
+        "leg": [
+          0.3700094324084412,
+          0.34606617870606227
+        ]
+      },
+      "Right": {
+        "arm": [
+          0.2075974559071487,
+          0.22194224753592995
+        ],
+        "leg": [
+          0.3665497169685489,
+          0.3501520831139647
+        ]
+      }
+    },
+    "source_lengths_m": {
+      "Left": {
+        "arm": [
+          0.2837150009113241,
+          0.189895311334753
+        ],
+        "leg": [
+          0.4282598153132605,
+          0.4072648374605495
+        ]
+      },
+      "Right": {
+        "arm": [
+          0.2746073451109592,
+          0.18940014169728472
+        ],
+        "leg": [
+          0.4286199116796974,
+          0.41131726397545865
+        ]
+      }
+    }
+  },
+  "floor_test": {
+    "Left": {
+      "source_ankle_cm": 7.37081915140152,
+      "hero_sole_to_ankle_cm": 12.451093938204586,
+      "min_skin_z_at_source_ankle_cm": -5.080279350280762
+    },
+    "Right": {
+      "source_ankle_cm": 7.068505138158798,
+      "hero_sole_to_ankle_cm": 12.4073930056138,
+      "min_skin_z_at_source_ankle_cm": -5.33888578414917
+    }
+  },
+  "summary": {
+    "SwordGuardLow": {
+      "passed": false,
+      "unmet": [
+        "Leg",
+        "Foot"
+      ],
+      "hand_mean_cm": 1.6309672594070435,
+      "hand_max_cm": 1.640981674194336,
+      "gap_max_cm": 0.00017210841178894043,
+      "blade_mean_deg": 0.0017364898230880499,
+      "blade_peak_deg": 0.0018939297879114747,
+      "elbow_mean_cm": 5.4838714599609375,
+      "hip_mean_cm": 1.7831937074661255,
+      "knee_mean_cm": 5.340980529785156,
+      "ankle_mean_cm": 5.478882789611816,
+      "ankle_height_aligned_mean_cm": 0.00013157697685528547,
+      "plant_max_cm": 0.00010413769012484639,
+      "min_z_cm": 0.1399790346622467,
+      "min_flexion_deg": 53.941123962402344,
+      "max_vs_guard_deg": 0.0,
+      "tip_frame_delta": 0,
+      "tip_speed_ratio": 0.9992164393863435
+    },
+    "SwordCutA_Step": {
+      "passed": false,
+      "unmet": [
+        "Leg",
+        "Foot"
+      ],
+      "hand_mean_cm": 1.7730395793914795,
+      "hand_max_cm": 1.9570648670196533,
+      "gap_max_cm": 0.0003516674041748047,
+      "blade_mean_deg": 0.0012605551164597273,
+      "blade_peak_deg": 0.001794077455997467,
+      "elbow_mean_cm": 5.466174125671387,
+      "hip_mean_cm": 1.7831825017929077,
+      "knee_mean_cm": 5.335305213928223,
+      "ankle_mean_cm": 5.43886661529541,
+      "ankle_height_aligned_mean_cm": 0.9879487752914429,
+      "plant_max_cm": 0.30003654466628105,
+      "min_z_cm": 0.020773380994796753,
+      "min_flexion_deg": 36.30851364135742,
+      "max_vs_guard_deg": 0.0,
+      "tip_frame_delta": 0,
+      "tip_speed_ratio": 1.0143969560398516
+    },
+    "SwordCutB_Step": {
+      "passed": false,
+      "unmet": [
+        "Leg",
+        "Foot"
+      ],
+      "hand_mean_cm": 1.8505465984344482,
+      "hand_max_cm": 2.1344220638275146,
+      "gap_max_cm": 0.00039637088775634766,
+      "blade_mean_deg": 0.0009398331749252975,
+      "blade_peak_deg": 0.0018432087963446975,
+      "elbow_mean_cm": 5.416064739227295,
+      "hip_mean_cm": 1.7831830978393555,
+      "knee_mean_cm": 5.2815656661987305,
+      "ankle_mean_cm": 5.435594081878662,
+      "ankle_height_aligned_mean_cm": 0.8515557050704956,
+      "plant_max_cm": 0.29998413701826165,
+      "min_z_cm": 0.09487314522266388,
+      "min_flexion_deg": 55.305049896240234,
+      "max_vs_guard_deg": 0.0,
+      "tip_frame_delta": 0,
+      "tip_speed_ratio": 1.007244940287395
+    },
+    "SwordParry": {
+      "passed": false,
+      "unmet": [
+        "Leg",
+        "Foot"
+      ],
+      "hand_mean_cm": 1.874731421470642,
+      "hand_max_cm": 1.9529097080230713,
+      "gap_max_cm": 0.0003680586814880371,
+      "blade_mean_deg": 0.001636938308365643,
+      "blade_peak_deg": 0.0024865411687642336,
+      "elbow_mean_cm": 5.793173789978027,
+      "hip_mean_cm": 1.7831833362579346,
+      "knee_mean_cm": 5.736815929412842,
+      "ankle_mean_cm": 5.603870391845703,
+      "ankle_height_aligned_mean_cm": 0.9887698888778687,
+      "plant_max_cm": 0.00021446286266897348,
+      "min_z_cm": 0.1399768590927124,
+      "min_flexion_deg": 33.007530212402344,
+      "max_vs_guard_deg": 128.26616208275013,
+      "tip_frame_delta": 0,
+      "tip_speed_ratio": 1.0154929339177587
+    }
+  },
+  "clips": {
+    "SwordGuardLow": {
+      "file": "A_hero_CMU_SwordGuardLow.fbx",
+      "sha256": "016f2c29957599fbdf420b9281d780faafbebac73596215bb0d3f3eda857f68f",
+      "source": "CMU_SwordGuardLow.fbx",
+      "source_sha256": "d67d565c37b8b38ebbf8abf8d06e8fbadeb24aa415669593b3c0c4ab279e88e0",
+      "source_leg_m": 0.8377309142144831,
+      "source_start_frame": 2,
+      "source_fps": 30.000119805814446,
+      "source_bones": 31,
+      "source_armature_scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "mirrored_frame0_m": {
+        "Hips": [
+          0.05592954158782959,
+          0.000449621700681746,
+          0.7736346125602722
+        ],
+        "LeftHand": [
+          0.31172072887420654,
+          -9.125586331037994e-08,
+          0.8279637694358826
+        ],
+        "RightHand": [
+          0.3987458646297455,
+          3.24052180644685e-08,
+          0.8823433518409729
+        ],
+        "LeftFoot": [
+          -0.12579835951328278,
+          0.19077657163143158,
+          0.0737081915140152
+        ],
+        "RightFoot": [
+          0.2410549372434616,
+          -0.20169971883296967,
+          0.07068505138158798
+        ]
+      },
+      "frames": 73,
+      "seconds": 2.4,
+      "scale": 0.8551537175517108,
+      "travel_m": 0.0,
+      "fidelity": {
+        "Hips": {
+          "mean_cm": 1.7831937074661255,
+          "max_cm": 1.7832040786743164,
+          "frame": 29
+        },
+        "LeftHand": {
+          "mean_cm": 1.6308907270431519,
+          "max_cm": 1.6409019231796265,
+          "frame": 12
+        },
+        "LeftForeArm": {
+          "mean_cm": 5.4838714599609375,
+          "max_cm": 5.522749900817871,
+          "frame": 6
+        },
+        "LeftLeg": {
+          "mean_cm": 5.125585079193115,
+          "max_cm": 5.226757526397705,
+          "frame": 31
+        },
+        "LeftFoot": {
+          "mean_cm": 5.220422267913818,
+          "max_cm": 5.220458507537842,
+          "frame": 30
+        },
+        "RightHand": {
+          "mean_cm": 1.6309672594070435,
+          "max_cm": 1.640981674194336,
+          "frame": 11
+        },
+        "RightForeArm": {
+          "mean_cm": 4.809872150421143,
+          "max_cm": 4.822850704193115,
+          "frame": 10
+        },
+        "RightLeg": {
+          "mean_cm": 5.340980529785156,
+          "max_cm": 5.4009294509887695,
+          "frame": 54
+        },
+        "RightFoot": {
+          "mean_cm": 5.478882789611816,
+          "max_cm": 5.478909492492676,
+          "frame": 29
+        },
+        "axis": {
+          "mean_deg": 0.0017364898230880499,
+          "max_deg": 0.0018939297879114747
+        },
+        "gap_max_cm": 0.00017210841178894043
+      },
+      "blade": {
+        "hero": {
+          "peak_m_s": 0.08264117687940598,
+          "peak_frame": 63,
+          "initial_pitch_deg": 32.000518798828125
+        },
+        "source": {
+          "peak_m_s": 0.08270598202943802,
+          "peak_frame": 63,
+          "initial_pitch_deg": 32.0001106262207
+        },
+        "speed_ratio": 0.9992164393863435,
+        "frame_delta": 0,
+        "pitch_max_difference_deg": 0.0005950927734375,
+        "also_scaling_blade": {
+          "peak_m_s": 0.07399886101484299,
+          "peak_frame": 63,
+          "initial_pitch_deg": 32.0001106262207
+        },
+        "ratio_also_scaling_blade": 1.116789849817141
+      },
+      "reach": {
+        "shortfall_before_cm": 12.340871046517481,
+        "shortfall_before_final_projection_cm": 0.0,
+        "max_clavicle_drop_deg": 34.060673752779365,
+        "max_clavicle_forward_deg": 32.6347055494388,
+        "max_chest_adjustment_deg": 21.19352852935454,
+        "shortfall_after_cm": 0.0,
+        "unshifted_shortfall_after_chest_cm": 0.0
+      },
+      "feet": {
+        "Left": {
+          "plants": [
+            {
+              "frames": [
+                0,
+                72
+              ],
+              "source_drift_cm": 5.379014761135384e-05,
+              "relative_drift_cm": 9.43087216001004e-05,
+              "world_drift_cm": 9.98968389626083e-05,
+              "world_xy_cm": 9.982735420170908e-05,
+              "ankle_world_cm": 9.149361510878057e-05,
+              "source_ankle_world_cm": 5.536037083941675e-05
+            }
+          ],
+          "min_flexion_deg": 53.941123962402344,
+          "reversed_frames": 0,
+          "initial_ankle_height_bias_cm": 5.220429420471191,
+          "ankle_trajectory_mean_cm": 2.8341506549622864e-05,
+          "ankle_trajectory_max_cm": 5.426662755780853e-05,
+          "knee_lower_bound_for_this_ankle_mean_cm": 4.300842761993408
+        },
+        "Right": {
+          "plants": [
+            {
+              "frames": [
+                0,
+                72
+              ],
+              "source_drift_cm": 6.604699116258301e-05,
+              "relative_drift_cm": 9.150593541562557e-05,
+              "world_drift_cm": 0.00010413769012484639,
+              "world_xy_cm": 9.906751000043548e-05,
+              "ankle_world_cm": 9.594774265292435e-05,
+              "source_ankle_world_cm": 5.691775457496726e-05
+            }
+          ],
+          "min_flexion_deg": 57.21172332763672,
+          "reversed_frames": 0,
+          "initial_ankle_height_bias_cm": 5.478876113891602,
+          "ankle_trajectory_mean_cm": 0.00013157697685528547,
+          "ankle_trajectory_max_cm": 0.0001589053572388366,
+          "knee_lower_bound_for_this_ankle_mean_cm": 5.248895645141602
+        }
+      },
+      "vs_guard": {
+        "first": {
+          "max_bone_deg": 0.0,
+          "hips_height_delta_cm": 0.0,
+          "max_effector_cm": 0.0,
+          "effector_cm": {
+            "LeftHand": 0.0,
+            "RightHand": 0.0,
+            "LeftFoot": 0.0,
+            "RightFoot": 0.0
+          }
+        },
+        "last": {
+          "max_bone_deg": 0.0,
+          "hips_height_delta_cm": 0.0,
+          "max_effector_cm": 0.0,
+          "effector_cm": {
+            "LeftHand": 0.0,
+            "RightHand": 0.0,
+            "LeftFoot": 0.0,
+            "RightFoot": 0.0
+          }
+        }
+      },
+      "skin_min_cm": {
+        "Left_heel": 0.6735714673995972,
+        "Left_ball": 0.14000223577022552,
+        "Left_toe": 0.18677890300750732,
+        "Right_heel": 0.35144680738449097,
+        "Right_ball": 0.1399790346622467,
+        "Right_toe": 0.28952986001968384,
+        "mesh": 0.1399790346622467
+      },
+      "penetration_frames": [],
+      "hips_span_xy_m": [
+        0.013508252799510956,
+        0.01933981478214264
+      ],
+      "hips_net_xy_m": [
+        0.0,
+        0.0
+      ],
+      "structure": {
+        "reference": "A_hero_CMU_Walk.fbx",
+        "axes": {
+          "UpAxis": 2,
+          "UpAxisSign": 1,
+          "FrontAxis": 1,
+          "FrontAxisSign": -1,
+          "CoordAxis": 0,
+          "CoordAxisSign": 1
+        },
+        "units": {
+          "UpAxis": 2,
+          "UnitScaleFactor": 1.0,
+          "OriginalUnitScaleFactor": 1.0,
+          "TimeMode": 6
+        },
+        "axes_units_match": true,
+        "bones": 24,
+        "meshes": 0,
+        "names_match": true,
+        "order_matches": true,
+        "hierarchy_matches": true,
+        "rest_matches": true,
+        "rotations_and_hips_only": true,
+        "curves": 75,
+        "keys_per_curve": [
+          73
+        ],
+        "start_frame": 0.0,
+        "end_frame": 72.0,
+        "fps": 30.0,
+        "max_step_deg": 0.8481294861548625,
+        "step_bone": "LeftUpLeg",
+        "step_frame": 69,
+        "hips_max_step_deg": 0.2259092738462924,
+        "max_position_error_m": 3.7567870094790123e-06,
+        "max_basis_error": 1.892074942588806e-05
+      },
+      "motion_sheet": {
+        "frames": 73,
+        "fps": 30.0,
+        "seconds": 2.4,
+        "hips_z_range_m": [
+          0.79,
+          0.794
+        ],
+        "blade_tip_speed_max_frame": 63,
+        "blade_tip_speed_max_m_s": 0.08
+      },
+      "checks": {
+        "structure": true,
+        "timing": true,
+        "hips": true,
+        "direction": true,
+        "grip": true,
+        "floor": true,
+        "knee_bend": true,
+        "roundtrip": true,
+        "Hand": true,
+        "ForeArm": true,
+        "Leg": false,
+        "Foot": false,
+        "hand_peak": true,
+        "plant": true,
+        "world": true,
+        "seam": true,
+        "guard_pitch": true,
+        "motion_sheet": true
+      },
+      "unmet": [
+        "Leg",
+        "Foot"
+      ],
+      "passed": false
+    },
+    "SwordCutA_Step": {
+      "file": "A_hero_CMU_SwordCutA_Step.fbx",
+      "sha256": "375990097ce647022393b023fa22445f4c906584fa61639ed7f61991d2005373",
+      "source": "CMU_SwordCutA_Step.fbx",
+      "source_sha256": "fa35a1f4e315fcc21b16598f6dca6a4a39ca2f4ffe5201797fb6d4a2015d411f",
+      "source_leg_m": 0.8377304434346331,
+      "source_start_frame": 2,
+      "source_fps": 30.000119805814446,
+      "source_bones": 31,
+      "source_armature_scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "mirrored_frame0_m": {
+        "Hips": [
+          0.05592954903841019,
+          0.0004496152978390455,
+          0.7736346125602722
+        ],
+        "LeftHand": [
+          0.31172075867652893,
+          1.566299268063176e-08,
+          0.8279643654823303
+        ],
+        "RightHand": [
+          0.39874589443206787,
+          1.1794287502198131e-07,
+          0.8823434710502625
+        ],
+        "LeftFoot": [
+          -0.12579844892024994,
+          0.1907765418291092,
+          0.07370837032794952
+        ],
+        "RightFoot": [
+          0.24105487763881683,
+          -0.2017000913619995,
+          0.07068561017513275
+        ]
+      },
+      "frames": 40,
+      "seconds": 1.3,
+      "scale": 0.8551537175517108,
+      "travel_m": 0.29930380114309874,
+      "fidelity": {
+        "Hips": {
+          "mean_cm": 1.7831825017929077,
+          "max_cm": 1.7831921577453613,
+          "frame": 0
+        },
+        "LeftHand": {
+          "mean_cm": 1.7729036808013916,
+          "max_cm": 1.9568164348602295,
+          "frame": 12
+        },
+        "LeftForeArm": {
+          "mean_cm": 5.466174125671387,
+          "max_cm": 6.256899833679199,
+          "frame": 34
+        },
+        "LeftLeg": {
+          "mean_cm": 5.131684303283691,
+          "max_cm": 6.394303798675537,
+          "frame": 24
+        },
+        "LeftFoot": {
+          "mean_cm": 5.133795261383057,
+          "max_cm": 5.22217321395874,
+          "frame": 23
+        },
+        "RightHand": {
+          "mean_cm": 1.7730395793914795,
+          "max_cm": 1.9570648670196533,
+          "frame": 12
+        },
+        "RightForeArm": {
+          "mean_cm": 4.823060035705566,
+          "max_cm": 5.807446479797363,
+          "frame": 33
+        },
+        "RightLeg": {
+          "mean_cm": 5.335305213928223,
+          "max_cm": 5.721587181091309,
+          "frame": 10
+        },
+        "RightFoot": {
+          "mean_cm": 5.43886661529541,
+          "max_cm": 5.4789042472839355,
+          "frame": 10
+        },
+        "axis": {
+          "mean_deg": 0.0012605551164597273,
+          "max_deg": 0.001794077455997467
+        },
+        "gap_max_cm": 0.0003516674041748047
+      },
+      "blade": {
+        "hero": {
+          "peak_m_s": 10.782186508178711,
+          "peak_frame": 22,
+          "initial_pitch_deg": 32.000518798828125
+        },
+        "source": {
+          "peak_m_s": 10.629158973693848,
+          "peak_frame": 22,
+          "initial_pitch_deg": 31.99988555908203
+        },
+        "speed_ratio": 1.0143969560398516,
+        "frame_delta": 0,
+        "pitch_max_difference_deg": 0.0012664794921875,
+        "also_scaling_blade": {
+          "peak_m_s": 9.553749084472656,
+          "peak_frame": 22,
+          "initial_pitch_deg": 31.99988555908203
+        },
+        "ratio_also_scaling_blade": 1.1285817130892193
+      },
+      "reach": {
+        "shortfall_before_cm": 12.712321074796929,
+        "shortfall_before_final_projection_cm": 0.0,
+        "max_clavicle_drop_deg": 35.507146260282134,
+        "max_clavicle_forward_deg": 32.60014489758482,
+        "max_chest_adjustment_deg": 22.587714725830857,
+        "shortfall_after_cm": 0.0,
+        "unshifted_shortfall_after_chest_cm": 0.0
+      },
+      "feet": {
+        "Left": {
+          "plants": [
+            {
+              "frames": [
+                0,
+                23
+              ],
+              "source_drift_cm": 0.007626275026059994,
+              "relative_drift_cm": 0.30004945397377014,
+              "world_drift_cm": 0.30003654466628105,
+              "world_xy_cm": 0.007644054536379808,
+              "ankle_world_cm": 5.341583578482123,
+              "source_ankle_world_cm": 6.746721289643887
+            },
+            {
+              "frames": [
+                32,
+                39
+              ],
+              "source_drift_cm": 0.0004255716873653028,
+              "relative_drift_cm": 0.0001543493417557329,
+              "world_drift_cm": 0.00043060720426783323,
+              "world_xy_cm": 0.0004293857876178321,
+              "ankle_world_cm": 0.01895126660525561,
+              "source_ankle_world_cm": 0.01618215973639914
+            }
+          ],
+          "min_flexion_deg": 36.30851364135742,
+          "reversed_frames": 0,
+          "initial_ankle_height_bias_cm": 5.220411777496338,
+          "ankle_trajectory_mean_cm": 0.9879487752914429,
+          "ankle_trajectory_max_cm": 3.4993364810943604,
+          "knee_lower_bound_for_this_ankle_mean_cm": 4.2468180656433105
+        },
+        "Right": {
+          "plants": [
+            {
+              "frames": [
+                0,
+                10
+              ],
+              "source_drift_cm": 0.0009284184617433611,
+              "relative_drift_cm": 0.00014004428521730006,
+              "world_drift_cm": 0.0009410097207656642,
+              "world_xy_cm": 0.0009401963988814582,
+              "ankle_world_cm": 0.0009363346594001614,
+              "source_ankle_world_cm": 0.0009283455137484667
+            },
+            {
+              "frames": [
+                20,
+                39
+              ],
+              "source_drift_cm": 0.004665573124768322,
+              "relative_drift_cm": 0.0004957156488671899,
+              "world_drift_cm": 0.004680468730999526,
+              "world_xy_cm": 0.004680235224386709,
+              "ankle_world_cm": 0.004692367105141064,
+              "source_ankle_world_cm": 0.004668542759797678
+            }
+          ],
+          "min_flexion_deg": 51.25654220581055,
+          "reversed_frames": 0,
+          "initial_ankle_height_bias_cm": 5.478820323944092,
+          "ankle_trajectory_mean_cm": 0.16744300723075867,
+          "ankle_trajectory_max_cm": 1.4536994695663452,
+          "knee_lower_bound_for_this_ankle_mean_cm": 5.214366912841797
+        }
+      },
+      "vs_guard": {
+        "first": {
+          "max_bone_deg": 0.0,
+          "hips_height_delta_cm": 0.0,
+          "max_effector_cm": 0.0,
+          "effector_cm": {
+            "LeftHand": 0.0,
+            "RightHand": 0.0,
+            "LeftFoot": 0.0,
+            "RightFoot": 0.0
+          }
+        },
+        "last": {
+          "max_bone_deg": 0.0,
+          "hips_height_delta_cm": 0.0,
+          "max_effector_cm": 0.0,
+          "effector_cm": {
+            "LeftHand": 0.0,
+            "RightHand": 0.0,
+            "LeftFoot": 0.0,
+            "RightFoot": 0.0
+          }
+        }
+      },
+      "skin_min_cm": {
+        "Left_heel": 0.6970877647399902,
+        "Left_ball": 0.1301904171705246,
+        "Left_toe": 0.1410081684589386,
+        "Right_heel": 0.020773380994796753,
+        "Right_ball": 0.13978417217731476,
+        "Right_toe": 0.2893279194831848,
+        "mesh": 0.020773380994796753
+      },
+      "penetration_frames": [],
+      "hips_span_xy_m": [
+        0.07411119341850281,
+        0.03551556542515755
+      ],
+      "hips_net_xy_m": [
+        0.0,
+        0.0
+      ],
+      "structure": {
+        "reference": "A_hero_CMU_Walk.fbx",
+        "axes": {
+          "UpAxis": 2,
+          "UpAxisSign": 1,
+          "FrontAxis": 1,
+          "FrontAxisSign": -1,
+          "CoordAxis": 0,
+          "CoordAxisSign": 1
+        },
+        "units": {
+          "UpAxis": 2,
+          "UnitScaleFactor": 1.0,
+          "OriginalUnitScaleFactor": 1.0,
+          "TimeMode": 6
+        },
+        "axes_units_match": true,
+        "bones": 24,
+        "meshes": 0,
+        "names_match": true,
+        "order_matches": true,
+        "hierarchy_matches": true,
+        "rest_matches": true,
+        "rotations_and_hips_only": true,
+        "curves": 75,
+        "keys_per_curve": [
+          40
+        ],
+        "start_frame": 0.0,
+        "end_frame": 39.0,
+        "fps": 30.0,
+        "max_step_deg": 27.2223558163318,
+        "step_bone": "LeftHand",
+        "step_frame": 24,
+        "hips_max_step_deg": 7.892714224643413,
+        "max_position_error_m": 9.605835657566786e-06,
+        "max_basis_error": 2.7937814593315125e-05
+      },
+      "motion_sheet": {
+        "frames": 40,
+        "fps": 30.0,
+        "seconds": 1.3,
+        "hips_z_range_m": [
+          0.7487,
+          0.7915
+        ],
+        "blade_tip_speed_max_frame": 22,
+        "blade_tip_speed_max_m_s": 10.78
+      },
+      "checks": {
+        "structure": true,
+        "timing": true,
+        "hips": true,
+        "direction": true,
+        "grip": true,
+        "floor": true,
+        "knee_bend": true,
+        "roundtrip": true,
+        "Hand": true,
+        "ForeArm": true,
+        "Leg": false,
+        "Foot": false,
+        "hand_peak": true,
+        "plant": true,
+        "world": true,
+        "seam": true,
+        "tip": true,
+        "motion_sheet": true
+      },
+      "unmet": [
+        "Leg",
+        "Foot"
+      ],
+      "passed": false
+    },
+    "SwordCutB_Step": {
+      "file": "A_hero_CMU_SwordCutB_Step.fbx",
+      "sha256": "08c42a3b6b8c7bf520b8010e46d32a02ee904b65c85c0bff2691c6e4bac54be3",
+      "source": "CMU_SwordCutB_Step.fbx",
+      "source_sha256": "37bc931f205c99859c3d5552b3ffd2c80518727663e9388c27acfbb4e3ea68f4",
+      "source_leg_m": 0.8377304434346331,
+      "source_start_frame": 2,
+      "source_fps": 30.000119805814446,
+      "source_bones": 31,
+      "source_armature_scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "mirrored_frame0_m": {
+        "Hips": [
+          0.05592954903841019,
+          0.0004496152978390455,
+          0.7736346125602722
+        ],
+        "LeftHand": [
+          0.31172075867652893,
+          1.566299268063176e-08,
+          0.8279643654823303
+        ],
+        "RightHand": [
+          0.39874589443206787,
+          1.1794287502198131e-07,
+          0.8823434710502625
+        ],
+        "LeftFoot": [
+          -0.12579844892024994,
+          0.1907765418291092,
+          0.07370837032794952
+        ],
+        "RightFoot": [
+          0.24105487763881683,
+          -0.2017000913619995,
+          0.07068561017513275
+        ]
+      },
+      "frames": 37,
+      "seconds": 1.2,
+      "scale": 0.8551537175517108,
+      "travel_m": 0.29930380114309874,
+      "fidelity": {
+        "Hips": {
+          "mean_cm": 1.7831830978393555,
+          "max_cm": 1.7831921577453613,
+          "frame": 0
+        },
+        "LeftHand": {
+          "mean_cm": 1.85050630569458,
+          "max_cm": 2.134389877319336,
+          "frame": 13
+        },
+        "LeftForeArm": {
+          "mean_cm": 5.416064739227295,
+          "max_cm": 7.336605548858643,
+          "frame": 30
+        },
+        "LeftLeg": {
+          "mean_cm": 4.91832971572876,
+          "max_cm": 5.628130912780762,
+          "frame": 16
+        },
+        "LeftFoot": {
+          "mean_cm": 5.025115489959717,
+          "max_cm": 5.220412254333496,
+          "frame": 1
+        },
+        "RightHand": {
+          "mean_cm": 1.8505465984344482,
+          "max_cm": 2.1344220638275146,
+          "frame": 13
+        },
+        "RightForeArm": {
+          "mean_cm": 5.148111820220947,
+          "max_cm": 7.20607852935791,
+          "frame": 29
+        },
+        "RightLeg": {
+          "mean_cm": 5.2815656661987305,
+          "max_cm": 5.393894195556641,
+          "frame": 33
+        },
+        "RightFoot": {
+          "mean_cm": 5.435594081878662,
+          "max_cm": 5.4788641929626465,
+          "frame": 9
+        },
+        "axis": {
+          "mean_deg": 0.0009398331749252975,
+          "max_deg": 0.0018432087963446975
+        },
+        "gap_max_cm": 0.00039637088775634766
+      },
+      "blade": {
+        "hero": {
+          "peak_m_s": 11.682622909545898,
+          "peak_frame": 5,
+          "initial_pitch_deg": 32.000518798828125
+        },
+        "source": {
+          "peak_m_s": 11.598591804504395,
+          "peak_frame": 5,
+          "initial_pitch_deg": 31.99988555908203
+        },
+        "speed_ratio": 1.007244940287395,
+        "frame_delta": 0,
+        "pitch_max_difference_deg": 0.00063323974609375,
+        "also_scaling_blade": {
+          "peak_m_s": 10.233282089233398,
+          "peak_frame": 5,
+          "initial_pitch_deg": 31.99988555908203
+        },
+        "ratio_also_scaling_blade": 1.1416301053439517
+      },
+      "reach": {
+        "shortfall_before_cm": 13.73364052196296,
+        "shortfall_before_final_projection_cm": 0.0,
+        "max_clavicle_drop_deg": 35.69385058654957,
+        "max_clavicle_forward_deg": 32.60014489758482,
+        "max_chest_adjustment_deg": 22.388802592034864,
+        "shortfall_after_cm": 0.0,
+        "unshifted_shortfall_after_chest_cm": 0.0
+      },
+      "feet": {
+        "Left": {
+          "plants": [
+            {
+              "frames": [
+                0,
+                21
+              ],
+              "source_drift_cm": 0.005642246829905394,
+              "relative_drift_cm": 0.299930214881897,
+              "world_drift_cm": 0.29998413701826165,
+              "world_xy_cm": 0.005583380018496826,
+              "ankle_world_cm": 4.0654057455906365,
+              "source_ankle_world_cm": 3.379058069718925
+            },
+            {
+              "frames": [
+                30,
+                36
+              ],
+              "source_drift_cm": 0.0004449656912517706,
+              "relative_drift_cm": 0.00018909848586190492,
+              "world_drift_cm": 0.0004885163750123878,
+              "world_xy_cm": 0.00048023046706007156,
+              "ankle_world_cm": 0.030875323559875947,
+              "source_ankle_world_cm": 0.026493330705286276
+            }
+          ],
+          "min_flexion_deg": 55.54011917114258,
+          "reversed_frames": 0,
+          "initial_ankle_height_bias_cm": 5.220411777496338,
+          "ankle_trajectory_mean_cm": 0.8515557050704956,
+          "ankle_trajectory_max_cm": 2.2265539169311523,
+          "knee_lower_bound_for_this_ankle_mean_cm": 4.329921245574951
+        },
+        "Right": {
+          "plants": [
+            {
+              "frames": [
+                0,
+                9
+              ],
+              "source_drift_cm": 0.0007576403775411336,
+              "relative_drift_cm": 0.0001680333080003038,
+              "world_drift_cm": 0.0007263319510455915,
+              "world_xy_cm": 0.0007245758114743491,
+              "ankle_world_cm": 0.0007317747381834672,
+              "source_ankle_world_cm": 0.0007544595113919542
+            },
+            {
+              "frames": [
+                18,
+                36
+              ],
+              "source_drift_cm": 0.0035728123244517756,
+              "relative_drift_cm": 0.0003027579514309764,
+              "world_drift_cm": 0.003615253320507738,
+              "world_xy_cm": 0.0036152431671942517,
+              "ankle_world_cm": 0.003611979645760967,
+              "source_ankle_world_cm": 0.0035757429826171424
+            }
+          ],
+          "min_flexion_deg": 55.305049896240234,
+          "reversed_frames": 0,
+          "initial_ankle_height_bias_cm": 5.478820323944092,
+          "ankle_trajectory_mean_cm": 0.18093173205852509,
+          "ankle_trajectory_max_cm": 1.4262722730636597,
+          "knee_lower_bound_for_this_ankle_mean_cm": 5.212094783782959
+        }
+      },
+      "vs_guard": {
+        "first": {
+          "max_bone_deg": 0.0,
+          "hips_height_delta_cm": 0.0,
+          "max_effector_cm": 0.0,
+          "effector_cm": {
+            "LeftHand": 0.0,
+            "RightHand": 0.0,
+            "LeftFoot": 0.0,
+            "RightFoot": 0.0
+          }
+        },
+        "last": {
+          "max_bone_deg": 0.0,
+          "hips_height_delta_cm": 0.0,
+          "max_effector_cm": 0.0,
+          "effector_cm": {
+            "LeftHand": 0.0,
+            "RightHand": 0.0,
+            "LeftFoot": 0.0,
+            "RightFoot": 0.0
+          }
+        }
+      },
+      "skin_min_cm": {
+        "Left_heel": 0.7023966312408447,
+        "Left_ball": 0.1305702030658722,
+        "Left_toe": 0.14107564091682434,
+        "Right_heel": 0.09487314522266388,
+        "Right_ball": 0.13980597257614136,
+        "Right_toe": 0.28937655687332153,
+        "mesh": 0.09487314522266388
+      },
+      "penetration_frames": [],
+      "hips_span_xy_m": [
+        0.0797877311706543,
+        0.06823316961526871
+      ],
+      "hips_net_xy_m": [
+        0.0,
+        0.0
+      ],
+      "structure": {
+        "reference": "A_hero_CMU_Walk.fbx",
+        "axes": {
+          "UpAxis": 2,
+          "UpAxisSign": 1,
+          "FrontAxis": 1,
+          "FrontAxisSign": -1,
+          "CoordAxis": 0,
+          "CoordAxisSign": 1
+        },
+        "units": {
+          "UpAxis": 2,
+          "UnitScaleFactor": 1.0,
+          "OriginalUnitScaleFactor": 1.0,
+          "TimeMode": 6
+        },
+        "axes_units_match": true,
+        "bones": 24,
+        "meshes": 0,
+        "names_match": true,
+        "order_matches": true,
+        "hierarchy_matches": true,
+        "rest_matches": true,
+        "rotations_and_hips_only": true,
+        "curves": 75,
+        "keys_per_curve": [
+          37
+        ],
+        "start_frame": 0.0,
+        "end_frame": 36.0,
+        "fps": 30.0,
+        "max_step_deg": 32.3349471648333,
+        "step_bone": "RightHand",
+        "step_frame": 17,
+        "hips_max_step_deg": 10.937785170591923,
+        "max_position_error_m": 7.738712156424299e-06,
+        "max_basis_error": 3.83034348487854e-05
+      },
+      "motion_sheet": {
+        "frames": 37,
+        "fps": 30.0,
+        "seconds": 1.2,
+        "hips_z_range_m": [
+          0.748,
+          0.7915
+        ],
+        "blade_tip_speed_max_frame": 5,
+        "blade_tip_speed_max_m_s": 11.68
+      },
+      "checks": {
+        "structure": true,
+        "timing": true,
+        "hips": true,
+        "direction": true,
+        "grip": true,
+        "floor": true,
+        "knee_bend": true,
+        "roundtrip": true,
+        "Hand": true,
+        "ForeArm": true,
+        "Leg": false,
+        "Foot": false,
+        "hand_peak": true,
+        "plant": true,
+        "world": true,
+        "seam": true,
+        "tip": true,
+        "motion_sheet": true
+      },
+      "unmet": [
+        "Leg",
+        "Foot"
+      ],
+      "passed": false
+    },
+    "SwordParry": {
+      "file": "A_hero_CMU_SwordParry.fbx",
+      "sha256": "099be29bcc5eb9701ddebb65c7113c249a28f9161fcf4791074f49893c5d7cc9",
+      "source": "CMU_SwordParry.fbx",
+      "source_sha256": "c8e4cfc1dad22bdef6136e5dbe747ea1613713af40250ff9d0fbd91c52481822",
+      "source_leg_m": 0.837730575848177,
+      "source_start_frame": 2,
+      "source_fps": 30.000119805814446,
+      "source_bones": 31,
+      "source_armature_scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "mirrored_frame0_m": {
+        "Hips": [
+          0.0046203043311834335,
+          0.0004496091278269887,
+          0.8505983948707581
+        ],
+        "LeftHand": [
+          0.19385609030723572,
+          -0.0027225688099861145,
+          0.8737320303916931
+        ],
+        "RightHand": [
+          0.2519385814666748,
+          -0.1038333848118782,
+          0.9971347451210022
+        ],
+        "LeftFoot": [
+          -0.12579861283302307,
+          0.034761302173137665,
+          0.07370816916227341
+        ],
+        "RightFoot": [
+          0.11278172582387924,
+          -0.1520060896873474,
+          0.0706857442855835
+        ]
+      },
+      "frames": 17,
+      "seconds": 0.5333333333333333,
+      "scale": 0.8551537175517108,
+      "travel_m": 0.0,
+      "fidelity": {
+        "Hips": {
+          "mean_cm": 1.7831833362579346,
+          "max_cm": 1.7831921577453613,
+          "frame": 1
+        },
+        "LeftHand": {
+          "mean_cm": 1.8745871782302856,
+          "max_cm": 1.9527090787887573,
+          "frame": 16
+        },
+        "LeftForeArm": {
+          "mean_cm": 5.793173789978027,
+          "max_cm": 7.021739482879639,
+          "frame": 0
+        },
+        "LeftLeg": {
+          "mean_cm": 5.617117881774902,
+          "max_cm": 7.1275458335876465,
+          "frame": 1
+        },
+        "LeftFoot": {
+          "mean_cm": 5.603870391845703,
+          "max_cm": 5.758828163146973,
+          "frame": 7
+        },
+        "RightHand": {
+          "mean_cm": 1.874731421470642,
+          "max_cm": 1.9529097080230713,
+          "frame": 16
+        },
+        "RightForeArm": {
+          "mean_cm": 4.811811447143555,
+          "max_cm": 5.7204742431640625,
+          "frame": 1
+        },
+        "RightLeg": {
+          "mean_cm": 5.736815929412842,
+          "max_cm": 7.126281261444092,
+          "frame": 1
+        },
+        "RightFoot": {
+          "mean_cm": 5.028204917907715,
+          "max_cm": 5.478845596313477,
+          "frame": 0
+        },
+        "axis": {
+          "mean_deg": 0.001636938308365643,
+          "max_deg": 0.0024865411687642336
+        },
+        "gap_max_cm": 0.0003680586814880371
+      },
+      "blade": {
+        "hero": {
+          "peak_m_s": 7.298407554626465,
+          "peak_frame": 5,
+          "initial_pitch_deg": 46.62177276611328
+        },
+        "source": {
+          "peak_m_s": 7.187058925628662,
+          "peak_frame": 5,
+          "initial_pitch_deg": 46.62208557128906
+        },
+        "speed_ratio": 1.0154929339177587,
+        "frame_delta": 0,
+        "pitch_max_difference_deg": 0.00208282470703125,
+        "also_scaling_blade": {
+          "peak_m_s": 6.446672439575195,
+          "peak_frame": 5,
+          "initial_pitch_deg": 46.62208557128906
+        },
+        "ratio_also_scaling_blade": 1.1321201167012287
+      },
+      "reach": {
+        "shortfall_before_cm": 11.548322068578571,
+        "shortfall_before_final_projection_cm": 0.0,
+        "max_clavicle_drop_deg": 35.564178156283255,
+        "max_clavicle_forward_deg": 27.52028130181532,
+        "max_chest_adjustment_deg": 21.940640059168476,
+        "shortfall_after_cm": 0.0,
+        "unshifted_shortfall_after_chest_cm": 0.0
+      },
+      "feet": {
+        "Left": {
+          "plants": [
+            {
+              "frames": [
+                0,
+                16
+              ],
+              "source_drift_cm": 0.00012504773564656426,
+              "relative_drift_cm": 0.00019403721671551466,
+              "world_drift_cm": 0.00019155962886242676,
+              "world_xy_cm": 0.00016438621724273696,
+              "ankle_world_cm": 0.0001914063435925874,
+              "source_ankle_world_cm": 1.4326747472755748
+            }
+          ],
+          "min_flexion_deg": 33.51226043701172,
+          "reversed_frames": 0,
+          "initial_ankle_height_bias_cm": 5.2203545570373535,
+          "ankle_trajectory_mean_cm": 0.9887698888778687,
+          "ankle_trajectory_max_cm": 1.4326726198196411,
+          "knee_lower_bound_for_this_ankle_mean_cm": 4.562568664550781
+        },
+        "Right": {
+          "plants": [
+            {
+              "frames": [
+                0,
+                16
+              ],
+              "source_drift_cm": 0.00014136482746161726,
+              "relative_drift_cm": 0.0001739100116537884,
+              "world_drift_cm": 0.00021446286266897348,
+              "world_xy_cm": 0.00021446286266897348,
+              "ankle_world_cm": 0.00022323908960881833,
+              "source_ankle_world_cm": 0.8255079661824172
+            }
+          ],
+          "min_flexion_deg": 33.007530212402344,
+          "reversed_frames": 0,
+          "initial_ankle_height_bias_cm": 5.478845596313477,
+          "ankle_trajectory_mean_cm": 0.63309645652771,
+          "ankle_trajectory_max_cm": 0.8255289196968079,
+          "knee_lower_bound_for_this_ankle_mean_cm": 4.82796573638916
+        }
+      },
+      "vs_guard": {
+        "first": {
+          "max_bone_deg": 53.09123878398847,
+          "hips_height_delta_cm": 7.696372032165527,
+          "max_effector_cm": 21.523792266845703,
+          "effector_cm": {
+            "LeftHand": 12.65677261352539,
+            "RightHand": 21.523792266845703,
+            "LeftFoot": 15.601439476013184,
+            "RightFoot": 13.75610065460205
+          }
+        },
+        "last": {
+          "max_bone_deg": 128.26616208275013,
+          "hips_height_delta_cm": 7.139825820922852,
+          "max_effector_cm": 34.874813079833984,
+          "effector_cm": {
+            "LeftHand": 29.171520233154297,
+            "RightHand": 34.874813079833984,
+            "LeftFoot": 15.60152816772461,
+            "RightFoot": 13.75624942779541
+          }
+        }
+      },
+      "skin_min_cm": {
+        "Left_heel": 0.7128525972366333,
+        "Left_ball": 0.1399768590927124,
+        "Left_toe": 0.1867615282535553,
+        "Right_heel": 0.2771265208721161,
+        "Right_ball": 0.1399770826101303,
+        "Right_toe": 0.2895459532737732,
+        "mesh": 0.1399768590927124
+      },
+      "penetration_frames": [],
+      "hips_span_xy_m": [
+        0.042426008731126785,
+        0.045108646154403687
+      ],
+      "hips_net_xy_m": [
+        -0.019214995205402374,
+        -0.045108646154403687
+      ],
+      "structure": {
+        "reference": "A_hero_CMU_Walk.fbx",
+        "axes": {
+          "UpAxis": 2,
+          "UpAxisSign": 1,
+          "FrontAxis": 1,
+          "FrontAxisSign": -1,
+          "CoordAxis": 0,
+          "CoordAxisSign": 1
+        },
+        "units": {
+          "UpAxis": 2,
+          "UnitScaleFactor": 1.0,
+          "OriginalUnitScaleFactor": 1.0,
+          "TimeMode": 6
+        },
+        "axes_units_match": true,
+        "bones": 24,
+        "meshes": 0,
+        "names_match": true,
+        "order_matches": true,
+        "hierarchy_matches": true,
+        "rest_matches": true,
+        "rotations_and_hips_only": true,
+        "curves": 75,
+        "keys_per_curve": [
+          17
+        ],
+        "start_frame": 0.0,
+        "end_frame": 16.0,
+        "fps": 30.0,
+        "max_step_deg": 21.02236848355742,
+        "step_bone": "RightHand",
+        "step_frame": 5,
+        "hips_max_step_deg": 12.724722194078973,
+        "max_position_error_m": 4.613738383341115e-06,
+        "max_basis_error": 3.102421760559082e-05
+      },
+      "motion_sheet": {
+        "frames": 17,
+        "fps": 30.0,
+        "seconds": 0.533,
+        "hips_z_range_m": [
+          0.862,
+          0.8684
+        ],
+        "blade_tip_speed_max_frame": 5,
+        "blade_tip_speed_max_m_s": 7.3
+      },
+      "checks": {
+        "structure": true,
+        "timing": true,
+        "hips": true,
+        "direction": true,
+        "grip": true,
+        "floor": true,
+        "knee_bend": true,
+        "roundtrip": true,
+        "Hand": true,
+        "ForeArm": true,
+        "Leg": false,
+        "Foot": false,
+        "hand_peak": true,
+        "plant": true,
+        "world": true,
+        "motion_sheet": true
+      },
+      "unmet": [
+        "Leg",
+        "Foot"
+      ],
+      "passed": false
+    }
+  },
+  "input_sha256": {
+    "SK_hero.fbx": "ef1328952d5b433c45246f69369221033bbd55566ae032e8976deffd246b9c9f",
+    "A_hero_CMU_Walk.fbx": "699ddcce023af85a40d679fec2e35109354bfc8e321adceb339fff8db27994f8",
+    "CMU_SwordGuardLow.fbx": "d67d565c37b8b38ebbf8abf8d06e8fbadeb24aa415669593b3c0c4ab279e88e0",
+    "CMU_SwordCutA_Step.fbx": "fa35a1f4e315fcc21b16598f6dca6a4a39ca2f4ffe5201797fb6d4a2015d411f",
+    "CMU_SwordCutB_Step.fbx": "37bc931f205c99859c3d5552b3ffd2c80518727663e9388c27acfbb4e3ea68f4",
+    "CMU_SwordParry.fbx": "c8e4cfc1dad22bdef6136e5dbe747ea1613713af40250ff9d0fbd91c52481822",
+    "combat-motion-metrics.json": "7c7546caa04dfa94c94660e9cceeecd64e9cb67978dc5068c80f4a3690be4d72",
+    "combat-motion-v2-metrics.json": "9a38a16da5aa3c18d915eae2cd9f05c1ac66819f0fe8927c29a3a4b3aa4c0107",
+    "v08-cmu-sword.json": "cbf90ac7d3ec09bb881098eba1147c8630112c8b1b1cd9944c23d3929ef45a22",
+    "cmu-swordplay-clips.md": "1590e8980ca12d552b32b49265998d588e8470e0f40a62f1c9d2d32c712bb682",
+    "cmu-swordplay-clips-v2.md": "fd8d7c10dfeb572ec73b97fbbe292496d33f460592dcf523bc5d3f5266057c35"
+  },
+  "credit": "Carnegie Mellon University Graphics Lab, NSF EIA-0196217 / Bruce Hahne, CGspeed. CMU 02_07.",
+  "license": ".agent-harness/inputs/cmu/CMU-motion-license.md",
+  "method": [
+    "Unity 版の完成 FBX を 30 fps で全コマ読み、左右の名前を交換して (X,Y,Z) を (-Y,-X,Z) に移し、脚長比を掛けた。",
+    "再読込した全コマの関節位置を元の絶対座標と比較。左右を個別に判定し、コマ番号は先頭 0。Leg は膝、Foot は足首、ForeArm は肘。",
+    "腰に残した重心移動には前進曲線を含めない。靴底を優先し、足首の高さの差の 1/3 だけ腰を上げた。floor_test は元の足首を使う反例。",
+    "膝の誤差の下限は、実際の足首から元の膝までの距離と主人公のすねの長さとの差。曲げの符号は膝が足先側にあるとき正。",
+    "summary の平均は左右のうち誤差が大きい側。足首の初期高さの差を引いた軌道も併記した。合否は引く前の数値を使う。",
+    "reach は胸と鎖骨を元の向きに合わせた段階、胸と鎖骨の補正後、両手を一緒に移した後の不足量を記録。握りの向きと間隔は固定。",
+    "接地区間は元の slide と draw の外側で両端を含む。v1 は XY のみ固定。relative は母趾球の元軌跡との差の振れ幅、world は前進曲線を足した後の最大点間距離。",
+    "母趾球は ToeBase。踵を上げる間は足首が回るため、足首の移動量も別記。足裏は SK_hero に動きを適用し、変形後の全頂点と部位別の最低点を測定。",
+    "刃先は左手から右手へ右手の先 78 cm。両者とも同じ刀で毎コマの移動距離に 30 を掛け、移動先のコマを記録。刀自体にも縮尺を掛けた値を併記。",
+    "継ぎ目は世界回転と末端位置を構えの先頭と比較。v1 の受けは元の立ち姿から刃を立てて止まるため、接続は測定のみ。"
+  ]
+}

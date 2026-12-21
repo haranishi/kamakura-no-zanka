@@ -1,0 +1,206 @@
+[
+  {
+    "name": "CMU_Run",
+    "seconds": 0.7667,
+    "loop": true,
+    "hipsY": [
+      0.8561,
+      0.9352
+    ],
+    "kind": "cycle",
+    "avgSpeed": 2.8326,
+    "contacts": {
+      "left": [
+        [
+          0.0,
+          0.17391
+        ]
+      ],
+      "right": [
+        [
+          0.52174,
+          0.69565
+        ]
+      ]
+    },
+    "frames": 24,
+    "input_frames": 24,
+    "fps": 30,
+    "start_frame": 0,
+    "end_frame": 23,
+    "bones": 24,
+    "meshes": 0,
+    "fbx": {
+      "UpAxis": 2,
+      "UnitScaleFactor": 1.0,
+      "OriginalUnitScaleFactor": 1.0,
+      "TimeMode": 6
+    },
+    "measured_seconds": 0.7666666666666667,
+    "hips_delta_xy_m": [
+      0.0,
+      0.0
+    ],
+    "hips_horizontal_displacement_m": 0.0,
+    "hips_height_range_m": [
+      0.8561398983001709,
+      0.9352070689201355
+    ],
+    "max_bone_position_error_m": 4.334989625931485e-06,
+    "max_basis_error": 2.6658177375793457e-05,
+    "loop_max_delta": 0.0
+  },
+  {
+    "name": "CMU_Walk",
+    "seconds": 1.1667,
+    "loop": true,
+    "hipsY": [
+      0.8582,
+      0.9004
+    ],
+    "kind": "cycle",
+    "avgSpeed": 1.1529,
+    "contacts": {
+      "left": [
+        [
+          0.0,
+          0.45714
+        ]
+      ],
+      "right": [
+        [
+          0.48571,
+          0.94286
+        ]
+      ]
+    },
+    "frames": 36,
+    "input_frames": 36,
+    "fps": 30,
+    "start_frame": 0,
+    "end_frame": 35,
+    "bones": 24,
+    "meshes": 0,
+    "fbx": {
+      "UpAxis": 2,
+      "UnitScaleFactor": 1.0,
+      "OriginalUnitScaleFactor": 1.0,
+      "TimeMode": 6
+    },
+    "measured_seconds": 1.1666666666666667,
+    "hips_delta_xy_m": [
+      0.0,
+      0.0
+    ],
+    "hips_horizontal_displacement_m": 0.0,
+    "hips_height_range_m": [
+      0.8581530451774597,
+      0.9004155397415161
+    ],
+    "max_bone_position_error_m": 5.5591117416042835e-06,
+    "max_basis_error": 1.963973045349121e-05,
+    "loop_max_delta": 0.0
+  },
+  {
+    "name": "CMU_Jog",
+    "seconds": 0.8,
+    "loop": true,
+    "hipsY": [
+      0.8476,
+      0.9309
+    ],
+    "kind": "cycle",
+    "avgSpeed": 2.2799,
+    "contacts": {
+      "left": [
+        [
+          0.0,
+          0.20833
+        ]
+      ],
+      "right": [
+        [
+          0.5,
+          0.70833
+        ]
+      ]
+    },
+    "frames": 25,
+    "input_frames": 25,
+    "fps": 30,
+    "start_frame": 0,
+    "end_frame": 24,
+    "bones": 24,
+    "meshes": 0,
+    "fbx": {
+      "UpAxis": 2,
+      "UnitScaleFactor": 1.0,
+      "OriginalUnitScaleFactor": 1.0,
+      "TimeMode": 6
+    },
+    "measured_seconds": 0.8,
+    "hips_delta_xy_m": [
+      0.0,
+      0.0
+    ],
+    "hips_horizontal_displacement_m": 0.0,
+    "hips_height_range_m": [
+      0.8475598096847534,
+      0.9308604001998901
+    ],
+    "max_bone_position_error_m": 4.601704858941957e-06,
+    "max_basis_error": 2.6881694793701172e-05,
+    "loop_max_delta": 0.0
+  },
+  {
+    "name": "CMU_CrouchWalk",
+    "seconds": 1.1667,
+    "loop": true,
+    "hipsY": [
+      0.6382,
+      0.6804
+    ],
+    "kind": "cycle",
+    "avgSpeed": 0.784,
+    "contacts": {
+      "left": [
+        [
+          0.0,
+          0.45714
+        ]
+      ],
+      "right": [
+        [
+          0.48571,
+          0.94286
+        ]
+      ]
+    },
+    "frames": 36,
+    "input_frames": 36,
+    "fps": 30,
+    "start_frame": 0,
+    "end_frame": 35,
+    "bones": 24,
+    "meshes": 0,
+    "fbx": {
+      "UpAxis": 2,
+      "UnitScaleFactor": 1.0,
+      "OriginalUnitScaleFactor": 1.0,
+      "TimeMode": 6
+    },
+    "measured_seconds": 1.1666666666666667,
+    "hips_delta_xy_m": [
+      0.0,
+      0.0
+    ],
+    "hips_horizontal_displacement_m": 0.0,
+    "hips_height_range_m": [
+      0.6381531357765198,
+      0.6804155111312866
+    ],
+    "max_bone_position_error_m": 4.209228791296482e-06,
+    "max_basis_error": 2.0116567611694336e-05,
+    "loop_max_delta": 0.0
+  }
+]

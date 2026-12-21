@@ -1,0 +1,3112 @@
+{
+  "schema": "zanka-asset-ledger/1",
+  "updated": "2026-12-21",
+  "policy": {
+    "paid_store_or_login_assets_allowed": false,
+    "suspected_violations": []
+  },
+  "assets": [
+    {
+      "id": "ph_tex_leafy_grass",
+      "group": "Poly Haven 地面質感（地形8層使用）",
+      "ue_path": "/Game/Zanka/Textures/PH/leafy_grass",
+      "ue_content_patterns": [
+        "/Game/Zanka/Textures/PH/leafy_grass/*"
+      ],
+      "source": "Poly Haven (https://polyhaven.com/a/leafy_grass)",
+      "license": "CC0-1.0",
+      "attribution_required": false,
+      "commercial_ok": true,
+      "ai_generated": false,
+      "shipped": true,
+      "evidence": [
+        "Unreal/provenance/polyhaven_ledger.json",
+        "Unreal/Assets/polyhaven_manifest.json",
+        "Unreal/Scripts/Editor/build_landscape_material.py"
+      ],
+      "status": "confirmed"
+    },
+    {
+      "id": "ph_tex_forest_ground_04",
+      "group": "Poly Haven 地面質感（地形8層使用）",
+      "ue_path": "/Game/Zanka/Textures/PH/forest_ground_04",
+      "ue_content_patterns": [
+        "/Game/Zanka/Textures/PH/forest_ground_04/*"
+      ],
+      "source": "Poly Haven (https://polyhaven.com/a/forest_ground_04)",
+      "license": "CC0-1.0",
+      "attribution_required": false,
+      "commercial_ok": true,
+      "ai_generated": false,
+      "shipped": true,
+      "evidence": [
+        "Unreal/provenance/polyhaven_ledger.json",
+        "Unreal/Assets/polyhaven_manifest.json",
+        "Unreal/Scripts/Editor/build_landscape_material.py"
+      ],
+      "status": "confirmed"
+    },
+    {
+      "id": "ph_tex_park_dirt",
+      "group": "Poly Haven その他質感（取込済・未参照）",
+      "ue_path": "/Game/Zanka/Textures/PH/park_dirt",
+      "ue_content_patterns": [
+        "/Game/Zanka/Textures/PH/park_dirt/*"
+      ],
+      "source": "Poly Haven (https://polyhaven.com/a/park_dirt)",
+      "license": "CC0-1.0",
+      "attribution_required": false,
+      "commercial_ok": true,
+      "ai_generated": false,
+      "shipped": false,
+      "evidence": [
+        "Unreal/provenance/polyhaven_ledger.json",
+        "Unreal/Assets/polyhaven_manifest.json"
+      ],
+      "status": "confirmed"
+    },
+    {
+      "id": "ph_tex_brown_mud_leaves_01",
+      "group": "Poly Haven 地面質感（地形8層使用）",
+      "ue_path": "/Game/Zanka/Textures/PH/brown_mud_leaves_01",
+      "ue_content_patterns": [
+        "/Game/Zanka/Textures/PH/brown_mud_leaves_01/*"
+      ],
+      "source": "Poly Haven (https://polyhaven.com/a/brown_mud_leaves_01)",
+      "license": "CC0-1.0",
+      "attribution_required": false,
+      "commercial_ok": true,
+      "ai_generated": false,
+      "shipped": true,
+      "evidence": [
+        "Unreal/provenance/polyhaven_ledger.json",
+        "Unreal/Assets/polyhaven_manifest.json",
+        "Unreal/Scripts/Editor/build_landscape_material.py"
+      ],
+      "status": "confirmed"
+    },
+    {
+      "id": "ph_tex_stony_dirt_path",
+      "group": "Poly Haven 地面質感（地形8層使用）",
+      "ue_path": "/Game/Zanka/Textures/PH/stony_dirt_path",
+      "ue_content_patterns": [
+        "/Game/Zanka/Textures/PH/stony_dirt_path/*"
+      ],
+      "source": "Poly Haven (https://polyhaven.com/a/stony_dirt_path)",
+      "license": "CC0-1.0",
+      "attribution_required": false,
+      "commercial_ok": true,
+      "ai_generated": false,
+      "shipped": true,
+      "evidence": [
+        "Unreal/provenance/polyhaven_ledger.json",
+        "Unreal/Assets/polyhaven_manifest.json",
+        "Unreal/Scripts/Editor/build_landscape_material.py"
+      ],
+      "status": "confirmed"
+    },
+    {
+      "id": "ph_tex_coast_sand_01",
+      "group": "Poly Haven 地面質感（地形8層使用）",
+      "ue_path": "/Game/Zanka/Textures/PH/coast_sand_01",
+      "ue_content_patterns": [
+        "/Game/Zanka/Textures/PH/coast_sand_01/*"
+      ],
+      "source": "Poly Haven (https://polyhaven.com/a/coast_sand_01)",
+      "license": "CC0-1.0",
+      "attribution_required": false,
+      "commercial_ok": true,
+      "ai_generated": false,
+      "shipped": true,
+      "evidence": [
+        "Unreal/provenance/polyhaven_ledger.json",
+        "Unreal/Assets/polyhaven_manifest.json",
+        "Unreal/Scripts/Editor/build_landscape_material.py"
+      ],
+      "status": "confirmed"
+    },
+    {
+      "id": "ph_tex_rocky_terrain_02",
+      "group": "Poly Haven 地面質感（地形8層使用）",
+      "ue_path": "/Game/Zanka/Textures/PH/rocky_terrain_02",
+      "ue_content_patterns": [
+        "/Game/Zanka/Textures/PH/rocky_terrain_02/*"
+      ],
+      "source": "Poly Haven (https://polyhaven.com/a/rocky_terrain_02)",
+      "license": "CC0-1.0",
+      "attribution_required": false,
+      "commercial_ok": true,
+      "ai_generated": false,
+      "shipped": true,
+      "evidence": [
+        "Unreal/provenance/polyhaven_ledger.json",
+        "Unreal/Assets/polyhaven_manifest.json",
+        "Unreal/Scripts/Editor/build_landscape_material.py"
+      ],
+      "status": "confirmed"
+    },
+    {
+      "id": "ph_tex_rock_face",
+      "group": "Poly Haven 地面質感（地形8層使用）",
+      "ue_path": "/Game/Zanka/Textures/PH/rock_face",
+      "ue_content_patterns": [
+        "/Game/Zanka/Textures/PH/rock_face/*"
+      ],
+      "source": "Poly Haven (https://polyhaven.com/a/rock_face)",
+      "license": "CC0-1.0",
+      "attribution_required": false,
+      "commercial_ok": true,
+      "ai_generated": false,
+      "shipped": true,
+      "evidence": [
+        "Unreal/provenance/polyhaven_ledger.json",
+        "Unreal/Assets/polyhaven_manifest.json",
+        "Unreal/Scripts/Editor/build_landscape_material.py"
+      ],
+      "status": "confirmed"
+    },
+    {
+      "id": "ph_tex_reed_roof_03",
+      "group": "Poly Haven 建物質感（キット10種使用）",
+      "ue_path": "/Game/Zanka/Textures/PH/reed_roof_03",
+      "ue_content_patterns": [
+        "/Game/Zanka/Textures/PH/reed_roof_03/*"
+      ],
+      "source": "Poly Haven (https://polyhaven.com/a/reed_roof_03)",
+      "license": "CC0-1.0",
+      "attribution_required": false,
+      "commercial_ok": true,
+      "ai_generated": false,
+      "shipped": true,
+      "evidence": [
+        "Unreal/provenance/polyhaven_ledger.json",
+        "Unreal/Assets/polyhaven_manifest.json",
+        "Unreal/Scripts/Editor/import_kit.py"
+      ],
+      "status": "confirmed"
+    },
+    {
+      "id": "ph_tex_riet_01",
+      "group": "Poly Haven 建物質感（キット10種使用）",
+      "ue_path": "/Game/Zanka/Textures/PH/riet_01",
+      "ue_content_patterns": [
+        "/Game/Zanka/Textures/PH/riet_01/*"
+      ],
+      "source": "Poly Haven (https://polyhaven.com/a/riet_01)",
+      "license": "CC0-1.0",
+      "attribution_required": false,
+      "commercial_ok": true,
+      "ai_generated": false,
+      "shipped": true,
+      "evidence": [
+        "Unreal/provenance/polyhaven_ledger.json",
+        "Unreal/Assets/polyhaven_manifest.json",
+        "Unreal/Scripts/Editor/import_kit.py"
+      ],
+      "status": "confirmed"
+    },
+    {
+      "id": "ph_tex_brown_planks_07",
+      "group": "Poly Haven 建物質感（キット10種使用）",
+      "ue_path": "/Game/Zanka/Textures/PH/brown_planks_07",
+      "ue_content_patterns": [
+        "/Game/Zanka/Textures/PH/brown_planks_07/*"
+      ],
+      "source": "Poly Haven (https://polyhaven.com/a/brown_planks_07)",
+      "license": "CC0-1.0",
+      "attribution_required": false,
+      "commercial_ok": true,
+      "ai_generated": false,
+      "shipped": true,
+      "evidence": [
+        "Unreal/provenance/polyhaven_ledger.json",
+        "Unreal/Assets/polyhaven_manifest.json",
+        "Unreal/Scripts/Editor/import_kit.py"
+      ],
+      "status": "confirmed"
+    },
+    {
+      "id": "ph_tex_grey_roof_tiles",
+      "group": "Poly Haven 建物質感（キット10種使用）",
+      "ue_path": "/Game/Zanka/Textures/PH/grey_roof_tiles",
+      "ue_content_patterns": [
+        "/Game/Zanka/Textures/PH/grey_roof_tiles/*"
+      ],
+      "source": "Poly Haven (https://polyhaven.com/a/grey_roof_tiles)",
+      "license": "CC0-1.0",
+      "attribution_required": false,
+      "commercial_ok": true,
+      "ai_generated": false,
+      "shipped": true,
+      "evidence": [
+        "Unreal/provenance/polyhaven_ledger.json",
+        "Unreal/Assets/polyhaven_manifest.json",
+        "Unreal/Scripts/Editor/import_kit.py"
+      ],
+      "status": "confirmed"
+    },
+    {
+      "id": "ph_tex_grey_plaster_02",
+      "group": "Poly Haven 建物質感（キット10種使用）",
+      "ue_path": "/Game/Zanka/Textures/PH/grey_plaster_02",
+      "ue_content_patterns": [
+        "/Game/Zanka/Textures/PH/grey_plaster_02/*"
+      ],
+      "source": "Poly Haven (https://polyhaven.com/a/grey_plaster_02)",
+      "license": "CC0-1.0",
+      "attribution_required": false,
+      "commercial_ok": true,
+      "ai_generated": false,
+      "shipped": true,
+      "evidence": [
+        "Unreal/provenance/polyhaven_ledger.json",
+        "Unreal/Assets/polyhaven_manifest.json",
+        "Unreal/Scripts/Editor/import_kit.py"
+      ],
+      "status": "confirmed"
+    },
+    {
+      "id": "ph_tex_clay_plaster",
+      "group": "Poly Haven 建物質感（キット10種使用）",
+      "ue_path": "/Game/Zanka/Textures/PH/clay_plaster",
+      "ue_content_patterns": [
+        "/Game/Zanka/Textures/PH/clay_plaster/*"
+      ],
+      "source": "Poly Haven (https://polyhaven.com/a/clay_plaster)",
+      "license": "CC0-1.0",
+      "attribution_required": false,
+      "commercial_ok": true,
+      "ai_generated": false,
+      "shipped": true,
+      "evidence": [
+        "Unreal/provenance/polyhaven_ledger.json",
+        "Unreal/Assets/polyhaven_manifest.json",
+        "Unreal/Scripts/Editor/import_kit.py"
+      ],
+      "status": "confirmed"
+    },
+    {
+      "id": "ph_tex_brown_planks_03",
+      "group": "Poly Haven 建物質感（キット10種使用）",
+      "ue_path": "/Game/Zanka/Textures/PH/brown_planks_03",
+      "ue_content_patterns": [
+        "/Game/Zanka/Textures/PH/brown_planks_03/*"
+      ],
+      "source": "Poly Haven (https://polyhaven.com/a/brown_planks_03)",
+      "license": "CC0-1.0",
+      "attribution_required": false,
+      "commercial_ok": true,
+      "ai_generated": false,
+      "shipped": true,
+      "evidence": [
+        "Unreal/provenance/polyhaven_ledger.json",
+        "Unreal/Assets/polyhaven_manifest.json",
+        "Unreal/Scripts/Editor/import_kit.py"
+      ],
+      "status": "confirmed"
+    },
+    {
+      "id": "ph_tex_brown_planks_09",
+      "group": "Poly Haven 建物質感（キット10種使用）",
+      "ue_path": "/Game/Zanka/Textures/PH/brown_planks_09",
+      "ue_content_patterns": [
+        "/Game/Zanka/Textures/PH/brown_planks_09/*"
+      ],
+      "source": "Poly Haven (https://polyhaven.com/a/brown_planks_09)",
+      "license": "CC0-1.0",
+      "attribution_required": false,
+      "commercial_ok": true,
+      "ai_generated": false,
+      "shipped": true,
+      "evidence": [
+        "Unreal/provenance/polyhaven_ledger.json",
+        "Unreal/Assets/polyhaven_manifest.json",
+        "Unreal/Scripts/Editor/import_kit.py"
+      ],
+      "status": "confirmed"
+    },
+    {
+      "id": "ph_tex_cobblestone_floor_03",
+      "group": "Poly Haven 建物質感（キット10種使用）",
+      "ue_path": "/Game/Zanka/Textures/PH/cobblestone_floor_03",
+      "ue_content_patterns": [
+        "/Game/Zanka/Textures/PH/cobblestone_floor_03/*"
+      ],
+      "source": "Poly Haven (https://polyhaven.com/a/cobblestone_floor_03)",
+      "license": "CC0-1.0",
+      "attribution_required": false,
+      "commercial_ok": true,
+      "ai_generated": false,
+      "shipped": true,
+      "evidence": [
+        "Unreal/provenance/polyhaven_ledger.json",
+        "Unreal/Assets/polyhaven_manifest.json",
+        "Unreal/Scripts/Editor/import_kit.py"
+      ],
+      "status": "confirmed"
+    },
+    {
+      "id": "ph_tex_bamboo_wall",
+      "group": "Poly Haven 建物質感（キット10種使用）",
+      "ue_path": "/Game/Zanka/Textures/PH/bamboo_wall",
+      "ue_content_patterns": [
+        "/Game/Zanka/Textures/PH/bamboo_wall/*"
+      ],
+      "source": "Poly Haven (https://polyhaven.com/a/bamboo_wall)",
+      "license": "CC0-1.0",
+      "attribution_required": false,
+      "commercial_ok": true,
+      "ai_generated": false,
+      "shipped": true,
+      "evidence": [
+        "Unreal/provenance/polyhaven_ledger.json",
+        "Unreal/Assets/polyhaven_manifest.json",
+        "Unreal/Scripts/Editor/import_kit.py"
+      ],
+      "status": "confirmed"
+    },
+    {
+      "id": "ph_tex_forrest_ground_01",
+      "group": "Poly Haven その他質感（取込済・未参照）",
+      "ue_path": "/Game/Zanka/Textures/PH/forrest_ground_01",
+      "ue_content_patterns": [
+        "/Game/Zanka/Textures/PH/forrest_ground_01/*"
+      ],
+      "source": "Poly Haven (https://polyhaven.com/a/forrest_ground_01)",
+      "license": "CC0-1.0",
+      "attribution_required": false,
+      "commercial_ok": true,
+      "ai_generated": false,
+      "shipped": false,
+      "evidence": [
+        "Unreal/provenance/polyhaven_ledger.json",
+        "Unreal/Assets/polyhaven_manifest.json"
+      ],
+      "status": "confirmed"
+    },
+    {
+      "id": "ph_tex_leaves_forest_ground",
+      "group": "Poly Haven 地面質感（森の落ち葉）",
+      "ue_path": "/Game/Zanka/Textures/PH/leaves_forest_ground",
+      "ue_content_patterns": [
+        "/Game/Zanka/Textures/PH/leaves_forest_ground/*"
+      ],
+      "source": "Poly Haven (https://polyhaven.com/a/leaves_forest_ground)",
+      "license": "CC0-1.0",
+      "attribution_required": false,
+      "commercial_ok": true,
+      "ai_generated": false,
+      "shipped": true,
+      "evidence": [
+        "Unreal/provenance/polyhaven_ledger.json",
+        "Unreal/Assets/polyhaven_manifest.json",
+        "Unreal/Scripts/Editor/build_landscape_material.py"
+      ],
+      "status": "confirmed"
+    },
+    {
+      "id": "ph_tex_sparse_grass",
+      "group": "Poly Haven その他質感（取込済・未参照）",
+      "ue_path": "/Game/Zanka/Textures/PH/sparse_grass",
+      "ue_content_patterns": [
+        "/Game/Zanka/Textures/PH/sparse_grass/*"
+      ],
+      "source": "Poly Haven (https://polyhaven.com/a/sparse_grass)",
+      "license": "CC0-1.0",
+      "attribution_required": false,
+      "commercial_ok": true,
+      "ai_generated": false,
+      "shipped": false,
+      "evidence": [
+        "Unreal/provenance/polyhaven_ledger.json",
+        "Unreal/Assets/polyhaven_manifest.json"
+      ],
+      "status": "confirmed"
+    },
+    {
+      "id": "ph_tex_farm_soil",
+      "group": "Poly Haven その他質感（取込済・未参照）",
+      "ue_path": "/Game/Zanka/Textures/PH/farm_soil",
+      "ue_content_patterns": [
+        "/Game/Zanka/Textures/PH/farm_soil/*"
+      ],
+      "source": "Poly Haven (https://polyhaven.com/a/farm_soil)",
+      "license": "CC0-1.0",
+      "attribution_required": false,
+      "commercial_ok": true,
+      "ai_generated": false,
+      "shipped": false,
+      "evidence": [
+        "Unreal/provenance/polyhaven_ledger.json",
+        "Unreal/Assets/polyhaven_manifest.json"
+      ],
+      "status": "confirmed"
+    },
+    {
+      "id": "ph_tex_cliff_side",
+      "group": "Poly Haven その他質感（取込済・未参照）",
+      "ue_path": "/Game/Zanka/Textures/PH/cliff_side",
+      "ue_content_patterns": [
+        "/Game/Zanka/Textures/PH/cliff_side/*"
+      ],
+      "source": "Poly Haven (https://polyhaven.com/a/cliff_side)",
+      "license": "CC0-1.0",
+      "attribution_required": false,
+      "commercial_ok": true,
+      "ai_generated": false,
+      "shipped": false,
+      "evidence": [
+        "Unreal/provenance/polyhaven_ledger.json",
+        "Unreal/Assets/polyhaven_manifest.json"
+      ],
+      "status": "confirmed"
+    },
+    {
+      "id": "ph_tex_mossy_rock",
+      "group": "Poly Haven その他質感（取込済・未参照）",
+      "ue_path": "/Game/Zanka/Textures/PH/mossy_rock",
+      "ue_content_patterns": [
+        "/Game/Zanka/Textures/PH/mossy_rock/*"
+      ],
+      "source": "Poly Haven (https://polyhaven.com/a/mossy_rock)",
+      "license": "CC0-1.0",
+      "attribution_required": false,
+      "commercial_ok": true,
+      "ai_generated": false,
+      "shipped": false,
+      "evidence": [
+        "Unreal/provenance/polyhaven_ledger.json",
+        "Unreal/Assets/polyhaven_manifest.json"
+      ],
+      "status": "confirmed"
+    },
+    {
+      "id": "ph_tex_japanese_wooden_wall",
+      "group": "Poly Haven その他質感（取込済・未参照）",
+      "ue_path": "/Game/Zanka/Textures/PH/japanese_wooden_wall",
+      "ue_content_patterns": [
+        "/Game/Zanka/Textures/PH/japanese_wooden_wall/*"
+      ],
+      "source": "Poly Haven (https://polyhaven.com/a/japanese_wooden_wall)",
+      "license": "CC0-1.0",
+      "attribution_required": false,
+      "commercial_ok": true,
+      "ai_generated": false,
+      "shipped": false,
+      "evidence": [
+        "Unreal/provenance/polyhaven_ledger.json",
+        "Unreal/Assets/polyhaven_manifest.json"
+      ],
+      "status": "confirmed"
+    },
+    {
+      "id": "ph_tex_japanese_cedar_planks",
+      "group": "Poly Haven その他質感（取込済・未参照）",
+      "ue_path": "/Game/Zanka/Textures/PH/japanese_cedar_planks",
+      "ue_content_patterns": [
+        "/Game/Zanka/Textures/PH/japanese_cedar_planks/*"
+      ],
+      "source": "Poly Haven (https://polyhaven.com/a/japanese_cedar_planks)",
+      "license": "CC0-1.0",
+      "attribution_required": false,
+      "commercial_ok": true,
+      "ai_generated": false,
+      "shipped": false,
+      "evidence": [
+        "Unreal/provenance/polyhaven_ledger.json",
+        "Unreal/Assets/polyhaven_manifest.json"
+      ],
+      "status": "confirmed"
+    },
+    {
+      "id": "ph_tex_hinoki_planks",
+      "group": "Poly Haven その他質感（取込済・未参照）",
+      "ue_path": "/Game/Zanka/Textures/PH/hinoki_planks",
+      "ue_content_patterns": [
+        "/Game/Zanka/Textures/PH/hinoki_planks/*"
+      ],
+      "source": "Poly Haven (https://polyhaven.com/a/hinoki_planks)",
+      "license": "CC0-1.0",
+      "attribution_required": false,
+      "commercial_ok": true,
+      "ai_generated": false,
+      "shipped": false,
+      "evidence": [
+        "Unreal/provenance/polyhaven_ledger.json",
+        "Unreal/Assets/polyhaven_manifest.json"
+      ],
+      "status": "confirmed"
+    },
+    {
+      "id": "ph_tex_weathered_planks",
+      "group": "Poly Haven その他質感（取込済・未参照）",
+      "ue_path": "/Game/Zanka/Textures/PH/weathered_planks",
+      "ue_content_patterns": [
+        "/Game/Zanka/Textures/PH/weathered_planks/*"
+      ],
+      "source": "Poly Haven (https://polyhaven.com/a/weathered_planks)",
+      "license": "CC0-1.0",
+      "attribution_required": false,
+      "commercial_ok": true,
+      "ai_generated": false,
+      "shipped": false,
+      "evidence": [
+        "Unreal/provenance/polyhaven_ledger.json",
+        "Unreal/Assets/polyhaven_manifest.json"
+      ],
+      "status": "confirmed"
+    },
+    {
+      "id": "ph_tex_thatch_roof_angled",
+      "group": "Poly Haven その他質感（取込済・未参照）",
+      "ue_path": "/Game/Zanka/Textures/PH/thatch_roof_angled",
+      "ue_content_patterns": [
+        "/Game/Zanka/Textures/PH/thatch_roof_angled/*"
+      ],
+      "source": "Poly Haven (https://polyhaven.com/a/thatch_roof_angled)",
+      "license": "CC0-1.0",
+      "attribution_required": false,
+      "commercial_ok": true,
+      "ai_generated": false,
+      "shipped": false,
+      "evidence": [
+        "Unreal/provenance/polyhaven_ledger.json",
+        "Unreal/Assets/polyhaven_manifest.json"
+      ],
+      "status": "confirmed"
+    },
+    {
+      "id": "ph_tex_roof_planks",
+      "group": "Poly Haven その他質感（取込済・未参照）",
+      "ue_path": "/Game/Zanka/Textures/PH/roof_planks",
+      "ue_content_patterns": [
+        "/Game/Zanka/Textures/PH/roof_planks/*"
+      ],
+      "source": "Poly Haven (https://polyhaven.com/a/roof_planks)",
+      "license": "CC0-1.0",
+      "attribution_required": false,
+      "commercial_ok": true,
+      "ai_generated": false,
+      "shipped": false,
+      "evidence": [
+        "Unreal/provenance/polyhaven_ledger.json",
+        "Unreal/Assets/polyhaven_manifest.json"
+      ],
+      "status": "confirmed"
+    },
+    {
+      "id": "ph_tex_white_plaster_rough_01",
+      "group": "Poly Haven その他質感（取込済・未参照）",
+      "ue_path": "/Game/Zanka/Textures/PH/white_plaster_rough_01",
+      "ue_content_patterns": [
+        "/Game/Zanka/Textures/PH/white_plaster_rough_01/*"
+      ],
+      "source": "Poly Haven (https://polyhaven.com/a/white_plaster_rough_01)",
+      "license": "CC0-1.0",
+      "attribution_required": false,
+      "commercial_ok": true,
+      "ai_generated": false,
+      "shipped": false,
+      "evidence": [
+        "Unreal/provenance/polyhaven_ledger.json",
+        "Unreal/Assets/polyhaven_manifest.json"
+      ],
+      "status": "confirmed"
+    },
+    {
+      "id": "ph_tex_japanese_stone_wall",
+      "group": "Poly Haven その他質感（取込済・未参照）",
+      "ue_path": "/Game/Zanka/Textures/PH/japanese_stone_wall",
+      "ue_content_patterns": [
+        "/Game/Zanka/Textures/PH/japanese_stone_wall/*"
+      ],
+      "source": "Poly Haven (https://polyhaven.com/a/japanese_stone_wall)",
+      "license": "CC0-1.0",
+      "attribution_required": false,
+      "commercial_ok": true,
+      "ai_generated": false,
+      "shipped": false,
+      "evidence": [
+        "Unreal/provenance/polyhaven_ledger.json",
+        "Unreal/Assets/polyhaven_manifest.json"
+      ],
+      "status": "confirmed"
+    },
+    {
+      "id": "ph_tex_stone_pathway",
+      "group": "Poly Haven その他質感（取込済・未参照）",
+      "ue_path": "/Game/Zanka/Textures/PH/stone_pathway",
+      "ue_content_patterns": [
+        "/Game/Zanka/Textures/PH/stone_pathway/*"
+      ],
+      "source": "Poly Haven (https://polyhaven.com/a/stone_pathway)",
+      "license": "CC0-1.0",
+      "attribution_required": false,
+      "commercial_ok": true,
+      "ai_generated": false,
+      "shipped": false,
+      "evidence": [
+        "Unreal/provenance/polyhaven_ledger.json",
+        "Unreal/Assets/polyhaven_manifest.json"
+      ],
+      "status": "confirmed"
+    },
+    {
+      "id": "ph_tex_japanese_cedar_bark",
+      "group": "Poly Haven その他質感（取込済・未参照）",
+      "ue_path": "/Game/Zanka/Textures/PH/japanese_cedar_bark",
+      "ue_content_patterns": [
+        "/Game/Zanka/Textures/PH/japanese_cedar_bark/*"
+      ],
+      "source": "Poly Haven (https://polyhaven.com/a/japanese_cedar_bark)",
+      "license": "CC0-1.0",
+      "attribution_required": false,
+      "commercial_ok": true,
+      "ai_generated": false,
+      "shipped": false,
+      "evidence": [
+        "Unreal/provenance/polyhaven_ledger.json",
+        "Unreal/Assets/polyhaven_manifest.json"
+      ],
+      "status": "confirmed"
+    },
+    {
+      "id": "ph_tex_knotted_pine_bark",
+      "group": "Poly Haven その他質感（取込済・未参照）",
+      "ue_path": "/Game/Zanka/Textures/PH/knotted_pine_bark",
+      "ue_content_patterns": [
+        "/Game/Zanka/Textures/PH/knotted_pine_bark/*"
+      ],
+      "source": "Poly Haven (https://polyhaven.com/a/knotted_pine_bark)",
+      "license": "CC0-1.0",
+      "attribution_required": false,
+      "commercial_ok": true,
+      "ai_generated": false,
+      "shipped": false,
+      "evidence": [
+        "Unreal/provenance/polyhaven_ledger.json",
+        "Unreal/Assets/polyhaven_manifest.json"
+      ],
+      "status": "confirmed"
+    },
+    {
+      "id": "ph_model_fir_tree_01",
+      "group": "Poly Haven 植物3D（レベル配置済）",
+      "ue_path": "/Game/Zanka/Meshes/PH/fir_tree_01/SM_fir_tree_01",
+      "ue_content_patterns": [
+        "/Game/Zanka/Meshes/PH/fir_tree_01/*",
+        "/Game/Zanka/Meshes/PH/fir_tree_01_split/*",
+        "/Game/Zanka/Textures/PH/fir_tree_01/*",
+        "/Game/Zanka/Materials/MI/MI_fir_tree_01_*"
+      ],
+      "source": "Poly Haven (https://polyhaven.com/a/fir_tree_01)",
+      "license": "CC0-1.0",
+      "attribution_required": false,
+      "commercial_ok": true,
+      "ai_generated": false,
+      "shipped": true,
+      "evidence": [
+        "Unreal/provenance/polyhaven_ledger.json",
+        "Unreal/Assets/polyhaven_manifest.json",
+        "Unreal/Scripts/Editor/build_s1.py",
+        "Unreal/Evidence/tmp/audit_perf_content.json"
+      ],
+      "status": "confirmed"
+    },
+    {
+      "id": "ph_model_tree_small_02",
+      "group": "Poly Haven 植物3D（レベル配置済）",
+      "ue_path": "/Game/Zanka/Meshes/PH/tree_small_02/SM_tree_small_02",
+      "ue_content_patterns": [
+        "/Game/Zanka/Meshes/PH/tree_small_02/*",
+        "/Game/Zanka/Textures/PH/tree_small_02/*",
+        "/Game/Zanka/Materials/MI/MI_tree_small_02_*"
+      ],
+      "source": "Poly Haven (https://polyhaven.com/a/tree_small_02)",
+      "license": "CC0-1.0",
+      "attribution_required": false,
+      "commercial_ok": true,
+      "ai_generated": false,
+      "shipped": true,
+      "evidence": [
+        "Unreal/provenance/polyhaven_ledger.json",
+        "Unreal/Assets/polyhaven_manifest.json",
+        "Unreal/Scripts/Editor/build_s1.py",
+        "Unreal/Evidence/tmp/audit_perf_content.json"
+      ],
+      "status": "confirmed"
+    },
+    {
+      "id": "ph_model_island_tree_01",
+      "group": "Poly Haven 植物3D（レベル配置済）",
+      "ue_path": "/Game/Zanka/Meshes/PH/island_tree_01/SM_island_tree_01",
+      "ue_content_patterns": [
+        "/Game/Zanka/Meshes/PH/island_tree_01/*",
+        "/Game/Zanka/Textures/PH/island_tree_01/*",
+        "/Game/Zanka/Materials/MI/MI_island_tree_01_*"
+      ],
+      "source": "Poly Haven (https://polyhaven.com/a/island_tree_01)",
+      "license": "CC0-1.0",
+      "attribution_required": false,
+      "commercial_ok": true,
+      "ai_generated": false,
+      "shipped": true,
+      "evidence": [
+        "Unreal/provenance/polyhaven_ledger.json",
+        "Unreal/Assets/polyhaven_manifest.json",
+        "Unreal/Scripts/Editor/build_s1.py",
+        "Unreal/Evidence/tmp/audit_perf_content.json"
+      ],
+      "status": "confirmed"
+    },
+    {
+      "id": "ph_model_island_tree_02",
+      "group": "Poly Haven 植物3D（レベル配置済）",
+      "ue_path": "/Game/Zanka/Meshes/PH/island_tree_02/SM_island_tree_02",
+      "ue_content_patterns": [
+        "/Game/Zanka/Meshes/PH/island_tree_02/*",
+        "/Game/Zanka/Textures/PH/island_tree_02/*",
+        "/Game/Zanka/Materials/MI/MI_island_tree_02_*"
+      ],
+      "source": "Poly Haven (https://polyhaven.com/a/island_tree_02)",
+      "license": "CC0-1.0",
+      "attribution_required": false,
+      "commercial_ok": true,
+      "ai_generated": false,
+      "shipped": true,
+      "evidence": [
+        "Unreal/provenance/polyhaven_ledger.json",
+        "Unreal/Assets/polyhaven_manifest.json",
+        "Unreal/Scripts/Editor/build_s1.py",
+        "Unreal/Evidence/tmp/audit_perf_content.json"
+      ],
+      "status": "confirmed"
+    },
+    {
+      "id": "ph_model_grass_medium_01",
+      "group": "Poly Haven 植物3D（レベル配置済）",
+      "ue_path": "/Game/Zanka/Meshes/PH/grass_medium_01/SM_grass_medium_01",
+      "ue_content_patterns": [
+        "/Game/Zanka/Meshes/PH/grass_medium_01/*",
+        "/Game/Zanka/Meshes/PH/grass_medium_01_split/*",
+        "/Game/Zanka/Textures/PH/grass_medium_01/*",
+        "/Game/Zanka/Materials/MI/MI_grass_medium_01_*"
+      ],
+      "source": "Poly Haven (https://polyhaven.com/a/grass_medium_01)",
+      "license": "CC0-1.0",
+      "attribution_required": false,
+      "commercial_ok": true,
+      "ai_generated": false,
+      "shipped": true,
+      "evidence": [
+        "Unreal/provenance/polyhaven_ledger.json",
+        "Unreal/Assets/polyhaven_manifest.json",
+        "Unreal/Scripts/Editor/build_grass.py",
+        "Unreal/Evidence/tmp/audit_perf_content.json"
+      ],
+      "status": "confirmed"
+    },
+    {
+      "id": "ph_model_grass_medium_02",
+      "group": "Poly Haven 植物3D（レベル配置済）",
+      "ue_path": "/Game/Zanka/Meshes/PH/grass_medium_02/SM_grass_medium_02",
+      "ue_content_patterns": [
+        "/Game/Zanka/Meshes/PH/grass_medium_02/*",
+        "/Game/Zanka/Meshes/PH/grass_medium_02_split/*",
+        "/Game/Zanka/Textures/PH/grass_medium_02/*",
+        "/Game/Zanka/Materials/MI/MI_grass_medium_02_*"
+      ],
+      "source": "Poly Haven (https://polyhaven.com/a/grass_medium_02)",
+      "license": "CC0-1.0",
+      "attribution_required": false,
+      "commercial_ok": true,
+      "ai_generated": false,
+      "shipped": true,
+      "evidence": [
+        "Unreal/provenance/polyhaven_ledger.json",
+        "Unreal/Assets/polyhaven_manifest.json",
+        "Unreal/Scripts/Editor/build_grass.py",
+        "Unreal/Evidence/tmp/audit_perf_content.json"
+      ],
+      "status": "confirmed"
+    },
+    {
+      "id": "ph_model_fern_02",
+      "group": "Poly Haven 植物3D（レベル配置済）",
+      "ue_path": "/Game/Zanka/Meshes/PH/fern_02/SM_fern_02",
+      "ue_content_patterns": [
+        "/Game/Zanka/Meshes/PH/fern_02/*",
+        "/Game/Zanka/Meshes/PH/fern_02_split/*",
+        "/Game/Zanka/Textures/PH/fern_02/*",
+        "/Game/Zanka/Materials/MI/MI_fern_02_*"
+      ],
+      "source": "Poly Haven (https://polyhaven.com/a/fern_02)",
+      "license": "CC0-1.0",
+      "attribution_required": false,
+      "commercial_ok": true,
+      "ai_generated": false,
+      "shipped": true,
+      "evidence": [
+        "Unreal/provenance/polyhaven_ledger.json",
+        "Unreal/Assets/polyhaven_manifest.json",
+        "Unreal/Scripts/Editor/build_grass.py",
+        "Unreal/Evidence/tmp/audit_perf_content.json"
+      ],
+      "status": "confirmed"
+    },
+    {
+      "id": "ph_model_shrub_04",
+      "group": "Poly Haven 植物3D（レベル配置済）",
+      "ue_path": "/Game/Zanka/Meshes/PH/shrub_04/SM_shrub_04",
+      "ue_content_patterns": [
+        "/Game/Zanka/Meshes/PH/shrub_04/*",
+        "/Game/Zanka/Meshes/PH/shrub_04_split/*",
+        "/Game/Zanka/Textures/PH/shrub_04/*",
+        "/Game/Zanka/Materials/MI/MI_shrub_04_*"
+      ],
+      "source": "Poly Haven (https://polyhaven.com/a/shrub_04)",
+      "license": "CC0-1.0",
+      "attribution_required": false,
+      "commercial_ok": true,
+      "ai_generated": false,
+      "shipped": true,
+      "evidence": [
+        "Unreal/provenance/polyhaven_ledger.json",
+        "Unreal/Assets/polyhaven_manifest.json",
+        "Unreal/Scripts/Editor/build_grass.py",
+        "Unreal/Evidence/tmp/audit_perf_content.json"
+      ],
+      "status": "confirmed"
+    },
+    {
+      "id": "ph_model_shrub_01",
+      "group": "Poly Haven 植物・岩3D（レベル配置済）",
+      "ue_path": "/Game/Zanka/Meshes/PH/shrub_01/SM_shrub_01",
+      "ue_content_patterns": [
+        "/Game/Zanka/Meshes/PH/shrub_01/*",
+        "/Game/Zanka/Meshes/PH/shrub_01_split/*",
+        "/Game/Zanka/Textures/PH/shrub_01/*",
+        "/Game/Zanka/Materials/MI/MI_shrub_01_*"
+      ],
+      "source": "Poly Haven (https://polyhaven.com/a/shrub_01)",
+      "license": "CC0-1.0",
+      "attribution_required": false,
+      "commercial_ok": true,
+      "ai_generated": false,
+      "shipped": true,
+      "evidence": [
+        "Unreal/provenance/polyhaven_ledger.json",
+        "Unreal/Assets/polyhaven_manifest.json",
+        "Unreal/Tools/scatter_clutter.py",
+        "Unreal/Scripts/Editor/build_clutter.py"
+      ],
+      "status": "confirmed"
+    },
+    {
+      "id": "ph_model_shrub_02",
+      "group": "Poly Haven 植物・岩3D（レベル配置済）",
+      "ue_path": "/Game/Zanka/Meshes/PH/shrub_02/SM_shrub_02",
+      "ue_content_patterns": [
+        "/Game/Zanka/Meshes/PH/shrub_02/*",
+        "/Game/Zanka/Meshes/PH/shrub_02_split/*",
+        "/Game/Zanka/Textures/PH/shrub_02/*",
+        "/Game/Zanka/Materials/MI/MI_shrub_02_*"
+      ],
+      "source": "Poly Haven (https://polyhaven.com/a/shrub_02)",
+      "license": "CC0-1.0",
+      "attribution_required": false,
+      "commercial_ok": true,
+      "ai_generated": false,
+      "shipped": true,
+      "evidence": [
+        "Unreal/provenance/polyhaven_ledger.json",
+        "Unreal/Assets/polyhaven_manifest.json",
+        "Unreal/Tools/scatter_clutter.py",
+        "Unreal/Scripts/Editor/build_clutter.py"
+      ],
+      "status": "confirmed"
+    },
+    {
+      "id": "ph_model_fir_sapling_medium",
+      "group": "Poly Haven 植物・岩3D（レベル配置済）",
+      "ue_path": "/Game/Zanka/Meshes/PH/fir_sapling_medium/SM_fir_sapling_medium",
+      "ue_content_patterns": [
+        "/Game/Zanka/Meshes/PH/fir_sapling_medium/*",
+        "/Game/Zanka/Meshes/PH/fir_sapling_medium_split/*",
+        "/Game/Zanka/Textures/PH/fir_sapling_medium/*",
+        "/Game/Zanka/Materials/MI/MI_fir_sapling_medium_*"
+      ],
+      "source": "Poly Haven (https://polyhaven.com/a/fir_sapling_medium)",
+      "license": "CC0-1.0",
+      "attribution_required": false,
+      "commercial_ok": true,
+      "ai_generated": false,
+      "shipped": true,
+      "evidence": [
+        "Unreal/provenance/polyhaven_ledger.json",
+        "Unreal/Assets/polyhaven_manifest.json",
+        "Unreal/Tools/scatter_clutter.py",
+        "Unreal/Scripts/Editor/build_clutter.py"
+      ],
+      "status": "confirmed"
+    },
+    {
+      "id": "ph_model_boulder_01",
+      "group": "Poly Haven 植物・岩3D（レベル配置済）",
+      "ue_path": "/Game/Zanka/Meshes/PH/boulder_01/SM_boulder_01",
+      "ue_content_patterns": [
+        "/Game/Zanka/Meshes/PH/boulder_01/*",
+        "/Game/Zanka/Textures/PH/boulder_01/*",
+        "/Game/Zanka/Materials/MI/MI_boulder_01_*"
+      ],
+      "source": "Poly Haven (https://polyhaven.com/a/boulder_01)",
+      "license": "CC0-1.0",
+      "attribution_required": false,
+      "commercial_ok": true,
+      "ai_generated": false,
+      "shipped": true,
+      "evidence": [
+        "Unreal/provenance/polyhaven_ledger.json",
+        "Unreal/Assets/polyhaven_manifest.json",
+        "Unreal/Tools/scatter_clutter.py",
+        "Unreal/Scripts/Editor/build_clutter.py"
+      ],
+      "status": "confirmed"
+    },
+    {
+      "id": "ph_model_rock_moss_set_01",
+      "group": "Poly Haven 植物・岩3D（レベル配置済）",
+      "ue_path": "/Game/Zanka/Meshes/PH/rock_moss_set_01/SM_rock_moss_set_01",
+      "ue_content_patterns": [
+        "/Game/Zanka/Meshes/PH/rock_moss_set_01/*",
+        "/Game/Zanka/Meshes/PH/rock_moss_set_01_split/*",
+        "/Game/Zanka/Textures/PH/rock_moss_set_01/*",
+        "/Game/Zanka/Materials/MI/MI_rock_moss_set_01_*"
+      ],
+      "source": "Poly Haven (https://polyhaven.com/a/rock_moss_set_01)",
+      "license": "CC0-1.0",
+      "attribution_required": false,
+      "commercial_ok": true,
+      "ai_generated": false,
+      "shipped": true,
+      "evidence": [
+        "Unreal/provenance/polyhaven_ledger.json",
+        "Unreal/Assets/polyhaven_manifest.json",
+        "Unreal/Tools/scatter_clutter.py",
+        "Unreal/Scripts/Editor/build_clutter.py"
+      ],
+      "status": "confirmed"
+    },
+    {
+      "id": "ph_model_rock_moss_set_02",
+      "group": "Poly Haven 植物・岩3D（レベル配置済）",
+      "ue_path": "/Game/Zanka/Meshes/PH/rock_moss_set_02/SM_rock_moss_set_02",
+      "ue_content_patterns": [
+        "/Game/Zanka/Meshes/PH/rock_moss_set_02/*",
+        "/Game/Zanka/Meshes/PH/rock_moss_set_02_split/*",
+        "/Game/Zanka/Textures/PH/rock_moss_set_02/*",
+        "/Game/Zanka/Materials/MI/MI_rock_moss_set_02_*"
+      ],
+      "source": "Poly Haven (https://polyhaven.com/a/rock_moss_set_02)",
+      "license": "CC0-1.0",
+      "attribution_required": false,
+      "commercial_ok": true,
+      "ai_generated": false,
+      "shipped": true,
+      "evidence": [
+        "Unreal/provenance/polyhaven_ledger.json",
+        "Unreal/Assets/polyhaven_manifest.json",
+        "Unreal/Tools/scatter_clutter.py",
+        "Unreal/Scripts/Editor/build_clutter.py"
+      ],
+      "status": "confirmed"
+    },
+    {
+      "id": "ph_model_dead_tree_trunk",
+      "group": "Poly Haven 植物・岩3D（レベル配置済）",
+      "ue_path": "/Game/Zanka/Meshes/PH/dead_tree_trunk/SM_dead_tree_trunk",
+      "ue_content_patterns": [
+        "/Game/Zanka/Meshes/PH/dead_tree_trunk/*",
+        "/Game/Zanka/Textures/PH/dead_tree_trunk/*",
+        "/Game/Zanka/Materials/MI/MI_dead_tree_trunk_dead_tree_trunk"
+      ],
+      "source": "Poly Haven (https://polyhaven.com/a/dead_tree_trunk)",
+      "license": "CC0-1.0",
+      "attribution_required": false,
+      "commercial_ok": true,
+      "ai_generated": false,
+      "shipped": true,
+      "evidence": [
+        "Unreal/provenance/polyhaven_ledger.json",
+        "Unreal/Assets/polyhaven_manifest.json",
+        "Unreal/Tools/scatter_clutter.py",
+        "Unreal/Scripts/Editor/build_clutter.py"
+      ],
+      "status": "confirmed"
+    },
+    {
+      "id": "ph_model_dead_tree_trunk_02",
+      "group": "Poly Haven 植物・岩3D（レベル配置済）",
+      "ue_path": "/Game/Zanka/Meshes/PH/dead_tree_trunk_02/SM_dead_tree_trunk_02",
+      "ue_content_patterns": [
+        "/Game/Zanka/Meshes/PH/dead_tree_trunk_02/*",
+        "/Game/Zanka/Textures/PH/dead_tree_trunk_02/*",
+        "/Game/Zanka/Materials/MI/MI_dead_tree_trunk_02_*"
+      ],
+      "source": "Poly Haven (https://polyhaven.com/a/dead_tree_trunk_02)",
+      "license": "CC0-1.0",
+      "attribution_required": false,
+      "commercial_ok": true,
+      "ai_generated": false,
+      "shipped": true,
+      "evidence": [
+        "Unreal/provenance/polyhaven_ledger.json",
+        "Unreal/Assets/polyhaven_manifest.json",
+        "Unreal/Tools/scatter_clutter.py",
+        "Unreal/Scripts/Editor/build_clutter.py"
+      ],
+      "status": "confirmed"
+    },
+    {
+      "id": "ph_model_tree_stump_01",
+      "group": "Poly Haven 植物・岩3D（レベル配置済）",
+      "ue_path": "/Game/Zanka/Meshes/PH/tree_stump_01/SM_tree_stump_01",
+      "ue_content_patterns": [
+        "/Game/Zanka/Meshes/PH/tree_stump_01/*",
+        "/Game/Zanka/Textures/PH/tree_stump_01/*",
+        "/Game/Zanka/Materials/MI/MI_tree_stump_01_*"
+      ],
+      "source": "Poly Haven (https://polyhaven.com/a/tree_stump_01)",
+      "license": "CC0-1.0",
+      "attribution_required": false,
+      "commercial_ok": true,
+      "ai_generated": false,
+      "shipped": true,
+      "evidence": [
+        "Unreal/provenance/polyhaven_ledger.json",
+        "Unreal/Assets/polyhaven_manifest.json",
+        "Unreal/Tools/scatter_clutter.py",
+        "Unreal/Scripts/Editor/build_clutter.py"
+      ],
+      "status": "confirmed"
+    },
+    {
+      "id": "ph_model_pine_tree_01",
+      "group": "Poly Haven 植物・岩3D（未配置・未取込）",
+      "ue_path": null,
+      "ue_content_patterns": [],
+      "source": "Poly Haven (https://polyhaven.com/a/pine_tree_01)",
+      "license": "CC0-1.0",
+      "attribution_required": false,
+      "commercial_ok": true,
+      "ai_generated": false,
+      "shipped": false,
+      "evidence": [
+        "Unreal/provenance/polyhaven_ledger.json",
+        "Unreal/Assets/polyhaven_manifest.json"
+      ],
+      "status": "confirmed",
+      "notes": "Unreal/Assets/ThirdParty/polyhaven/pine_tree_01 に取得済だが UE Content 未取込。"
+    },
+    {
+      "id": "kit_SM_Jochiji_Sanmon",
+      "group": "建物キット（自作・手続き生成）",
+      "ue_path": "/Game/Zanka/Meshes/Kit/SM_Jochiji_Sanmon",
+      "ue_content_patterns": [
+        "/Game/Zanka/Meshes/Kit/SM_Jochiji_Sanmon"
+      ],
+      "source": "Self-authored procedural Blender geometry (Unreal/Studio/blender/build_kit.py)",
+      "license": "Author-owned (original work)",
+      "attribution_required": false,
+      "commercial_ok": true,
+      "ai_generated": false,
+      "shipped": true,
+      "evidence": [
+        "Unreal/Assets/Authored/kit/kit_manifest.json",
+        "Unreal/Studio/blender/README.md",
+        "Unreal/Evidence/tmp/audit_perf_content.json"
+      ],
+      "status": "confirmed"
+    },
+    {
+      "id": "kit_SM_Jochiji_Butsuden",
+      "group": "建物キット（自作・手続き生成）",
+      "ue_path": "/Game/Zanka/Meshes/Kit/SM_Jochiji_Butsuden",
+      "ue_content_patterns": [
+        "/Game/Zanka/Meshes/Kit/SM_Jochiji_Butsuden"
+      ],
+      "source": "Self-authored procedural Blender geometry (Unreal/Studio/blender/build_kit.py)",
+      "license": "Author-owned (original work)",
+      "attribution_required": false,
+      "commercial_ok": true,
+      "ai_generated": false,
+      "shipped": true,
+      "evidence": [
+        "Unreal/Assets/Authored/kit/kit_manifest.json",
+        "Unreal/Studio/blender/README.md",
+        "Unreal/Evidence/tmp/audit_perf_content.json"
+      ],
+      "status": "confirmed"
+    },
+    {
+      "id": "kit_SM_House_Koya_A",
+      "group": "建物キット（自作・手続き生成）",
+      "ue_path": "/Game/Zanka/Meshes/Kit/SM_House_Koya_A",
+      "ue_content_patterns": [
+        "/Game/Zanka/Meshes/Kit/SM_House_Koya_A"
+      ],
+      "source": "Self-authored procedural Blender geometry (Unreal/Studio/blender/build_kit.py)",
+      "license": "Author-owned (original work)",
+      "attribution_required": false,
+      "commercial_ok": true,
+      "ai_generated": false,
+      "shipped": true,
+      "evidence": [
+        "Unreal/Assets/Authored/kit/kit_manifest.json",
+        "Unreal/Studio/blender/README.md",
+        "Unreal/Evidence/tmp/audit_perf_content.json"
+      ],
+      "status": "confirmed"
+    },
+    {
+      "id": "kit_SM_House_Koya_B",
+      "group": "建物キット（自作・手続き生成）",
+      "ue_path": "/Game/Zanka/Meshes/Kit/SM_House_Koya_B",
+      "ue_content_patterns": [
+        "/Game/Zanka/Meshes/Kit/SM_House_Koya_B"
+      ],
+      "source": "Self-authored procedural Blender geometry (Unreal/Studio/blender/build_kit.py)",
+      "license": "Author-owned (original work)",
+      "attribution_required": false,
+      "commercial_ok": true,
+      "ai_generated": false,
+      "shipped": true,
+      "evidence": [
+        "Unreal/Assets/Authored/kit/kit_manifest.json",
+        "Unreal/Studio/blender/README.md",
+        "Unreal/Evidence/tmp/audit_perf_content.json"
+      ],
+      "status": "confirmed"
+    },
+    {
+      "id": "kit_SM_House_Koya_C",
+      "group": "建物キット（自作・手続き生成）",
+      "ue_path": "/Game/Zanka/Meshes/Kit/SM_House_Koya_C",
+      "ue_content_patterns": [
+        "/Game/Zanka/Meshes/Kit/SM_House_Koya_C"
+      ],
+      "source": "Self-authored procedural Blender geometry (Unreal/Studio/blender/build_kit.py)",
+      "license": "Author-owned (original work)",
+      "attribution_required": false,
+      "commercial_ok": true,
+      "ai_generated": false,
+      "shipped": true,
+      "evidence": [
+        "Unreal/Assets/Authored/kit/kit_manifest.json",
+        "Unreal/Studio/blender/README.md",
+        "Unreal/Evidence/tmp/audit_perf_content.json"
+      ],
+      "status": "confirmed"
+    },
+    {
+      "id": "kit_SM_House_Koya_D",
+      "group": "建物キット（自作・手続き生成）",
+      "ue_path": "/Game/Zanka/Meshes/Kit/SM_House_Koya_D",
+      "ue_content_patterns": [
+        "/Game/Zanka/Meshes/Kit/SM_House_Koya_D"
+      ],
+      "source": "Self-authored procedural Blender geometry (Unreal/Studio/blender/build_kit.py)",
+      "license": "Author-owned (original work)",
+      "attribution_required": false,
+      "commercial_ok": true,
+      "ai_generated": false,
+      "shipped": true,
+      "evidence": [
+        "Unreal/Assets/Authored/kit/kit_manifest.json",
+        "Unreal/Studio/blender/README.md",
+        "Unreal/Evidence/tmp/audit_perf_content.json"
+      ],
+      "status": "confirmed"
+    },
+    {
+      "id": "kit_SM_House_Machiya_A",
+      "group": "建物キット（自作・手続き生成）",
+      "ue_path": "/Game/Zanka/Meshes/Kit/SM_House_Machiya_A",
+      "ue_content_patterns": [
+        "/Game/Zanka/Meshes/Kit/SM_House_Machiya_A"
+      ],
+      "source": "Self-authored procedural Blender geometry (Unreal/Studio/blender/build_kit.py)",
+      "license": "Author-owned (original work)",
+      "attribution_required": false,
+      "commercial_ok": true,
+      "ai_generated": false,
+      "shipped": true,
+      "evidence": [
+        "Unreal/Assets/Authored/kit/kit_manifest.json",
+        "Unreal/Studio/blender/README.md",
+        "Unreal/Evidence/tmp/audit_perf_content.json"
+      ],
+      "status": "confirmed"
+    },
+    {
+      "id": "kit_SM_House_Machiya_B",
+      "group": "建物キット（自作・手続き生成）",
+      "ue_path": "/Game/Zanka/Meshes/Kit/SM_House_Machiya_B",
+      "ue_content_patterns": [
+        "/Game/Zanka/Meshes/Kit/SM_House_Machiya_B"
+      ],
+      "source": "Self-authored procedural Blender geometry (Unreal/Studio/blender/build_kit.py)",
+      "license": "Author-owned (original work)",
+      "attribution_required": false,
+      "commercial_ok": true,
+      "ai_generated": false,
+      "shipped": true,
+      "evidence": [
+        "Unreal/Assets/Authored/kit/kit_manifest.json",
+        "Unreal/Studio/blender/README.md",
+        "Unreal/Evidence/tmp/audit_perf_content.json"
+      ],
+      "status": "confirmed"
+    },
+    {
+      "id": "kit_SM_House_Machiya_C",
+      "group": "建物キット（自作・手続き生成）",
+      "ue_path": "/Game/Zanka/Meshes/Kit/SM_House_Machiya_C",
+      "ue_content_patterns": [
+        "/Game/Zanka/Meshes/Kit/SM_House_Machiya_C"
+      ],
+      "source": "Self-authored procedural Blender geometry (Unreal/Studio/blender/build_kit.py)",
+      "license": "Author-owned (original work)",
+      "attribution_required": false,
+      "commercial_ok": true,
+      "ai_generated": false,
+      "shipped": true,
+      "evidence": [
+        "Unreal/Assets/Authored/kit/kit_manifest.json",
+        "Unreal/Studio/blender/README.md",
+        "Unreal/Evidence/tmp/audit_perf_content.json"
+      ],
+      "status": "confirmed"
+    },
+    {
+      "id": "kit_SM_House_Machiya_D",
+      "group": "建物キット（自作・手続き生成）",
+      "ue_path": "/Game/Zanka/Meshes/Kit/SM_House_Machiya_D",
+      "ue_content_patterns": [
+        "/Game/Zanka/Meshes/Kit/SM_House_Machiya_D"
+      ],
+      "source": "Self-authored procedural Blender geometry (Unreal/Studio/blender/build_kit.py)",
+      "license": "Author-owned (original work)",
+      "attribution_required": false,
+      "commercial_ok": true,
+      "ai_generated": false,
+      "shipped": true,
+      "evidence": [
+        "Unreal/Assets/Authored/kit/kit_manifest.json",
+        "Unreal/Studio/blender/README.md",
+        "Unreal/Evidence/tmp/audit_perf_content.json"
+      ],
+      "status": "confirmed"
+    },
+    {
+      "id": "kit_SM_House_Kura_A",
+      "group": "建物キット（自作・手続き生成）",
+      "ue_path": "/Game/Zanka/Meshes/Kit/SM_House_Kura_A",
+      "ue_content_patterns": [
+        "/Game/Zanka/Meshes/Kit/SM_House_Kura_A"
+      ],
+      "source": "Self-authored procedural Blender geometry (Unreal/Studio/blender/build_kit.py)",
+      "license": "Author-owned (original work)",
+      "attribution_required": false,
+      "commercial_ok": true,
+      "ai_generated": false,
+      "shipped": true,
+      "evidence": [
+        "Unreal/Assets/Authored/kit/kit_manifest.json",
+        "Unreal/Studio/blender/README.md",
+        "Unreal/Evidence/tmp/audit_perf_content.json"
+      ],
+      "status": "confirmed"
+    },
+    {
+      "id": "kit_SM_House_Kura_B",
+      "group": "建物キット（自作・手続き生成）",
+      "ue_path": "/Game/Zanka/Meshes/Kit/SM_House_Kura_B",
+      "ue_content_patterns": [
+        "/Game/Zanka/Meshes/Kit/SM_House_Kura_B"
+      ],
+      "source": "Self-authored procedural Blender geometry (Unreal/Studio/blender/build_kit.py)",
+      "license": "Author-owned (original work)",
+      "attribution_required": false,
+      "commercial_ok": true,
+      "ai_generated": false,
+      "shipped": true,
+      "evidence": [
+        "Unreal/Assets/Authored/kit/kit_manifest.json",
+        "Unreal/Studio/blender/README.md",
+        "Unreal/Evidence/tmp/audit_perf_content.json"
+      ],
+      "status": "confirmed"
+    },
+    {
+      "id": "kit_SM_House_Banya_A",
+      "group": "建物キット（自作・手続き生成）",
+      "ue_path": "/Game/Zanka/Meshes/Kit/SM_House_Banya_A",
+      "ue_content_patterns": [
+        "/Game/Zanka/Meshes/Kit/SM_House_Banya_A"
+      ],
+      "source": "Self-authored procedural Blender geometry (Unreal/Studio/blender/build_kit.py)",
+      "license": "Author-owned (original work)",
+      "attribution_required": false,
+      "commercial_ok": true,
+      "ai_generated": false,
+      "shipped": true,
+      "evidence": [
+        "Unreal/Assets/Authored/kit/kit_manifest.json",
+        "Unreal/Studio/blender/README.md",
+        "Unreal/Evidence/tmp/audit_perf_content.json"
+      ],
+      "status": "confirmed"
+    },
+    {
+      "id": "kit_SM_House_Banya_B",
+      "group": "建物キット（自作・手続き生成）",
+      "ue_path": "/Game/Zanka/Meshes/Kit/SM_House_Banya_B",
+      "ue_content_patterns": [
+        "/Game/Zanka/Meshes/Kit/SM_House_Banya_B"
+      ],
+      "source": "Self-authored procedural Blender geometry (Unreal/Studio/blender/build_kit.py)",
+      "license": "Author-owned (original work)",
+      "attribution_required": false,
+      "commercial_ok": true,
+      "ai_generated": false,
+      "shipped": true,
+      "evidence": [
+        "Unreal/Assets/Authored/kit/kit_manifest.json",
+        "Unreal/Studio/blender/README.md",
+        "Unreal/Evidence/tmp/audit_perf_content.json"
+      ],
+      "status": "confirmed"
+    },
+    {
+      "id": "kit_SM_House_Yashiki_A",
+      "group": "建物キット（自作・手続き生成）",
+      "ue_path": "/Game/Zanka/Meshes/Kit/SM_House_Yashiki_A",
+      "ue_content_patterns": [
+        "/Game/Zanka/Meshes/Kit/SM_House_Yashiki_A"
+      ],
+      "source": "Self-authored procedural Blender geometry (Unreal/Studio/blender/build_kit.py)",
+      "license": "Author-owned (original work)",
+      "attribution_required": false,
+      "commercial_ok": true,
+      "ai_generated": false,
+      "shipped": true,
+      "evidence": [
+        "Unreal/Assets/Authored/kit/kit_manifest.json",
+        "Unreal/Studio/blender/README.md",
+        "Unreal/Evidence/tmp/audit_perf_content.json"
+      ],
+      "status": "confirmed"
+    },
+    {
+      "id": "kit_SM_House_Yashiki_B",
+      "group": "建物キット（自作・手続き生成）",
+      "ue_path": "/Game/Zanka/Meshes/Kit/SM_House_Yashiki_B",
+      "ue_content_patterns": [
+        "/Game/Zanka/Meshes/Kit/SM_House_Yashiki_B"
+      ],
+      "source": "Self-authored procedural Blender geometry (Unreal/Studio/blender/build_kit.py)",
+      "license": "Author-owned (original work)",
+      "attribution_required": false,
+      "commercial_ok": true,
+      "ai_generated": false,
+      "shipped": true,
+      "evidence": [
+        "Unreal/Assets/Authored/kit/kit_manifest.json",
+        "Unreal/Studio/blender/README.md",
+        "Unreal/Evidence/tmp/audit_perf_content.json"
+      ],
+      "status": "confirmed"
+    },
+    {
+      "id": "kit_SM_Wall_Fence_A",
+      "group": "建物キット（自作・手続き生成）",
+      "ue_path": "/Game/Zanka/Meshes/Kit/SM_Wall_Fence_A",
+      "ue_content_patterns": [
+        "/Game/Zanka/Meshes/Kit/SM_Wall_Fence_A"
+      ],
+      "source": "Self-authored procedural Blender geometry (Unreal/Studio/blender/build_kit.py)",
+      "license": "Author-owned (original work)",
+      "attribution_required": false,
+      "commercial_ok": true,
+      "ai_generated": false,
+      "shipped": true,
+      "evidence": [
+        "Unreal/Assets/Authored/kit/kit_manifest.json",
+        "Unreal/Studio/blender/README.md",
+        "Unreal/Evidence/tmp/audit_perf_content.json"
+      ],
+      "status": "confirmed"
+    },
+    {
+      "id": "kit_SM_Gate_Yashiki",
+      "group": "建物キット（自作・手続き生成）",
+      "ue_path": "/Game/Zanka/Meshes/Kit/SM_Gate_Yashiki",
+      "ue_content_patterns": [
+        "/Game/Zanka/Meshes/Kit/SM_Gate_Yashiki"
+      ],
+      "source": "Self-authored procedural Blender geometry (Unreal/Studio/blender/build_kit.py)",
+      "license": "Author-owned (original work)",
+      "attribution_required": false,
+      "commercial_ok": true,
+      "ai_generated": false,
+      "shipped": true,
+      "evidence": [
+        "Unreal/Assets/Authored/kit/kit_manifest.json",
+        "Unreal/Studio/blender/README.md",
+        "Unreal/Evidence/tmp/audit_perf_content.json"
+      ],
+      "status": "confirmed"
+    },
+    {
+      "id": "kit_SM_Gate_Nagayamon",
+      "group": "建物キット（自作・手続き生成）",
+      "ue_path": "/Game/Zanka/Meshes/Kit/SM_Gate_Nagayamon",
+      "ue_content_patterns": [
+        "/Game/Zanka/Meshes/Kit/SM_Gate_Nagayamon"
+      ],
+      "source": "Self-authored procedural Blender geometry (Unreal/Studio/blender/build_kit.py)",
+      "license": "Author-owned (original work)",
+      "attribution_required": false,
+      "commercial_ok": true,
+      "ai_generated": false,
+      "shipped": true,
+      "evidence": [
+        "Unreal/Assets/Authored/kit/kit_manifest.json",
+        "Unreal/Studio/blender/README.md",
+        "Unreal/Evidence/tmp/audit_perf_content.json"
+      ],
+      "status": "confirmed"
+    },
+    {
+      "id": "kit_SM_Test_Axis",
+      "group": "建物キット（自作・手続き生成）",
+      "ue_path": "/Game/Zanka/Meshes/Kit/SM_Test_Axis",
+      "ue_content_patterns": [
+        "/Game/Zanka/Meshes/Kit/SM_Test_Axis"
+      ],
+      "source": "Self-authored procedural Blender geometry (axis calibration test)",
+      "license": "Author-owned (original work)",
+      "attribution_required": false,
+      "commercial_ok": true,
+      "ai_generated": false,
+      "shipped": false,
+      "evidence": [
+        "Unreal/Assets/Authored/kit/kit_manifest.json",
+        "Unreal/Studio/blender/README.md"
+      ],
+      "status": "confirmed",
+      "notes": "座標検証用メッシュ。現行レベル未配置（パッケージから除外推奨）。"
+    },
+    {
+      "id": "proc_T_PlantClearance",
+      "group": "自作手続きテクスチャ（植生の除外範囲）",
+      "ue_path": "/Game/Zanka/Textures/T_PlantClearance",
+      "ue_content_patterns": [
+        "/Game/Zanka/Textures/T_PlantClearance"
+      ],
+      "source": "Self-authored building and stair footprint mask (Unreal/Tools/scatter_plants.py)",
+      "license": "Author-owned (original work)",
+      "attribution_required": false,
+      "commercial_ok": true,
+      "ai_generated": false,
+      "shipped": true,
+      "evidence": [
+        "Unreal/Tools/scatter_plants.py",
+        "Unreal/Assets/Procedural/T_PlantClearance.png",
+        "Unreal/Scripts/Editor/build_foliage_tint.py"
+      ],
+      "status": "confirmed"
+    },
+    {
+      "id": "proc_T_Sea_N",
+      "group": "自作手続きテクスチャ（波法線・煙ノイズ）",
+      "ue_path": "/Game/Zanka/Textures/T_Sea_N",
+      "ue_content_patterns": [
+        "/Game/Zanka/Textures/T_Sea_N"
+      ],
+      "source": "Self-authored procedural normal map (Unreal/Tools/gen_sea_normal.py)",
+      "license": "Author-owned (original work)",
+      "attribution_required": false,
+      "commercial_ok": true,
+      "ai_generated": false,
+      "shipped": false,
+      "evidence": [
+        "Unreal/Tools/gen_sea_normal.py",
+        "Unreal/Assets/Procedural/T_Sea_N.png"
+      ],
+      "status": "confirmed",
+      "notes": "現行 M_Sea は HLSL 計算のため未参照。"
+    },
+    {
+      "id": "proc_T_Sea_N_low",
+      "group": "自作手続きテクスチャ（波法線・煙ノイズ）",
+      "ue_path": "/Game/Zanka/Textures/T_Sea_N_low",
+      "ue_content_patterns": [
+        "/Game/Zanka/Textures/T_Sea_N_low"
+      ],
+      "source": "Self-authored procedural normal map (Unreal/Tools/gen_sea_normal.py)",
+      "license": "Author-owned (original work)",
+      "attribution_required": false,
+      "commercial_ok": true,
+      "ai_generated": false,
+      "shipped": false,
+      "evidence": [
+        "Unreal/Tools/gen_sea_normal.py",
+        "Unreal/Assets/Procedural/T_Sea_N_low.png"
+      ],
+      "status": "confirmed",
+      "notes": "現行 M_Sea は HLSL 計算のため未参照。"
+    },
+    {
+      "id": "proc_T_SmokeLattice",
+      "group": "自作手続きテクスチャ（波法線・煙ノイズ）",
+      "ue_path": "/Game/Zanka/Materials/FX/T_SmokeLattice",
+      "ue_content_patterns": [
+        "/Game/Zanka/Materials/FX/T_SmokeLattice"
+      ],
+      "source": "Self-authored procedural noise texture (Unreal/Scripts/Editor/build_fx.py)",
+      "license": "Author-owned (original work)",
+      "attribution_required": false,
+      "commercial_ok": true,
+      "ai_generated": false,
+      "shipped": true,
+      "evidence": [
+        "Unreal/Scripts/Editor/build_fx.py",
+        "Unreal/Assets/Procedural/FX/T_SmokeLattice.tga"
+      ],
+      "status": "confirmed",
+      "notes": "M_Smoke と M_Flame が共有するノイズ格子。乱数シード 1333 から生成する。"
+    },
+    {
+      "id": "authored_mat_landscape",
+      "group": "自作材質・草設定・物語・検証資産",
+      "ue_path": "/Game/Zanka/Materials/M_Landscape_Zanka",
+      "ue_content_patterns": [
+        "/Game/Zanka/Materials/M_Landscape_Zanka"
+      ],
+      "source": "Self-authored UE Material (Unreal/Scripts/Editor/build_landscape_material.py)",
+      "license": "Author-owned (original work)",
+      "attribution_required": false,
+      "commercial_ok": true,
+      "ai_generated": false,
+      "shipped": true,
+      "evidence": [
+        "Unreal/Scripts/Editor/build_landscape_material.py"
+      ],
+      "status": "confirmed"
+    },
+    {
+      "id": "authored_mat_sea",
+      "group": "自作材質・草設定・物語・検証資産",
+      "ue_path": "/Game/Zanka/Materials/M_Sea",
+      "ue_content_patterns": [
+        "/Game/Zanka/Materials/M_Sea"
+      ],
+      "source": "Self-authored UE Material with procedural HLSL waves (Unreal/Scripts/Editor/build_s1.py)",
+      "license": "Author-owned (original work)",
+      "attribution_required": false,
+      "commercial_ok": true,
+      "ai_generated": false,
+      "shipped": true,
+      "evidence": [
+        "Unreal/Scripts/Editor/build_s1.py"
+      ],
+      "status": "confirmed"
+    },
+    {
+      "id": "authored_mat_far_hill",
+      "group": "自作材質・草設定・物語・検証資産",
+      "ue_path": "/Game/Zanka/Materials/M_FarHill",
+      "ue_content_patterns": [
+        "/Game/Zanka/Materials/M_FarHill"
+      ],
+      "source": "Self-authored UE Material (Unreal/Scripts/Editor/build_s1.py)",
+      "license": "Author-owned (original work)",
+      "attribution_required": false,
+      "commercial_ok": true,
+      "ai_generated": false,
+      "shipped": true,
+      "evidence": [
+        "Unreal/Scripts/Editor/build_s1.py"
+      ],
+      "status": "confirmed"
+    },
+    {
+      "id": "authored_mat_smoke",
+      "group": "自作材質・草設定・物語・検証資産",
+      "ue_path": "/Game/Zanka/Materials/M_Smoke",
+      "ue_content_patterns": [
+        "/Game/Zanka/Materials/M_Smoke",
+        "/Game/Zanka/Materials/FX/MI_Smoke_*",
+        "/Game/Zanka/Meshes/FX/SM_SmokeHull"
+      ],
+      "source": "Original procedural volume shader, material instances and tapered mesh generated with Geometry Script",
+      "license": "Author-owned (original work)",
+      "attribution_required": false,
+      "commercial_ok": true,
+      "ai_generated": false,
+      "shipped": true,
+      "evidence": [
+        "Unreal/Scripts/Editor/build_fx.py",
+        "Unreal/Scripts/Editor/smoke_volume.hlsl"
+      ],
+      "status": "confirmed"
+    },
+    {
+      "id": "authored_mat_flame",
+      "group": "自作材質・草設定・物語・検証資産",
+      "ue_path": "/Game/Zanka/Materials/M_Flame",
+      "ue_content_patterns": [
+        "/Game/Zanka/Materials/M_Flame",
+        "/Game/Zanka/Meshes/FX/SM_FlameParticles_24"
+      ],
+      "source": "Original procedural particle material and billboard mesh generated with Geometry Script",
+      "license": "Author-owned (original work)",
+      "attribution_required": false,
+      "commercial_ok": true,
+      "ai_generated": false,
+      "shipped": true,
+      "evidence": [
+        "Unreal/Scripts/Editor/build_fx.py"
+      ],
+      "status": "confirmed"
+    },
+    {
+      "id": "authored_mat_ph_masters",
+      "group": "自作材質・草設定・物語・検証資産",
+      "ue_path": "/Game/Zanka/Materials/M_PH_Opaque",
+      "ue_content_patterns": [
+        "/Game/Zanka/Materials/M_PH_Opaque",
+        "/Game/Zanka/Materials/M_PH_Foliage",
+        "/Game/Zanka/Materials/M_PH_FoliageT"
+      ],
+      "source": "Self-authored UE Master Materials for Poly Haven assets (import_models.py / build_foliage_tint.py)",
+      "license": "Author-owned (original work)",
+      "attribution_required": false,
+      "commercial_ok": true,
+      "ai_generated": false,
+      "shipped": true,
+      "evidence": [
+        "Unreal/Scripts/Editor/import_models.py",
+        "Unreal/Scripts/Editor/build_foliage_tint.py"
+      ],
+      "status": "confirmed"
+    },
+    {
+      "id": "authored_mat_kit_set",
+      "group": "自作材質・草設定・物語・検証資産",
+      "ue_path": "/Game/Zanka/Materials/Kit",
+      "ue_content_patterns": [
+        "/Game/Zanka/Materials/Kit/*"
+      ],
+      "source": "Self-authored UE Materials & 13 MIs for building kit (Unreal/Scripts/Editor/import_kit.py)",
+      "license": "Author-owned (original work)",
+      "attribution_required": false,
+      "commercial_ok": true,
+      "ai_generated": false,
+      "shipped": true,
+      "evidence": [
+        "Unreal/Scripts/Editor/import_kit.py"
+      ],
+      "status": "confirmed"
+    },
+    {
+      "id": "authored_mat_char_masters",
+      "group": "自作材質・草設定・物語・検証資産",
+      "ue_path": "/Game/Zanka/Characters/Materials/M_Character",
+      "ue_content_patterns": [
+        "/Game/Zanka/Characters/Materials/M_Character",
+        "/Game/Zanka/Characters/Materials/M_Character_Split"
+      ],
+      "source": "Self-authored UE Master Materials for characters (Unreal/Scripts/Editor/import_characters.py)",
+      "license": "Author-owned (original work)",
+      "attribution_required": false,
+      "commercial_ok": true,
+      "ai_generated": false,
+      "shipped": true,
+      "evidence": [
+        "Unreal/Scripts/Editor/import_characters.py"
+      ],
+      "status": "confirmed"
+    },
+    {
+      "id": "authored_lgt_grass",
+      "group": "自作材質・草設定・物語・検証資産",
+      "ue_path": "/Game/Zanka/Landscape/LGT_Grass",
+      "ue_content_patterns": [
+        "/Game/Zanka/Landscape/LGT_Grass"
+      ],
+      "source": "Self-authored LandscapeGrassType referencing Poly Haven CC0 meshes (build_grass.py)",
+      "license": "Author-owned (original work)",
+      "attribution_required": false,
+      "commercial_ok": true,
+      "ai_generated": false,
+      "shipped": true,
+      "evidence": [
+        "Unreal/Scripts/Editor/build_grass.py"
+      ],
+      "status": "confirmed"
+    },
+    {
+      "id": "authored_lgt_forest",
+      "group": "自作材質・草設定・物語・検証資産",
+      "ue_path": "/Game/Zanka/Landscape/LGT_Forest",
+      "ue_content_patterns": [
+        "/Game/Zanka/Landscape/LGT_Forest"
+      ],
+      "source": "Self-authored LandscapeGrassType referencing Poly Haven CC0 meshes (build_grass.py)",
+      "license": "Author-owned (original work)",
+      "attribution_required": false,
+      "commercial_ok": true,
+      "ai_generated": false,
+      "shipped": true,
+      "evidence": [
+        "Unreal/Scripts/Editor/build_grass.py"
+      ],
+      "status": "confirmed"
+    },
+    {
+      "id": "authored_lgt_zanka_probe",
+      "group": "自作材質・草設定・物語・検証資産",
+      "ue_path": "/Game/Zanka/Landscape/LGT_Zanka",
+      "ue_content_patterns": [
+        "/Game/Zanka/Landscape/LGT_Zanka"
+      ],
+      "source": "Self-authored API probe asset (Unreal/Scripts/Editor/probe_grass_api.py)",
+      "license": "Author-owned (original work)",
+      "attribution_required": false,
+      "commercial_ok": true,
+      "ai_generated": false,
+      "shipped": false,
+      "evidence": [
+        "Unreal/Scripts/Editor/probe_grass_api.py"
+      ],
+      "status": "confirmed",
+      "notes": "API 確認用の仮アセット。現行レベル未参照。"
+    },
+    {
+      "id": "authored_test_landscape_import",
+      "group": "自作材質・草設定・物語・検証資産",
+      "ue_path": "/Game/Zanka/Tests/LandscapeImport",
+      "ue_content_patterns": [
+        "/Game/Zanka/Tests/LandscapeImport/*"
+      ],
+      "source": "Self-authored automated test assets (Unreal/Scripts/Editor/test_landscape_import.py)",
+      "license": "Author-owned (original work)",
+      "attribution_required": false,
+      "commercial_ok": true,
+      "ai_generated": false,
+      "shipped": false,
+      "evidence": [
+        "Unreal/Scripts/Editor/test_landscape_import.py"
+      ],
+      "status": "confirmed",
+      "notes": "地形取込試験用。パッケージ除外対象。"
+    },
+    {
+      "id": "authored_map_lightlab",
+      "group": "自作材質・草設定・物語・検証資産",
+      "ue_path": "/Game/Zanka/Maps/LightLab",
+      "ue_content_patterns": [
+        "/Game/Zanka/Maps/LightLab"
+      ],
+      "source": "Self-authored lighting test map (Unreal/Scripts/Editor/build_lightlab.py)",
+      "license": "Author-owned (original work)",
+      "attribution_required": false,
+      "commercial_ok": true,
+      "ai_generated": false,
+      "shipped": false,
+      "evidence": [
+        "Unreal/Scripts/Editor/build_lightlab.py"
+      ],
+      "status": "confirmed",
+      "notes": "開発用実験マップ。DefaultEngine.ini 未指定だがパッケージ除外を確認要。"
+    },
+    {
+      "id": "authored_story_prologue",
+      "group": "自作材質・草設定・物語・検証資産",
+      "ue_path": "/Game/Zanka/Data/story_prologue.json",
+      "ue_content_patterns": [
+        "/Game/Zanka/Data/story_prologue"
+      ],
+      "source": "Self-authored story script & site data (Unreal/Studio/export-story.mjs)",
+      "license": "Author-owned (repo LICENSE-ASSETS.md CC BY 4.0 by Ikki Nishihara)",
+      "attribution_required": false,
+      "commercial_ok": true,
+      "ai_generated": false,
+      "shipped": true,
+      "evidence": [
+        "Unreal/Zanka/Content/Zanka/Data/story_prologue.json",
+        "Unreal/Studio/export-story.mjs",
+        "LICENSE-ASSETS.md"
+      ],
+      "status": "confirmed"
+    },
+    {
+      "id": "char_web_hero",
+      "group": "人物3D（Web版由来・Meshy Pro 10/27）",
+      "ue_path": "/Game/Zanka/Characters/hero/SK_hero",
+      "ue_content_patterns": [
+        "/Game/Zanka/Characters/hero/SK_hero",
+        "/Game/Zanka/Characters/hero/SK_hero_Skeleton",
+        "/Game/Zanka/Characters/hero/BS_hero_Locomotion",
+        "/Game/Zanka/Characters/hero/Textures/*",
+        "/Game/Zanka/Characters/Materials/MI_hero"
+      ],
+      "source": "Meshy AI API (meshy-7 multi-image-to-3d, Pro plan 2026-10-27; input ref via OpenAI ChatGPT + Meshy nano-banana-pro)",
+      "license": "Meshy Paid Plan (user-owned, commercial OK; published=0 verified 2026-10-27)",
+      "attribution_required": false,
+      "commercial_ok": true,
+      "ai_generated": true,
+      "shipped": true,
+      "evidence": [
+        "Unreal/provenance/characters_web_dist.json",
+        "provenance/meshy-v19.json",
+        "NOTICE.md",
+        "Unreal/Zanka/Config/DefaultGameUserSettings.ini"
+      ],
+      "status": "confirmed",
+      "notes": "OpenAI 参考画像生成時のプロンプト未保存（meshy-v19.json）。Steam 申告前に他者著作物不使用を再確認。"
+    },
+    {
+      "id": "char_web_villager_f",
+      "group": "人物3D（Web版由来・Meshy Pro 10/27）",
+      "ue_path": "/Game/Zanka/Characters/villager_f/SK_villager_f",
+      "ue_content_patterns": [
+        "/Game/Zanka/Characters/villager_f/SK_villager_f",
+        "/Game/Zanka/Characters/villager_f/SK_villager_f_Skeleton",
+        "/Game/Zanka/Characters/villager_f/BS_villager_f_Locomotion",
+        "/Game/Zanka/Characters/villager_f/Textures/*",
+        "/Game/Zanka/Characters/Materials/MI_villager_f"
+      ],
+      "source": "Meshy AI API (meshy-7 image-to-3d, Pro plan 2026-10-27; input ref via OpenAI ChatGPT)",
+      "license": "Meshy Paid Plan (user-owned, commercial OK; published=0 verified 2026-10-27)",
+      "attribution_required": false,
+      "commercial_ok": true,
+      "ai_generated": true,
+      "shipped": true,
+      "evidence": [
+        "Unreal/provenance/characters_web_dist.json",
+        "provenance/meshy-v19.json",
+        "NOTICE.md",
+        "Unreal/Zanka/Content/Zanka/Data/story_prologue.json"
+      ],
+      "status": "confirmed",
+      "notes": "序幕の逃げ遅れた女（woman）として登場。参考画像プロンプト未保存。"
+    },
+    {
+      "id": "char_web_villager_m",
+      "group": "人物3D（Web版由来・Meshy Pro 10/27）",
+      "ue_path": "/Game/Zanka/Characters/villager_m/SK_villager_m",
+      "ue_content_patterns": [
+        "/Game/Zanka/Characters/villager_m/SK_villager_m",
+        "/Game/Zanka/Characters/villager_m/SK_villager_m_Skeleton",
+        "/Game/Zanka/Characters/villager_m/BS_villager_m_Locomotion",
+        "/Game/Zanka/Characters/villager_m/Textures/*",
+        "/Game/Zanka/Characters/Materials/MI_villager_m"
+      ],
+      "source": "Meshy AI API (meshy-7 image-to-3d, Pro plan 2026-10-27; input ref via OpenAI ChatGPT)",
+      "license": "Meshy Paid Plan (user-owned, commercial OK; published=0 verified 2026-10-27)",
+      "attribution_required": false,
+      "commercial_ok": true,
+      "ai_generated": true,
+      "shipped": true,
+      "evidence": [
+        "Unreal/provenance/characters_web_dist.json",
+        "provenance/meshy-v19.json",
+        "NOTICE.md",
+        "Unreal/Zanka/Content/Zanka/Data/story_prologue.json"
+      ],
+      "status": "confirmed",
+      "notes": "序幕の峠の年寄り（elder）・荷を負った男（porter）として登場。参考画像プロンプト未保存。"
+    },
+    {
+      "id": "char_web_child",
+      "group": "人物3D（Web版由来・Meshy Pro 10/27）",
+      "ue_path": "/Game/Zanka/Characters/child/SK_child",
+      "ue_content_patterns": [
+        "/Game/Zanka/Characters/child/SK_child",
+        "/Game/Zanka/Characters/child/SK_child_Skeleton",
+        "/Game/Zanka/Characters/child/BS_child_Locomotion",
+        "/Game/Zanka/Characters/child/Textures/*",
+        "/Game/Zanka/Characters/Materials/MI_child"
+      ],
+      "source": "Meshy AI API (meshy-7 image-to-3d, Pro plan 2026-10-27; input ref via OpenAI ChatGPT)",
+      "license": "Meshy Paid Plan (user-owned, commercial OK; published=0 verified 2026-10-27)",
+      "attribution_required": false,
+      "commercial_ok": true,
+      "ai_generated": true,
+      "shipped": "unknown",
+      "evidence": [
+        "Unreal/provenance/characters_web_dist.json",
+        "provenance/meshy-v19.json",
+        "NOTICE.md",
+        "Unreal/Zanka/Content/Zanka/Data/story_prologue.json"
+      ],
+      "status": "needs_review",
+      "notes": "Content 取込済・story_prologue.json の models に記載あるが序幕の配置 sites には未登場。出荷有無を確定要。"
+    },
+    {
+      "id": "char_web_soldier",
+      "group": "人物3D（Web版由来・Meshy Pro 10/27）",
+      "ue_path": "/Game/Zanka/Characters/soldier/SK_soldier",
+      "ue_content_patterns": [
+        "/Game/Zanka/Characters/soldier/SK_soldier",
+        "/Game/Zanka/Characters/soldier/SK_soldier_Skeleton",
+        "/Game/Zanka/Characters/soldier/BS_soldier_Locomotion",
+        "/Game/Zanka/Characters/soldier/Textures/*",
+        "/Game/Zanka/Characters/Materials/MI_soldier"
+      ],
+      "source": "Meshy AI API (meshy-7 image-to-3d, Pro plan 2026-10-27; input ref via OpenAI ChatGPT)",
+      "license": "Meshy Paid Plan (user-owned, commercial OK; published=0 verified 2026-10-27)",
+      "attribution_required": false,
+      "commercial_ok": true,
+      "ai_generated": true,
+      "shipped": "unknown",
+      "evidence": [
+        "Unreal/provenance/characters_web_dist.json",
+        "provenance/meshy-v19.json",
+        "NOTICE.md",
+        "Unreal/Zanka/Content/Zanka/Data/story_prologue.json"
+      ],
+      "status": "needs_review",
+      "notes": "Content 取込済・story_prologue.json の models に記載あるが序幕では字幕のみ。出荷有無を確定要。"
+    },
+    {
+      "id": "char_web_officer",
+      "group": "人物3D（Web版由来・Meshy Pro 10/27）",
+      "ue_path": "/Game/Zanka/Characters/officer/SK_officer",
+      "ue_content_patterns": [
+        "/Game/Zanka/Characters/officer/SK_officer",
+        "/Game/Zanka/Characters/officer/SK_officer_Skeleton",
+        "/Game/Zanka/Characters/officer/BS_officer_Locomotion",
+        "/Game/Zanka/Characters/officer/Textures/*",
+        "/Game/Zanka/Characters/Materials/MI_officer"
+      ],
+      "source": "Meshy AI API (meshy-7 ultra image-to-3d, Pro plan 2026-10-27; input ref via OpenAI ChatGPT)",
+      "license": "Meshy Paid Plan (user-owned, commercial OK; published=0 verified 2026-10-27)",
+      "attribution_required": false,
+      "commercial_ok": true,
+      "ai_generated": true,
+      "shipped": "unknown",
+      "evidence": [
+        "Unreal/provenance/characters_web_dist.json",
+        "provenance/meshy-v19.json",
+        "NOTICE.md",
+        "Unreal/Zanka/Content/Zanka/Data/story_prologue.json"
+      ],
+      "status": "needs_review",
+      "notes": "Content 取込済・序幕の配置 sites には未登場。出荷有無を確定要。"
+    },
+    {
+      "id": "char_web_archer",
+      "group": "人物3D（Web版由来・Meshy Pro 10/27）",
+      "ue_path": "/Game/Zanka/Characters/archer/SK_archer",
+      "ue_content_patterns": [
+        "/Game/Zanka/Characters/archer/SK_archer",
+        "/Game/Zanka/Characters/archer/SK_archer_Skeleton",
+        "/Game/Zanka/Characters/archer/BS_archer_Locomotion",
+        "/Game/Zanka/Characters/archer/Textures/*",
+        "/Game/Zanka/Characters/Materials/MI_archer"
+      ],
+      "source": "Meshy AI API (meshy-7 multi-image-to-3d, Pro plan 2026-10-27; input ref via OpenAI ChatGPT + Meshy image-to-image)",
+      "license": "Meshy Paid Plan (user-owned, commercial OK; published=0 verified 2026-10-27)",
+      "attribution_required": false,
+      "commercial_ok": true,
+      "ai_generated": true,
+      "shipped": "unknown",
+      "evidence": [
+        "Unreal/provenance/characters_web_dist.json",
+        "provenance/meshy-v19.json",
+        "NOTICE.md",
+        "Unreal/Zanka/Content/Zanka/Data/story_prologue.json"
+      ],
+      "status": "needs_review",
+      "notes": "Content 取込済・序幕の配置 sites には未登場。出荷有無を確定要。"
+    },
+    {
+      "id": "anim_cmu_jog",
+      "group": "人物動作（CMU モーションキャプチャ）",
+      "ue_path": "/Game/Zanka/Characters/*/Anims/A_*_CMU_Jog",
+      "ue_content_patterns": [
+        "/Game/Zanka/Characters/*/Anims/A_*_CMU_Jog"
+      ],
+      "source": "Carnegie Mellon University Graphics Lab Motion Capture Database (mocap.cs.cmu.edu)",
+      "license": "CMU Mocap Database terms (commercial game inclusion OK; no standalone resale; attribution required)",
+      "attribution_required": true,
+      "commercial_ok": true,
+      "ai_generated": false,
+      "shipped": true,
+      "evidence": [
+        "Unreal/provenance/characters_web_dist.json",
+        "NOTICE.md",
+        "Unreal/Evidence/tmp/import_characters_result.json"
+      ],
+      "status": "confirmed",
+      "notes": "BS_*_Locomotion で使用。出荷版のクレジット／README に CMU と NSF EIA-0196217 の謝辞を必ず入れること（元の subject/trial ID は未記録）。"
+    },
+    {
+      "id": "anim_cmu_run",
+      "group": "人物動作（CMU モーションキャプチャ）",
+      "ue_path": "/Game/Zanka/Characters/*/Anims/A_*_CMU_Run",
+      "ue_content_patterns": [
+        "/Game/Zanka/Characters/*/Anims/A_*_CMU_Run"
+      ],
+      "source": "Carnegie Mellon University Graphics Lab Motion Capture Database (mocap.cs.cmu.edu)",
+      "license": "CMU Mocap Database terms (commercial game inclusion OK; no standalone resale; attribution required)",
+      "attribution_required": true,
+      "commercial_ok": true,
+      "ai_generated": false,
+      "shipped": true,
+      "evidence": [
+        "Unreal/provenance/characters_web_dist.json",
+        "NOTICE.md",
+        "Unreal/Evidence/tmp/import_characters_result.json"
+      ],
+      "status": "confirmed",
+      "notes": "BS_*_Locomotion で使用。出荷版のクレジット／README に CMU と NSF EIA-0196217 の謝辞を必ず入れること（元の subject/trial ID は未記録）。"
+    },
+    {
+      "id": "anim_web_meshy_hero",
+      "group": "人物動作（Web版由来・Meshy動作系）",
+      "ue_path": "/Game/Zanka/Characters/hero/Anims",
+      "ue_content_patterns": [
+        "/Game/Zanka/Characters/hero/Anims/A_hero_*"
+      ],
+      "source": "Meshy Motion Library / Meshy Text to Motion (retargeted from author's unpublished project; 37 non-CMU clips)",
+      "license": "unknown",
+      "attribution_required": "unknown",
+      "commercial_ok": "unknown",
+      "ai_generated": "unknown",
+      "shipped": true,
+      "evidence": [
+        "Unreal/provenance/characters_web_dist.json",
+        "NOTICE.md",
+        "tools/measure-clip-provenance.mjs"
+      ],
+      "status": "needs_review",
+      "notes": "Alert・Samurai_Walk 等が BS_hero_Locomotion で使用。動作キャッシュの生成契約・クリップごとの AI（Text to Motion）該当有無・利用条件がリポジトリ未記録。"
+    },
+    {
+      "id": "anim_web_meshy_villager_f",
+      "group": "人物動作（Web版由来・Meshy動作系）",
+      "ue_path": "/Game/Zanka/Characters/villager_f/Anims",
+      "ue_content_patterns": [
+        "/Game/Zanka/Characters/villager_f/Anims/A_villager_f_*"
+      ],
+      "source": "Meshy Motion Library / Meshy Text to Motion (retargeted from author's unpublished project; 22 non-CMU clips)",
+      "license": "unknown",
+      "attribution_required": "unknown",
+      "commercial_ok": "unknown",
+      "ai_generated": "unknown",
+      "shipped": true,
+      "evidence": [
+        "Unreal/provenance/characters_web_dist.json",
+        "NOTICE.md",
+        "tools/measure-clip-provenance.mjs"
+      ],
+      "status": "needs_review",
+      "notes": "Alert・Casual_Walk が BS_villager_f_Locomotion で使用。生成契約・AI 該当内訳が未記録。"
+    },
+    {
+      "id": "anim_web_meshy_villager_m",
+      "group": "人物動作（Web版由来・Meshy動作系）",
+      "ue_path": "/Game/Zanka/Characters/villager_m/Anims",
+      "ue_content_patterns": [
+        "/Game/Zanka/Characters/villager_m/Anims/A_villager_m_*"
+      ],
+      "source": "Meshy Motion Library / Meshy Text to Motion (retargeted from author's unpublished project; 22 non-CMU clips)",
+      "license": "unknown",
+      "attribution_required": "unknown",
+      "commercial_ok": "unknown",
+      "ai_generated": "unknown",
+      "shipped": true,
+      "evidence": [
+        "Unreal/provenance/characters_web_dist.json",
+        "NOTICE.md",
+        "tools/measure-clip-provenance.mjs"
+      ],
+      "status": "needs_review",
+      "notes": "Alert・Casual_Walk が BS_villager_m_Locomotion で使用。生成契約・AI 該当内訳が未記録。"
+    },
+    {
+      "id": "anim_web_meshy_child",
+      "group": "人物動作（Web版由来・Meshy動作系）",
+      "ue_path": "/Game/Zanka/Characters/child/Anims",
+      "ue_content_patterns": [
+        "/Game/Zanka/Characters/child/Anims/A_child_*"
+      ],
+      "source": "Meshy Motion Library / Meshy Text to Motion (retargeted from author's unpublished project; 22 non-CMU clips)",
+      "license": "unknown",
+      "attribution_required": "unknown",
+      "commercial_ok": "unknown",
+      "ai_generated": "unknown",
+      "shipped": "unknown",
+      "evidence": [
+        "Unreal/provenance/characters_web_dist.json",
+        "NOTICE.md",
+        "tools/measure-clip-provenance.mjs"
+      ],
+      "status": "needs_review",
+      "notes": "生成契約・AI 該当内訳および出荷有無が未確認。"
+    },
+    {
+      "id": "anim_web_meshy_soldier",
+      "group": "人物動作（Web版由来・Meshy動作系）",
+      "ue_path": "/Game/Zanka/Characters/soldier/Anims",
+      "ue_content_patterns": [
+        "/Game/Zanka/Characters/soldier/Anims/A_soldier_*"
+      ],
+      "source": "Meshy Motion Library / Meshy Text to Motion (retargeted from author's unpublished project; 33 non-CMU clips)",
+      "license": "unknown",
+      "attribution_required": "unknown",
+      "commercial_ok": "unknown",
+      "ai_generated": "unknown",
+      "shipped": "unknown",
+      "evidence": [
+        "Unreal/provenance/characters_web_dist.json",
+        "NOTICE.md",
+        "tools/measure-clip-provenance.mjs"
+      ],
+      "status": "needs_review",
+      "notes": "生成契約・AI 該当内訳および出荷有無が未確認。"
+    },
+    {
+      "id": "anim_web_meshy_officer",
+      "group": "人物動作（Web版由来・Meshy動作系）",
+      "ue_path": "/Game/Zanka/Characters/officer/Anims",
+      "ue_content_patterns": [
+        "/Game/Zanka/Characters/officer/Anims/A_officer_*"
+      ],
+      "source": "Meshy Motion Library / Meshy Text to Motion (retargeted from author's unpublished project; 37 non-CMU clips)",
+      "license": "unknown",
+      "attribution_required": "unknown",
+      "commercial_ok": "unknown",
+      "ai_generated": "unknown",
+      "shipped": "unknown",
+      "evidence": [
+        "Unreal/provenance/characters_web_dist.json",
+        "NOTICE.md",
+        "tools/measure-clip-provenance.mjs"
+      ],
+      "status": "needs_review",
+      "notes": "生成契約・AI 該当内訳および出荷有無が未確認。"
+    },
+    {
+      "id": "anim_web_meshy_archer",
+      "group": "人物動作（Web版由来・Meshy動作系）",
+      "ue_path": "/Game/Zanka/Characters/archer/Anims",
+      "ue_content_patterns": [
+        "/Game/Zanka/Characters/archer/Anims/A_archer_*"
+      ],
+      "source": "Meshy Motion Library / Meshy Text to Motion (retargeted from author's unpublished project; 22 non-CMU clips)",
+      "license": "unknown",
+      "attribution_required": "unknown",
+      "commercial_ok": "unknown",
+      "ai_generated": "unknown",
+      "shipped": "unknown",
+      "evidence": [
+        "Unreal/provenance/characters_web_dist.json",
+        "NOTICE.md",
+        "tools/measure-clip-provenance.mjs"
+      ],
+      "status": "needs_review",
+      "notes": "生成契約・AI 該当内訳および出荷有無が未確認。"
+    },
+    {
+      "id": "char_1127_tokiyuki",
+      "group": "人物3D（Meshy 1127由来）",
+      "ue_path": "/Game/Zanka/Characters/tokiyuki/SK_tokiyuki",
+      "ue_content_patterns": [
+        "/Game/Zanka/Characters/tokiyuki/SK_tokiyuki",
+        "/Game/Zanka/Characters/tokiyuki/SK_tokiyuki_Skeleton",
+        "/Game/Zanka/Characters/tokiyuki/Textures/*",
+        "/Game/Zanka/Characters/Materials/MI_tokiyuki"
+      ],
+      "source": "Meshy AI API (meshy-7 t-pose, 2026-11-27, task_id=01a21a7e-ed3a-70ec-b556-f9faec15ba30)",
+      "license": "Meshy Paid Plan (2026-11-27; published=0 and input-image provenance unverified in repo)",
+      "attribution_required": "unknown",
+      "commercial_ok": "unknown",
+      "ai_generated": true,
+      "shipped": "unknown",
+      "evidence": [
+        "Unreal/provenance/characters_meshy_1127.json",
+        "Unreal/Scripts/Blender/README.md"
+      ],
+      "status": "needs_review",
+      "notes": "有料契約中生成と記載あるが、契約証跡・published=0・入力画像出所がリポジトリ外（~/Projects/kamakura-w2c/meshy-1127）。序幕未登場。"
+    },
+    {
+      "id": "char_1127_yorishige",
+      "group": "人物3D（Meshy 1127由来）",
+      "ue_path": "/Game/Zanka/Characters/yorishige/SK_yorishige",
+      "ue_content_patterns": [
+        "/Game/Zanka/Characters/yorishige/SK_yorishige",
+        "/Game/Zanka/Characters/yorishige/SK_yorishige_Skeleton",
+        "/Game/Zanka/Characters/yorishige/Textures/*",
+        "/Game/Zanka/Characters/Materials/MI_yorishige"
+      ],
+      "source": "Meshy AI API (meshy-7 t-pose, 2026-11-27, task_id=01a21a7e-f463-7629-8bbd-5d02eff3e548)",
+      "license": "Meshy Paid Plan (2026-11-27; published=0 and input-image provenance unverified in repo)",
+      "attribution_required": "unknown",
+      "commercial_ok": "unknown",
+      "ai_generated": true,
+      "shipped": "unknown",
+      "evidence": [
+        "Unreal/provenance/characters_meshy_1127.json",
+        "Unreal/Scripts/Blender/README.md"
+      ],
+      "status": "needs_review",
+      "notes": "契約証跡・published=0・入力画像出所がリポジトリ外。序幕未登場。"
+    },
+    {
+      "id": "char_1127_ooyoroi_musha",
+      "group": "人物3D（Meshy 1127由来）",
+      "ue_path": "/Game/Zanka/Characters/ooyoroi_musha/SK_ooyoroi_musha",
+      "ue_content_patterns": [
+        "/Game/Zanka/Characters/ooyoroi_musha/SK_ooyoroi_musha",
+        "/Game/Zanka/Characters/ooyoroi_musha/SK_ooyoroi_musha_Skeleton",
+        "/Game/Zanka/Characters/ooyoroi_musha/BS_ooyoroi_musha_Locomotion",
+        "/Game/Zanka/Characters/ooyoroi_musha/Textures/*",
+        "/Game/Zanka/Characters/Materials/MI_ooyoroi_musha"
+      ],
+      "source": "Meshy AI API (meshy-7 t-pose, 2026-11-27, task_id=01a21a80-eff2-7031-8150-a277f0d335bd)",
+      "license": "Meshy Paid Plan (2026-11-27; published=0 and input-image provenance unverified in repo)",
+      "attribution_required": "unknown",
+      "commercial_ok": "unknown",
+      "ai_generated": true,
+      "shipped": "unknown",
+      "evidence": [
+        "Unreal/provenance/characters_meshy_1127.json",
+        "Unreal/Scripts/Blender/README.md"
+      ],
+      "status": "needs_review",
+      "notes": "契約証跡・published=0・入力画像出所がリポジトリ外。序幕未登場。"
+    },
+    {
+      "id": "char_1127_naginata_hei",
+      "group": "人物3D（Meshy 1127由来）",
+      "ue_path": "/Game/Zanka/Characters/naginata_hei/SK_naginata_hei",
+      "ue_content_patterns": [
+        "/Game/Zanka/Characters/naginata_hei/SK_naginata_hei",
+        "/Game/Zanka/Characters/naginata_hei/SK_naginata_hei_Skeleton",
+        "/Game/Zanka/Characters/naginata_hei/Textures/*",
+        "/Game/Zanka/Characters/Materials/MI_naginata_hei"
+      ],
+      "source": "Meshy AI API (meshy-7 t-pose, 2026-11-27, task_id=01a21a80-f660-7709-93df-c84288a490b7)",
+      "license": "Meshy Paid Plan (2026-11-27; published=0 and input-image provenance unverified in repo)",
+      "attribution_required": "unknown",
+      "commercial_ok": "unknown",
+      "ai_generated": true,
+      "shipped": "unknown",
+      "evidence": [
+        "Unreal/provenance/characters_meshy_1127.json",
+        "Unreal/Scripts/Blender/README.md"
+      ],
+      "status": "needs_review",
+      "notes": "契約証跡・published=0・入力画像出所がリポジトリ外。序幕未登場。"
+    },
+    {
+      "id": "char_1127_tabisou",
+      "group": "人物3D（Meshy 1127由来）",
+      "ue_path": "/Game/Zanka/Characters/tabisou/SK_tabisou",
+      "ue_content_patterns": [
+        "/Game/Zanka/Characters/tabisou/SK_tabisou",
+        "/Game/Zanka/Characters/tabisou/SK_tabisou_Skeleton",
+        "/Game/Zanka/Characters/tabisou/Textures/*",
+        "/Game/Zanka/Characters/Materials/MI_tabisou"
+      ],
+      "source": "Meshy AI API (meshy-7 t-pose, 2026-11-27, task_id=01a21a7f-a12c-7530-b525-8cb0f82451a9)",
+      "license": "Meshy Paid Plan (2026-11-27; published=0 and input-image provenance unverified in repo)",
+      "attribution_required": "unknown",
+      "commercial_ok": "unknown",
+      "ai_generated": true,
+      "shipped": "unknown",
+      "evidence": [
+        "Unreal/provenance/characters_meshy_1127.json",
+        "Unreal/Scripts/Blender/README.md"
+      ],
+      "status": "needs_review",
+      "notes": "契約証跡・published=0・入力画像出所がリポジトリ外。序幕未登場。"
+    },
+    {
+      "id": "char_1127_tabi_onna",
+      "group": "人物3D（Meshy 1127由来）",
+      "ue_path": "/Game/Zanka/Characters/tabi_onna/SK_tabi_onna",
+      "ue_content_patterns": [
+        "/Game/Zanka/Characters/tabi_onna/SK_tabi_onna",
+        "/Game/Zanka/Characters/tabi_onna/SK_tabi_onna_Skeleton",
+        "/Game/Zanka/Characters/tabi_onna/Textures/*",
+        "/Game/Zanka/Characters/Materials/MI_tabi_onna"
+      ],
+      "source": "Meshy AI API (meshy-7 t-pose, 2026-11-27, task_id=01a21a80-fbfa-748e-8fd6-cd1645447468)",
+      "license": "Meshy Paid Plan (2026-11-27; published=0 and input-image provenance unverified in repo)",
+      "attribution_required": "unknown",
+      "commercial_ok": "unknown",
+      "ai_generated": true,
+      "shipped": "unknown",
+      "evidence": [
+        "Unreal/provenance/characters_meshy_1127.json",
+        "Unreal/Scripts/Blender/README.md"
+      ],
+      "status": "needs_review",
+      "notes": "契約証跡・published=0・入力画像出所がリポジトリ外。序幕未登場。"
+    },
+    {
+      "id": "char_1127_nibakobi",
+      "group": "人物3D（Meshy 1127由来）",
+      "ue_path": "/Game/Zanka/Characters/nibakobi/SK_nibakobi",
+      "ue_content_patterns": [
+        "/Game/Zanka/Characters/nibakobi/SK_nibakobi",
+        "/Game/Zanka/Characters/nibakobi/SK_nibakobi_Skeleton",
+        "/Game/Zanka/Characters/nibakobi/Textures/*",
+        "/Game/Zanka/Characters/Materials/MI_nibakobi"
+      ],
+      "source": "Meshy AI API (meshy-7 t-pose, 2026-11-27, task_id=01a21a80-1c5b-7555-934a-3f7e5c401bba)",
+      "license": "Meshy Paid Plan (2026-11-27; published=0 and input-image provenance unverified in repo)",
+      "attribution_required": "unknown",
+      "commercial_ok": "unknown",
+      "ai_generated": true,
+      "shipped": "unknown",
+      "evidence": [
+        "Unreal/provenance/characters_meshy_1127.json",
+        "Unreal/Scripts/Blender/README.md"
+      ],
+      "status": "needs_review",
+      "notes": "契約証跡・published=0・入力画像出所がリポジトリ外。序幕未登場。"
+    },
+    {
+      "id": "anim_1127_tokiyuki",
+      "group": "人物動作（Meshy 1127由来）",
+      "ue_path": "/Game/Zanka/Characters/tokiyuki/Anims",
+      "ue_content_patterns": [
+        "/Game/Zanka/Characters/tokiyuki/Anims/*"
+      ],
+      "source": "unknown (external animate_v3/humans/tokiyuki/tokiyuki_anim.glb; 3 clips)",
+      "license": "unknown",
+      "attribution_required": "unknown",
+      "commercial_ok": "unknown",
+      "ai_generated": "unknown",
+      "shipped": "unknown",
+      "evidence": [
+        "Unreal/provenance/characters_meshy_1127.json",
+        "Unreal/Scripts/Blender/README.md"
+      ],
+      "status": "needs_review",
+      "notes": "animate_v3 の動作出所（Meshy／CMU／その他）・権利・AI 生成有無がリポジトリ未記録。"
+    },
+    {
+      "id": "anim_1127_yorishige",
+      "group": "人物動作（Meshy 1127由来）",
+      "ue_path": "/Game/Zanka/Characters/yorishige/Anims",
+      "ue_content_patterns": [
+        "/Game/Zanka/Characters/yorishige/Anims/*"
+      ],
+      "source": "unknown (external animate_v3/humans/yorishige/yorishige_anim.glb; 2 clips)",
+      "license": "unknown",
+      "attribution_required": "unknown",
+      "commercial_ok": "unknown",
+      "ai_generated": "unknown",
+      "shipped": "unknown",
+      "evidence": [
+        "Unreal/provenance/characters_meshy_1127.json",
+        "Unreal/Scripts/Blender/README.md"
+      ],
+      "status": "needs_review",
+      "notes": "animate_v3 の動作出所・権利・AI 生成有無がリポジトリ未記録。"
+    },
+    {
+      "id": "anim_1127_ooyoroi_musha",
+      "group": "人物動作（Meshy 1127由来）",
+      "ue_path": "/Game/Zanka/Characters/ooyoroi_musha/Anims",
+      "ue_content_patterns": [
+        "/Game/Zanka/Characters/ooyoroi_musha/Anims/*"
+      ],
+      "source": "unknown (external animate_v3/humans/ooyoroi_musha/ooyoroi_musha_anim.glb; 3 clips)",
+      "license": "unknown",
+      "attribution_required": "unknown",
+      "commercial_ok": "unknown",
+      "ai_generated": "unknown",
+      "shipped": "unknown",
+      "evidence": [
+        "Unreal/provenance/characters_meshy_1127.json",
+        "Unreal/Scripts/Blender/README.md"
+      ],
+      "status": "needs_review",
+      "notes": "animate_v3 の動作出所・権利・AI 生成有無がリポジトリ未記録。"
+    },
+    {
+      "id": "anim_1127_naginata_hei",
+      "group": "人物動作（Meshy 1127由来）",
+      "ue_path": "/Game/Zanka/Characters/naginata_hei/Anims",
+      "ue_content_patterns": [
+        "/Game/Zanka/Characters/naginata_hei/Anims/*"
+      ],
+      "source": "unknown (external animate_v3/humans/naginata_hei/naginata_hei_anim.glb; 3 clips)",
+      "license": "unknown",
+      "attribution_required": "unknown",
+      "commercial_ok": "unknown",
+      "ai_generated": "unknown",
+      "shipped": "unknown",
+      "evidence": [
+        "Unreal/provenance/characters_meshy_1127.json",
+        "Unreal/Scripts/Blender/README.md"
+      ],
+      "status": "needs_review",
+      "notes": "animate_v3 の動作出所・権利・AI 生成有無がリポジトリ未記録。"
+    },
+    {
+      "id": "anim_1127_tabisou",
+      "group": "人物動作（Meshy 1127由来）",
+      "ue_path": "/Game/Zanka/Characters/tabisou/Anims",
+      "ue_content_patterns": [
+        "/Game/Zanka/Characters/tabisou/Anims/*"
+      ],
+      "source": "unknown (external animate_v3/humans/tabisou/tabisou_anim.glb; 2 clips)",
+      "license": "unknown",
+      "attribution_required": "unknown",
+      "commercial_ok": "unknown",
+      "ai_generated": "unknown",
+      "shipped": "unknown",
+      "evidence": [
+        "Unreal/provenance/characters_meshy_1127.json",
+        "Unreal/Scripts/Blender/README.md"
+      ],
+      "status": "needs_review",
+      "notes": "animate_v3 の動作出所・権利・AI 生成有無がリポジトリ未記録。"
+    },
+    {
+      "id": "anim_1127_tabi_onna",
+      "group": "人物動作（Meshy 1127由来）",
+      "ue_path": "/Game/Zanka/Characters/tabi_onna/Anims",
+      "ue_content_patterns": [
+        "/Game/Zanka/Characters/tabi_onna/Anims/*"
+      ],
+      "source": "unknown (external animate_v3/humans/tabi_onna/tabi_onna_anim.glb; 2 clips)",
+      "license": "unknown",
+      "attribution_required": "unknown",
+      "commercial_ok": "unknown",
+      "ai_generated": "unknown",
+      "shipped": "unknown",
+      "evidence": [
+        "Unreal/provenance/characters_meshy_1127.json",
+        "Unreal/Scripts/Blender/README.md"
+      ],
+      "status": "needs_review",
+      "notes": "animate_v3 の動作出所・権利・AI 生成有無がリポジトリ未記録。"
+    },
+    {
+      "id": "anim_1127_nibakobi",
+      "group": "人物動作（Meshy 1127由来）",
+      "ue_path": "/Game/Zanka/Characters/nibakobi/Anims",
+      "ue_content_patterns": [
+        "/Game/Zanka/Characters/nibakobi/Anims/*"
+      ],
+      "source": "unknown (external animate_v3/humans/nibakobi/nibakobi_anim.glb; 2 clips)",
+      "license": "unknown",
+      "attribution_required": "unknown",
+      "commercial_ok": "unknown",
+      "ai_generated": "unknown",
+      "shipped": "unknown",
+      "evidence": [
+        "Unreal/provenance/characters_meshy_1127.json",
+        "Unreal/Scripts/Blender/README.md"
+      ],
+      "status": "needs_review",
+      "notes": "animate_v3 の動作出所・権利・AI 生成有無がリポジトリ未記録。"
+    },
+    {
+      "id": "terrain_kamakura_escape_map",
+      "group": "地形・地図データ（外部KZ_WORLDS_DIR由来）",
+      "ue_path": "/Game/Zanka/Maps/Kamakura_Escape",
+      "ue_content_patterns": [
+        "/Game/Zanka/Maps/Kamakura_Escape"
+      ],
+      "source": "国土地理院 標高タイル DEM5A(z15) を加工（KZ_WORLDS_DIR の height_u16.bin ほか。Unreal/Studio/export-ue.mjs で書き出し）。出典: Obsidian 残火の鎌倉_全体マップ制作",
+      "license": "国土地理院コンテンツ利用規約（公共データ利用規約 PDL1.0）。標高タイルは「基本測量成果以外で出典の記載のみで利用可能なもの」",
+      "attribution_required": true,
+      "commercial_ok": true,
+      "ai_generated": false,
+      "shipped": true,
+      "evidence": [
+        "Unreal/Generated/kamakura-escape/manifest.json",
+        "Unreal/Studio/README.md",
+        "Unreal/Zanka/Config/DefaultEngine.ini"
+      ],
+      "status": "confirmed",
+      "notes": "出荷物に入れてよい（出典と、加工したことの明示が要る）。クレジットへ「地理院タイル（標高タイル（基盤地図情報数値標高モデル））を加工して作成」を入れる。測量法の承認申請は、基本測量成果以外のタイルなので不要と公式ページにある。 また /Engine/ 素材を参照。",
+      "attribution_text": "地理院タイル（標高タイル（基盤地図情報数値標高モデル））を加工して作成",
+      "verified": "2026-12-21 親が国土地理院の公式ページで確認（maps.gsi.go.jp/development/ichiran.html の分類・www.gsi.go.jp/kikakuchousei/kikakuchousei40182.html の PDL1.0 と加工の記載例）"
+    },
+    {
+      "id": "terrain_kit_ground",
+      "group": "地形・地図データ（外部KZ_WORLDS_DIR由来）",
+      "ue_path": "/Game/Zanka/Textures/T_KitGround",
+      "ue_content_patterns": [
+        "/Game/Zanka/Textures/T_KitGround"
+      ],
+      "source": "terrain_kamakura_escape_map と同じ国土地理院 標高タイル DEM5A(z15) の加工済み height_r16.raw を建物の接地判定用に RG へ分割",
+      "license": "国土地理院コンテンツ利用規約（公共データ利用規約 PDL1.0）",
+      "attribution_required": true,
+      "commercial_ok": true,
+      "ai_generated": false,
+      "shipped": true,
+      "evidence": [
+        "Unreal/Generated/kamakura-escape/manifest.json",
+        "Unreal/Scripts/Editor/build_kit_weather.py"
+      ],
+      "status": "confirmed",
+      "attribution_text": "地理院タイル（標高タイル（基盤地図情報数値標高モデル））を加工して作成"
+    },
+    {
+      "id": "terrain_ground_color",
+      "group": "地形・地図データ（外部KZ_WORLDS_DIR由来）",
+      "ue_path": "/Game/Zanka/Textures/T_Zanka_GroundColor",
+      "ue_content_patterns": [
+        "/Game/Zanka/Textures/T_Zanka_GroundColor"
+      ],
+      "source": "KZ_WORLDS_DIR の ground_rgb.bin（標高から作った地面の色。Obsidian 残火の鎌倉_全体マップ制作 に「標高から作ったデータ」とある）",
+      "license": "国土地理院コンテンツ利用規約（公共データ利用規約 PDL1.0）。標高タイルは「基本測量成果以外で出典の記載のみで利用可能なもの」",
+      "attribution_required": true,
+      "commercial_ok": true,
+      "ai_generated": false,
+      "shipped": true,
+      "evidence": [
+        "Unreal/Generated/kamakura-escape/manifest.json",
+        "Unreal/Scripts/Editor/build_landscape_material.py"
+      ],
+      "status": "confirmed",
+      "notes": "出荷物に入れてよい（出典と、加工したことの明示が要る）。クレジットへ「地理院タイル（標高タイル（基盤地図情報数値標高モデル））を加工して作成」を入れる。測量法の承認申請は、基本測量成果以外のタイルなので不要と公式ページにある。",
+      "attribution_text": "地理院タイル（標高タイル（基盤地図情報数値標高モデル））を加工して作成",
+      "verified": "2026-12-21 親が国土地理院の公式ページで確認（maps.gsi.go.jp/development/ichiran.html の分類・www.gsi.go.jp/kikakuchousei/kikakuchousei40182.html の PDL1.0 と加工の記載例）"
+    },
+    {
+      "id": "terrain_layer_infos",
+      "group": "地形・地図データ（外部KZ_WORLDS_DIR由来）",
+      "ue_path": "/Game/Zanka/Landscape/LayerInfos",
+      "ue_content_patterns": [
+        "/Game/Zanka/Landscape/LayerInfos/LI_*"
+      ],
+      "source": "KZ_WORLDS_DIR の surface_class_u8.bin（標高と史実から自作した地面の種類マスク。Obsidian 残火の鎌倉_全体マップ制作）",
+      "license": "国土地理院コンテンツ利用規約（公共データ利用規約 PDL1.0）。標高タイルは「基本測量成果以外で出典の記載のみで利用可能なもの」",
+      "attribution_required": true,
+      "commercial_ok": true,
+      "ai_generated": false,
+      "shipped": true,
+      "evidence": [
+        "Unreal/Generated/kamakura-escape/manifest.json",
+        "Unreal/Scripts/Editor/build_s1.py"
+      ],
+      "status": "confirmed",
+      "notes": "出荷物に入れてよい（出典と、加工したことの明示が要る）。クレジットへ「地理院タイル（標高タイル（基盤地図情報数値標高モデル））を加工して作成」を入れる。測量法の承認申請は、基本測量成果以外のタイルなので不要と公式ページにある。",
+      "attribution_text": "地理院タイル（標高タイル（基盤地図情報数値標高モデル））を加工して作成",
+      "verified": "2026-12-21 親が国土地理院の公式ページで確認（maps.gsi.go.jp/development/ichiran.html の分類・www.gsi.go.jp/kikakuchousei/kikakuchousei40182.html の PDL1.0 と加工の記載例）"
+    },
+    {
+      "id": "ue_engine_content_level",
+      "group": "UE付属素材（Engine/Content・未閲覧）",
+      "ue_path": "/Engine/BasicShapes/*, /Engine/EngineSky/VolumetricClouds/m_SimpleVolumetricCloud_Inst",
+      "ue_content_patterns": [],
+      "source": "Unreal Engine 5.8 bundled Engine/Content (uninspected per Epic EULA 6(e))",
+      "license": "unknown",
+      "attribution_required": "unknown",
+      "commercial_ok": "unknown",
+      "ai_generated": "unknown",
+      "shipped": "unknown",
+      "evidence": [
+        "Unreal/Scripts/Editor/build_s1.py",
+        "Unreal/Scripts/Editor/build_collision.py",
+        "Unreal/Evidence/tmp/audit_perf_content.json"
+      ],
+      "status": "needs_review",
+      "notes": "スクリプトが Plane/Sphere/Cylinder/m_SimpleVolumetricCloud_Inst を参照。Epic 規約 6(e) により AI は Engine/Content 未閲覧。人が UE エディタの Reference Viewer と Size Map で出荷混入・条件を確認する。"
+    },
+    {
+      "id": "ue_engine_slate_default_font",
+      "group": "UE付属素材（Engine/Content・未閲覧）",
+      "ue_path": null,
+      "ue_content_patterns": [],
+      "source": "Unreal Engine 5.8 Slate default font & WhiteBrush (FCoreStyle::GetDefaultFontStyle; uninspected per Epic EULA 6(e))",
+      "license": "unknown",
+      "attribution_required": "unknown",
+      "commercial_ok": "unknown",
+      "ai_generated": "unknown",
+      "shipped": "unknown",
+      "evidence": [
+        "Unreal/Zanka/Source/Zanka/Private/Ui/ZankaWidgets.h",
+        "Unreal/Zanka/Source/Zanka/Private/ZankaUi.cpp"
+      ],
+      "status": "needs_review",
+      "notes": "UI が UE 既定フォントを参照。パッケージ後に同梱されるフォント（Roboto/Noto 等）のライセンス表記要否と Win/Mac での日本語表示を人が確認する。"
+    },
+    {
+      "id": "ph_tex_forest_floor",
+      "group": "Poly Haven その他質感（取込済・未参照）",
+      "ue_path": "/Game/Zanka/Textures/PH/forest_floor",
+      "ue_content_patterns": [
+        "/Game/Zanka/Textures/PH/forest_floor/*"
+      ],
+      "source": "Poly Haven (https://polyhaven.com/a/forest_floor)",
+      "license": "CC0-1.0",
+      "attribution_required": false,
+      "commercial_ok": true,
+      "ai_generated": false,
+      "shipped": false,
+      "evidence": [
+        "Unreal/provenance/polyhaven_ledger.json",
+        "Unreal/Assets/polyhaven_manifest.json"
+      ],
+      "status": "confirmed",
+      "notes": "2026-12-21 取得済み・UE へは未取込（V2 の候補。取り込んで配置したら shipped と ue_path を更新する）。"
+    },
+    {
+      "id": "ph_tex_mud_forest",
+      "group": "Poly Haven その他質感（取込済・未参照）",
+      "ue_path": "/Game/Zanka/Textures/PH/mud_forest",
+      "ue_content_patterns": [
+        "/Game/Zanka/Textures/PH/mud_forest/*"
+      ],
+      "source": "Poly Haven (https://polyhaven.com/a/mud_forest)",
+      "license": "CC0-1.0",
+      "attribution_required": false,
+      "commercial_ok": true,
+      "ai_generated": false,
+      "shipped": false,
+      "evidence": [
+        "Unreal/provenance/polyhaven_ledger.json",
+        "Unreal/Assets/polyhaven_manifest.json"
+      ],
+      "status": "confirmed",
+      "notes": "2026-12-21 取得済み・UE へは未取込（V2 の候補。取り込んで配置したら shipped と ue_path を更新する）。"
+    },
+    {
+      "id": "ph_tex_rocky_trail",
+      "group": "Poly Haven 地面質感（地形8層使用）",
+      "ue_path": "/Game/Zanka/Textures/PH/rocky_trail",
+      "ue_content_patterns": [
+        "/Game/Zanka/Textures/PH/rocky_trail/*"
+      ],
+      "source": "Poly Haven (https://polyhaven.com/a/rocky_trail)",
+      "license": "CC0-1.0",
+      "attribution_required": false,
+      "commercial_ok": true,
+      "ai_generated": false,
+      "shipped": true,
+      "evidence": [
+        "Unreal/provenance/polyhaven_ledger.json",
+        "Unreal/Assets/polyhaven_manifest.json",
+        "Unreal/Scripts/Editor/build_landscape_material.py"
+      ],
+      "status": "confirmed"
+    },
+    {
+      "id": "ph_tex_sandy_gravel_02",
+      "group": "Poly Haven その他質感（取込済・未参照）",
+      "ue_path": "/Game/Zanka/Textures/PH/sandy_gravel_02",
+      "ue_content_patterns": [
+        "/Game/Zanka/Textures/PH/sandy_gravel_02/*"
+      ],
+      "source": "Poly Haven (https://polyhaven.com/a/sandy_gravel_02)",
+      "license": "CC0-1.0",
+      "attribution_required": false,
+      "commercial_ok": true,
+      "ai_generated": false,
+      "shipped": false,
+      "evidence": [
+        "Unreal/provenance/polyhaven_ledger.json",
+        "Unreal/Assets/polyhaven_manifest.json"
+      ],
+      "status": "confirmed",
+      "notes": "2026-12-21 取得済み・UE へは未取込（V2 の候補。取り込んで配置したら shipped と ue_path を更新する）。"
+    },
+    {
+      "id": "ph_tex_sand_03",
+      "group": "Poly Haven その他質感（取込済・未参照）",
+      "ue_path": "/Game/Zanka/Textures/PH/sand_03",
+      "ue_content_patterns": [
+        "/Game/Zanka/Textures/PH/sand_03/*"
+      ],
+      "source": "Poly Haven (https://polyhaven.com/a/sand_03)",
+      "license": "CC0-1.0",
+      "attribution_required": false,
+      "commercial_ok": true,
+      "ai_generated": false,
+      "shipped": false,
+      "evidence": [
+        "Unreal/provenance/polyhaven_ledger.json",
+        "Unreal/Assets/polyhaven_manifest.json"
+      ],
+      "status": "confirmed",
+      "notes": "2026-12-21 取得済み・UE へは未取込（V2 の候補。取り込んで配置したら shipped と ue_path を更新する）。"
+    },
+    {
+      "id": "ph_model_grass_bermuda_01",
+      "group": "Poly Haven 植物3D（レベル配置済）",
+      "ue_path": "/Game/Zanka/Meshes/PH/grass_bermuda_01_split/SM_grass_bermuda_01_d",
+      "ue_content_patterns": [
+        "/Game/Zanka/Meshes/PH/grass_bermuda_01/*",
+        "/Game/Zanka/Meshes/PH/grass_bermuda_01_split/*",
+        "/Game/Zanka/Textures/PH/grass_bermuda_01/*",
+        "/Game/Zanka/Materials/MI/MI_grass_bermuda_01_*"
+      ],
+      "source": "Poly Haven (https://polyhaven.com/a/grass_bermuda_01)",
+      "license": "CC0-1.0",
+      "attribution_required": false,
+      "commercial_ok": true,
+      "ai_generated": false,
+      "shipped": true,
+      "evidence": [
+        "Unreal/provenance/polyhaven_ledger.json",
+        "Unreal/Assets/polyhaven_manifest.json",
+        "Unreal/Tools/scatter_plants.py",
+        "Unreal/Scripts/Editor/build_plants.py"
+      ],
+      "status": "confirmed"
+    },
+    {
+      "id": "ph_model_weed_plant_02",
+      "group": "Poly Haven 植物3D（レベル配置済）",
+      "ue_path": "/Game/Zanka/Meshes/PH/weed_plant_02_split/SM_weed_plant_02_a",
+      "ue_content_patterns": [
+        "/Game/Zanka/Meshes/PH/weed_plant_02/*",
+        "/Game/Zanka/Meshes/PH/weed_plant_02_split/*",
+        "/Game/Zanka/Textures/PH/weed_plant_02/*",
+        "/Game/Zanka/Materials/MI/MI_weed_plant_02_*"
+      ],
+      "source": "Poly Haven (https://polyhaven.com/a/weed_plant_02)",
+      "license": "CC0-1.0",
+      "attribution_required": false,
+      "commercial_ok": true,
+      "ai_generated": false,
+      "shipped": true,
+      "evidence": [
+        "Unreal/provenance/polyhaven_ledger.json",
+        "Unreal/Assets/polyhaven_manifest.json",
+        "Unreal/Tools/scatter_plants.py",
+        "Unreal/Scripts/Editor/build_plants.py"
+      ],
+      "status": "confirmed"
+    },
+    {
+      "id": "ph_model_nettle_plant",
+      "group": "Poly Haven 植物3D（レベル配置済）",
+      "ue_path": "/Game/Zanka/Meshes/PH/nettle_plant_split/SM_nettle_plant_a",
+      "ue_content_patterns": [
+        "/Game/Zanka/Meshes/PH/nettle_plant/*",
+        "/Game/Zanka/Meshes/PH/nettle_plant_split/*",
+        "/Game/Zanka/Textures/PH/nettle_plant/*",
+        "/Game/Zanka/Materials/MI/MI_nettle_plant_*"
+      ],
+      "source": "Poly Haven (https://polyhaven.com/a/nettle_plant)",
+      "license": "CC0-1.0",
+      "attribution_required": false,
+      "commercial_ok": true,
+      "ai_generated": false,
+      "shipped": true,
+      "evidence": [
+        "Unreal/provenance/polyhaven_ledger.json",
+        "Unreal/Assets/polyhaven_manifest.json",
+        "Unreal/Tools/scatter_plants.py",
+        "Unreal/Scripts/Editor/build_plants.py"
+      ],
+      "status": "confirmed"
+    },
+    {
+      "id": "ph_tex_japanese_hackberry_bark",
+      "group": "Poly Haven その他質感（取込済・未参照）",
+      "ue_path": "/Game/Zanka/Textures/PH/japanese_hackberry_bark",
+      "ue_content_patterns": [
+        "/Game/Zanka/Textures/PH/japanese_hackberry_bark/*"
+      ],
+      "source": "Poly Haven (https://polyhaven.com/a/japanese_hackberry_bark)",
+      "license": "CC0-1.0",
+      "attribution_required": false,
+      "commercial_ok": true,
+      "ai_generated": false,
+      "shipped": false,
+      "evidence": [
+        "Unreal/provenance/polyhaven_ledger.json",
+        "Unreal/Assets/polyhaven_manifest.json"
+      ],
+      "status": "confirmed",
+      "notes": "2026-12-21 取得済み・UE へは未取込（V2 の候補。取り込んで配置したら shipped と ue_path を更新する）。"
+    },
+    {
+      "id": "ph_model_dry_branches_medium_01",
+      "group": "Poly Haven 植物3D（レベル配置済）",
+      "ue_path": "/Game/Zanka/Meshes/PH/dry_branches_medium_01_split/SM_dry_branches_medium_01_a",
+      "ue_content_patterns": [
+        "/Game/Zanka/Meshes/PH/dry_branches_medium_01/*",
+        "/Game/Zanka/Meshes/PH/dry_branches_medium_01_split/*",
+        "/Game/Zanka/Textures/PH/dry_branches_medium_01/*",
+        "/Game/Zanka/Materials/MI/MI_dry_branches_medium_01_*"
+      ],
+      "source": "Poly Haven (https://polyhaven.com/a/dry_branches_medium_01)",
+      "license": "CC0-1.0",
+      "attribution_required": false,
+      "commercial_ok": true,
+      "ai_generated": false,
+      "shipped": true,
+      "evidence": [
+        "Unreal/provenance/polyhaven_ledger.json",
+        "Unreal/Assets/polyhaven_manifest.json",
+        "Unreal/Tools/scatter_plants.py",
+        "Unreal/Scripts/Editor/build_plants.py"
+      ],
+      "status": "confirmed"
+    },
+    {
+      "id": "ph_model_tree_stump_02",
+      "group": "Poly Haven 植物3D（レベル配置済）",
+      "ue_path": "/Game/Zanka/Meshes/PH/tree_stump_02/SM_tree_stump_02",
+      "ue_content_patterns": [
+        "/Game/Zanka/Meshes/PH/tree_stump_02/*",
+        "/Game/Zanka/Textures/PH/tree_stump_02/*",
+        "/Game/Zanka/Materials/MI/MI_tree_stump_02_*"
+      ],
+      "source": "Poly Haven (https://polyhaven.com/a/tree_stump_02)",
+      "license": "CC0-1.0",
+      "attribution_required": false,
+      "commercial_ok": true,
+      "ai_generated": false,
+      "shipped": true,
+      "evidence": [
+        "Unreal/provenance/polyhaven_ledger.json",
+        "Unreal/Assets/polyhaven_manifest.json",
+        "Unreal/Tools/scatter_plants.py",
+        "Unreal/Scripts/Editor/build_plants.py"
+      ],
+      "status": "confirmed"
+    },
+    {
+      "id": "ph_model_rock_face_02",
+      "group": "Poly Haven 植物・岩3D（未配置・未取込）",
+      "ue_path": "/Game/Zanka/Meshes/PH/rock_face_02/SM_rock_face_02",
+      "ue_content_patterns": [
+        "/Game/Zanka/Meshes/PH/rock_face_02/*",
+        "/Game/Zanka/Textures/PH/rock_face_02/*",
+        "/Game/Zanka/Materials/MI/MI_rock_face_02_*"
+      ],
+      "source": "Poly Haven (https://polyhaven.com/a/rock_face_02)",
+      "license": "CC0-1.0",
+      "attribution_required": false,
+      "commercial_ok": true,
+      "ai_generated": false,
+      "shipped": false,
+      "evidence": [
+        "Unreal/provenance/polyhaven_ledger.json",
+        "Unreal/Assets/polyhaven_manifest.json"
+      ],
+      "status": "confirmed",
+      "notes": "2026-12-21 取得済み・UE へは未取込（V2 の候補。取り込んで配置したら shipped と ue_path を更新する）。"
+    },
+    {
+      "id": "ph_tex_black_painted_planks",
+      "group": "Poly Haven その他質感（取込済・未参照）",
+      "ue_path": "/Game/Zanka/Textures/PH/black_painted_planks",
+      "ue_content_patterns": [
+        "/Game/Zanka/Textures/PH/black_painted_planks/*"
+      ],
+      "source": "Poly Haven (https://polyhaven.com/a/black_painted_planks)",
+      "license": "CC0-1.0",
+      "attribution_required": false,
+      "commercial_ok": true,
+      "ai_generated": false,
+      "shipped": false,
+      "evidence": [
+        "Unreal/provenance/polyhaven_ledger.json",
+        "Unreal/Assets/polyhaven_manifest.json"
+      ],
+      "status": "confirmed",
+      "notes": "2026-12-21 取得済み・UE へは未取込（V2 の候補。取り込んで配置したら shipped と ue_path を更新する）。"
+    },
+    {
+      "id": "ph_tex_roof_09",
+      "group": "Poly Haven その他質感（取込済・未参照）",
+      "ue_path": "/Game/Zanka/Textures/PH/roof_09",
+      "ue_content_patterns": [
+        "/Game/Zanka/Textures/PH/roof_09/*"
+      ],
+      "source": "Poly Haven (https://polyhaven.com/a/roof_09)",
+      "license": "CC0-1.0",
+      "attribution_required": false,
+      "commercial_ok": true,
+      "ai_generated": false,
+      "shipped": false,
+      "evidence": [
+        "Unreal/provenance/polyhaven_ledger.json",
+        "Unreal/Assets/polyhaven_manifest.json"
+      ],
+      "status": "confirmed",
+      "notes": "2026-12-21 取得済み・UE へは未取込（V2 の候補。取り込んで配置したら shipped と ue_path を更新する）。"
+    },
+    {
+      "id": "ph_tex_white_plaster_rough_02",
+      "group": "Poly Haven その他質感（取込済・未参照）",
+      "ue_path": "/Game/Zanka/Textures/PH/white_plaster_rough_02",
+      "ue_content_patterns": [
+        "/Game/Zanka/Textures/PH/white_plaster_rough_02/*"
+      ],
+      "source": "Poly Haven (https://polyhaven.com/a/white_plaster_rough_02)",
+      "license": "CC0-1.0",
+      "attribution_required": false,
+      "commercial_ok": true,
+      "ai_generated": false,
+      "shipped": false,
+      "evidence": [
+        "Unreal/provenance/polyhaven_ledger.json",
+        "Unreal/Assets/polyhaven_manifest.json"
+      ],
+      "status": "confirmed",
+      "notes": "2026-12-21 取得済み・UE へは未取込（V2 の候補。取り込んで配置したら shipped と ue_path を更新する）。"
+    },
+    {
+      "id": "ph_tex_rock_wall_03",
+      "group": "Poly Haven その他質感（取込済・未参照）",
+      "ue_path": "/Game/Zanka/Textures/PH/rock_wall_03",
+      "ue_content_patterns": [
+        "/Game/Zanka/Textures/PH/rock_wall_03/*"
+      ],
+      "source": "Poly Haven (https://polyhaven.com/a/rock_wall_03)",
+      "license": "CC0-1.0",
+      "attribution_required": false,
+      "commercial_ok": true,
+      "ai_generated": false,
+      "shipped": false,
+      "evidence": [
+        "Unreal/provenance/polyhaven_ledger.json",
+        "Unreal/Assets/polyhaven_manifest.json"
+      ],
+      "status": "confirmed",
+      "notes": "2026-12-21 取得済み・UE へは未取込（V2 の候補。取り込んで配置したら shipped と ue_path を更新する）。"
+    },
+    {
+      "id": "anim_cmu_hero_locomotion",
+      "group": "人物動作（CMU モーションキャプチャ）",
+      "ue_path": "/Game/Zanka/Characters/hero/Anims/A_hero_CMU_{Walk,Jog,Run,CrouchWalk}",
+      "ue_content_patterns": [
+        "/Game/Zanka/Characters/hero/Anims/A_hero_CMU_Walk",
+        "/Game/Zanka/Characters/hero/Anims/A_hero_CMU_Jog",
+        "/Game/Zanka/Characters/hero/Anims/A_hero_CMU_Run",
+        "/Game/Zanka/Characters/hero/Anims/A_hero_CMU_CrouchWalk"
+      ],
+      "source": "Carnegie Mellon University Graphics Lab Motion Capture Database (mocap.cs.cmu.edu): 07_07（歩き）・02_03（ジョグ）・09_08（走り）の BVH（cgspeed 版）。屈み歩きは 07_07 から手続きで作成。2026-12-21 に tools/blender/cmu_to_hero.py で主人公の骨へ写し替え",
+      "license": "CMU Mocap Database terms (commercial game inclusion OK; no standalone resale; attribution required)",
+      "evidence": [
+        "Unreal/provenance/motion/cmu_hero_locomotion_report.json",
+        "Unreal/provenance/motion/CMU-motion-license.md",
+        "NOTICE.md",
+        "tools/blender/cmu_to_hero.py"
+      ],
+      "notes": "主人公の歩き・ジョグ・走り・屈み歩きは出所（被験者と試行）が記録済み。BS_hero_Locomotion で使用。出荷版のクレジットに CMU と NSF EIA-0196217 の謝辞が必須。生成 AI は使っていない（写し替えは自作の IK スクリプト）。",
+      "attribution_required": true,
+      "commercial_ok": true,
+      "ai_generated": false,
+      "shipped": true,
+      "status": "confirmed"
+    },
+    {
+      "id": "anim_cmu_hero_sword",
+      "group": "人物動作（CMU モーションキャプチャ）",
+      "ue_path": "/Game/Zanka/Characters/hero/Anims/A_hero_CMU_Sword{GuardLow,CutA_Step,CutB_Step,Parry}",
+      "ue_content_patterns": [
+        "/Game/Zanka/Characters/hero/Anims/A_hero_CMU_Sword*"
+      ],
+      "source": "CMU Mocap 02_07（剣術）。作者の別プロジェクト「湊の残火」（Unity・非公開）で足の IK と再タイミングを施した完成クリップ 4 本を、右構えへ左右反転し、tools/blender/cmu_sword_to_hero.py で主人公の骨へ写し替え（2026-12-21）",
+      "license": "CMU Mocap Database terms (commercial game inclusion OK; no standalone resale; attribution required)",
+      "evidence": [
+        "Unreal/provenance/motion/cmu_hero_sword_report.json",
+        "Unreal/provenance/motion/cmu_hero_sword_clips.json",
+        "Unreal/provenance/motion/CMU-motion-license.md",
+        "tools/blender/cmu_sword_to_hero.py"
+      ],
+      "notes": "元データは CMU のモーションキャプチャ（非 AI）。足の IK・再タイミングは作者のスクリプト処理で、生成 AI による動作生成ではない（Steam の AI 申告は本人の最終判断）。クレジットに CMU の謝辞が必須。Parry は構えと姿勢がつながらない（腰 7.7 cm・足首 14〜16 cm の差）。",
+      "attribution_required": true,
+      "commercial_ok": true,
+      "ai_generated": false,
+      "shipped": true,
+      "status": "confirmed"
+    },
+    {
+      "id": "anim_idle_calm",
+      "group": "人物動作（CMU モーションキャプチャ）",
+      "ue_path": "/Game/Zanka/Characters/hero/Anims/A_hero_Idle_Calm",
+      "ue_content_patterns": [
+        "/Game/Zanka/Characters/hero/Anims/A_hero_Idle_Calm"
+      ],
+      "source": "主人公の待機（落ち着いた立ち姿・6 秒ループ）。腕の姿は CMU Mocap 07_07（歩き）の「両腕が体の脇を通るコマ」の肩・腕・前腕・手の回転を材料に、tools/blender/make_idle_calm.py（Antigravity が作成）が脚・腰・呼吸・重心の揺れ・頭の揺れを手続きで足して作成（2026-12-21）",
+      "license": "CMU Mocap Database terms (commercial game inclusion OK; no standalone resale; attribution required)",
+      "evidence": [
+        "Unreal/provenance/motion/idle_calm_report.json",
+        "Unreal/provenance/motion/idle_calm_clips.json",
+        "Unreal/provenance/motion/CMU-motion-license.md",
+        "tools/blender/make_idle_calm.py"
+      ],
+      "notes": "腕の材料だけが CMU の記録で、ほかは数式（正弦波の和）による手続き生成。生成 AI による動作生成ではない（Steam の AI 申告は本人の最終判断）。BS_hero_Locomotion の速さ 0 の標本として使用（旧 Alert は置き換え）。クレジットに CMU の謝辞が必須。",
+      "attribution_required": true,
+      "commercial_ok": true,
+      "ai_generated": false,
+      "shipped": true,
+      "status": "confirmed"
+    },
+    {
+      "id": "prop_katana",
+      "group": "自作の小道具（Blender 手続き生成）",
+      "ue_path": "/Game/Zanka/Meshes/Props/SM_Katana",
+      "ue_content_patterns": [
+        "/Game/Zanka/Meshes/Props/SM_Katana",
+        "/Game/Zanka/Materials/Props/MI_Katana_*"
+      ],
+      "source": "Self-authored procedural Blender geometry (Unreal/Studio/blender/katana.py, Antigravity が作成。外部モデル・画像・生成 AI 画像は不使用。単色の材質のみ)",
+      "license": "Author-owned (original work)",
+      "evidence": [
+        "Unreal/Assets/Authored/props/katana_manifest.json",
+        "Unreal/Studio/blender/katana.py",
+        "Unreal/Scripts/Editor/import_katana.py",
+        "Unreal/Evidence/props/katana_side.png"
+      ],
+      "notes": "抜身の刀（全長 1.00 m・刃長 0.70 m・反り 1.5 cm・4,620 三角形・6 材質）。手続き生成のため建物キットと同じ扱い。",
+      "attribution_required": false,
+      "commercial_ok": true,
+      "ai_generated": false,
+      "shipped": true,
+      "status": "confirmed"
+    },
+    {
+      "id": "prop_saya",
+      "group": "自作の小道具（Blender 手続き生成）",
+      "ue_path": "/Game/Zanka/Meshes/Props/SM_Saya",
+      "ue_content_patterns": [
+        "/Game/Zanka/Meshes/Props/SM_Saya",
+        "/Game/Zanka/Materials/Props/MI_Saya_*"
+      ],
+      "source": "Self-authored procedural Blender geometry (Unreal/Studio/blender/saya.py, Codex が寸法と意匠から作成。外部モデル・画像・生成 AI 画像は不使用。単色の材質のみ)",
+      "license": "Author-owned (original work)",
+      "evidence": [
+        "Unreal/Assets/Authored/props/saya_manifest.json",
+        "Unreal/Studio/blender/saya.py",
+        "Unreal/Scripts/Editor/import_saya.py",
+        "Unreal/Evidence/props/saya_side.png",
+        "Unreal/Evidence/props/saya_top.png",
+        "Unreal/Evidence/props/saya_fit.png"
+      ],
+      "notes": "左腰用の黒漆の鞘（全長 0.75 m・設計反り 1.5 cm・5,302 三角形・4 材質）。自作・商用可。SM_Katana の座標系と峰の円弧を使用。下げ緒なし。",
+      "attribution_required": false,
+      "commercial_ok": true,
+      "ai_generated": false,
+      "shipped": true,
+      "status": "confirmed"
+    }
+  ]
+}

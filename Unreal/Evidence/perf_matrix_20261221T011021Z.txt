@@ -1,0 +1,2 @@
+候補                回    fps   p50ms   p95ms   GPUms   fps の幅
+noprof            2   32.5    26.8    38.1    25.2   31.9〜33.2

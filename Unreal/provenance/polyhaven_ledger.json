@@ -1,0 +1,2999 @@
+{
+ "bamboo_wall": {
+  "authors": {
+   "Amal Kumar": "All"
+  },
+  "files": [
+   {
+    "bytes": 2520910,
+    "map": "Diffuse",
+    "path": "Assets/ThirdParty/polyhaven/bamboo_wall/bamboo_wall_Diffuse_2k.jpg",
+    "sha256": "36f6c14b55f2341a16bba58104cbf5f7876f79e2015f20ce0f2989a1837d7a32",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/bamboo_wall/bamboo_wall_diff_2k.jpg"
+   },
+   {
+    "bytes": 3029741,
+    "map": "nor_dx",
+    "path": "Assets/ThirdParty/polyhaven/bamboo_wall/bamboo_wall_nor_dx_2k.jpg",
+    "sha256": "11485add0562c89034f25b407c63b7ab867c9aea04bd2be22079a566399dc6a1",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/bamboo_wall/bamboo_wall_nor_dx_2k.jpg"
+   },
+   {
+    "bytes": 2178802,
+    "map": "arm",
+    "path": "Assets/ThirdParty/polyhaven/bamboo_wall/bamboo_wall_arm_2k.jpg",
+    "sha256": "3b25d2198145399ee6dfc66051b123e204e4bf085f5d4e1f771ba4e8b21132b3",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/bamboo_wall/bamboo_wall_arm_2k.jpg"
+   }
+  ],
+  "id": "bamboo_wall",
+  "kind": "texture",
+  "license": "CC0-1.0",
+  "name": "Bamboo Wall",
+  "retrieved": "2026-12-21",
+  "role": "竹(bamboo)",
+  "source": "https://polyhaven.com/a/bamboo_wall"
+ },
+ "black_painted_planks": {
+  "authors": {
+   "Dimitrios Savva": "All"
+  },
+  "files": [
+   {
+    "bytes": 2463246,
+    "map": "Diffuse",
+    "path": "Assets/ThirdParty/polyhaven/black_painted_planks/black_painted_planks_Diffuse_2k.jpg",
+    "sha256": "36d7fa384d81d52da800d6dec9a0d992fe8444fee05a1e5cc692cf2b07947e83",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/black_painted_planks/black_painted_planks_diff_2k.jpg"
+   },
+   {
+    "bytes": 3132031,
+    "map": "nor_dx",
+    "path": "Assets/ThirdParty/polyhaven/black_painted_planks/black_painted_planks_nor_dx_2k.jpg",
+    "sha256": "f295ac9ccfe16a3966dae5aa680598c357d427d291a76ffa173d40482b8413f0",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/black_painted_planks/black_painted_planks_nor_dx_2k.jpg"
+   },
+   {
+    "bytes": 2134641,
+    "map": "arm",
+    "path": "Assets/ThirdParty/polyhaven/black_painted_planks/black_painted_planks_arm_2k.jpg",
+    "sha256": "b0e017f696235195b182f6a60c42e7d50c98ae98d053dae6c14418dfe2c7979d",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/black_painted_planks/black_painted_planks_arm_2k.jpg"
+   }
+  ],
+  "id": "black_painted_planks",
+  "kind": "texture",
+  "license": "CC0-1.0",
+  "name": "Black Painted Planks",
+  "retrieved": "2026-12-21",
+  "role": "板戸 塗装の摩耗（V2）",
+  "source": "https://polyhaven.com/a/black_painted_planks"
+ },
+ "boulder_01": {
+  "authors": {
+   "Rico Cilliers": "All"
+  },
+  "files": [
+   {
+    "bytes": 6482860,
+    "map": "fbx",
+    "path": "Assets/ThirdParty/polyhaven/boulder_01/boulder_01_2k.fbx",
+    "sha256": "b1125cd1e08a425fa89bc62b96279b40e9a921618e12bfbbe0d575cb78f53c95",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/fbx/2k/boulder_01/boulder_01_2k.fbx"
+   },
+   {
+    "bytes": 9451901,
+    "map": "include",
+    "path": "Assets/ThirdParty/polyhaven/boulder_01/textures/boulder_01_nor_gl_2k.exr",
+    "sha256": "73683b485cf8e5768a62a3d56ddc5a511b4f8cf90348d9064755824a5207c060",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/exr/2k/boulder_01/boulder_01_nor_gl_2k.exr"
+   },
+   {
+    "bytes": 3672483,
+    "map": "include",
+    "path": "Assets/ThirdParty/polyhaven/boulder_01/textures/boulder_01_diff_2k.jpg",
+    "sha256": "90bbaa17c1fe0254d2b0b6e5148264fa834953a72724d566f14af029eebe3ca3",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/boulder_01/boulder_01_diff_2k.jpg"
+   },
+   {
+    "bytes": 1767701,
+    "map": "include",
+    "path": "Assets/ThirdParty/polyhaven/boulder_01/textures/boulder_01_rough_2k.exr",
+    "sha256": "8d295ee0bcbebecfc1c92ab159828a33a69095fada961a7d6ae46df3cc986aca",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/exr/2k/boulder_01/boulder_01_rough_2k.exr"
+   }
+  ],
+  "id": "boulder_01",
+  "kind": "model",
+  "license": "CC0-1.0",
+  "name": "Boulder 01",
+  "retrieved": "2026-12-20",
+  "role": "岩",
+  "source": "https://polyhaven.com/a/boulder_01"
+ },
+ "brown_mud_leaves_01": {
+  "authors": {
+   "Rob Tuytel": "All"
+  },
+  "files": [
+   {
+    "bytes": 4539452,
+    "map": "Diffuse",
+    "path": "Assets/ThirdParty/polyhaven/brown_mud_leaves_01/brown_mud_leaves_01_Diffuse_2k.jpg",
+    "sha256": "29c997d77f56e4ea16d3e998a306be0c17fddb28ab4822657c7cd8249040ffda",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/brown_mud_leaves_01/brown_mud_leaves_01_diff_2k.jpg"
+   },
+   {
+    "bytes": 5723577,
+    "map": "nor_dx",
+    "path": "Assets/ThirdParty/polyhaven/brown_mud_leaves_01/brown_mud_leaves_01_nor_dx_2k.jpg",
+    "sha256": "0b12d1cbf3fa12cf292d77034672f91aba0366c6739dd2973e083ac6bc857e0d",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/brown_mud_leaves_01/brown_mud_leaves_01_nor_dx_2k.jpg"
+   },
+   {
+    "bytes": 3697743,
+    "map": "arm",
+    "path": "Assets/ThirdParty/polyhaven/brown_mud_leaves_01/brown_mud_leaves_01_arm_2k.jpg",
+    "sha256": "a80135a30b7ea0f29f093269acae10f83d327dcc0a20bc10083da59843988c15",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/brown_mud_leaves_01/brown_mud_leaves_01_arm_2k.jpg"
+   }
+  ],
+  "id": "brown_mud_leaves_01",
+  "kind": "texture",
+  "license": "CC0-1.0",
+  "name": "Brown Mud Leaves 01",
+  "retrieved": "2026-12-20",
+  "role": "地面 泥と葉",
+  "source": "https://polyhaven.com/a/brown_mud_leaves_01"
+ },
+ "brown_planks_03": {
+  "authors": {
+   "Rob Tuytel": "All"
+  },
+  "files": [
+   {
+    "bytes": 2411538,
+    "map": "Diffuse",
+    "path": "Assets/ThirdParty/polyhaven/brown_planks_03/brown_planks_03_Diffuse_2k.jpg",
+    "sha256": "1140ceac531c2dfe2e714357e34cd81cce62878ced24fa711b87c4ca24416058",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/brown_planks_03/brown_planks_03_diff_2k.jpg"
+   },
+   {
+    "bytes": 2390191,
+    "map": "nor_dx",
+    "path": "Assets/ThirdParty/polyhaven/brown_planks_03/brown_planks_03_nor_dx_2k.jpg",
+    "sha256": "bf0027197b403c65e8e4528fbf47baa17d968bfd090be29368e65dc366375a4f",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/brown_planks_03/brown_planks_03_nor_dx_2k.jpg"
+   },
+   {
+    "bytes": 600422,
+    "map": "arm",
+    "path": "Assets/ThirdParty/polyhaven/brown_planks_03/brown_planks_03_arm_2k.jpg",
+    "sha256": "ee1e6f626913af7b56268ac396d887b941f27efc85006f0ec22b416e5d50e570",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/brown_planks_03/brown_planks_03_arm_2k.jpg"
+   }
+  ],
+  "id": "brown_planks_03",
+  "kind": "texture",
+  "license": "CC0-1.0",
+  "name": "Brown Planks 03",
+  "retrieved": "2026-12-21",
+  "role": "柱・梁(timber)",
+  "source": "https://polyhaven.com/a/brown_planks_03"
+ },
+ "brown_planks_07": {
+  "authors": {
+   "Rob Tuytel": "All"
+  },
+  "files": [
+   {
+    "bytes": 1785085,
+    "map": "Diffuse",
+    "path": "Assets/ThirdParty/polyhaven/brown_planks_07/brown_planks_07_Diffuse_2k.jpg",
+    "sha256": "0a7cf9f859cfd4d8d6efaefcb168fad11be849b5f46699ae044218dd768f485b",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/brown_planks_07/brown_planks_07_diff_2k.jpg"
+   },
+   {
+    "bytes": 2014526,
+    "map": "nor_dx",
+    "path": "Assets/ThirdParty/polyhaven/brown_planks_07/brown_planks_07_nor_dx_2k.jpg",
+    "sha256": "174e803fd99d8fa6e45b3338f2c04e417f9ef0b59c36e8e4b3fe7f28f8c67580",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/brown_planks_07/brown_planks_07_nor_dx_2k.jpg"
+   },
+   {
+    "bytes": 384122,
+    "map": "arm",
+    "path": "Assets/ThirdParty/polyhaven/brown_planks_07/brown_planks_07_arm_2k.jpg",
+    "sha256": "de6f427c605e177ccf5ddd2371d3603eaf32de8b1300aaf44ac58ff626d81adb",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/brown_planks_07/brown_planks_07_arm_2k.jpg"
+   }
+  ],
+  "id": "brown_planks_07",
+  "kind": "texture",
+  "license": "CC0-1.0",
+  "name": "Brown Planks 07",
+  "retrieved": "2026-12-21",
+  "role": "板葺きの屋根(roof_board)",
+  "source": "https://polyhaven.com/a/brown_planks_07"
+ },
+ "brown_planks_09": {
+  "authors": {
+   "Rob Tuytel": "All"
+  },
+  "files": [
+   {
+    "bytes": 3025962,
+    "map": "Diffuse",
+    "path": "Assets/ThirdParty/polyhaven/brown_planks_09/brown_planks_09_Diffuse_2k.jpg",
+    "sha256": "903485ed603e60eb7649a13bf18185a65ae3ab1aba6490f1c32808f4afb8aaca",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/brown_planks_09/brown_planks_09_diff_2k.jpg"
+   },
+   {
+    "bytes": 2949840,
+    "map": "nor_dx",
+    "path": "Assets/ThirdParty/polyhaven/brown_planks_09/brown_planks_09_nor_dx_2k.jpg",
+    "sha256": "079ac66d7971395f33534e63a76333ebfde718bb92b3bfe0b3d2152d43d54559",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/brown_planks_09/brown_planks_09_nor_dx_2k.jpg"
+   },
+   {
+    "bytes": 1958811,
+    "map": "arm",
+    "path": "Assets/ThirdParty/polyhaven/brown_planks_09/brown_planks_09_arm_2k.jpg",
+    "sha256": "cf0447689785f7789c41c2318fcc28c666a68fab59e01fed799e0f0ca6d5dd1c",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/brown_planks_09/brown_planks_09_arm_2k.jpg"
+   }
+  ],
+  "id": "brown_planks_09",
+  "kind": "texture",
+  "license": "CC0-1.0",
+  "name": "Brown Planks 09",
+  "retrieved": "2026-12-21",
+  "role": "板壁・板戸(planks)",
+  "source": "https://polyhaven.com/a/brown_planks_09"
+ },
+ "clay_plaster": {
+  "authors": {
+   "Amal Kumar": "All"
+  },
+  "files": [
+   {
+    "bytes": 1621557,
+    "map": "Diffuse",
+    "path": "Assets/ThirdParty/polyhaven/clay_plaster/clay_plaster_Diffuse_2k.jpg",
+    "sha256": "e7ed1892b319d8a1ddb8b95242cc8b9d627bd2a558ec107da174a463f3dbc561",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/clay_plaster/clay_plaster_diff_2k.jpg"
+   },
+   {
+    "bytes": 3202797,
+    "map": "nor_dx",
+    "path": "Assets/ThirdParty/polyhaven/clay_plaster/clay_plaster_nor_dx_2k.jpg",
+    "sha256": "2cd9ba46d931e8bdd31a4e01ba083a625b4a780b66a9e1e59755b51293d7134b",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/clay_plaster/clay_plaster_nor_dx_2k.jpg"
+   },
+   {
+    "bytes": 1449174,
+    "map": "arm",
+    "path": "Assets/ThirdParty/polyhaven/clay_plaster/clay_plaster_arm_2k.jpg",
+    "sha256": "bd9e6161c2ec8af153a9102587da07bd034d34a16ea30c105d809d1876f8e487",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/clay_plaster/clay_plaster_arm_2k.jpg"
+   }
+  ],
+  "id": "clay_plaster",
+  "kind": "texture",
+  "license": "CC0-1.0",
+  "name": "Clay Plaster",
+  "retrieved": "2026-12-21",
+  "role": "土壁(clay)",
+  "source": "https://polyhaven.com/a/clay_plaster"
+ },
+ "cliff_side": {
+  "authors": {
+   "Dario Barresi": "Photography",
+   "James Ray Cock": "Photography",
+   "Jenelle van Heerden": "Processing"
+  },
+  "files": [
+   {
+    "bytes": 3387348,
+    "map": "Diffuse",
+    "path": "Assets/ThirdParty/polyhaven/cliff_side/cliff_side_Diffuse_2k.jpg",
+    "sha256": "bc6f92d72eb6383ecc3a1094ed9f5b37efb36ccf83cf29699bb5990e6775afee",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/cliff_side/cliff_side_diff_2k.jpg"
+   },
+   {
+    "bytes": 3594268,
+    "map": "nor_dx",
+    "path": "Assets/ThirdParty/polyhaven/cliff_side/cliff_side_nor_dx_2k.jpg",
+    "sha256": "662c3a48018c4e20ca0dc4cb9ba881955d502ae789f9ae9e26d090df199fa058",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/cliff_side/cliff_side_nor_dx_2k.jpg"
+   },
+   {
+    "bytes": 2130381,
+    "map": "arm",
+    "path": "Assets/ThirdParty/polyhaven/cliff_side/cliff_side_arm_2k.jpg",
+    "sha256": "4c7eda3983f14892717baea852690840e6b4f6e7f30fb95f4f2c7c25b1856230",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/cliff_side/cliff_side_arm_2k.jpg"
+   }
+  ],
+  "id": "cliff_side",
+  "kind": "texture",
+  "license": "CC0-1.0",
+  "name": "Cliff Side",
+  "retrieved": "2026-12-20",
+  "role": "崖",
+  "source": "https://polyhaven.com/a/cliff_side"
+ },
+ "coast_sand_01": {
+  "authors": {
+   "Rob Tuytel": "All"
+  },
+  "files": [
+   {
+    "bytes": 3552676,
+    "map": "Diffuse",
+    "path": "Assets/ThirdParty/polyhaven/coast_sand_01/coast_sand_01_Diffuse_2k.jpg",
+    "sha256": "e1c37ea8b4282fda612b0584d864ca4eef2da28c2fa9f3930cad9209414eb979",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/coast_sand_01/coast_sand_01_diff_2k.jpg"
+   },
+   {
+    "bytes": 4628392,
+    "map": "nor_dx",
+    "path": "Assets/ThirdParty/polyhaven/coast_sand_01/coast_sand_01_nor_dx_2k.jpg",
+    "sha256": "c0cdddb10542448d04f520691e32754c3a6f3c8c98ae374bb4b3dbbaf20cfaac",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/coast_sand_01/coast_sand_01_nor_dx_2k.jpg"
+   },
+   {
+    "bytes": 2698547,
+    "map": "arm",
+    "path": "Assets/ThirdParty/polyhaven/coast_sand_01/coast_sand_01_arm_2k.jpg",
+    "sha256": "0e1cc154bc6163f1f7f48aa4839876f6cae84b5b53f9ac3c2bf4c54057373e00",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/coast_sand_01/coast_sand_01_arm_2k.jpg"
+   }
+  ],
+  "id": "coast_sand_01",
+  "kind": "texture",
+  "license": "CC0-1.0",
+  "name": "Coast Sand 01",
+  "retrieved": "2026-12-20",
+  "role": "砂浜",
+  "source": "https://polyhaven.com/a/coast_sand_01"
+ },
+ "cobblestone_floor_03": {
+  "authors": {
+   "Rob Tuytel": "All"
+  },
+  "files": [
+   {
+    "bytes": 2104557,
+    "map": "Diffuse",
+    "path": "Assets/ThirdParty/polyhaven/cobblestone_floor_03/cobblestone_floor_03_Diffuse_2k.jpg",
+    "sha256": "8cf0a52addc7914b78994ff41f6317955d5b4b09d7d45bd7fc71b72e3450bee6",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/cobblestone_floor_03/cobblestone_floor_03_diff_2k.jpg"
+   },
+   {
+    "bytes": 1493167,
+    "map": "nor_dx",
+    "path": "Assets/ThirdParty/polyhaven/cobblestone_floor_03/cobblestone_floor_03_nor_dx_2k.jpg",
+    "sha256": "39450c1a9cbcd54f72426708a2eaf9f026d8baa249bc46b59915b3dfda674244",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/cobblestone_floor_03/cobblestone_floor_03_nor_dx_2k.jpg"
+   },
+   {
+    "bytes": 540210,
+    "map": "arm",
+    "path": "Assets/ThirdParty/polyhaven/cobblestone_floor_03/cobblestone_floor_03_arm_2k.jpg",
+    "sha256": "93bc088d038e2ecd9e3975d69b7e8bf306ccacad1affe99afdce343167fae283",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/cobblestone_floor_03/cobblestone_floor_03_arm_2k.jpg"
+   }
+  ],
+  "id": "cobblestone_floor_03",
+  "kind": "texture",
+  "license": "CC0-1.0",
+  "name": "Cobblestone Floor 03",
+  "retrieved": "2026-12-21",
+  "role": "石積み・基壇(stone)",
+  "source": "https://polyhaven.com/a/cobblestone_floor_03"
+ },
+ "dead_tree_trunk": {
+  "authors": {
+   "Rob Tuytel": "All"
+  },
+  "files": [
+   {
+    "bytes": 7165372,
+    "map": "fbx",
+    "path": "Assets/ThirdParty/polyhaven/dead_tree_trunk/dead_tree_trunk_2k.fbx",
+    "sha256": "faefb06c0f7912eea7afb092960545e7a8b5ef49d78675b5c16df72a83e03204",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/fbx/2k/dead_tree_trunk/dead_tree_trunk_2k.fbx"
+   },
+   {
+    "bytes": 2580084,
+    "map": "include",
+    "path": "Assets/ThirdParty/polyhaven/dead_tree_trunk/textures/dead_tree_trunk_diff_2k.jpg",
+    "sha256": "57b3f04a2b9b1017abfefbbca1b5d4f5421960fefd964a0b9dd4036be4d58d0c",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/dead_tree_trunk/dead_tree_trunk_diff_2k.jpg"
+   },
+   {
+    "bytes": 7943845,
+    "map": "include",
+    "path": "Assets/ThirdParty/polyhaven/dead_tree_trunk/textures/dead_tree_trunk_nor_gl_2k.exr",
+    "sha256": "ca76a95d5b2b8340b4d485cc98eceda8d49422fe96fd15bed02929f329eb3ec7",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/exr/2k/dead_tree_trunk/dead_tree_trunk_nor_gl_2k.exr"
+   },
+   {
+    "bytes": 3944387,
+    "map": "include",
+    "path": "Assets/ThirdParty/polyhaven/dead_tree_trunk/textures/dead_tree_trunk_rough_2k.exr",
+    "sha256": "f72ac7b64b3c2c5fc82aabace676fd328e05d2902f9e3e8602821b67a4dd6b66",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/exr/2k/dead_tree_trunk/dead_tree_trunk_rough_2k.exr"
+   }
+  ],
+  "id": "dead_tree_trunk",
+  "kind": "model",
+  "license": "CC0-1.0",
+  "name": "Dead Tree Trunk",
+  "retrieved": "2026-12-20",
+  "role": "倒木",
+  "source": "https://polyhaven.com/a/dead_tree_trunk"
+ },
+ "dead_tree_trunk_02": {
+  "authors": {
+   "Jenelle van Heerden": "Photography",
+   "Rico Cilliers": "processing"
+  },
+  "files": [
+   {
+    "bytes": 6606124,
+    "map": "fbx",
+    "path": "Assets/ThirdParty/polyhaven/dead_tree_trunk_02/dead_tree_trunk_02_2k.fbx",
+    "sha256": "ad7c39dee0157626351174237e1af4a42e55227fcf554c69ae365d391b343a1d",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/fbx/2k/dead_tree_trunk_02/dead_tree_trunk_02_2k.fbx"
+   },
+   {
+    "bytes": 1671348,
+    "map": "include",
+    "path": "Assets/ThirdParty/polyhaven/dead_tree_trunk_02/textures/dead_tree_trunk_02_rough_2k.exr",
+    "sha256": "f26ea9ee02227c0c58c0508979554d245d9a0503e185cc42a2e8b97c40ee3451",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/exr/2k/dead_tree_trunk_02/dead_tree_trunk_02_rough_2k.exr"
+   },
+   {
+    "bytes": 9841126,
+    "map": "include",
+    "path": "Assets/ThirdParty/polyhaven/dead_tree_trunk_02/textures/dead_tree_trunk_02_nor_gl_2k.exr",
+    "sha256": "3ed2e850c1ef0ad7130c96c004a605097a97575cd928d23ed214d0fc26c4de24",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/exr/2k/dead_tree_trunk_02/dead_tree_trunk_02_nor_gl_2k.exr"
+   },
+   {
+    "bytes": 3484654,
+    "map": "include",
+    "path": "Assets/ThirdParty/polyhaven/dead_tree_trunk_02/textures/dead_tree_trunk_02_diff_2k.jpg",
+    "sha256": "d5b928c12885249e5a5fbe13619ac9693a67f6196137cc9eadedd5a6b90a87de",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/dead_tree_trunk_02/dead_tree_trunk_02_diff_2k.jpg"
+   }
+  ],
+  "id": "dead_tree_trunk_02",
+  "kind": "model",
+  "license": "CC0-1.0",
+  "name": "Dead Tree Trunk 02",
+  "retrieved": "2026-12-21",
+  "role": "倒木",
+  "source": "https://polyhaven.com/a/dead_tree_trunk_02"
+ },
+ "dry_branches_medium_01": {
+  "authors": {
+   "Rico Cilliers": "All"
+  },
+  "files": [
+   {
+    "bytes": 699532,
+    "map": "fbx",
+    "path": "Assets/ThirdParty/polyhaven/dry_branches_medium_01/dry_branches_medium_01_2k.fbx",
+    "sha256": "87e952118178e9e4b821ec73acc1e48ae7326a1f80e0c5bbb719d4cd953ebb3a",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/fbx/2k/dry_branches_medium_01/dry_branches_medium_01_2k.fbx"
+   },
+   {
+    "bytes": 2815859,
+    "map": "include",
+    "path": "Assets/ThirdParty/polyhaven/dry_branches_medium_01/textures/dry_branches_medium_01_diff_2k.jpg",
+    "sha256": "dcabdd1c0c4d801f5c0ce6376f42daba2a632a5433ea679d38bf4e44e5b4ead2",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/dry_branches_medium_01/dry_branches_medium_01_diff_2k.jpg"
+   },
+   {
+    "bytes": 3874550,
+    "map": "include",
+    "path": "Assets/ThirdParty/polyhaven/dry_branches_medium_01/textures/dry_branches_medium_01_rough_2k.exr",
+    "sha256": "f7bfa4b67e9102435002f26b3d567112c68fc7291e193874e955b00bfeb022f5",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/exr/2k/dry_branches_medium_01/dry_branches_medium_01_rough_2k.exr"
+   },
+   {
+    "bytes": 9155024,
+    "map": "include",
+    "path": "Assets/ThirdParty/polyhaven/dry_branches_medium_01/textures/dry_branches_medium_01_nor_gl_2k.exr",
+    "sha256": "b1bf8cc8aaf648367ddd71b641e32e8e2ce2cf8376171d11e4b5f6c62b2c13b8",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/exr/2k/dry_branches_medium_01/dry_branches_medium_01_nor_gl_2k.exr"
+   }
+  ],
+  "id": "dry_branches_medium_01",
+  "kind": "model",
+  "license": "CC0-1.0",
+  "name": "Dry Branches Medium 01",
+  "retrieved": "2026-12-21",
+  "role": "枯れ枝 写真スキャン・林床へ散らす（V2）",
+  "source": "https://polyhaven.com/a/dry_branches_medium_01"
+ },
+ "farm_soil": {
+  "authors": {
+   "Amal Kumar": "All"
+  },
+  "files": [
+   {
+    "bytes": 2841569,
+    "map": "Diffuse",
+    "path": "Assets/ThirdParty/polyhaven/farm_soil/farm_soil_Diffuse_2k.jpg",
+    "sha256": "c86b4e3e86218fb06efb69691a7fe25a61dab82fb0967542b33fbd5cacc5ddc0",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/farm_soil/farm_soil_diff_2k.jpg"
+   },
+   {
+    "bytes": 5891348,
+    "map": "nor_dx",
+    "path": "Assets/ThirdParty/polyhaven/farm_soil/farm_soil_nor_dx_2k.jpg",
+    "sha256": "08cf90b010ca45380885c8ed5632a9cdd3199e16625e7060af68fddc27937921",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/farm_soil/farm_soil_nor_dx_2k.jpg"
+   },
+   {
+    "bytes": 3820624,
+    "map": "arm",
+    "path": "Assets/ThirdParty/polyhaven/farm_soil/farm_soil_arm_2k.jpg",
+    "sha256": "5e721aa1dfd392df9142fa6910e8ca00469b203d4116a433ba9b747a6a1dc0ad",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/farm_soil/farm_soil_arm_2k.jpg"
+   }
+  ],
+  "id": "farm_soil",
+  "kind": "texture",
+  "license": "CC0-1.0",
+  "name": "Farm Soil",
+  "retrieved": "2026-12-20",
+  "role": "田畑の土",
+  "source": "https://polyhaven.com/a/farm_soil"
+ },
+ "fern_02": {
+  "authors": {
+   "Rico Cilliers": "modeling",
+   "Rob Tuytel": "scanning"
+  },
+  "files": [
+   {
+    "bytes": 223596,
+    "map": "fbx",
+    "path": "Assets/ThirdParty/polyhaven/fern_02/fern_02_2k.fbx",
+    "sha256": "bd362e81d789e1030146cc53cba3499b0833e8a6b5a8b273bc24752cf4a4b6b9",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/fbx/2k/fern_02/fern_02_2k.fbx"
+   },
+   {
+    "bytes": 993703,
+    "map": "include",
+    "path": "Assets/ThirdParty/polyhaven/fern_02/textures/fern_02_diff_2k.jpg",
+    "sha256": "9ee18172170728050871772e2cd6d8d37b52f9138e61b49b04486623f9caf84b",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/fern_02/fern_02_diff_2k.jpg"
+   },
+   {
+    "bytes": 2895843,
+    "map": "include",
+    "path": "Assets/ThirdParty/polyhaven/fern_02/textures/fern_02_nor_gl_2k.exr",
+    "sha256": "2787b69707c37a4b90627085f36e818b13816c6587aa0d06c5c6d004ccde7557",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/exr/2k/fern_02/fern_02_nor_gl_2k.exr"
+   },
+   {
+    "bytes": 901394,
+    "map": "include",
+    "path": "Assets/ThirdParty/polyhaven/fern_02/textures/fern_02_rough_2k.exr",
+    "sha256": "877fd64af4d815a2522700c676b2c32c6f075ce8bca59c6a2d267309b2fca550",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/exr/2k/fern_02/fern_02_rough_2k.exr"
+   },
+   {
+    "bytes": 230089,
+    "map": "include",
+    "path": "Assets/ThirdParty/polyhaven/fern_02/textures/fern_02_alpha_2k.png",
+    "sha256": "f51eb9b8f9f4b25a882f8fe12d1ef53ba69448bac7e71396ec1f05b684e9ea75",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/2k/fern_02/fern_02_alpha_2k.png"
+   }
+  ],
+  "id": "fern_02",
+  "kind": "model",
+  "license": "CC0-1.0",
+  "name": "Fern 02",
+  "retrieved": "2026-12-20",
+  "role": "シダ",
+  "source": "https://polyhaven.com/a/fern_02"
+ },
+ "fir_sapling_medium": {
+  "authors": {
+   "Rico Cilliers": "modeling",
+   "Rob Tuytel": "photography"
+  },
+  "files": [
+   {
+    "bytes": 51632572,
+    "map": "fbx",
+    "path": "Assets/ThirdParty/polyhaven/fir_sapling_medium/fir_sapling_medium_2k.fbx",
+    "sha256": "c3ba82ca1117c68dfd01bea8b4a92bf8f1b8d032ffaa1351ed5da5b09c092d41",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/fbx/2k/fir_sapling_medium/fir_sapling_medium_2k.fbx"
+   },
+   {
+    "bytes": 22203773,
+    "map": "include",
+    "path": "Assets/ThirdParty/polyhaven/fir_sapling_medium/textures/fir_sapling_medium_branches_diff_2k.png",
+    "sha256": "733bfdd255dd468886a68487d5ddc990384ce92f10646af92076e86d789f79b9",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/2k/fir_sapling_medium/fir_sapling_medium_branches_diff_2k.png"
+   },
+   {
+    "bytes": 5850817,
+    "map": "include",
+    "path": "Assets/ThirdParty/polyhaven/fir_sapling_medium/textures/fir_sapling_medium_branches_disp_2k.png",
+    "sha256": "1248d2c6990840fb51d041054b85bd173994feb1d5368dec0b527825f75c40f8",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/2k/fir_sapling_medium/fir_sapling_medium_branches_disp_2k.png"
+   },
+   {
+    "bytes": 22422527,
+    "map": "include",
+    "path": "Assets/ThirdParty/polyhaven/fir_sapling_medium/textures/fir_sapling_medium_branches_nor_gl_2k.png",
+    "sha256": "32940b0be3a6f9ce10ec9579d2057fac2e7b639f279a37f623467ec12a58e836",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/2k/fir_sapling_medium/fir_sapling_medium_branches_nor_gl_2k.png"
+   },
+   {
+    "bytes": 6980724,
+    "map": "include",
+    "path": "Assets/ThirdParty/polyhaven/fir_sapling_medium/textures/fir_sapling_medium_branches_rough_2k.png",
+    "sha256": "246a070e5af82648545b5b0adc6b3a784f98bd99db00e403a514cbdd1489cf38",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/2k/fir_sapling_medium/fir_sapling_medium_branches_rough_2k.png"
+   },
+   {
+    "bytes": 996187,
+    "map": "include",
+    "path": "Assets/ThirdParty/polyhaven/fir_sapling_medium/textures/fir_sapling_medium_twigs_alpha_2k.png",
+    "sha256": "6eecd1cf1e059488be2a41d15bb3c8cb3d844765ed11be8087e6e02acd58b181",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/2k/fir_sapling_medium/fir_sapling_medium_twigs_alpha_2k.png"
+   },
+   {
+    "bytes": 5625379,
+    "map": "include",
+    "path": "Assets/ThirdParty/polyhaven/fir_sapling_medium/textures/fir_sapling_medium_twigs_diff_2k.png",
+    "sha256": "013b359c023bf3b879ef472e0949c7cc1d048162cf3c26e76ed0a5a599098c69",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/2k/fir_sapling_medium/fir_sapling_medium_twigs_diff_2k.png"
+   },
+   {
+    "bytes": 5650048,
+    "map": "include",
+    "path": "Assets/ThirdParty/polyhaven/fir_sapling_medium/textures/fir_sapling_medium_twigs_nor_gl_2k.png",
+    "sha256": "03f6a70cebfe684ba61d84a6abbfab078a6a252ec52f6bbe8fcdb87de62add0a",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/2k/fir_sapling_medium/fir_sapling_medium_twigs_nor_gl_2k.png"
+   },
+   {
+    "bytes": 3825796,
+    "map": "include",
+    "path": "Assets/ThirdParty/polyhaven/fir_sapling_medium/textures/fir_sapling_medium_twigs_rough_2k.png",
+    "sha256": "3215a92d9b4f2cb088a5215a27a526b00c68a91691c4b5298b2b6e41e2cd9101",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/2k/fir_sapling_medium/fir_sapling_medium_twigs_rough_2k.png"
+   }
+  ],
+  "id": "fir_sapling_medium",
+  "kind": "model",
+  "license": "CC0-1.0",
+  "name": "Fir Sapling Medium",
+  "retrieved": "2026-12-20",
+  "role": "若い針葉樹",
+  "source": "https://polyhaven.com/a/fir_sapling_medium"
+ },
+ "fir_tree_01": {
+  "authors": {
+   "Rico Cilliers": "modeling",
+   "Rob Tuytel": "photography"
+  },
+  "files": [
+   {
+    "bytes": 249298460,
+    "map": "fbx",
+    "path": "Assets/ThirdParty/polyhaven/fir_tree_01/fir_tree_01_2k.fbx",
+    "sha256": "7b9a1e58bb7b8486ace572ab5a65394ccb0398016bcb9f0b4486a6310b558d25",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/fbx/2k/fir_tree_01/fir_tree_01_2k.fbx"
+   },
+   {
+    "bytes": 22203773,
+    "map": "include",
+    "path": "Assets/ThirdParty/polyhaven/fir_tree_01/textures/fir_tree_01_bark_diff_2k.png",
+    "sha256": "733bfdd255dd468886a68487d5ddc990384ce92f10646af92076e86d789f79b9",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/2k/fir_tree_01/fir_tree_01_bark_diff_2k.png"
+   },
+   {
+    "bytes": 5850817,
+    "map": "include",
+    "path": "Assets/ThirdParty/polyhaven/fir_tree_01/textures/fir_tree_01_bark_disp_2k.png",
+    "sha256": "1248d2c6990840fb51d041054b85bd173994feb1d5368dec0b527825f75c40f8",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/2k/fir_tree_01/fir_tree_01_bark_disp_2k.png"
+   },
+   {
+    "bytes": 22422527,
+    "map": "include",
+    "path": "Assets/ThirdParty/polyhaven/fir_tree_01/textures/fir_tree_01_bark_nor_gl_2k.png",
+    "sha256": "32940b0be3a6f9ce10ec9579d2057fac2e7b639f279a37f623467ec12a58e836",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/2k/fir_tree_01/fir_tree_01_bark_nor_gl_2k.png"
+   },
+   {
+    "bytes": 6980724,
+    "map": "include",
+    "path": "Assets/ThirdParty/polyhaven/fir_tree_01/textures/fir_tree_01_bark_rough_2k.png",
+    "sha256": "246a070e5af82648545b5b0adc6b3a784f98bd99db00e403a514cbdd1489cf38",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/2k/fir_tree_01/fir_tree_01_bark_rough_2k.png"
+   },
+   {
+    "bytes": 996187,
+    "map": "include",
+    "path": "Assets/ThirdParty/polyhaven/fir_tree_01/textures/fir_tree_01_twig_alpha_2k.png",
+    "sha256": "6eecd1cf1e059488be2a41d15bb3c8cb3d844765ed11be8087e6e02acd58b181",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/2k/fir_tree_01/fir_tree_01_twig_alpha_2k.png"
+   },
+   {
+    "bytes": 11740724,
+    "map": "include",
+    "path": "Assets/ThirdParty/polyhaven/fir_tree_01/textures/fir_tree_01_twig_diff_2k.png",
+    "sha256": "b6d450d21b2ceddfcc78e2e2cc7c492f0a20df6d89c57281c6cd0ca525d01700",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/2k/fir_tree_01/fir_tree_01_twig_diff_2k.png"
+   },
+   {
+    "bytes": 5650048,
+    "map": "include",
+    "path": "Assets/ThirdParty/polyhaven/fir_tree_01/textures/fir_tree_01_twig_nor_gl_2k.png",
+    "sha256": "03f6a70cebfe684ba61d84a6abbfab078a6a252ec52f6bbe8fcdb87de62add0a",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/2k/fir_tree_01/fir_tree_01_twig_nor_gl_2k.png"
+   },
+   {
+    "bytes": 3825796,
+    "map": "include",
+    "path": "Assets/ThirdParty/polyhaven/fir_tree_01/textures/fir_tree_01_twig_rough_2k.png",
+    "sha256": "3215a92d9b4f2cb088a5215a27a526b00c68a91691c4b5298b2b6e41e2cd9101",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/2k/fir_tree_01/fir_tree_01_twig_rough_2k.png"
+   }
+  ],
+  "id": "fir_tree_01",
+  "kind": "model",
+  "license": "CC0-1.0",
+  "name": "Fir Tree 01",
+  "retrieved": "2026-12-20",
+  "role": "木 杉に近い針葉樹",
+  "source": "https://polyhaven.com/a/fir_tree_01"
+ },
+ "forest_floor": {
+  "authors": {
+   "eye-candy.xyz": "All"
+  },
+  "files": [
+   {
+    "bytes": 5452936,
+    "map": "Diffuse",
+    "path": "Assets/ThirdParty/polyhaven/forest_floor/forest_floor_Diffuse_2k.jpg",
+    "sha256": "308bc5f916dcc113bf276cbfdc411bed48b6a9ce5e3bc0c228faa3d54acf125d",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/forest_floor/forest_floor_diff_2k.jpg"
+   },
+   {
+    "bytes": 5361391,
+    "map": "nor_dx",
+    "path": "Assets/ThirdParty/polyhaven/forest_floor/forest_floor_nor_dx_2k.jpg",
+    "sha256": "994b96e5bd17612d8aab9d9df2a84f685369f46da077bf8a142b19619ae92da4",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/forest_floor/forest_floor_nor_dx_2k.jpg"
+   },
+   {
+    "bytes": 3926636,
+    "map": "arm",
+    "path": "Assets/ThirdParty/polyhaven/forest_floor/forest_floor_arm_2k.jpg",
+    "sha256": "c5d7ae6d2f6a5b801235b0592e62e67c05f25d41d3f5abd8a68565fdec52fbe9",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/forest_floor/forest_floor_arm_2k.jpg"
+   }
+  ],
+  "id": "forest_floor",
+  "kind": "texture",
+  "license": "CC0-1.0",
+  "name": "Forest Floor",
+  "retrieved": "2026-12-21",
+  "role": "地面 林床の落ち葉と小枝（森の道の脇・V2）",
+  "source": "https://polyhaven.com/a/forest_floor"
+ },
+ "forest_ground_04": {
+  "authors": {
+   "Rico Cilliers": "Minor adjustment",
+   "Rob Tuytel": "Photography, Processing"
+  },
+  "files": [
+   {
+    "bytes": 4529321,
+    "map": "Diffuse",
+    "path": "Assets/ThirdParty/polyhaven/forest_ground_04/forest_ground_04_Diffuse_2k.jpg",
+    "sha256": "24b8aaf4c8547305d80b0e029ec365219ab1b90748d4ca5651bdc9e75bfde5e6",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/forest_ground_04/forest_ground_04_diff_2k.jpg"
+   },
+   {
+    "bytes": 5277194,
+    "map": "nor_dx",
+    "path": "Assets/ThirdParty/polyhaven/forest_ground_04/forest_ground_04_nor_dx_2k.jpg",
+    "sha256": "1fc4c66911372a9f5a7ddd9960e95df4e4494152afdc7e0fd43e6ede967d754b",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/forest_ground_04/forest_ground_04_nor_dx_2k.jpg"
+   },
+   {
+    "bytes": 3418726,
+    "map": "arm",
+    "path": "Assets/ThirdParty/polyhaven/forest_ground_04/forest_ground_04_arm_2k.jpg",
+    "sha256": "a6086cb5611fabcc3dd4c9ac74bcf6cf8ed5d07e136ebe51255a5a3bea9e42c6",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/forest_ground_04/forest_ground_04_arm_2k.jpg"
+   }
+  ],
+  "id": "forest_ground_04",
+  "kind": "texture",
+  "license": "CC0-1.0",
+  "name": "Forest Ground 04",
+  "retrieved": "2026-12-20",
+  "role": "地面 森の土と落ち葉",
+  "source": "https://polyhaven.com/a/forest_ground_04"
+ },
+ "forrest_ground_01": {
+  "authors": {
+   "Rob Tuytel": "All"
+  },
+  "files": [
+   {
+    "bytes": 3077552,
+    "map": "Diffuse",
+    "path": "Assets/ThirdParty/polyhaven/forrest_ground_01/forrest_ground_01_Diffuse_2k.jpg",
+    "sha256": "e4d557ff61a0b42712a58e8a2e91c6010738977d4e172b7af47abd7d406ae735",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/forrest_ground_01/forrest_ground_01_diff_2k.jpg"
+   },
+   {
+    "bytes": 5664401,
+    "map": "nor_dx",
+    "path": "Assets/ThirdParty/polyhaven/forrest_ground_01/forrest_ground_01_nor_dx_2k.jpg",
+    "sha256": "fcc8900b8f1d67d3ff242ad3111b91d2a72d8183c850f1d8ae21eaf9c67a5ba4",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/forrest_ground_01/forrest_ground_01_nor_dx_2k.jpg"
+   },
+   {
+    "bytes": 1160819,
+    "map": "arm",
+    "path": "Assets/ThirdParty/polyhaven/forrest_ground_01/forrest_ground_01_arm_2k.jpg",
+    "sha256": "abc91717bc60c831f2cd86ad06a5c575ac0e5bd11870b1e7b6dcefc122fc64db",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/forrest_ground_01/forrest_ground_01_arm_2k.jpg"
+   }
+  ],
+  "id": "forrest_ground_01",
+  "kind": "texture",
+  "license": "CC0-1.0",
+  "name": "Forest Ground 01",
+  "retrieved": "2026-12-20",
+  "role": "地面 森の土",
+  "source": "https://polyhaven.com/a/forrest_ground_01"
+ },
+ "grass_bermuda_01": {
+  "authors": {
+   "Rico Cilliers": "All"
+  },
+  "files": [
+   {
+    "bytes": 106508,
+    "map": "fbx",
+    "path": "Assets/ThirdParty/polyhaven/grass_bermuda_01/grass_bermuda_01_2k.fbx",
+    "sha256": "75ed3a1e1cfa981f587bf781f1b98025bf5d6ee8db4c92150210313c53d261a1",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/fbx/2k/grass_bermuda_01/grass_bermuda_01_2k.fbx"
+   },
+   {
+    "bytes": 494673,
+    "map": "include",
+    "path": "Assets/ThirdParty/polyhaven/grass_bermuda_01/textures/grass_bermuda_01_diff_2k.jpg",
+    "sha256": "30183c203739dee9812b70f21916fcdcd88719dcfe4fa3270d8ce208369ec933",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/grass_bermuda_01/grass_bermuda_01_diff_2k.jpg"
+   },
+   {
+    "bytes": 5539729,
+    "map": "include",
+    "path": "Assets/ThirdParty/polyhaven/grass_bermuda_01/textures/grass_bermuda_01_nor_gl_2k.exr",
+    "sha256": "9455b54c57471a0a6816ef49a0169aa6180b16ba256e6c7179d1513ad79fe7d2",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/exr/2k/grass_bermuda_01/grass_bermuda_01_nor_gl_2k.exr"
+   },
+   {
+    "bytes": 1990710,
+    "map": "include",
+    "path": "Assets/ThirdParty/polyhaven/grass_bermuda_01/textures/grass_bermuda_01_rough_2k.exr",
+    "sha256": "353ac7379043d9dee6883af0283f6949bb436e9b6c890a49959036bd0733f0e4",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/exr/2k/grass_bermuda_01/grass_bermuda_01_rough_2k.exr"
+   }
+  ],
+  "id": "grass_bermuda_01",
+  "kind": "model",
+  "license": "CC0-1.0",
+  "name": "Grass Bermuda 01",
+  "retrieved": "2026-12-21",
+  "role": "草 細い葉の草株（同じ形の繰り返しを減らす候補・V2）",
+  "source": "https://polyhaven.com/a/grass_bermuda_01"
+ },
+ "grass_medium_01": {
+  "authors": {
+   "Rico Cilliers": "Modeling",
+   "Rob Tuytel": "Photography"
+  },
+  "files": [
+   {
+    "bytes": 1055868,
+    "map": "fbx",
+    "path": "Assets/ThirdParty/polyhaven/grass_medium_01/grass_medium_01_2k.fbx",
+    "sha256": "a884795c8392ed91550e82eccca855e39053319bf73b638a9972f093b0d5e962",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/fbx/2k/grass_medium_01/grass_medium_01_2k.fbx"
+   },
+   {
+    "bytes": 1580653,
+    "map": "include",
+    "path": "Assets/ThirdParty/polyhaven/grass_medium_01/textures/grass_medium_01_alpha_2k.png",
+    "sha256": "4af2c3d5ebf167764ad3746f8c925dc4fbe28f0df023656599123cb593b793dd",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/2k/grass_medium_01/grass_medium_01_alpha_2k.png"
+   },
+   {
+    "bytes": 1166527,
+    "map": "include",
+    "path": "Assets/ThirdParty/polyhaven/grass_medium_01/textures/grass_medium_01_diff_2k.jpg",
+    "sha256": "f768aa68daf14f37a92dd96621628a5252b169f4d94b4d1cc830d62cd3ac9e68",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/grass_medium_01/grass_medium_01_diff_2k.jpg"
+   },
+   {
+    "bytes": 7389519,
+    "map": "include",
+    "path": "Assets/ThirdParty/polyhaven/grass_medium_01/textures/grass_medium_01_nor_gl_2k.exr",
+    "sha256": "37488442da10568ce47a24096df77ab82f35b2ccf294ca1c960b7506c95d47f1",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/exr/2k/grass_medium_01/grass_medium_01_nor_gl_2k.exr"
+   },
+   {
+    "bytes": 2627410,
+    "map": "include",
+    "path": "Assets/ThirdParty/polyhaven/grass_medium_01/textures/grass_medium_01_rough_2k.exr",
+    "sha256": "f71e4e0c66f7ab0e53ea4352824b86ab074471eba1864c8a7b81fa8fca785470",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/exr/2k/grass_medium_01/grass_medium_01_rough_2k.exr"
+   }
+  ],
+  "id": "grass_medium_01",
+  "kind": "model",
+  "license": "CC0-1.0",
+  "name": "Grass Medium 01",
+  "retrieved": "2026-12-20",
+  "role": "草むら",
+  "source": "https://polyhaven.com/a/grass_medium_01"
+ },
+ "grass_medium_02": {
+  "authors": {
+   "Rico Cilliers": "All"
+  },
+  "files": [
+   {
+    "bytes": 312812,
+    "map": "fbx",
+    "path": "Assets/ThirdParty/polyhaven/grass_medium_02/grass_medium_02_2k.fbx",
+    "sha256": "67dfe7b834ec45fd1bc80642a01fb2e0082b86b9afa50da6db76605db9d0d587",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/fbx/2k/grass_medium_02/grass_medium_02_2k.fbx"
+   },
+   {
+    "bytes": 303260,
+    "map": "include",
+    "path": "Assets/ThirdParty/polyhaven/grass_medium_02/textures/grass_medium_02_alpha_2k.png",
+    "sha256": "c96abf8da86aa750ff6425b8ded78aa98cf61858834e3557ad2dcc5348359337",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/2k/grass_medium_02/grass_medium_02_alpha_2k.png"
+   },
+   {
+    "bytes": 456989,
+    "map": "include",
+    "path": "Assets/ThirdParty/polyhaven/grass_medium_02/textures/grass_medium_02_diff_2k.jpg",
+    "sha256": "70c0e294fd94b980d01ed91bde30ab19fe7eeed1f2717088cc88ab20bb115c87",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/grass_medium_02/grass_medium_02_diff_2k.jpg"
+   },
+   {
+    "bytes": 651146,
+    "map": "include",
+    "path": "Assets/ThirdParty/polyhaven/grass_medium_02/textures/grass_medium_02_nor_gl_2k.exr",
+    "sha256": "3110a10e925cde287eea2ea079b52abe7f889095e03f961ac8805e6766169fc2",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/exr/2k/grass_medium_02/grass_medium_02_nor_gl_2k.exr"
+   },
+   {
+    "bytes": 1114451,
+    "map": "include",
+    "path": "Assets/ThirdParty/polyhaven/grass_medium_02/textures/grass_medium_02_rough_2k.exr",
+    "sha256": "f74c5bcb9c021624f5539290e7cd1ae38676b91ea762b9ee4cbb7487b7d72159",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/exr/2k/grass_medium_02/grass_medium_02_rough_2k.exr"
+   }
+  ],
+  "id": "grass_medium_02",
+  "kind": "model",
+  "license": "CC0-1.0",
+  "name": "Grass Medium 02",
+  "retrieved": "2026-12-20",
+  "role": "草むら",
+  "source": "https://polyhaven.com/a/grass_medium_02"
+ },
+ "grey_plaster_02": {
+  "authors": {
+   "Rob Tuytel": "All"
+  },
+  "files": [
+   {
+    "bytes": 3305310,
+    "map": "Diffuse",
+    "path": "Assets/ThirdParty/polyhaven/grey_plaster_02/grey_plaster_02_Diffuse_2k.jpg",
+    "sha256": "2094a17962b352299d8e6b01848acf2496deed0c283f96fdb373128334356d8e",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/grey_plaster_02/grey_plaster_02_diff_2k.jpg"
+   },
+   {
+    "bytes": 2016933,
+    "map": "nor_dx",
+    "path": "Assets/ThirdParty/polyhaven/grey_plaster_02/grey_plaster_02_nor_dx_2k.jpg",
+    "sha256": "100221a1cbd2abf26b548175bf70e527acb907fe783a8fe979bb726ed20111ed",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/grey_plaster_02/grey_plaster_02_nor_dx_2k.jpg"
+   },
+   {
+    "bytes": 1654213,
+    "map": "arm",
+    "path": "Assets/ThirdParty/polyhaven/grey_plaster_02/grey_plaster_02_arm_2k.jpg",
+    "sha256": "092c7e567aac0a6e092cf591a3e4773326d138a5847e82063ec4763731551298",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/grey_plaster_02/grey_plaster_02_arm_2k.jpg"
+   }
+  ],
+  "id": "grey_plaster_02",
+  "kind": "texture",
+  "license": "CC0-1.0",
+  "name": "Grey Plaster 02",
+  "retrieved": "2026-12-21",
+  "role": "漆喰の壁(plaster)",
+  "source": "https://polyhaven.com/a/grey_plaster_02"
+ },
+ "grey_roof_tiles": {
+  "authors": {
+   "Rob Tuytel": "All"
+  },
+  "files": [
+   {
+    "bytes": 2039152,
+    "map": "Diffuse",
+    "path": "Assets/ThirdParty/polyhaven/grey_roof_tiles/grey_roof_tiles_Diffuse_2k.jpg",
+    "sha256": "f0ccddb07c8b21cd7825fd2c4cdf04cff23ec9fc52a92578122036ccf22a8a90",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/grey_roof_tiles/grey_roof_tiles_diff_2k.jpg"
+   },
+   {
+    "bytes": 1456848,
+    "map": "nor_dx",
+    "path": "Assets/ThirdParty/polyhaven/grey_roof_tiles/grey_roof_tiles_nor_dx_2k.jpg",
+    "sha256": "f18b9215a7e0e6b64bf909f1de38ef2a7375168d4bb31da1b1d74f578dca0bd2",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/grey_roof_tiles/grey_roof_tiles_nor_dx_2k.jpg"
+   },
+   {
+    "bytes": 519862,
+    "map": "arm",
+    "path": "Assets/ThirdParty/polyhaven/grey_roof_tiles/grey_roof_tiles_arm_2k.jpg",
+    "sha256": "b13bc276160a321102626406b8404966aac81dacf3d6ecb775b1bd91bd4887a8",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/grey_roof_tiles/grey_roof_tiles_arm_2k.jpg"
+   }
+  ],
+  "id": "grey_roof_tiles",
+  "kind": "texture",
+  "license": "CC0-1.0",
+  "name": "Grey Roof Tiles",
+  "retrieved": "2026-12-21",
+  "role": "屋根 瓦",
+  "source": "https://polyhaven.com/a/grey_roof_tiles"
+ },
+ "hinoki_planks": {
+  "authors": {
+   "Charlotte Baglioni": "All"
+  },
+  "files": [
+   {
+    "bytes": 2117798,
+    "map": "Diffuse",
+    "path": "Assets/ThirdParty/polyhaven/hinoki_planks/hinoki_planks_Diffuse_2k.jpg",
+    "sha256": "e21f0bd9a5fb1ecaf1d363a8a6e0fb36f4dfb2c43dda7be3a6c2a4cb5ccda587",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/hinoki_planks/hinoki_planks_diff_2k.jpg"
+   },
+   {
+    "bytes": 2216441,
+    "map": "nor_dx",
+    "path": "Assets/ThirdParty/polyhaven/hinoki_planks/hinoki_planks_nor_dx_2k.jpg",
+    "sha256": "3ecdcb4dab5d0271a43903f9f448a5723f9b99e3edf12e60b7a3396e10370edc",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/hinoki_planks/hinoki_planks_nor_dx_2k.jpg"
+   },
+   {
+    "bytes": 1852913,
+    "map": "arm",
+    "path": "Assets/ThirdParty/polyhaven/hinoki_planks/hinoki_planks_arm_2k.jpg",
+    "sha256": "1f78e84cfe03fbe4e7b4bf3acf15bb4cfe0ae268e1c2b30b1547c39392ed3506",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/hinoki_planks/hinoki_planks_arm_2k.jpg"
+   }
+  ],
+  "id": "hinoki_planks",
+  "kind": "texture",
+  "license": "CC0-1.0",
+  "name": "Hinoki Planks",
+  "retrieved": "2026-12-20",
+  "role": "寺 檜板",
+  "source": "https://polyhaven.com/a/hinoki_planks"
+ },
+ "island_tree_01": {
+  "authors": {
+   "Rico Cilliers": "cleanup, processing",
+   "Rob Tuytel": "scanning, processing"
+  },
+  "files": [
+   {
+    "bytes": 48053548,
+    "map": "fbx",
+    "path": "Assets/ThirdParty/polyhaven/island_tree_01/island_tree_01_2k.fbx",
+    "sha256": "5dae73a810550c5185d889ebd67860011aca8e969698ac021ba7313b8de4e4e0",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/fbx/2k/island_tree_01/island_tree_01_2k.fbx"
+   },
+   {
+    "bytes": 19963299,
+    "map": "include",
+    "path": "Assets/ThirdParty/polyhaven/island_tree_01/textures/island_tree_01_branches_diff_2k.png",
+    "sha256": "fcfaaa1262cb8f31327ca084e6f8d69cda0b6af0d1f065a68c5a47b906ec02ff",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/2k/island_tree_01/island_tree_01_branches_diff_2k.png"
+   },
+   {
+    "bytes": 20594936,
+    "map": "include",
+    "path": "Assets/ThirdParty/polyhaven/island_tree_01/textures/island_tree_01_branches_nor_gl_2k.png",
+    "sha256": "2ee3ff83fdf8f01cd9d26d5c4665b866bf69f2557e02582577f23d6d007f9c78",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/2k/island_tree_01/island_tree_01_branches_nor_gl_2k.png"
+   },
+   {
+    "bytes": 4730461,
+    "map": "include",
+    "path": "Assets/ThirdParty/polyhaven/island_tree_01/textures/island_tree_01_branches_rough_2k.png",
+    "sha256": "e6d3c688b07dea15344672516433d7ba681727f5149c8be446dc1a5bbed9afdc",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/2k/island_tree_01/island_tree_01_branches_rough_2k.png"
+   },
+   {
+    "bytes": 2954942,
+    "map": "include",
+    "path": "Assets/ThirdParty/polyhaven/island_tree_01/textures/island_tree_01_diff_2k.jpg",
+    "sha256": "08df798e0cadae17359d480bfda1dba59f757a7b1d03e288d3360c289dd28f78",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/island_tree_01/island_tree_01_diff_2k.jpg"
+   },
+   {
+    "bytes": 139077,
+    "map": "include",
+    "path": "Assets/ThirdParty/polyhaven/island_tree_01/textures/island_tree_01_leaves_alpha_2k.png",
+    "sha256": "30c36ae0d9023400035f0af9d336ed5f73a84bf8a88c8e2bec8faa07d725992b",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/2k/island_tree_01/island_tree_01_leaves_alpha_2k.png"
+   },
+   {
+    "bytes": 6428036,
+    "map": "include",
+    "path": "Assets/ThirdParty/polyhaven/island_tree_01/textures/island_tree_01_leaves_diff_2k.png",
+    "sha256": "fca98db31845a92e6374fccd032d40d6134e2c80fdca8038b063897c8e8f0035",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/2k/island_tree_01/island_tree_01_leaves_diff_2k.png"
+   },
+   {
+    "bytes": 10109651,
+    "map": "include",
+    "path": "Assets/ThirdParty/polyhaven/island_tree_01/textures/island_tree_01_leaves_nor_gl_2k.png",
+    "sha256": "2d152d8530e707056fce44303de71cf63503f5d95b80d0820dc7625c99d8d2d9",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/2k/island_tree_01/island_tree_01_leaves_nor_gl_2k.png"
+   },
+   {
+    "bytes": 2723975,
+    "map": "include",
+    "path": "Assets/ThirdParty/polyhaven/island_tree_01/textures/island_tree_01_leaves_rough_2k.png",
+    "sha256": "eccee8f209c8dd869b478a209ec0b44a3de6bae11c9594700f7e201771a9eac2",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/2k/island_tree_01/island_tree_01_leaves_rough_2k.png"
+   },
+   {
+    "bytes": 9051990,
+    "map": "include",
+    "path": "Assets/ThirdParty/polyhaven/island_tree_01/textures/island_tree_01_nor_gl_2k.exr",
+    "sha256": "8b6559dee2df66980c9a9f1e1fd1e6ae60054f200bab0648709529df6edbbe78",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/exr/2k/island_tree_01/island_tree_01_nor_gl_2k.exr"
+   },
+   {
+    "bytes": 3207496,
+    "map": "include",
+    "path": "Assets/ThirdParty/polyhaven/island_tree_01/textures/island_tree_01_rough_2k.exr",
+    "sha256": "db5c91ee39874c8ee4760e5c9378ac08fb881b4ea8619c80603455beac182546",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/exr/2k/island_tree_01/island_tree_01_rough_2k.exr"
+   }
+  ],
+  "id": "island_tree_01",
+  "kind": "model",
+  "license": "CC0-1.0",
+  "name": "Island Tree 01",
+  "retrieved": "2026-12-21",
+  "role": "木 広葉樹",
+  "source": "https://polyhaven.com/a/island_tree_01"
+ },
+ "island_tree_02": {
+  "authors": {
+   "Rico Cilliers": "cleanup, processing",
+   "Rob Tuytel": "scanning, processing"
+  },
+  "files": [
+   {
+    "bytes": 32256636,
+    "map": "fbx",
+    "path": "Assets/ThirdParty/polyhaven/island_tree_02/island_tree_02_2k.fbx",
+    "sha256": "b67dcde44f135504b00a3074ca3a26f5104284c24dbca79797968c4f2f1f5784",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/fbx/2k/island_tree_02/island_tree_02_2k.fbx"
+   },
+   {
+    "bytes": 19963299,
+    "map": "include",
+    "path": "Assets/ThirdParty/polyhaven/island_tree_02/textures/island_tree_02_branches_diff_2k.png",
+    "sha256": "fcfaaa1262cb8f31327ca084e6f8d69cda0b6af0d1f065a68c5a47b906ec02ff",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/2k/island_tree_02/island_tree_02_branches_diff_2k.png"
+   },
+   {
+    "bytes": 20594936,
+    "map": "include",
+    "path": "Assets/ThirdParty/polyhaven/island_tree_02/textures/island_tree_02_branches_nor_gl_2k.png",
+    "sha256": "2ee3ff83fdf8f01cd9d26d5c4665b866bf69f2557e02582577f23d6d007f9c78",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/2k/island_tree_02/island_tree_02_branches_nor_gl_2k.png"
+   },
+   {
+    "bytes": 4730461,
+    "map": "include",
+    "path": "Assets/ThirdParty/polyhaven/island_tree_02/textures/island_tree_02_branches_rough_2k.png",
+    "sha256": "e6d3c688b07dea15344672516433d7ba681727f5149c8be446dc1a5bbed9afdc",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/2k/island_tree_02/island_tree_02_branches_rough_2k.png"
+   },
+   {
+    "bytes": 2684467,
+    "map": "include",
+    "path": "Assets/ThirdParty/polyhaven/island_tree_02/textures/island_tree_02_diff_2k.jpg",
+    "sha256": "2ca2706adc5bde6bc46fa4a4680041a1797cf6684a31629259559935a97e0057",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/island_tree_02/island_tree_02_diff_2k.jpg"
+   },
+   {
+    "bytes": 139077,
+    "map": "include",
+    "path": "Assets/ThirdParty/polyhaven/island_tree_02/textures/island_tree_02_leaves_alpha_2k.png",
+    "sha256": "30c36ae0d9023400035f0af9d336ed5f73a84bf8a88c8e2bec8faa07d725992b",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/2k/island_tree_02/island_tree_02_leaves_alpha_2k.png"
+   },
+   {
+    "bytes": 6428036,
+    "map": "include",
+    "path": "Assets/ThirdParty/polyhaven/island_tree_02/textures/island_tree_02_leaves_diff_2k.png",
+    "sha256": "fca98db31845a92e6374fccd032d40d6134e2c80fdca8038b063897c8e8f0035",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/2k/island_tree_02/island_tree_02_leaves_diff_2k.png"
+   },
+   {
+    "bytes": 10109651,
+    "map": "include",
+    "path": "Assets/ThirdParty/polyhaven/island_tree_02/textures/island_tree_02_leaves_nor_gl_2k.png",
+    "sha256": "2d152d8530e707056fce44303de71cf63503f5d95b80d0820dc7625c99d8d2d9",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/2k/island_tree_02/island_tree_02_leaves_nor_gl_2k.png"
+   },
+   {
+    "bytes": 2723975,
+    "map": "include",
+    "path": "Assets/ThirdParty/polyhaven/island_tree_02/textures/island_tree_02_leaves_rough_2k.png",
+    "sha256": "eccee8f209c8dd869b478a209ec0b44a3de6bae11c9594700f7e201771a9eac2",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/2k/island_tree_02/island_tree_02_leaves_rough_2k.png"
+   },
+   {
+    "bytes": 8745504,
+    "map": "include",
+    "path": "Assets/ThirdParty/polyhaven/island_tree_02/textures/island_tree_02_nor_gl_2k.exr",
+    "sha256": "05a12d271c5eb1f732f80490a3091dc6ccf4f1e2662c1409ad9a84b3cd0faec7",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/exr/2k/island_tree_02/island_tree_02_nor_gl_2k.exr"
+   },
+   {
+    "bytes": 3207462,
+    "map": "include",
+    "path": "Assets/ThirdParty/polyhaven/island_tree_02/textures/island_tree_02_rough_2k.exr",
+    "sha256": "85ae31cb29eb65e517572a7f736f516fbdb0b3b74b35fb147e5e9ef5e56a0290",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/exr/2k/island_tree_02/island_tree_02_rough_2k.exr"
+   }
+  ],
+  "id": "island_tree_02",
+  "kind": "model",
+  "license": "CC0-1.0",
+  "name": "Island Tree 02",
+  "retrieved": "2026-12-21",
+  "role": "木 広葉樹",
+  "source": "https://polyhaven.com/a/island_tree_02"
+ },
+ "japanese_cedar_bark": {
+  "authors": {
+   "Charlotte Baglioni": "All"
+  },
+  "files": [
+   {
+    "bytes": 5506299,
+    "map": "Diffuse",
+    "path": "Assets/ThirdParty/polyhaven/japanese_cedar_bark/japanese_cedar_bark_Diffuse_2k.jpg",
+    "sha256": "5d6f2c86a4ecbfff032e5dbb09e4963a938f36d90d8fe744d2558ffd682c8111",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/japanese_cedar_bark/japanese_cedar_bark_diff_2k.jpg"
+   },
+   {
+    "bytes": 7681982,
+    "map": "nor_dx",
+    "path": "Assets/ThirdParty/polyhaven/japanese_cedar_bark/japanese_cedar_bark_nor_dx_2k.jpg",
+    "sha256": "9bba95e57eccadcb0b1c8e7e6e4ee9be90dad2e27d49fc320d9c187ddc9d83d8",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/japanese_cedar_bark/japanese_cedar_bark_nor_dx_2k.jpg"
+   },
+   {
+    "bytes": 4885319,
+    "map": "arm",
+    "path": "Assets/ThirdParty/polyhaven/japanese_cedar_bark/japanese_cedar_bark_arm_2k.jpg",
+    "sha256": "ba2442df41dee6d43b5ef0c2299c741c370b53168bd027cb4b26d2d1baa058bc",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/japanese_cedar_bark/japanese_cedar_bark_arm_2k.jpg"
+   }
+  ],
+  "id": "japanese_cedar_bark",
+  "kind": "texture",
+  "license": "CC0-1.0",
+  "name": "Japanese Cedar Bark",
+  "retrieved": "2026-12-20",
+  "role": "杉の幹",
+  "source": "https://polyhaven.com/a/japanese_cedar_bark"
+ },
+ "japanese_cedar_planks": {
+  "authors": {
+   "Charlotte Baglioni": "Scanning",
+   "Rico Cilliers": "Processing "
+  },
+  "files": [
+   {
+    "bytes": 2812544,
+    "map": "Diffuse",
+    "path": "Assets/ThirdParty/polyhaven/japanese_cedar_planks/japanese_cedar_planks_Diffuse_2k.jpg",
+    "sha256": "92fd3742f4744e6262e8093c5dfb919a6bbabac48fe672734d4cba7bc5a4aea3",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/japanese_cedar_planks/japanese_cedar_planks_diff_2k.jpg"
+   },
+   {
+    "bytes": 3825900,
+    "map": "nor_dx",
+    "path": "Assets/ThirdParty/polyhaven/japanese_cedar_planks/japanese_cedar_planks_nor_dx_2k.jpg",
+    "sha256": "11abe34c634268f0d1cc499963e9e49dcfb4bcc939d5f6ad4ba9926de189bac4",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/japanese_cedar_planks/japanese_cedar_planks_nor_dx_2k.jpg"
+   },
+   {
+    "bytes": 2782361,
+    "map": "arm",
+    "path": "Assets/ThirdParty/polyhaven/japanese_cedar_planks/japanese_cedar_planks_arm_2k.jpg",
+    "sha256": "48b6a27493efc3b691ee4d3bbca74779f55480ca8a87626d5cf0f4ebd68119be",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/japanese_cedar_planks/japanese_cedar_planks_arm_2k.jpg"
+   }
+  ],
+  "id": "japanese_cedar_planks",
+  "kind": "texture",
+  "license": "CC0-1.0",
+  "name": "Japanese Cedar Planks",
+  "retrieved": "2026-12-20",
+  "role": "家 杉板",
+  "source": "https://polyhaven.com/a/japanese_cedar_planks"
+ },
+ "japanese_hackberry_bark": {
+  "authors": {
+   "Charlotte Baglioni": "All"
+  },
+  "files": [
+   {
+    "bytes": 4735539,
+    "map": "Diffuse",
+    "path": "Assets/ThirdParty/polyhaven/japanese_hackberry_bark/japanese_hackberry_bark_Diffuse_2k.jpg",
+    "sha256": "eee9a370071932127e6a4665bb714ea8506c9a918eac3b87a0bc5c4854b76d56",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/japanese_hackberry_bark/japanese_hackberry_bark_diff_2k.jpg"
+   },
+   {
+    "bytes": 5181344,
+    "map": "nor_dx",
+    "path": "Assets/ThirdParty/polyhaven/japanese_hackberry_bark/japanese_hackberry_bark_nor_dx_2k.jpg",
+    "sha256": "4e30e4d9c64ecb3aa5a5bf7dc61c589b8043c0894726d7035553e3b38c1b5ddb",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/japanese_hackberry_bark/japanese_hackberry_bark_nor_dx_2k.jpg"
+   },
+   {
+    "bytes": 2495916,
+    "map": "arm",
+    "path": "Assets/ThirdParty/polyhaven/japanese_hackberry_bark/japanese_hackberry_bark_arm_2k.jpg",
+    "sha256": "adca1b7c6905c0042dd74d3ddd883e97477b83451f35752fba287e31d115478f",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/japanese_hackberry_bark/japanese_hackberry_bark_arm_2k.jpg"
+   }
+  ],
+  "id": "japanese_hackberry_bark",
+  "kind": "texture",
+  "license": "CC0-1.0",
+  "name": "Japanese Hackberry Bark",
+  "retrieved": "2026-12-21",
+  "role": "樹皮 広葉樹の苔つき（V2）",
+  "source": "https://polyhaven.com/a/japanese_hackberry_bark"
+ },
+ "japanese_stone_wall": {
+  "authors": {
+   "Charlotte Baglioni": "Photography",
+   "Dario Barresi": "Processing",
+   "Rico Cilliers": "Tiling"
+  },
+  "files": [
+   {
+    "bytes": 4623186,
+    "map": "Diffuse",
+    "path": "Assets/ThirdParty/polyhaven/japanese_stone_wall/japanese_stone_wall_Diffuse_2k.jpg",
+    "sha256": "a411d298f552c62f9cce4aab216f1cff06391955c5e0e187c6cfae446523a583",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/japanese_stone_wall/japanese_stone_wall_diff_2k.jpg"
+   },
+   {
+    "bytes": 4093728,
+    "map": "nor_dx",
+    "path": "Assets/ThirdParty/polyhaven/japanese_stone_wall/japanese_stone_wall_nor_dx_2k.jpg",
+    "sha256": "1e373b5f603216950d7291f1cdb4eb1d9c2e94831a2ae6c910a47d70e00e8aa9",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/japanese_stone_wall/japanese_stone_wall_nor_dx_2k.jpg"
+   },
+   {
+    "bytes": 3112816,
+    "map": "arm",
+    "path": "Assets/ThirdParty/polyhaven/japanese_stone_wall/japanese_stone_wall_arm_2k.jpg",
+    "sha256": "4b39741e972e46393ec8e18687a25309e51461a83f2fc754fe896f02881046f5",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/japanese_stone_wall/japanese_stone_wall_arm_2k.jpg"
+   }
+  ],
+  "id": "japanese_stone_wall",
+  "kind": "texture",
+  "license": "CC0-1.0",
+  "name": "Japanese Stone Wall",
+  "retrieved": "2026-12-20",
+  "role": "石垣",
+  "source": "https://polyhaven.com/a/japanese_stone_wall"
+ },
+ "japanese_wooden_wall": {
+  "authors": {
+   "Charlotte Baglioni": "All"
+  },
+  "files": [
+   {
+    "bytes": 1751322,
+    "map": "Diffuse",
+    "path": "Assets/ThirdParty/polyhaven/japanese_wooden_wall/japanese_wooden_wall_Diffuse_2k.jpg",
+    "sha256": "6fb5e32fba93b489167ba1a4dd774fc2c1a00935cfda93fd2edd058c9d3d1ba1",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/japanese_wooden_wall/japanese_wooden_wall_diff_2k.jpg"
+   },
+   {
+    "bytes": 3660851,
+    "map": "nor_dx",
+    "path": "Assets/ThirdParty/polyhaven/japanese_wooden_wall/japanese_wooden_wall_nor_dx_2k.jpg",
+    "sha256": "6aa9b7fc1c48faa5b8fc2f4315bb842400e1887e3eee1ae1bed7b9ffe0a37c62",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/japanese_wooden_wall/japanese_wooden_wall_nor_dx_2k.jpg"
+   },
+   {
+    "bytes": 1809565,
+    "map": "arm",
+    "path": "Assets/ThirdParty/polyhaven/japanese_wooden_wall/japanese_wooden_wall_arm_2k.jpg",
+    "sha256": "584e02a1e2effbbdf403dc4aaf6ea756ff836ba2f0c4eb436b698c72b8640df4",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/japanese_wooden_wall/japanese_wooden_wall_arm_2k.jpg"
+   }
+  ],
+  "id": "japanese_wooden_wall",
+  "kind": "texture",
+  "license": "CC0-1.0",
+  "name": "Japanese Wooden Wall",
+  "retrieved": "2026-12-20",
+  "role": "家 板壁",
+  "source": "https://polyhaven.com/a/japanese_wooden_wall"
+ },
+ "knotted_pine_bark": {
+  "authors": {
+   "Dimitrios Savva": "All"
+  },
+  "files": [
+   {
+    "bytes": 3243094,
+    "map": "Diffuse",
+    "path": "Assets/ThirdParty/polyhaven/knotted_pine_bark/knotted_pine_bark_Diffuse_2k.jpg",
+    "sha256": "ec059bbf8a1dfb00ac22161ace6f7839d9986f92fca025833db41619dc3f994e",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/knotted_pine_bark/knotted_pine_bark_diff_2k.jpg"
+   },
+   {
+    "bytes": 5447429,
+    "map": "nor_dx",
+    "path": "Assets/ThirdParty/polyhaven/knotted_pine_bark/knotted_pine_bark_nor_dx_2k.jpg",
+    "sha256": "b8470bbc53e9688a780e7ead674c606e6be462ad009528269b714d2d15d88440",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/knotted_pine_bark/knotted_pine_bark_nor_dx_2k.jpg"
+   },
+   {
+    "bytes": 3396911,
+    "map": "arm",
+    "path": "Assets/ThirdParty/polyhaven/knotted_pine_bark/knotted_pine_bark_arm_2k.jpg",
+    "sha256": "b2fc3a05d8811000d50a1027f800f16432fa7c45191ceecaf9970db3e28dbb31",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/knotted_pine_bark/knotted_pine_bark_arm_2k.jpg"
+   }
+  ],
+  "id": "knotted_pine_bark",
+  "kind": "texture",
+  "license": "CC0-1.0",
+  "name": "Knotted Pine Bark",
+  "retrieved": "2026-12-20",
+  "role": "松の幹",
+  "source": "https://polyhaven.com/a/knotted_pine_bark"
+ },
+ "leafy_grass": {
+  "authors": {
+   "Charlotte Baglioni": "All"
+  },
+  "files": [
+   {
+    "bytes": 4766204,
+    "map": "Diffuse",
+    "path": "Assets/ThirdParty/polyhaven/leafy_grass/leafy_grass_Diffuse_2k.jpg",
+    "sha256": "8e1c6d21365d4b89bc5a35ab664da98a78dbc3ab9ba6100474881c8619a5b113",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/leafy_grass/leafy_grass_diff_2k.jpg"
+   },
+   {
+    "bytes": 6049495,
+    "map": "nor_dx",
+    "path": "Assets/ThirdParty/polyhaven/leafy_grass/leafy_grass_nor_dx_2k.jpg",
+    "sha256": "6ad4b29842cb68dd4ccadeaa14f76cc52e7717eded3bac41e537a166be07356b",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/leafy_grass/leafy_grass_nor_dx_2k.jpg"
+   },
+   {
+    "bytes": 4116600,
+    "map": "arm",
+    "path": "Assets/ThirdParty/polyhaven/leafy_grass/leafy_grass_arm_2k.jpg",
+    "sha256": "70d61c669fe9d186a84f5bb50e8a337083014d7e46534306a89d47d48fd5eb0e",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/leafy_grass/leafy_grass_arm_2k.jpg"
+   }
+  ],
+  "id": "leafy_grass",
+  "kind": "texture",
+  "license": "CC0-1.0",
+  "name": "Leafy Grass",
+  "retrieved": "2026-12-20",
+  "role": "地面 草",
+  "source": "https://polyhaven.com/a/leafy_grass"
+ },
+ "leaves_forest_ground": {
+  "authors": {
+   "Dario Barresi": "Processing",
+   "Dimitrios Savva": "Photography"
+  },
+  "files": [
+   {
+    "bytes": 4253470,
+    "map": "Diffuse",
+    "path": "Assets/ThirdParty/polyhaven/leaves_forest_ground/leaves_forest_ground_Diffuse_2k.jpg",
+    "sha256": "bda0ffc30570af7c067a3d6922cb1c7f31ada4fcece24b8f2cc4c5dde742e22c",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/leaves_forest_ground/leaves_forest_ground_diff_2k.jpg"
+   },
+   {
+    "bytes": 5264802,
+    "map": "nor_dx",
+    "path": "Assets/ThirdParty/polyhaven/leaves_forest_ground/leaves_forest_ground_nor_dx_2k.jpg",
+    "sha256": "25f681a31235c38a94aeb74a612d0acc991272dee456c583d8047f02685388cc",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/leaves_forest_ground/leaves_forest_ground_nor_dx_2k.jpg"
+   },
+   {
+    "bytes": 3601680,
+    "map": "arm",
+    "path": "Assets/ThirdParty/polyhaven/leaves_forest_ground/leaves_forest_ground_arm_2k.jpg",
+    "sha256": "95a3652c4af181225d90f9c22f6bc1e8401073f41cf8ae42c7f929802ce64f5f",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/leaves_forest_ground/leaves_forest_ground_arm_2k.jpg"
+   }
+  ],
+  "id": "leaves_forest_ground",
+  "kind": "texture",
+  "license": "CC0-1.0",
+  "name": "Leaves Forest Ground",
+  "retrieved": "2026-12-20",
+  "role": "地面 落ち葉",
+  "source": "https://polyhaven.com/a/leaves_forest_ground"
+ },
+ "mossy_rock": {
+  "authors": {
+   "Rob Tuytel": "All"
+  },
+  "files": [
+   {
+    "bytes": 4535360,
+    "map": "Diffuse",
+    "path": "Assets/ThirdParty/polyhaven/mossy_rock/mossy_rock_Diffuse_2k.jpg",
+    "sha256": "98ecbd1d19953433f5909b79958992b1da2b45addbee772d1d4c27287f368499",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/mossy_rock/mossy_rock_diff_2k.jpg"
+   },
+   {
+    "bytes": 4030316,
+    "map": "nor_dx",
+    "path": "Assets/ThirdParty/polyhaven/mossy_rock/mossy_rock_nor_dx_2k.jpg",
+    "sha256": "a4fd275f2d4b55eb9945781e514799a394af48f9f35cb1da7e56f3c91ad84115",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/mossy_rock/mossy_rock_nor_dx_2k.jpg"
+   },
+   {
+    "bytes": 3799947,
+    "map": "arm",
+    "path": "Assets/ThirdParty/polyhaven/mossy_rock/mossy_rock_arm_2k.jpg",
+    "sha256": "fa508677559b4848a514a91428917a1545ef16d303fba2931e0c0abbbb32309d",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/mossy_rock/mossy_rock_arm_2k.jpg"
+   }
+  ],
+  "id": "mossy_rock",
+  "kind": "texture",
+  "license": "CC0-1.0",
+  "name": "Mossy Rock",
+  "retrieved": "2026-12-20",
+  "role": "苔むした岩",
+  "source": "https://polyhaven.com/a/mossy_rock"
+ },
+ "mud_forest": {
+  "authors": {
+   "eye-candy.xyz": "All"
+  },
+  "files": [
+   {
+    "bytes": 3683329,
+    "map": "Diffuse",
+    "path": "Assets/ThirdParty/polyhaven/mud_forest/mud_forest_Diffuse_2k.jpg",
+    "sha256": "6726cf9ad9b1be9bf284c629dd95d732527b18fc92be06ae9093a96a68f77628",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/mud_forest/mud_forest_diff_2k.jpg"
+   },
+   {
+    "bytes": 5913949,
+    "map": "nor_dx",
+    "path": "Assets/ThirdParty/polyhaven/mud_forest/mud_forest_nor_dx_2k.jpg",
+    "sha256": "084d8c4a26e2d2ef423ed690c303cd4a6474147ad566ae895f1874d9d3a82848",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/mud_forest/mud_forest_nor_dx_2k.jpg"
+   },
+   {
+    "bytes": 3326167,
+    "map": "arm",
+    "path": "Assets/ThirdParty/polyhaven/mud_forest/mud_forest_arm_2k.jpg",
+    "sha256": "909f709f75601721689f019afe2e1127d7a2fadb90711bba70fd365037003f94",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/mud_forest/mud_forest_arm_2k.jpg"
+   }
+  ],
+  "id": "mud_forest",
+  "kind": "texture",
+  "license": "CC0-1.0",
+  "name": "Mud Forest",
+  "retrieved": "2026-12-21",
+  "role": "地面 湿った森の土（V2）",
+  "source": "https://polyhaven.com/a/mud_forest"
+ },
+ "nettle_plant": {
+  "authors": {
+   "Rico Cilliers": "modeling",
+   "Rob Tuytel": "Photography"
+  },
+  "files": [
+   {
+    "bytes": 1014364,
+    "map": "fbx",
+    "path": "Assets/ThirdParty/polyhaven/nettle_plant/nettle_plant_2k.fbx",
+    "sha256": "c89cfc7d292b5176fd266266b376b743e61b1a3ac5e2c4d76bfaa2c7986a1e8c",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/fbx/2k/nettle_plant/nettle_plant_2k.fbx"
+   },
+   {
+    "bytes": 1459528,
+    "map": "include",
+    "path": "Assets/ThirdParty/polyhaven/nettle_plant/textures/nettle_plant_rough_2k.exr",
+    "sha256": "f662d74222338320c6863b04e54b3e808bf367cb837c9b94594f8cff57e78409",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/exr/2k/nettle_plant/nettle_plant_rough_2k.exr"
+   },
+   {
+    "bytes": 4967934,
+    "map": "include",
+    "path": "Assets/ThirdParty/polyhaven/nettle_plant/textures/nettle_plant_nor_gl_2k.exr",
+    "sha256": "20495585a0b8d6a0f55f74398718b0ede72fbbd670cd30c78a3e9f95820b7985",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/exr/2k/nettle_plant/nettle_plant_nor_gl_2k.exr"
+   },
+   {
+    "bytes": 1197929,
+    "map": "include",
+    "path": "Assets/ThirdParty/polyhaven/nettle_plant/textures/nettle_plant_diff_2k.jpg",
+    "sha256": "7baf0c5bf0695ddbba590baba686e284803244703959092526eb2bc226724351",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/nettle_plant/nettle_plant_diff_2k.jpg"
+   },
+   {
+    "bytes": 421402,
+    "map": "include",
+    "path": "Assets/ThirdParty/polyhaven/nettle_plant/textures/nettle_plant_alpha_2k.png",
+    "sha256": "0efece04fcc2780e7a13cd92ad3acd8eb7ad5f84fc4b66beb4402af06b229434",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/2k/nettle_plant/nettle_plant_alpha_2k.png"
+   },
+   {
+    "bytes": 11624694,
+    "map": "include",
+    "path": "Assets/ThirdParty/polyhaven/nettle_plant/textures/nettle_plant_dry_diff_2k.png",
+    "sha256": "2c8152959e4a843d4104c7e26e4aa0db8e2939f5ac03ddf7823abe52d477fe66",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/2k/nettle_plant/nettle_plant_dry_diff_2k.png"
+   }
+  ],
+  "id": "nettle_plant",
+  "kind": "model",
+  "license": "CC0-1.0",
+  "name": "Nettle Plant",
+  "retrieved": "2026-12-21",
+  "role": "下草 鋸歯状の葉の低木（V2）",
+  "source": "https://polyhaven.com/a/nettle_plant"
+ },
+ "park_dirt": {
+  "authors": {
+   "Christopher Melani": "All"
+  },
+  "files": [
+   {
+    "bytes": 4811059,
+    "map": "Diffuse",
+    "path": "Assets/ThirdParty/polyhaven/park_dirt/park_dirt_Diffuse_2k.jpg",
+    "sha256": "b1eafefbd8cd3c5e295cc4bcfae743e552b029aff0cf89dd1c5b0abe43fb4223",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/park_dirt/park_dirt_diff_2k.jpg"
+   },
+   {
+    "bytes": 5156309,
+    "map": "nor_dx",
+    "path": "Assets/ThirdParty/polyhaven/park_dirt/park_dirt_nor_dx_2k.jpg",
+    "sha256": "d74e13a8f68362d032b5495d7a058e1fc30cecfff7bb48be437aacf233eea011",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/park_dirt/park_dirt_nor_dx_2k.jpg"
+   },
+   {
+    "bytes": 4437354,
+    "map": "arm",
+    "path": "Assets/ThirdParty/polyhaven/park_dirt/park_dirt_arm_2k.jpg",
+    "sha256": "3c42f6290af1de9decd9f693a10dce1b73cbff523a0040f6bb2e60f1efbce0e6",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/park_dirt/park_dirt_arm_2k.jpg"
+   }
+  ],
+  "id": "park_dirt",
+  "kind": "texture",
+  "license": "CC0-1.0",
+  "name": "Park Dirt",
+  "retrieved": "2026-12-20",
+  "role": "道 踏み固めた土",
+  "source": "https://polyhaven.com/a/park_dirt"
+ },
+ "pine_tree_01": {
+  "authors": {
+   "Rico Cilliers": "modeling",
+   "Rob Tuytel": "photography"
+  },
+  "files": [
+   {
+    "bytes": 648481724,
+    "map": "fbx",
+    "path": "Assets/ThirdParty/polyhaven/pine_tree_01/pine_tree_01_2k.fbx",
+    "sha256": "bc1cb145207196620dbbfe0cafa9710b64cac3708da7a32403568773a84c4090",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/fbx/2k/pine_tree_01/pine_tree_01_2k.fbx"
+   },
+   {
+    "bytes": 21914708,
+    "map": "include",
+    "path": "Assets/ThirdParty/polyhaven/pine_tree_01/textures/pine_tree_01_bark_diff_2k.png",
+    "sha256": "334e2775d30fd9085ee67dc93c135de577f4213f5aa2a4e4ca5c992246338f3a",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/2k/pine_tree_01/pine_tree_01_bark_diff_2k.png"
+   },
+   {
+    "bytes": 6162156,
+    "map": "include",
+    "path": "Assets/ThirdParty/polyhaven/pine_tree_01/textures/pine_tree_01_bark_disp_2k.png",
+    "sha256": "ef3e36ca7993276608f9a1ac5bd08d70986b515b9d8c81c6e700e36369930ecc",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/2k/pine_tree_01/pine_tree_01_bark_disp_2k.png"
+   },
+   {
+    "bytes": 21747048,
+    "map": "include",
+    "path": "Assets/ThirdParty/polyhaven/pine_tree_01/textures/pine_tree_01_bark_nor_gl_2k.png",
+    "sha256": "c0ea7c6c7624661f4b7fee87c8275999504d9a1f42d5b666a7a84e0c8902ce38",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/2k/pine_tree_01/pine_tree_01_bark_nor_gl_2k.png"
+   },
+   {
+    "bytes": 9821164,
+    "map": "include",
+    "path": "Assets/ThirdParty/polyhaven/pine_tree_01/textures/pine_tree_01_bark_rough_2k.png",
+    "sha256": "23bd2ea7f94f2885cc0980dfe87e87ba2bc11b31ecfc03d23479bdf222b808d6",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/2k/pine_tree_01/pine_tree_01_bark_rough_2k.png"
+   },
+   {
+    "bytes": 18529439,
+    "map": "include",
+    "path": "Assets/ThirdParty/polyhaven/pine_tree_01/textures/pine_tree_01_trunk_a_diff_2k.png",
+    "sha256": "5913b7176d9bebb50e5c85bf3aaf8d49d6aee5ff2d6620037b3a18298c397e7f",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/2k/pine_tree_01/pine_tree_01_trunk_a_diff_2k.png"
+   },
+   {
+    "bytes": 16308667,
+    "map": "include",
+    "path": "Assets/ThirdParty/polyhaven/pine_tree_01/textures/pine_tree_01_trunk_a_nor_gl_2k.png",
+    "sha256": "108acc38dc02a664f7d4d97f1e0792782ce9b4c998348b9fc6301ca003af4809",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/2k/pine_tree_01/pine_tree_01_trunk_a_nor_gl_2k.png"
+   },
+   {
+    "bytes": 5959672,
+    "map": "include",
+    "path": "Assets/ThirdParty/polyhaven/pine_tree_01/textures/pine_tree_01_trunk_a_rough_2k.png",
+    "sha256": "85ce09c3f6464b84ce3f5a0d8615c2e863ec0172b42531897633c42333984bf5",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/2k/pine_tree_01/pine_tree_01_trunk_a_rough_2k.png"
+   },
+   {
+    "bytes": 17855979,
+    "map": "include",
+    "path": "Assets/ThirdParty/polyhaven/pine_tree_01/textures/pine_tree_01_trunk_b_diff_2k.png",
+    "sha256": "c075d3be47279820f3b56ec905eaa6dc064006930fd1a9a0db0aa246305a739c",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/2k/pine_tree_01/pine_tree_01_trunk_b_diff_2k.png"
+   },
+   {
+    "bytes": 15603340,
+    "map": "include",
+    "path": "Assets/ThirdParty/polyhaven/pine_tree_01/textures/pine_tree_01_trunk_b_nor_gl_2k.png",
+    "sha256": "483384cf2a79f0818a2d7da02b2c03609d485df8f709a6b7960f0b5604f53403",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/2k/pine_tree_01/pine_tree_01_trunk_b_nor_gl_2k.png"
+   },
+   {
+    "bytes": 5739927,
+    "map": "include",
+    "path": "Assets/ThirdParty/polyhaven/pine_tree_01/textures/pine_tree_01_trunk_b_rough_2k.png",
+    "sha256": "aadb282423c2332e0f36ed1c293ecb02c209f72747e40e8f92bc661496c039ce",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/2k/pine_tree_01/pine_tree_01_trunk_b_rough_2k.png"
+   },
+   {
+    "bytes": 19043152,
+    "map": "include",
+    "path": "Assets/ThirdParty/polyhaven/pine_tree_01/textures/pine_tree_01_trunk_c_diff_2k.png",
+    "sha256": "8a8a832d3180c27f36fbf0411641abc843ddf32a79dbd9c07b26a6223d8eea28",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/2k/pine_tree_01/pine_tree_01_trunk_c_diff_2k.png"
+   },
+   {
+    "bytes": 16876318,
+    "map": "include",
+    "path": "Assets/ThirdParty/polyhaven/pine_tree_01/textures/pine_tree_01_trunk_c_nor_gl_2k.png",
+    "sha256": "95d58799892fa855dd03f5e908db6d5ceaf0227eb4f2e2b99077913ad0b06269",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/2k/pine_tree_01/pine_tree_01_trunk_c_nor_gl_2k.png"
+   },
+   {
+    "bytes": 6224900,
+    "map": "include",
+    "path": "Assets/ThirdParty/polyhaven/pine_tree_01/textures/pine_tree_01_trunk_c_rough_2k.png",
+    "sha256": "9617b077a6b453c724dd94bad9faa8efdc4d8e85f62c29f0e236814214d948fb",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/2k/pine_tree_01/pine_tree_01_trunk_c_rough_2k.png"
+   },
+   {
+    "bytes": 10070495,
+    "map": "include",
+    "path": "Assets/ThirdParty/polyhaven/pine_tree_01/textures/pine_tree_01_twig_diff_2k.png",
+    "sha256": "68b4476c8a4272d51aafdfea3805d24984f3a64c22b4794ceea87317b380eb33",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/2k/pine_tree_01/pine_tree_01_twig_diff_2k.png"
+   },
+   {
+    "bytes": 9430327,
+    "map": "include",
+    "path": "Assets/ThirdParty/polyhaven/pine_tree_01/textures/pine_tree_01_twig_nor_gl_2k.png",
+    "sha256": "546a19689795dd28a48f041ae5a4ff4c6273648b2e0d32d40df6b48cdc122b99",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/2k/pine_tree_01/pine_tree_01_twig_nor_gl_2k.png"
+   },
+   {
+    "bytes": 4106318,
+    "map": "include",
+    "path": "Assets/ThirdParty/polyhaven/pine_tree_01/textures/pine_tree_01_twig_rough_2k.png",
+    "sha256": "c10b8c98b159162a07de51ac809237a62bdc39de2ca659cfcf06a57eebf162d2",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/2k/pine_tree_01/pine_tree_01_twig_rough_2k.png"
+   }
+  ],
+  "id": "pine_tree_01",
+  "kind": "model",
+  "license": "CC0-1.0",
+  "name": "Pine Tree 01",
+  "retrieved": "2026-12-20",
+  "role": "木 松",
+  "source": "https://polyhaven.com/a/pine_tree_01"
+ },
+ "reed_roof_03": {
+  "authors": {
+   "Rob Tuytel": "All"
+  },
+  "files": [
+   {
+    "bytes": 2542280,
+    "map": "Diffuse",
+    "path": "Assets/ThirdParty/polyhaven/reed_roof_03/reed_roof_03_Diffuse_2k.jpg",
+    "sha256": "37387ea8ca03608db77a646c605d2c8e43b88c13484df80c8024c0e8a2a53ad5",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/reed_roof_03/reed_roof_03_diff_2k.jpg"
+   },
+   {
+    "bytes": 4762599,
+    "map": "nor_dx",
+    "path": "Assets/ThirdParty/polyhaven/reed_roof_03/reed_roof_03_nor_dx_2k.jpg",
+    "sha256": "13ae2adcc8ec05851895d4f66e285a057492c22a46bb2050cda902931064e9d0",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/reed_roof_03/reed_roof_03_nor_dx_2k.jpg"
+   },
+   {
+    "bytes": 1097697,
+    "map": "arm",
+    "path": "Assets/ThirdParty/polyhaven/reed_roof_03/reed_roof_03_arm_2k.jpg",
+    "sha256": "3ba7842668b4d62479093527de078cb05540637662efcf9398f38e4912e9a9bc",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/reed_roof_03/reed_roof_03_arm_2k.jpg"
+   }
+  ],
+  "id": "reed_roof_03",
+  "kind": "texture",
+  "license": "CC0-1.0",
+  "name": "Reed Roof 03",
+  "retrieved": "2026-12-21",
+  "role": "屋根 葦葺き",
+  "source": "https://polyhaven.com/a/reed_roof_03"
+ },
+ "riet_01": {
+  "authors": {
+   "Rob Tuytel": "All"
+  },
+  "files": [
+   {
+    "bytes": 2630988,
+    "map": "Diffuse",
+    "path": "Assets/ThirdParty/polyhaven/riet_01/riet_01_Diffuse_2k.jpg",
+    "sha256": "75aa1978e4a675d693de0e834689c6dae28bad35af92f32426873a50129864de",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/riet_01/riet_01_diff_2k.jpg"
+   },
+   {
+    "bytes": 1880627,
+    "map": "nor_dx",
+    "path": "Assets/ThirdParty/polyhaven/riet_01/riet_01_nor_dx_2k.jpg",
+    "sha256": "2c32caf4ec93b7e3cf443ecf115911cee037032e46e77d879c38dc979874decf",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/riet_01/riet_01_nor_dx_2k.jpg"
+   },
+   {
+    "bytes": 1494204,
+    "map": "arm",
+    "path": "Assets/ThirdParty/polyhaven/riet_01/riet_01_arm_2k.jpg",
+    "sha256": "de725ae59db2b586ea8bce4f7342693954dd40b33aaba354ae3418644328aeb2",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/riet_01/riet_01_arm_2k.jpg"
+   }
+  ],
+  "id": "riet_01",
+  "kind": "texture",
+  "license": "CC0-1.0",
+  "name": "Riet 01",
+  "retrieved": "2026-12-21",
+  "role": "葦・古い茅(reed)",
+  "source": "https://polyhaven.com/a/riet_01"
+ },
+ "rock_face": {
+  "authors": {
+   "Dario Barresi": "Processing",
+   "Greg Zaal": "Photography"
+  },
+  "files": [
+   {
+    "bytes": 2971109,
+    "map": "Diffuse",
+    "path": "Assets/ThirdParty/polyhaven/rock_face/rock_face_Diffuse_2k.jpg",
+    "sha256": "b989c832327538a9e546cca359417acb9a657d041f300407e8398daaf743f5bc",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/rock_face/rock_face_diff_2k.jpg"
+   },
+   {
+    "bytes": 4119209,
+    "map": "nor_dx",
+    "path": "Assets/ThirdParty/polyhaven/rock_face/rock_face_nor_dx_2k.jpg",
+    "sha256": "618d15ffd8df8ff7720ec38898f252aa942dbe1bf1adfbf392e1b78dcffae116",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/rock_face/rock_face_nor_dx_2k.jpg"
+   },
+   {
+    "bytes": 1596456,
+    "map": "arm",
+    "path": "Assets/ThirdParty/polyhaven/rock_face/rock_face_arm_2k.jpg",
+    "sha256": "7cb37a227ba58b0048289a9032e386656d10190cdf89d90e57625b3ef75a8c7a",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/rock_face/rock_face_arm_2k.jpg"
+   }
+  ],
+  "id": "rock_face",
+  "kind": "texture",
+  "license": "CC0-1.0",
+  "name": "Rock Face",
+  "retrieved": "2026-12-20",
+  "role": "岩肌",
+  "source": "https://polyhaven.com/a/rock_face"
+ },
+ "rock_face_02": {
+  "authors": {
+   "Dario Barresi": "All",
+   "Rico Cilliers": "processing"
+  },
+  "files": [
+   {
+    "bytes": 1131996,
+    "map": "fbx",
+    "path": "Assets/ThirdParty/polyhaven/rock_face_02/rock_face_02_2k.fbx",
+    "sha256": "f8bc96d906e4ebfe5f038da1cd2a492131e14dc35d73639ce8802078c11df580",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/fbx/2k/rock_face_02/rock_face_02_2k.fbx"
+   },
+   {
+    "bytes": 2112157,
+    "map": "include",
+    "path": "Assets/ThirdParty/polyhaven/rock_face_02/textures/rock_face_02_rough_2k.exr",
+    "sha256": "66e7cd410530bf5232298ab5da6eaee6e296fbc05e9924fcf4c2bf67c6ef881d",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/exr/2k/rock_face_02/rock_face_02_rough_2k.exr"
+   },
+   {
+    "bytes": 3399918,
+    "map": "include",
+    "path": "Assets/ThirdParty/polyhaven/rock_face_02/textures/rock_face_02_diff_2k.jpg",
+    "sha256": "928fe2b96672ed5104abbeb5eaa7611ac65218d6b4e392f523549426284e2379",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/rock_face_02/rock_face_02_diff_2k.jpg"
+   },
+   {
+    "bytes": 8285016,
+    "map": "include",
+    "path": "Assets/ThirdParty/polyhaven/rock_face_02/textures/rock_face_02_nor_gl_2k.exr",
+    "sha256": "7a7a8efccf67fb866beedecb10eec69308707dc49c7e761ca24f369c38f67157",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/exr/2k/rock_face_02/rock_face_02_nor_gl_2k.exr"
+   }
+  ],
+  "id": "rock_face_02",
+  "kind": "model",
+  "license": "CC0-1.0",
+  "name": "Rock Face 02",
+  "retrieved": "2026-12-21",
+  "role": "岩 岩肌の地層と苔（V2）",
+  "source": "https://polyhaven.com/a/rock_face_02"
+ },
+ "rock_moss_set_01": {
+  "authors": {
+   "Kless Gyzen": "All"
+  },
+  "files": [
+   {
+    "bytes": 2652988,
+    "map": "fbx",
+    "path": "Assets/ThirdParty/polyhaven/rock_moss_set_01/rock_moss_set_01_2k.fbx",
+    "sha256": "13295e2804070f01a9a3cc06b8927117ad7f814c0c7296346d4bd35e606fd794",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/fbx/2k/rock_moss_set_01/rock_moss_set_01_2k.fbx"
+   },
+   {
+    "bytes": 6882427,
+    "map": "include",
+    "path": "Assets/ThirdParty/polyhaven/rock_moss_set_01/textures/rock_moss_set_01_nor_gl_2k.exr",
+    "sha256": "2cb4ccc16e8099c925c849128e5b3d4e2487f8cb4404f753963859e965f2031f",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/exr/2k/rock_moss_set_01/rock_moss_set_01_nor_gl_2k.exr"
+   },
+   {
+    "bytes": 649415,
+    "map": "include",
+    "path": "Assets/ThirdParty/polyhaven/rock_moss_set_01/textures/rock_moss_set_01_diff_2k.jpg",
+    "sha256": "bdee6da8baba67bd7e85e414e669cd46aab9afaf755114fb5163f0e68775c3d6",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/rock_moss_set_01/rock_moss_set_01_diff_2k.jpg"
+   },
+   {
+    "bytes": 293827,
+    "map": "include",
+    "path": "Assets/ThirdParty/polyhaven/rock_moss_set_01/textures/rock_moss_set_01_rough_2k.jpg",
+    "sha256": "a05a8bd9f2563cf55b738484b894671df7b2391aa02d66451366c5ad38077cd2",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/rock_moss_set_01/rock_moss_set_01_rough_2k.jpg"
+   }
+  ],
+  "id": "rock_moss_set_01",
+  "kind": "model",
+  "license": "CC0-1.0",
+  "name": "Rock Moss Set 01",
+  "retrieved": "2026-12-20",
+  "role": "苔の岩",
+  "source": "https://polyhaven.com/a/rock_moss_set_01"
+ },
+ "rock_moss_set_02": {
+  "authors": {
+   "Kless Gyzen": "All"
+  },
+  "files": [
+   {
+    "bytes": 2106892,
+    "map": "fbx",
+    "path": "Assets/ThirdParty/polyhaven/rock_moss_set_02/rock_moss_set_02_2k.fbx",
+    "sha256": "907fa45729a5638c0374614182b6753c421e3a1efb92676228be07c240d3b70d",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/fbx/2k/rock_moss_set_02/rock_moss_set_02_2k.fbx"
+   },
+   {
+    "bytes": 750955,
+    "map": "include",
+    "path": "Assets/ThirdParty/polyhaven/rock_moss_set_02/textures/rock_moss_set_02_diff_2k.jpg",
+    "sha256": "796cbab6ee2708f443f5a57e9081ac8747c703ab035e9cf3a438147bcde187f0",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/rock_moss_set_02/rock_moss_set_02_diff_2k.jpg"
+   },
+   {
+    "bytes": 7647846,
+    "map": "include",
+    "path": "Assets/ThirdParty/polyhaven/rock_moss_set_02/textures/rock_moss_set_02_nor_gl_2k.exr",
+    "sha256": "143fe4425fc320cf0af0b3212c2a88d567fbc5b7559eaf2d4417686edb5ca469",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/exr/2k/rock_moss_set_02/rock_moss_set_02_nor_gl_2k.exr"
+   },
+   {
+    "bytes": 501755,
+    "map": "include",
+    "path": "Assets/ThirdParty/polyhaven/rock_moss_set_02/textures/rock_moss_set_02_rough_2k.jpg",
+    "sha256": "89a178fc23de0c3df2f316a869bcd74a3c17bc646405a3ba66e4c6c51230a9e6",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/rock_moss_set_02/rock_moss_set_02_rough_2k.jpg"
+   }
+  ],
+  "id": "rock_moss_set_02",
+  "kind": "model",
+  "license": "CC0-1.0",
+  "name": "Rock Moss Set 02",
+  "retrieved": "2026-12-21",
+  "role": "苔の岩",
+  "source": "https://polyhaven.com/a/rock_moss_set_02"
+ },
+ "rock_wall_03": {
+  "authors": {
+   "Charlotte Baglioni": "Photography",
+   "Dario Barresi": "Processing"
+  },
+  "files": [
+   {
+    "bytes": 3247643,
+    "map": "Diffuse",
+    "path": "Assets/ThirdParty/polyhaven/rock_wall_03/rock_wall_03_Diffuse_2k.jpg",
+    "sha256": "2fd8496986659dac6c9fa82b9f9b46830c9e627dd74e311a480070225cbe1f5f",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/rock_wall_03/rock_wall_03_diff_2k.jpg"
+   },
+   {
+    "bytes": 4384922,
+    "map": "nor_dx",
+    "path": "Assets/ThirdParty/polyhaven/rock_wall_03/rock_wall_03_nor_dx_2k.jpg",
+    "sha256": "9bb382588747f53fd4c0fcbcc42f76d0ea0f811da801f82793bee66349f67cb0",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/rock_wall_03/rock_wall_03_nor_dx_2k.jpg"
+   },
+   {
+    "bytes": 2192985,
+    "map": "arm",
+    "path": "Assets/ThirdParty/polyhaven/rock_wall_03/rock_wall_03_arm_2k.jpg",
+    "sha256": "143af9b711b09aa334108533139e137e959652ae5ffc8da181be9c2ace94d9c4",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/rock_wall_03/rock_wall_03_arm_2k.jpg"
+   }
+  ],
+  "id": "rock_wall_03",
+  "kind": "texture",
+  "license": "CC0-1.0",
+  "name": "Rock Wall 03",
+  "retrieved": "2026-12-21",
+  "role": "石垣 不規則な石（V2）",
+  "source": "https://polyhaven.com/a/rock_wall_03"
+ },
+ "rocky_terrain_02": {
+  "authors": {
+   "Amal Kumar": "All"
+  },
+  "files": [
+   {
+    "bytes": 3232826,
+    "map": "Diffuse",
+    "path": "Assets/ThirdParty/polyhaven/rocky_terrain_02/rocky_terrain_02_Diffuse_2k.jpg",
+    "sha256": "9b042fe0618ffbc3650592456d7d8d265ba9a1cb5ce802f5f1d86b7ee79508a1",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/rocky_terrain_02/rocky_terrain_02_diff_2k.jpg"
+   },
+   {
+    "bytes": 4146793,
+    "map": "nor_dx",
+    "path": "Assets/ThirdParty/polyhaven/rocky_terrain_02/rocky_terrain_02_nor_dx_2k.jpg",
+    "sha256": "6a27e05ee713ef1d76485c11f27c1f861abab063bc1d4ba6719c85545bf886d9",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/rocky_terrain_02/rocky_terrain_02_nor_dx_2k.jpg"
+   },
+   {
+    "bytes": 1960945,
+    "map": "arm",
+    "path": "Assets/ThirdParty/polyhaven/rocky_terrain_02/rocky_terrain_02_arm_2k.jpg",
+    "sha256": "8d658c2836ca4b8e436b29cc4b909ac273289f689cd064c459d7e9ae0d554789",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/rocky_terrain_02/rocky_terrain_02_arm_2k.jpg"
+   }
+  ],
+  "id": "rocky_terrain_02",
+  "kind": "texture",
+  "license": "CC0-1.0",
+  "name": "Rocky Terrain 02",
+  "retrieved": "2026-12-20",
+  "role": "岩の地面",
+  "source": "https://polyhaven.com/a/rocky_terrain_02"
+ },
+ "rocky_trail": {
+  "authors": {
+   "Amal Kumar": "All"
+  },
+  "files": [
+   {
+    "bytes": 4208713,
+    "map": "Diffuse",
+    "path": "Assets/ThirdParty/polyhaven/rocky_trail/rocky_trail_Diffuse_2k.jpg",
+    "sha256": "5434c6377a0b74be356c6f1f0a13842a38111a3dcec9934bf74f7c6f6396c54b",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/rocky_trail/rocky_trail_diff_2k.jpg"
+   },
+   {
+    "bytes": 5527251,
+    "map": "nor_dx",
+    "path": "Assets/ThirdParty/polyhaven/rocky_trail/rocky_trail_nor_dx_2k.jpg",
+    "sha256": "197847bd8b96598a5b2bc6a8d696450872ec55f464e21d3d3453d9fda0c58f79",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/rocky_trail/rocky_trail_nor_dx_2k.jpg"
+   },
+   {
+    "bytes": 3986946,
+    "map": "arm",
+    "path": "Assets/ThirdParty/polyhaven/rocky_trail/rocky_trail_arm_2k.jpg",
+    "sha256": "cb3ec682ee4fc1d95b6d0a05dadcb03a0438f73ed0d7bb55b205c2c84d29dbef",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/rocky_trail/rocky_trail_arm_2k.jpg"
+   }
+  ],
+  "id": "rocky_trail",
+  "kind": "texture",
+  "license": "CC0-1.0",
+  "name": "Rocky Trail",
+  "retrieved": "2026-12-21",
+  "role": "地面 石まじりの山道（V2）",
+  "source": "https://polyhaven.com/a/rocky_trail"
+ },
+ "roof_09": {
+  "authors": {
+   "Rob Tuytel": "All"
+  },
+  "files": [
+   {
+    "bytes": 2059711,
+    "map": "Diffuse",
+    "path": "Assets/ThirdParty/polyhaven/roof_09/roof_09_Diffuse_2k.jpg",
+    "sha256": "09c72186e2787dc4b77c21386eb2e2bf0349354af4747c6343c5aa344451601d",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/roof_09/roof_09_diff_2k.jpg"
+   },
+   {
+    "bytes": 1012312,
+    "map": "nor_dx",
+    "path": "Assets/ThirdParty/polyhaven/roof_09/roof_09_nor_dx_2k.jpg",
+    "sha256": "4fe95d8b16160752df65596aa2e860649a3aea8f37b7a3539526a12b4b3008dc",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/roof_09/roof_09_nor_dx_2k.jpg"
+   },
+   {
+    "bytes": 1059238,
+    "map": "arm",
+    "path": "Assets/ThirdParty/polyhaven/roof_09/roof_09_arm_2k.jpg",
+    "sha256": "e2b871754fbd10d21b41a1d8a4239d7f50d7a0270e9e4e3da809d674b86b5052",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/roof_09/roof_09_arm_2k.jpg"
+   }
+  ],
+  "id": "roof_09",
+  "kind": "texture",
+  "license": "CC0-1.0",
+  "name": "Roof 09",
+  "retrieved": "2026-12-21",
+  "role": "屋根 瓦の欠けと汚れ（V2）",
+  "source": "https://polyhaven.com/a/roof_09"
+ },
+ "roof_planks": {
+  "authors": {
+   "Rob Tuytel": "All"
+  },
+  "files": [
+   {
+    "bytes": 2384072,
+    "map": "Diffuse",
+    "path": "Assets/ThirdParty/polyhaven/roof_planks/roof_planks_Diffuse_2k.jpg",
+    "sha256": "5865ef77c2555691e9e01709a9d0d30f23c46bda238d65ef5f8faac1b91abc9f",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/roof_planks/roof_planks_diff_2k.jpg"
+   },
+   {
+    "bytes": 1993382,
+    "map": "nor_dx",
+    "path": "Assets/ThirdParty/polyhaven/roof_planks/roof_planks_nor_dx_2k.jpg",
+    "sha256": "2637a8a98839da900ec2f89be9b77aea4320acc715cc55047ab68e9a17fc8cb3",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/roof_planks/roof_planks_nor_dx_2k.jpg"
+   },
+   {
+    "bytes": 1433094,
+    "map": "arm",
+    "path": "Assets/ThirdParty/polyhaven/roof_planks/roof_planks_arm_2k.jpg",
+    "sha256": "9297e88cfe7009be124aed9034999c603039f83f999f426b651bc33188923e92",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/roof_planks/roof_planks_arm_2k.jpg"
+   }
+  ],
+  "id": "roof_planks",
+  "kind": "texture",
+  "license": "CC0-1.0",
+  "name": "Roof Planks",
+  "retrieved": "2026-12-20",
+  "role": "屋根 板葺き",
+  "source": "https://polyhaven.com/a/roof_planks"
+ },
+ "sand_03": {
+  "authors": {
+   "Charlotte Baglioni": "All"
+  },
+  "files": [
+   {
+    "bytes": 3353581,
+    "map": "Diffuse",
+    "path": "Assets/ThirdParty/polyhaven/sand_03/sand_03_Diffuse_2k.jpg",
+    "sha256": "538453033d28a64c671b89389a6ee904184af18d365adb5a15d5ea9e1eb5705b",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/sand_03/sand_03_diff_2k.jpg"
+   },
+   {
+    "bytes": 3652385,
+    "map": "nor_dx",
+    "path": "Assets/ThirdParty/polyhaven/sand_03/sand_03_nor_dx_2k.jpg",
+    "sha256": "72728751551281a89a9076a8a1129da9c036e5eb0b1e8bed806589cc3805b54e",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/sand_03/sand_03_nor_dx_2k.jpg"
+   },
+   {
+    "bytes": 2454594,
+    "map": "arm",
+    "path": "Assets/ThirdParty/polyhaven/sand_03/sand_03_arm_2k.jpg",
+    "sha256": "ceb075a91634f980a3956ebe4edfc3d748e3211ed19bf843612021662b32ee2f",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/sand_03/sand_03_arm_2k.jpg"
+   }
+  ],
+  "id": "sand_03",
+  "kind": "texture",
+  "license": "CC0-1.0",
+  "name": "Sand 03",
+  "retrieved": "2026-12-21",
+  "role": "地面 砂浜の細かな波紋（V2）",
+  "source": "https://polyhaven.com/a/sand_03"
+ },
+ "sandy_gravel_02": {
+  "authors": {
+   "Dario Barresi": "All"
+  },
+  "files": [
+   {
+    "bytes": 4097984,
+    "map": "Diffuse",
+    "path": "Assets/ThirdParty/polyhaven/sandy_gravel_02/sandy_gravel_02_Diffuse_2k.jpg",
+    "sha256": "db0d563089e4a4e2f6da0172297168718c9bd4413ff7912f0180bfda33b8c2b3",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/sandy_gravel_02/sandy_gravel_02_diff_2k.jpg"
+   },
+   {
+    "bytes": 5311442,
+    "map": "nor_dx",
+    "path": "Assets/ThirdParty/polyhaven/sandy_gravel_02/sandy_gravel_02_nor_dx_2k.jpg",
+    "sha256": "1216bbfdfe7752bb48ac0574cb936853dc5ffa791f226dbd7fd9ebb1343c5f3d",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/sandy_gravel_02/sandy_gravel_02_nor_dx_2k.jpg"
+   },
+   {
+    "bytes": 3510676,
+    "map": "arm",
+    "path": "Assets/ThirdParty/polyhaven/sandy_gravel_02/sandy_gravel_02_arm_2k.jpg",
+    "sha256": "0279eea78d3f9dc3edce3631a082d662d144fb2810ad0e8a36d20028f236c3c5",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/sandy_gravel_02/sandy_gravel_02_arm_2k.jpg"
+   }
+  ],
+  "id": "sandy_gravel_02",
+  "kind": "texture",
+  "license": "CC0-1.0",
+  "name": "Sandy Gravel 02",
+  "retrieved": "2026-12-21",
+  "role": "地面 乾いた砂利まじりの土の道（V2）",
+  "source": "https://polyhaven.com/a/sandy_gravel_02"
+ },
+ "shrub_01": {
+  "authors": {
+   "Rico Cilliers": "All"
+  },
+  "files": [
+   {
+    "bytes": 4655388,
+    "map": "fbx",
+    "path": "Assets/ThirdParty/polyhaven/shrub_01/shrub_01_2k.fbx",
+    "sha256": "8244f46a273456ec69d2f31e45b8491c88acc0af5a57f23a5348bcf9becab508",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/fbx/2k/shrub_01/shrub_01_2k.fbx"
+   },
+   {
+    "bytes": 5715155,
+    "map": "include",
+    "path": "Assets/ThirdParty/polyhaven/shrub_01/textures/shrub_01_nor_gl_2k.exr",
+    "sha256": "0add556fb562a5a0058c081d52142d155e37b68f289d5f29f9c2c2d2edf3e350",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/exr/2k/shrub_01/shrub_01_nor_gl_2k.exr"
+   },
+   {
+    "bytes": 1073448,
+    "map": "include",
+    "path": "Assets/ThirdParty/polyhaven/shrub_01/textures/shrub_01_rough_2k.exr",
+    "sha256": "15db0d4fb7c5daf62a33b51e8de1d2c69d25dfa5d2eedea1fae9b27c527824ca",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/exr/2k/shrub_01/shrub_01_rough_2k.exr"
+   },
+   {
+    "bytes": 1651989,
+    "map": "include",
+    "path": "Assets/ThirdParty/polyhaven/shrub_01/textures/shrub_01_diff_2k.jpg",
+    "sha256": "d464a823982b28832a92d3edacc62461adfb3f99117829127e79eb253051e940",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/shrub_01/shrub_01_diff_2k.jpg"
+   },
+   {
+    "bytes": 2922748,
+    "map": "include",
+    "path": "Assets/ThirdParty/polyhaven/shrub_01/textures/shrub_01_disp_2k.png",
+    "sha256": "d398d37c70bfd66c3bd21f6001150dccff28883b786e3a2afbec2eafb8412fbc",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/2k/shrub_01/shrub_01_disp_2k.png"
+   },
+   {
+    "bytes": 297762,
+    "map": "include",
+    "path": "Assets/ThirdParty/polyhaven/shrub_01/textures/shrub_01_alpha_2k.png",
+    "sha256": "238e65642075a5317d5a68b509dfef4f369fd6e76b84528bc37eac95587edd24",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/2k/shrub_01/shrub_01_alpha_2k.png"
+   }
+  ],
+  "id": "shrub_01",
+  "kind": "model",
+  "license": "CC0-1.0",
+  "name": "Shrub 01",
+  "retrieved": "2026-12-20",
+  "role": "低木",
+  "source": "https://polyhaven.com/a/shrub_01"
+ },
+ "shrub_02": {
+  "authors": {
+   "Rico Cilliers": "All"
+  },
+  "files": [
+   {
+    "bytes": 832300,
+    "map": "fbx",
+    "path": "Assets/ThirdParty/polyhaven/shrub_02/shrub_02_2k.fbx",
+    "sha256": "3199734fcfdc382cc4cedbf17f8a95490993e9b9de9f8f63f57174e5068c288e",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/fbx/2k/shrub_02/shrub_02_2k.fbx"
+   },
+   {
+    "bytes": 975541,
+    "map": "include",
+    "path": "Assets/ThirdParty/polyhaven/shrub_02/textures/shrub_02_rough_2k.exr",
+    "sha256": "3d063014b5b52fb242bb55bc5f3521e3f36a0cadb7b887d24c9f596dcdfb5eef",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/exr/2k/shrub_02/shrub_02_rough_2k.exr"
+   },
+   {
+    "bytes": 3565485,
+    "map": "include",
+    "path": "Assets/ThirdParty/polyhaven/shrub_02/textures/shrub_02_nor_gl_2k.exr",
+    "sha256": "2700ab1641f18605eabd04b69335560d7a6241916b63e6601577ef1802b8c5c6",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/exr/2k/shrub_02/shrub_02_nor_gl_2k.exr"
+   },
+   {
+    "bytes": 33820,
+    "map": "include",
+    "path": "Assets/ThirdParty/polyhaven/shrub_02/textures/shrub_02_mask_2k.png",
+    "sha256": "981e6acf153cc1732751b0742ab372f8c1f77e72f386033b66f44eef4b024c11",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/2k/shrub_02/shrub_02_mask_2k.png"
+   },
+   {
+    "bytes": 1319985,
+    "map": "include",
+    "path": "Assets/ThirdParty/polyhaven/shrub_02/textures/shrub_02_diff_2k.jpg",
+    "sha256": "ac1f0a16eef67a6e4884f3a5e913d7562f310c7a7a73d1f6039fbcd120445ca5",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/shrub_02/shrub_02_diff_2k.jpg"
+   },
+   {
+    "bytes": 198771,
+    "map": "include",
+    "path": "Assets/ThirdParty/polyhaven/shrub_02/textures/shrub_02_alpha_2k.png",
+    "sha256": "e4b3970611262ab4869794bba127067774d0cdc4b7b6beb3293153f9eeeff72c",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/2k/shrub_02/shrub_02_alpha_2k.png"
+   }
+  ],
+  "id": "shrub_02",
+  "kind": "model",
+  "license": "CC0-1.0",
+  "name": "Shrub 02",
+  "retrieved": "2026-12-20",
+  "role": "低木",
+  "source": "https://polyhaven.com/a/shrub_02"
+ },
+ "shrub_04": {
+  "authors": {
+   "Rico Cilliers": "All"
+  },
+  "files": [
+   {
+    "bytes": 852556,
+    "map": "fbx",
+    "path": "Assets/ThirdParty/polyhaven/shrub_04/shrub_04_2k.fbx",
+    "sha256": "bb07591834364e3de8898c4dee76b77ca5c45916d497f2e1fa146a5f9ce22d1b",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/fbx/2k/shrub_04/shrub_04_2k.fbx"
+   },
+   {
+    "bytes": 2998775,
+    "map": "include",
+    "path": "Assets/ThirdParty/polyhaven/shrub_04/textures/shrub_04_nor_gl_2k.exr",
+    "sha256": "84234b8e698a4f355877722c755adaa4d53f37b5f7be81d2bd2d8d38fa657adb",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/exr/2k/shrub_04/shrub_04_nor_gl_2k.exr"
+   },
+   {
+    "bytes": 91048,
+    "map": "include",
+    "path": "Assets/ThirdParty/polyhaven/shrub_04/textures/shrub_04_alpha_2k.png",
+    "sha256": "6c30e2ffb781b3d54b246a2b1f9bf128e0c814fa9314b8d842e253f4914ac4de",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/2k/shrub_04/shrub_04_alpha_2k.png"
+   },
+   {
+    "bytes": 19483,
+    "map": "include",
+    "path": "Assets/ThirdParty/polyhaven/shrub_04/textures/shrub_04_mask_2k.png",
+    "sha256": "1dab74521b98685653257259897d0ea2062a2f9f34f493b23300537d5ccced64",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/2k/shrub_04/shrub_04_mask_2k.png"
+   },
+   {
+    "bytes": 1202317,
+    "map": "include",
+    "path": "Assets/ThirdParty/polyhaven/shrub_04/textures/shrub_04_diff_2k.jpg",
+    "sha256": "a45e95f3c78c31a1d411c58232089bd472bb31ebe146ba4237c3f1a930f49fc9",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/shrub_04/shrub_04_diff_2k.jpg"
+   },
+   {
+    "bytes": 841015,
+    "map": "include",
+    "path": "Assets/ThirdParty/polyhaven/shrub_04/textures/shrub_04_rough_2k.exr",
+    "sha256": "7926caa1d9b61ac8ac9ad4a6561684f9ddb29b081f2dcd7b0bd3defb106b481a",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/exr/2k/shrub_04/shrub_04_rough_2k.exr"
+   }
+  ],
+  "id": "shrub_04",
+  "kind": "model",
+  "license": "CC0-1.0",
+  "name": "Shrub 04",
+  "retrieved": "2026-12-21",
+  "role": "低木",
+  "source": "https://polyhaven.com/a/shrub_04"
+ },
+ "sparse_grass": {
+  "authors": {
+   "Amal Kumar": "All"
+  },
+  "files": [
+   {
+    "bytes": 3733797,
+    "map": "Diffuse",
+    "path": "Assets/ThirdParty/polyhaven/sparse_grass/sparse_grass_Diffuse_2k.jpg",
+    "sha256": "3b655de96161164bf2324e136b3409ad8417c9f94750bc008e9c93ee507c2fac",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/sparse_grass/sparse_grass_diff_2k.jpg"
+   },
+   {
+    "bytes": 5862886,
+    "map": "nor_dx",
+    "path": "Assets/ThirdParty/polyhaven/sparse_grass/sparse_grass_nor_dx_2k.jpg",
+    "sha256": "333514bb0832a784f40362f16941e1889e078f06776a9162908da1ec2d898677",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/sparse_grass/sparse_grass_nor_dx_2k.jpg"
+   },
+   {
+    "bytes": 3835537,
+    "map": "arm",
+    "path": "Assets/ThirdParty/polyhaven/sparse_grass/sparse_grass_arm_2k.jpg",
+    "sha256": "f498dcdbfd1c29b6c36232fc56e69d467be7d6d1d180d2a294138d9c725d6b66",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/sparse_grass/sparse_grass_arm_2k.jpg"
+   }
+  ],
+  "id": "sparse_grass",
+  "kind": "texture",
+  "license": "CC0-1.0",
+  "name": "Sparse Grass",
+  "retrieved": "2026-12-20",
+  "role": "地面 まばらな草",
+  "source": "https://polyhaven.com/a/sparse_grass"
+ },
+ "stone_pathway": {
+  "authors": {
+   "Amal Kumar": "All"
+  },
+  "files": [
+   {
+    "bytes": 2776151,
+    "map": "Diffuse",
+    "path": "Assets/ThirdParty/polyhaven/stone_pathway/stone_pathway_Diffuse_2k.jpg",
+    "sha256": "54a1bd75dc946ef04315d30a49498762ab0f5766fd9248e1d8dbb03be40ae492",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/stone_pathway/stone_pathway_diff_2k.jpg"
+   },
+   {
+    "bytes": 3708729,
+    "map": "nor_dx",
+    "path": "Assets/ThirdParty/polyhaven/stone_pathway/stone_pathway_nor_dx_2k.jpg",
+    "sha256": "b01a9a4c292669906262617bf11ca67f031effab9a2e142ebe17d63e9a18a9b0",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/stone_pathway/stone_pathway_nor_dx_2k.jpg"
+   },
+   {
+    "bytes": 2470184,
+    "map": "arm",
+    "path": "Assets/ThirdParty/polyhaven/stone_pathway/stone_pathway_arm_2k.jpg",
+    "sha256": "1ce3bb89dde20e0846b7a81d113f8cb78b6b6e4771d01fe04f3feab93d271438",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/stone_pathway/stone_pathway_arm_2k.jpg"
+   }
+  ],
+  "id": "stone_pathway",
+  "kind": "texture",
+  "license": "CC0-1.0",
+  "name": "Stone Pathway",
+  "retrieved": "2026-12-20",
+  "role": "石畳の道",
+  "source": "https://polyhaven.com/a/stone_pathway"
+ },
+ "stony_dirt_path": {
+  "authors": {
+   "eye-candy.xyz": "All"
+  },
+  "files": [
+   {
+    "bytes": 4722246,
+    "map": "Diffuse",
+    "path": "Assets/ThirdParty/polyhaven/stony_dirt_path/stony_dirt_path_Diffuse_2k.jpg",
+    "sha256": "9c35b98628c17382b3a494ae15f17f95410edcaaac2e5922e50e5878f98d4a20",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/stony_dirt_path/stony_dirt_path_diff_2k.jpg"
+   },
+   {
+    "bytes": 5851004,
+    "map": "nor_dx",
+    "path": "Assets/ThirdParty/polyhaven/stony_dirt_path/stony_dirt_path_nor_dx_2k.jpg",
+    "sha256": "8afac071a3c94296eb17b2037716f900f97e40b2679aad4c5603b2a6670b6d9f",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/stony_dirt_path/stony_dirt_path_nor_dx_2k.jpg"
+   },
+   {
+    "bytes": 3472069,
+    "map": "arm",
+    "path": "Assets/ThirdParty/polyhaven/stony_dirt_path/stony_dirt_path_arm_2k.jpg",
+    "sha256": "6b8dcf5c01623d83a0e4902e398367c0cd37193aba4593007d7201606959bd00",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/stony_dirt_path/stony_dirt_path_arm_2k.jpg"
+   }
+  ],
+  "id": "stony_dirt_path",
+  "kind": "texture",
+  "license": "CC0-1.0",
+  "name": "Stony Dirt Path",
+  "retrieved": "2026-12-20",
+  "role": "道 石まじりの土",
+  "source": "https://polyhaven.com/a/stony_dirt_path"
+ },
+ "thatch_roof_angled": {
+  "authors": {
+   "Dimitrios Savva": "Photography",
+   "Rob Tuytel": "Processing"
+  },
+  "files": [
+   {
+    "bytes": 3225496,
+    "map": "Diffuse",
+    "path": "Assets/ThirdParty/polyhaven/thatch_roof_angled/thatch_roof_angled_Diffuse_2k.jpg",
+    "sha256": "dd544436986e9be6ae80996fbd132c67b38c81e8ed1b7c4384a961efe87460b7",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/thatch_roof_angled/thatch_roof_angled_diff_2k.jpg"
+   },
+   {
+    "bytes": 5034421,
+    "map": "nor_dx",
+    "path": "Assets/ThirdParty/polyhaven/thatch_roof_angled/thatch_roof_angled_nor_dx_2k.jpg",
+    "sha256": "179a2c55d72b989f8bdfd73cb3516821d698589f6d4aa0c09f95770ba1841b1c",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/thatch_roof_angled/thatch_roof_angled_nor_dx_2k.jpg"
+   },
+   {
+    "bytes": 3201145,
+    "map": "arm",
+    "path": "Assets/ThirdParty/polyhaven/thatch_roof_angled/thatch_roof_angled_arm_2k.jpg",
+    "sha256": "1d843bd2cf4476d1ae00c55a5d43a8a29a2dbc6e2215779bb51cee957f5893e7",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/thatch_roof_angled/thatch_roof_angled_arm_2k.jpg"
+   }
+  ],
+  "id": "thatch_roof_angled",
+  "kind": "texture",
+  "license": "CC0-1.0",
+  "name": "Thatch Roof Angled",
+  "retrieved": "2026-12-20",
+  "role": "屋根 茅葺き",
+  "source": "https://polyhaven.com/a/thatch_roof_angled"
+ },
+ "tree_small_02": {
+  "authors": {
+   "Rico Cilliers": "All"
+  },
+  "files": [
+   {
+    "bytes": 75484924,
+    "map": "fbx",
+    "path": "Assets/ThirdParty/polyhaven/tree_small_02/tree_small_02_2k.fbx",
+    "sha256": "36c41b0ca3845a5aa937fa60fb6340fbc868bb2640f828f6f12aeee907cbd34d",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/fbx/2k/tree_small_02/tree_small_02_2k.fbx"
+   },
+   {
+    "bytes": 2714537,
+    "map": "include",
+    "path": "Assets/ThirdParty/polyhaven/tree_small_02/textures/tree_small_02_branch_diff_2k.png",
+    "sha256": "553d0cdbc12b63be3bd85756713f95bec5cdf8cc57dae74d3f19d8df13ac126c",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/2k/tree_small_02/tree_small_02_branch_diff_2k.png"
+   },
+   {
+    "bytes": 15596069,
+    "map": "include",
+    "path": "Assets/ThirdParty/polyhaven/tree_small_02/textures/tree_small_02_branch_nor_gl_2k.png",
+    "sha256": "a8aa5f945a5977d82111f1f397a525acb8103d108d86bf09087be4d7d1f976d6",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/2k/tree_small_02/tree_small_02_branch_nor_gl_2k.png"
+   },
+   {
+    "bytes": 835917,
+    "map": "include",
+    "path": "Assets/ThirdParty/polyhaven/tree_small_02/textures/tree_small_02_branch_rough_2k.png",
+    "sha256": "2acfc7ebd7269e65917d0535c463bcf4adf44627b3c34f528e2b1623cb2a5b9c",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/2k/tree_small_02/tree_small_02_branch_rough_2k.png"
+   },
+   {
+    "bytes": 3170612,
+    "map": "include",
+    "path": "Assets/ThirdParty/polyhaven/tree_small_02/textures/tree_small_02_diff_2k.jpg",
+    "sha256": "4ab3210b6ec6bb1181145500bca71d1c1f81ead6baaa8600f5979c2cec50c6a4",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/tree_small_02/tree_small_02_diff_2k.jpg"
+   },
+   {
+    "bytes": 636661,
+    "map": "include",
+    "path": "Assets/ThirdParty/polyhaven/tree_small_02/textures/tree_small_02_leaves_alpha_2k.png",
+    "sha256": "566484c7047ce67af5a4435c1e4da2b773578d73f83ae45dfad0fd442df7b9d5",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/2k/tree_small_02/tree_small_02_leaves_alpha_2k.png"
+   },
+   {
+    "bytes": 7729923,
+    "map": "include",
+    "path": "Assets/ThirdParty/polyhaven/tree_small_02/textures/tree_small_02_leaves_diff_2k.png",
+    "sha256": "da46f05805bbc3b608051b66ee9e2b3705108de3c897ea998ab98e0360dc2b72",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/2k/tree_small_02/tree_small_02_leaves_diff_2k.png"
+   },
+   {
+    "bytes": 18978122,
+    "map": "include",
+    "path": "Assets/ThirdParty/polyhaven/tree_small_02/textures/tree_small_02_leaves_nor_gl_2k.png",
+    "sha256": "01c79158aa9287cc5db2d1c660a578de9d0a1a522877f9ca40c5be6b36bdc7bf",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/2k/tree_small_02/tree_small_02_leaves_nor_gl_2k.png"
+   },
+   {
+    "bytes": 2953248,
+    "map": "include",
+    "path": "Assets/ThirdParty/polyhaven/tree_small_02/textures/tree_small_02_leaves_rough_2k.png",
+    "sha256": "5e7fee2eb56afa1265178bb2bf9267dba12c95149d9e2068adfc1ebf2d44d082",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/2k/tree_small_02/tree_small_02_leaves_rough_2k.png"
+   },
+   {
+    "bytes": 9058409,
+    "map": "include",
+    "path": "Assets/ThirdParty/polyhaven/tree_small_02/textures/tree_small_02_nor_gl_2k.exr",
+    "sha256": "2cba0db5ecc512414822d21f508a7d9df05716e28cec3e185c694ff6e36fd6ce",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/exr/2k/tree_small_02/tree_small_02_nor_gl_2k.exr"
+   },
+   {
+    "bytes": 3573742,
+    "map": "include",
+    "path": "Assets/ThirdParty/polyhaven/tree_small_02/textures/tree_small_02_rough_2k.exr",
+    "sha256": "486cda88e05f1fa0d63a49122b016287d61683921cf60fa465dd0bd53114b092",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/exr/2k/tree_small_02/tree_small_02_rough_2k.exr"
+   }
+  ],
+  "id": "tree_small_02",
+  "kind": "model",
+  "license": "CC0-1.0",
+  "name": "Tree Small 02",
+  "retrieved": "2026-12-20",
+  "role": "木 小さな広葉樹",
+  "source": "https://polyhaven.com/a/tree_small_02"
+ },
+ "tree_stump_01": {
+  "authors": {
+   "Rob Tuytel": "All"
+  },
+  "files": [
+   {
+    "bytes": 2871228,
+    "map": "fbx",
+    "path": "Assets/ThirdParty/polyhaven/tree_stump_01/tree_stump_01_2k.fbx",
+    "sha256": "01182ea4466625445172d9f977461005914ece6b8c547713ce4f9738c296aa9a",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/fbx/2k/tree_stump_01/tree_stump_01_2k.fbx"
+   },
+   {
+    "bytes": 3189746,
+    "map": "include",
+    "path": "Assets/ThirdParty/polyhaven/tree_stump_01/textures/tree_stump_01_diff_2k.jpg",
+    "sha256": "77d5238bc40168bcff0833dcf6510aecea4a2b6746968fed7879c5ca7864e6f5",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/tree_stump_01/tree_stump_01_diff_2k.jpg"
+   },
+   {
+    "bytes": 8915869,
+    "map": "include",
+    "path": "Assets/ThirdParty/polyhaven/tree_stump_01/textures/tree_stump_01_nor_gl_2k.exr",
+    "sha256": "c808512bb1ae42b46824946b5ac2059bc40efe703ee4cb8e1b6430fd3ea03003",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/exr/2k/tree_stump_01/tree_stump_01_nor_gl_2k.exr"
+   },
+   {
+    "bytes": 3649215,
+    "map": "include",
+    "path": "Assets/ThirdParty/polyhaven/tree_stump_01/textures/tree_stump_01_rough_2k.exr",
+    "sha256": "42a51ee8ac39d52c358688d723f9b15ad4802493b79f8bac508aa133b85b6e22",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/exr/2k/tree_stump_01/tree_stump_01_rough_2k.exr"
+   }
+  ],
+  "id": "tree_stump_01",
+  "kind": "model",
+  "license": "CC0-1.0",
+  "name": "Tree Stump 01",
+  "retrieved": "2026-12-20",
+  "role": "切り株",
+  "source": "https://polyhaven.com/a/tree_stump_01"
+ },
+ "tree_stump_02": {
+  "authors": {
+   "Rob Tuytel": "All"
+  },
+  "files": [
+   {
+    "bytes": 4439452,
+    "map": "fbx",
+    "path": "Assets/ThirdParty/polyhaven/tree_stump_02/tree_stump_02_2k.fbx",
+    "sha256": "6d291e6ad6ddcee45cd32c8572b80698bcd0042ff17bebcd062c40adc389d52c",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/fbx/2k/tree_stump_02/tree_stump_02_2k.fbx"
+   },
+   {
+    "bytes": 3435356,
+    "map": "include",
+    "path": "Assets/ThirdParty/polyhaven/tree_stump_02/textures/tree_stump_02_diff_2k.jpg",
+    "sha256": "8078862e35578a8f7ea1e82072cb7e6f5d7f137290c2d0da6c783b3080a782b0",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/tree_stump_02/tree_stump_02_diff_2k.jpg"
+   },
+   {
+    "bytes": 10119788,
+    "map": "include",
+    "path": "Assets/ThirdParty/polyhaven/tree_stump_02/textures/tree_stump_02_nor_gl_2k.exr",
+    "sha256": "bd7d1e181a74454bb2e8320b2e305ddcc171b684e8e02a2a08ab9008f1efda11",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/exr/2k/tree_stump_02/tree_stump_02_nor_gl_2k.exr"
+   },
+   {
+    "bytes": 4119428,
+    "map": "include",
+    "path": "Assets/ThirdParty/polyhaven/tree_stump_02/textures/tree_stump_02_rough_2k.exr",
+    "sha256": "9c9d96fb6dff0fde66d7f4ab8456c94001d0f4703fd3e345621380a4f6da287a",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/exr/2k/tree_stump_02/tree_stump_02_rough_2k.exr"
+   }
+  ],
+  "id": "tree_stump_02",
+  "kind": "model",
+  "license": "CC0-1.0",
+  "name": "Tree Stump 02",
+  "retrieved": "2026-12-21",
+  "role": "切り株 腐食・林床と道端（V2）",
+  "source": "https://polyhaven.com/a/tree_stump_02"
+ },
+ "weathered_planks": {
+  "authors": {
+   "Dario Barresi": "Processing",
+   "Dimitrios Savva": "Photography"
+  },
+  "files": [
+   {
+    "bytes": 2385451,
+    "map": "Diffuse",
+    "path": "Assets/ThirdParty/polyhaven/weathered_planks/weathered_planks_Diffuse_2k.jpg",
+    "sha256": "e763f1257acdfdbb31764c9ec9d480fd4efa5cc008f8b63d73a916d53d938942",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/weathered_planks/weathered_planks_diff_2k.jpg"
+   },
+   {
+    "bytes": 3179060,
+    "map": "nor_dx",
+    "path": "Assets/ThirdParty/polyhaven/weathered_planks/weathered_planks_nor_dx_2k.jpg",
+    "sha256": "c9411c57f375f83952cd01b102d8b5cfccbd179a998eae061b48cae2149d323b",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/weathered_planks/weathered_planks_nor_dx_2k.jpg"
+   },
+   {
+    "bytes": 2296561,
+    "map": "arm",
+    "path": "Assets/ThirdParty/polyhaven/weathered_planks/weathered_planks_arm_2k.jpg",
+    "sha256": "379c785034a890844ac6a88497680a6d8a972d1fe489a8031fab432e007361c4",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/weathered_planks/weathered_planks_arm_2k.jpg"
+   }
+  ],
+  "id": "weathered_planks",
+  "kind": "texture",
+  "license": "CC0-1.0",
+  "name": "Weathered Planks",
+  "retrieved": "2026-12-20",
+  "role": "家 古い板",
+  "source": "https://polyhaven.com/a/weathered_planks"
+ },
+ "weed_plant_02": {
+  "authors": {
+   "Rico Cilliers": "Modeling",
+   "Rob Tuytel": "Photography"
+  },
+  "files": [
+   {
+    "bytes": 377244,
+    "map": "fbx",
+    "path": "Assets/ThirdParty/polyhaven/weed_plant_02/weed_plant_02_2k.fbx",
+    "sha256": "a52bc1420f3adc88574c07cd8c48bbbcb072164516204bf34fcd2a44a5f1744e",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/fbx/2k/weed_plant_02/weed_plant_02_2k.fbx"
+   },
+   {
+    "bytes": 5631811,
+    "map": "include",
+    "path": "Assets/ThirdParty/polyhaven/weed_plant_02/textures/weed_plant_02_nor_gl_2k.exr",
+    "sha256": "4942276b9529857d9e3e592f212be73022d0268f419504621486ca88a8c56b69",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/exr/2k/weed_plant_02/weed_plant_02_nor_gl_2k.exr"
+   },
+   {
+    "bytes": 420666,
+    "map": "include",
+    "path": "Assets/ThirdParty/polyhaven/weed_plant_02/textures/weed_plant_02_alpha_2k.png",
+    "sha256": "8349b29915497305b2e69b45a5f663e37f6c398379514dfb7ffd3003b07827a9",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/2k/weed_plant_02/weed_plant_02_alpha_2k.png"
+   },
+   {
+    "bytes": 1980037,
+    "map": "include",
+    "path": "Assets/ThirdParty/polyhaven/weed_plant_02/textures/weed_plant_02_rough_2k.exr",
+    "sha256": "e04e614e765a0d79f84923f403bf51e58ea2a62c34814db700a71cff0cf0d5e0",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/exr/2k/weed_plant_02/weed_plant_02_rough_2k.exr"
+   },
+   {
+    "bytes": 1566453,
+    "map": "include",
+    "path": "Assets/ThirdParty/polyhaven/weed_plant_02/textures/weed_plant_02_diff_2k.jpg",
+    "sha256": "25e4190cddce367d0e161b24de44873425c2179862faf7878aea49cbdc72c0e7",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/weed_plant_02/weed_plant_02_diff_2k.jpg"
+   }
+  ],
+  "id": "weed_plant_02",
+  "kind": "model",
+  "license": "CC0-1.0",
+  "name": "Weed Plant 02",
+  "retrieved": "2026-12-21",
+  "role": "下草 葉色の変化がある雑草（V2）",
+  "source": "https://polyhaven.com/a/weed_plant_02"
+ },
+ "white_plaster_rough_01": {
+  "authors": {
+   "Rob Tuytel": "All"
+  },
+  "files": [
+   {
+    "bytes": 2771885,
+    "map": "Diffuse",
+    "path": "Assets/ThirdParty/polyhaven/white_plaster_rough_01/white_plaster_rough_01_Diffuse_2k.jpg",
+    "sha256": "194545715b5c03e8715cbedf2f3ae9de164789ad7eb6c7a74a640f6483b0a89d",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/white_plaster_rough_01/white_plaster_rough_01_diff_2k.jpg"
+   },
+   {
+    "bytes": 1159176,
+    "map": "nor_dx",
+    "path": "Assets/ThirdParty/polyhaven/white_plaster_rough_01/white_plaster_rough_01_nor_dx_2k.jpg",
+    "sha256": "748bbea760ac748f07c7130d3330654b02d339dc108e282c8b25f172e3895d8b",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/white_plaster_rough_01/white_plaster_rough_01_nor_dx_2k.jpg"
+   },
+   {
+    "bytes": 1498782,
+    "map": "arm",
+    "path": "Assets/ThirdParty/polyhaven/white_plaster_rough_01/white_plaster_rough_01_arm_2k.jpg",
+    "sha256": "6e1cf382b9793cb7b9479a7f6271671dee3dfd1e49063e10cf2ca5840bd02284",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/white_plaster_rough_01/white_plaster_rough_01_arm_2k.jpg"
+   }
+  ],
+  "id": "white_plaster_rough_01",
+  "kind": "texture",
+  "license": "CC0-1.0",
+  "name": "White Plaster Rough 01",
+  "retrieved": "2026-12-20",
+  "role": "壁 漆喰",
+  "source": "https://polyhaven.com/a/white_plaster_rough_01"
+ },
+ "white_plaster_rough_02": {
+  "authors": {
+   "Rob Tuytel": "All"
+  },
+  "files": [
+   {
+    "bytes": 3015891,
+    "map": "Diffuse",
+    "path": "Assets/ThirdParty/polyhaven/white_plaster_rough_02/white_plaster_rough_02_Diffuse_2k.jpg",
+    "sha256": "36491f4237808049b438cfce7aea34db30e3c2c3e14ee17ff97b1357d7d04f2b",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/white_plaster_rough_02/white_plaster_rough_02_diff_2k.jpg"
+   },
+   {
+    "bytes": 1455463,
+    "map": "nor_dx",
+    "path": "Assets/ThirdParty/polyhaven/white_plaster_rough_02/white_plaster_rough_02_nor_dx_2k.jpg",
+    "sha256": "4955d3b3b2bf8174a53f8cda6e694cb6c54783e9caa7012837a56b6fa7e52a35",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/white_plaster_rough_02/white_plaster_rough_02_nor_dx_2k.jpg"
+   },
+   {
+    "bytes": 1422133,
+    "map": "arm",
+    "path": "Assets/ThirdParty/polyhaven/white_plaster_rough_02/white_plaster_rough_02_arm_2k.jpg",
+    "sha256": "87c97eb6137081ed42d161ef495b5c68b99aa55fd4ef044522e37910e838db04",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/white_plaster_rough_02/white_plaster_rough_02_arm_2k.jpg"
+   }
+  ],
+  "id": "white_plaster_rough_02",
+  "kind": "texture",
+  "license": "CC0-1.0",
+  "name": "White Plaster Rough 02",
+  "retrieved": "2026-12-21",
+  "role": "壁 漆喰風のひび（V2）",
+  "source": "https://polyhaven.com/a/white_plaster_rough_02"
+ }
+}

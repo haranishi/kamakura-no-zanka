@@ -1,0 +1,39 @@
+# Local art, the private world and engine outputs never enter Git.
+Generated/
+Zanka/Binaries/
+Zanka/Content/
+Zanka/DerivedDataCache/
+Zanka/Intermediate/
+Zanka/Saved/
+Zanka/Build/
+*.blend[0-9]*
+*.blend
+*.sln
+*.xcodeproj/
+*.xcworkspace/
+.vs/
+.idea/
+*.wasm
+# 素材と撮影物は手順（Tools・Scripts・Studio）で作り直す。来歴は provenance/ に残す。
+Assets/ThirdParty/
+Assets/Characters/
+Assets/Authored/kit/fbx/
+Assets/Procedural/
+Evidence/stills/
+Evidence/kit_previews/*.png
+Evidence/tmp/
+Evidence/tests/
+Evidence/params.json
+Evidence/inbox/
+# エディタの同時実行を1つにするロック（実行中だけ存在する）
+Evidence/.ue_lock/
+# 私有の世界データから作る試験用の点・保存の見本（座標を含む）
+Evidence/collide_probes.json
+Evidence/save_*.json
+Evidence/python-result.json
+Evidence/scatter_plants.json
+Evidence/scatter_clutter.json
+# 実行のたびに作り直される補助ファイル（絶対パスを含む）
+Tools/_console_runner.py
+__pycache__/
+*.pyc

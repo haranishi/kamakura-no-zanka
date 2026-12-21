@@ -1,0 +1,266 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { inflateSync } from 'node:zlib';
+import { STOPS } from '../../dist/valley/campaign-story.js';
+import { OPENING } from '../../dist/valley/opening-data.js';
+import { getMap, makeStage, readStop } from '../Studio/stage.mjs';
+import { describeWorld, heightField, groundImages } from '../Studio/heightfield.mjs';
+import { exportScene } from '../Studio/export-ue.mjs';
+
+const worlds = process.env.KZ_WORLDS_DIR;
+const real = { skip: !worlds && 'KZ_WORLDS_DIR is unset' };
+const map = 'kamakura-escape';
+const hash = bytes => createHash('sha256').update(bytes).digest('hex');
+const near = (actual, expected, tol = 1e-6) =>
+  assert.ok(Math.abs(actual - expected) <= tol, `${actual} vs ${expected} (±${tol})`);
+
+function scratch(t) {
+  const parent = fileURLToPath(new URL('../Generated/', import.meta.url));
+  mkdirSync(parent, { recursive: true });
+  const dir = mkdtempSync(join(parent, 'stage-test-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  return dir;
+}
+
+test('report missing inputs by name, without absolute paths', async t => {
+  const dir = scratch(t);
+  await assert.rejects(() => getMap(dir, map), /^Error: meta\.json: ENOENT$/);
+  assert.throws(() => readStop({ places: [] }), /浄智寺/);
+  await assert.rejects(() => makeStage(dir, 'suwa'), /kamakura-escape/);
+});
+
+test('resolve story references, objectives, banter and ordered lines', () => {
+  const source = STOPS[0], story = readStop({ places: [{ name: '浄智寺', x: 1, y: 10 }] });
+  assert.equal(story.arrival[0].text, OPENING.lines.op_n1.text);
+  assert.equal(story.exit.lines.at(-1).text, OPENING.lines.op_n4.text);
+  assert.equal(story.points[1].en[1], 4);
+  assert.equal(story.banter.map(b => b.delay).join(), '6,30');
+  const groups = s => [s.travel, s.arrival, ...s.points.map(p => p.lines), s.exit.lines, ...s.banter.map(b => b.lines)];
+  const expected = groups(source).map(lines => lines.map(l => l.ref ? { ...l, text: OPENING.lines[l.ref].text } : l));
+  assert.equal(hash(JSON.stringify(groups(story))), hash(JSON.stringify(expected)));
+  for (const [i, point] of [...source.points, source.exit].entries()) {
+    const p = [...story.points, story.exit][i];
+    assert.equal(p.label, point.label);
+    assert.equal(p.after?.join(), point.after?.join());
+  }
+});
+
+function fixture(values, low = 0, high = 1) {
+  const width = Math.sqrt(values.length);
+  return { meta: { grid: { width, height: width, cell_m: 2 }, height: { min_m: low, max_m: high } },
+    heights: Uint16Array.from(values) };
+}
+
+test('asymmetric centres, clamped borders, Catmull-Rom midpoint and saturation', () => {
+  const src = fixture([1, 2, 3, 4], 0, 65535);
+  const world = describeWorld(src, 9);
+  assert.equal(world.landscape.spacing_m, .5);
+  assert.equal(world.landscape.origin_m.east, -2);
+  const { raw } = heightField(src, 9);
+  const at = (row, col) => (raw.readUInt16LE((row * 9 + col) * 2) - 32768) / 128;
+  assert.equal(at(0, 0), 3);
+  assert.equal(at(0, 8), 1);
+  assert.equal(at(8, 0), 4);
+  assert.equal(at(8, 8), 2);
+  assert.equal(at(2, 6), 1);
+  assert.equal(at(4, 4), 2.5);
+  // Interior samples of x² at 0,1,2,3. Linear interpolation would give 2.5.
+  const parabola = fixture(Array(4).fill([0, 1, 4, 9]).flat(), 0, 65535);
+  assert.equal(heightField(parabola, 5).raw.readUInt16LE(2 * 10), 32768 + 128 * 2.25);
+  const clipped = heightField(fixture([0, 0, 65535, 65535], -300, 300), 2);
+  assert.equal(clipped.clamped, 4);
+  assert.equal(clipped.raw.readUInt16LE(0), 65535);
+  assert.equal(clipped.raw.readUInt16LE(2), 0);
+  assert.throws(() => describeWorld(src, 1), /size/);
+});
+
+function unpack(bytes, size, rgb = false) {
+  assert.equal(bytes.subarray(0, 8).toString('hex'), '89504e470d0a1a0a');
+  assert.equal(bytes.readUInt32BE(16), size);
+  assert.equal(bytes.readUInt32BE(20), size);
+  assert.equal(bytes[24], 8);
+  assert.equal(bytes[25], rgb ? 2 : 0);
+  const chunks = [];
+  for (let i = 8; i < bytes.length;) {
+    const end = i + 8 + bytes.readUInt32BE(i);
+    let crc = 0xffffffff;
+    for (const byte of bytes.subarray(i + 4, end)) {
+      crc ^= byte;
+      for (let bit = 0; bit < 8; bit++) crc = (crc >>> 1) ^ (crc & 1 ? 0xedb88320 : 0);
+    }
+    assert.equal(bytes.readUInt32BE(end), ~crc >>> 0);
+    if (bytes.toString('ascii', i + 4, i + 8) === 'IDAT') chunks.push(bytes.subarray(i + 8, end));
+    i = end + 4;
+  }
+  const pixels = inflateSync(Buffer.concat(chunks));
+  const stride = size * (rgb ? 3 : 1) + 1;
+  assert.equal(pixels.length, stride * size);
+  for (let i = 0; i < size; i++) assert.equal(pixels[i * stride], 0);
+  return (row, col, channel = 0) => pixels[row * stride + 1 + col * (rgb ? 3 : 1) + channel];
+}
+
+test('mask transition spans 2 m, RGB and masks share south-west origin', () => {
+  const data = { ...fixture([0, 0, 0, 0]), surface: Uint8Array.of(7, 2, 4, 3),
+    ground: Uint8Array.of(1,2,3, 4,5,6, 7,8,9, 10,11,12) };
+  const files = new Map(groundImages(data, 9));
+  const soil = unpack(files.get('mask_soil.png'), 9);
+  assert.equal(soil(0, 0), 255);
+  assert.equal(soil(2, 2), 255);
+  assert.equal(soil(2, 4), 128);
+  assert.equal(soil(2, 6), 0);
+  assert.equal(unpack(files.get('mask_riverbed.png'), 9)(0, 8), 255);
+  const rgb = unpack(files.get('ground_color.png'), 1024, true);
+  assert.equal(rgb(0, 0), 7);
+  assert.equal(rgb(0, 1023, 2), 3);
+  assert.equal(rgb(1023, 0, 1), 11);
+});
+
+test('reconstruct filled town, source trees, facility axes, sites and centreline', real, async () => {
+  const s = await makeStage(worlds);
+  const { data, ground, files } = await getMap(worlds);
+  assert.equal(s.schema, 'zanka-scene/1');
+  assert.equal(JSON.parse(files.get('houses.json')).count, 42);
+  assert.equal(s.houses.length, 169);
+  assert.equal(s.trees.length, 12922);
+  assert.equal(s.fires.length, 4);
+  assert.equal(s.facilities.length, 15);
+  assert.equal(s.roads.length, 21);
+  assert.equal(s.rivers[0].xy_m.length, 193);
+  assert.equal(s.lights.houses.length, 123);
+  assert.equal(s.cameras.length, 4);
+  assert.equal(s.cameras[0].bearing, 156);
+  near(s.cameras[1].height, 51.6);
+  near(s.facilities.find(n => n.facility === 'jochiji' && n.part === 'hall').bearing, 53.5, .01);
+  for (const i of [0, 300, 12921]) {
+    const tree = s.trees[i], field = j => files.get('veg_f32.bin').readFloatLE(i * 64 + j * 4);
+    near(tree.east, field(0)); near(tree.north, -field(1)); near(tree.up, field(2));
+    near(Math.sin(tree.bearing * Math.PI / 180), -Math.sin(field(3)));
+    near(tree.thin_rank, field(12));
+  }
+  for (const i of [0, 42, 168]) {
+    const m = data.houses.instances[i].matrix, h = s.houses[i];
+    near(h.east, m[12]); near(h.north, -m[14]);
+    near(Math.sin(h.bearing * Math.PI / 180) * h.scale.east, m[2]);
+    assert.ok(h.house_type && h.roof && h.wall && Number.isFinite(h.up));
+  }
+  const { sites, route } = s;
+  assert.equal(sites.slice(1).map(p => [p.east, p.north].join()).join('|'), '-96,144|-92,1|-113,163');
+  assert.ok(route.length > 120 && route.length < 512);
+  for (const site of sites) {
+    const [e,n,h] = route[site.route_index];
+    near(e, site.east); near(n, site.north); near(h, site.up);
+    assert.ok(site.radius_m > 0);
+  }
+  const trail = data.roads['valley-trail'];
+  assert.equal(trail.width_m, 2);
+  assert.ok(route.some(p => p[3] === trail.width_m));
+  for (const [i, [e,n,h,w]] of route.entries()) {
+    assert.ok([e,n,h,w].every(Number.isFinite) && w >= trail.width_m);
+    assert.ok(ground.walkable(e, -n), 'terrain ' + i);
+    if (!i) continue;
+    const [x,y,z] = route[i - 1], dist = Math.hypot(x-e, y-n);
+    assert.ok(dist > .1 && dist <= 1.6, 'route step ' + i);
+    assert.ok(Math.abs(z-h)/dist < .68, 'grade ' + i);
+  }
+});
+
+test('all eight map stops retain 31 walkable objectives and exits', real, async () => {
+  const maps = STOPS.filter(s => s.map);
+  assert.equal(maps.length, 8);
+  let count = 0;
+  for (const s of maps) {
+    const { data, ground } = await getMap(worlds, s.map);
+    for (const p of [...s.points, s.exit].filter(Boolean)) {
+      const place = data.meta.places.find(q => q.name === p.place);
+      const [e, n] = p.en ?? [place.x, place.y], [de, dn] = p.offset ?? [0, 0];
+      assert.ok(ground.walkable(e + de, -n - dn), s.map + ' ' + p.label);
+      count++;
+    }
+  }
+  assert.equal(count, 31);
+});
+
+test('CLI accepts a custom size and reports a missing optional Web layer', real, async t => {
+  const dir = scratch(t);
+  const cli = fileURLToPath(new URL('../Studio/export-ue.mjs', import.meta.url));
+  const run = (root, out) => spawnSync(process.execPath,
+    [cli, '--worlds', root, '--map', map, '--out', out, '--size', '65'], { encoding: 'utf8' });
+  const out = join(dir, 'small');
+  const ok = run(worlds, out);
+  assert.equal(ok.status, 0, ok.stderr);
+  assert.match(ok.stdout, /65x65 clamped=0/);
+  assert.equal(readFileSync(join(out, 'height_r16.raw')).length, 65 * 65 * 2);
+  unpack(readFileSync(join(out, 'mask_grass.png')), 65);
+  const { files } = await getMap(worlds);
+  mkdirSync(join(dir, map));
+  for (const [name, bytes] of files) {
+    if (name !== 'ground_rgb.bin') writeFileSync(join(dir, map, name), bytes);
+  }
+  const fail = run(dir, join(dir, 'incomplete'));
+  assert.equal(fail.status, 1);
+  assert.match(fail.stderr, /ground_rgb\.bin: ENOENT/);
+  assert.ok(!fail.stderr.includes(dir));
+  assert.ok(!readdirSync(dir).includes('incomplete'));
+});
+
+test('two complete exports match on disk including manifest, orientation and Web heights', real, async t => {
+  const dir = scratch(t);
+  const a = join(dir, 'a'), b = join(dir, 'b');
+  await exportScene({ worlds, map, out: a });
+  await exportScene({ worlds, map, out: b, size: 2017 });
+  const read = name => readFileSync(join(a, name));
+  const scene = JSON.parse(read('scene.json')), manifest = JSON.parse(read('manifest.json'));
+  const { files, data, ground } = await getMap(worlds);
+  assert.equal(manifest.schema, scene.schema);
+  assert.equal(Object.keys(manifest.inputs).length, files.size + 2);
+  for (const [name, bytes] of files) assert.equal(manifest.inputs[name], hash(bytes), name);
+  for (const name of ['campaign-story.js', 'opening-data.js']) {
+    assert.equal(manifest.inputs[name], hash(readFileSync(new URL('../../dist/valley/' + name, import.meta.url))));
+  }
+  const names = readdirSync(a).sort();
+  assert.equal(names.length, 13);
+  assert.equal(names.join(), readdirSync(b).sort().join());
+  for (const name of names) {
+    const bytes = read(name), digest = hash(bytes);
+    assert.equal(bytes.includes('/Users/'), false, name);
+    assert.equal(digest, hash(readFileSync(join(b, name))), name);
+    if (name === 'manifest.json') continue;
+    assert.equal(manifest.outputs[name].bytes, bytes.length);
+    assert.equal(manifest.outputs[name].sha256, digest);
+  }
+  const { height, grid, bounds_m, landscape: l } = scene.world;
+  assert.equal(grid.width, 440); assert.equal(grid.height, 440); assert.equal(grid.cell_m, 2);
+  near(height.min_m, -12, .01); near(height.max_m, 131.98, .01);
+  assert.equal(bounds_m.west, -440); assert.equal(bounds_m.south, -440);
+  assert.equal(bounds_m.east, 440); assert.equal(bounds_m.north, 440);
+  assert.equal(l.size, 2017); assert.equal(l.clamped, 0);
+  near(l.spacing_m, 880 / 2016);
+  const raw = read('height_r16.raw');
+  assert.equal(raw.length, 2 * l.size ** 2);
+  const value = (r,c) => (raw.readUInt16LE(2 * (r * l.size + c)) - 32768) / 128;
+  for (const { east, north } of scene.sites) {
+    const r = Math.round((east - l.origin_m.east) / l.spacing_m);
+    const c = Math.round((north - l.origin_m.north) / l.spacing_m);
+    near(value(r,c), ground.heightAt(east, -north), .3);
+  }
+  const preview = unpack(read('height_preview.png'), l.size);
+  for (const r of [0, 2016]) for (const c of [0, 2016]) {
+    const i = (c === 0 ? 439 : 0) * 440 + (r === 0 ? 0 : 439);
+    near(value(r,c), -16 + data.heights[i] * 216 / 65535, 1/256);
+    near(preview(r,c), data.heights[i] * 255 / 65535, .51);
+  }
+  for (const { mask, code } of scene.surface_classes) {
+    const sample = unpack(read(mask), l.size);
+    const i = data.surface.indexOf(code);
+    assert.ok(i >= 0);
+    const r = Math.round((i % 440 + .5) * 2016 / 440);
+    const c = Math.round((439.5 - Math.floor(i / 440)) * 2016 / 440);
+    assert.ok(sample(r,c) >= 200, mask);
+  }
+  assert.equal(hash(JSON.stringify(scene.story)), hash(JSON.stringify(readStop(data.meta))));
+});

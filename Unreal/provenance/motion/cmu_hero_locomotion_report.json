@@ -1,0 +1,1232 @@
+{
+  "blender": "5.3.1",
+  "passed": false,
+  "clips": {
+    "Run": {
+      "structure": {
+        "reference": "A_hero_CMU_Run.fbx",
+        "root": [
+          "Hips"
+        ],
+        "bones": 24,
+        "meshes": 0,
+        "axes": {
+          "UpAxis": 2,
+          "UpAxisSign": 1,
+          "FrontAxis": 1,
+          "FrontAxisSign": -1,
+          "CoordAxis": 0,
+          "CoordAxisSign": 1
+        },
+        "units": {
+          "UpAxis": 2,
+          "UnitScaleFactor": 1.0,
+          "OriginalUnitScaleFactor": 1.0,
+          "TimeMode": 6
+        },
+        "names_match": true,
+        "hierarchy_matches": true,
+        "reference_transforms_match": true,
+        "axes_units_match": true,
+        "curves": 75,
+        "rotations_and_hips_translation_only": true,
+        "keys_per_curve": [
+          24
+        ],
+        "fps": 30.0,
+        "start_frame": 0.0,
+        "end_frame": 23.0,
+        "stance_toe_yaw_from_positive_x_deg": [
+          9.588638204149902e-05,
+          -0.00023559475084766746
+        ]
+      },
+      "seam": {
+        "max_bone_deg": 0.0,
+        "hips_height_cm": 0.0,
+        "max_matrix_delta": 0.0
+      },
+      "ankles": {
+        "Left": {
+          "contact_frames": [
+            0,
+            4
+          ],
+          "standing_z_m": 0.12467288970947266,
+          "min_z_m": 0.1252698451280594,
+          "min_above_standing_cm": 0.059695541858673096,
+          "stance_z_range_cm": 0.7003366947174072,
+          "stance_xy_drift_cm": 0.00034866249188780785,
+          "min_toe_z_m": 0.024429263547062874,
+          "knee_flexion_min_deg": 7.2526044845581055
+        },
+        "Right": {
+          "contact_frames": [
+            12,
+            16
+          ],
+          "standing_z_m": 0.12407367676496506,
+          "min_z_m": 0.12467382848262787,
+          "min_above_standing_cm": 0.06001517176628113,
+          "stance_z_range_cm": 0.7000237703323364,
+          "stance_xy_drift_cm": 0.00014548975741490722,
+          "min_toe_z_m": 0.024359531700611115,
+          "knee_flexion_min_deg": 10.41777229309082
+        }
+      },
+      "max_rotation_step": {
+        "max_step_deg": 19.813015583627973,
+        "bone": "LeftLeg",
+        "frame": 18
+      },
+      "max_hips_xy_m": 9.610960027828241e-09,
+      "roundtrip_error_m": 4.334989625931485e-06,
+      "max_basis_error": 2.6658177375793457e-05,
+      "bvh": "09_08.bvh",
+      "sha256": "991fe93d5aa15110434a48884847160efc6d5c859e44690322c2c6f9977a02b8",
+      "window": [
+        37,
+        128
+      ],
+      "bvh_hz": 120,
+      "source_distance_m": 2.606462330943954,
+      "hero_leg_m": 0.7163887055985085,
+      "source_leg_m": 0.8598229472269687,
+      "seconds_ratio": 1.0109890109890112,
+      "speed_m_s": 2.8325955610901192,
+      "arm_proportions": {
+        "Left": {
+          "upper_fraction_hero": 0.45915528183698334,
+          "upper_fraction_src": 0.6062743556074542,
+          "elbow_lower_bound_cm": 6.139877761879214
+        },
+        "Right": {
+          "upper_fraction_hero": 0.4833021353860922,
+          "upper_fraction_src": 0.6171839999061605,
+          "elbow_lower_bound_cm": 5.750757638235656
+        }
+      },
+      "raw_speed_m_s": 3.437093183662357,
+      "contact_selection": {
+        "Left": {
+          "bvh_frames": [
+            37.0,
+            52.83,
+            128.0
+          ],
+          "ankle_z_m": [
+            0.09859573841094971,
+            0.09696611762046814,
+            0.07946276664733887
+          ],
+          "forward_m_s": [
+            0.38540440797805786,
+            0.2828823924064636,
+            1.9631940126419067
+          ]
+        },
+        "Right": {
+          "bvh_frames": [
+            84.48,
+            100.3
+          ],
+          "ankle_z_m": [
+            0.0806061327457428,
+            0.11885049194097519
+          ],
+          "forward_m_s": [
+            0.5918484926223755,
+            0.692611038684845
+          ]
+        }
+      },
+      "clip": "A_hero_CMU_Run.fbx",
+      "fbx_sha256": "c4db8737f6549541d6a872495a63e321f3493435c6da09abdd30c7c19f2ae3c1",
+      "frames": 24,
+      "seconds": 0.7666666666666667,
+      "skinned_min_z_cm": 0.05995045229792595,
+      "speed_note": "09_08 の腰の移動距離を脚長比で縮め、23/30 秒で割った。元の周期より約 1.1% 長い。",
+      "fidelity": {
+        "hero_clip": "A_hero_CMU_Run.fbx",
+        "bvh": "09_08.bvh",
+        "window": [
+          37,
+          128
+        ],
+        "phase_shift_fraction": 0.0,
+        "arm_len_m": {
+          "hero": 0.4173,
+          "src": 0.5142
+        },
+        "leg_len_m": {
+          "hero": 0.7161,
+          "src": 0.8614
+        },
+        "effectors": {
+          "handL": {
+            "mean_cm": 2.29,
+            "max_cm": 3.05
+          },
+          "elbowL": {
+            "mean_cm": 8.82,
+            "max_cm": 10.0
+          },
+          "footL": {
+            "mean_cm": 0.78,
+            "max_cm": 3.14
+          },
+          "kneeL": {
+            "mean_cm": 2.26,
+            "max_cm": 3.21
+          },
+          "handR": {
+            "mean_cm": 2.3,
+            "max_cm": 2.51
+          },
+          "elbowR": {
+            "mean_cm": 6.62,
+            "max_cm": 7.6
+          },
+          "footR": {
+            "mean_cm": 0.87,
+            "max_cm": 2.97
+          },
+          "kneeR": {
+            "mean_cm": 2.17,
+            "max_cm": 3.26
+          }
+        },
+        "hand_midline_cross_armlen": {
+          "src": 0.148,
+          "hero": 0.176
+        },
+        "shoulder_line_yaw_range_deg": {
+          "src": 21.9,
+          "hero": 20.7
+        },
+        "hips_height_over_leg": {
+          "src": [
+            0.959,
+            1.092
+          ],
+          "hero": [
+            0.963,
+            1.092
+          ]
+        }
+      },
+      "motion_sheet": {
+        "clip": "A_hero_CMU_Run",
+        "frames": 24,
+        "seconds": 0.767,
+        "fps": 30.0,
+        "hips_z_range_m": [
+          0.8561,
+          0.9352
+        ],
+        "hips_travel_m": 0.0,
+        "hips_travel_lateral_m": 0.0,
+        "stance_back_speed_m_s_left": 2.833,
+        "stance_frames_left": 4,
+        "stance_back_speed_m_s_right": 2.833,
+        "stance_frames_right": 4,
+        "natural_speed_m_s": 2.833,
+        "stance_drift_cm_left": [
+          0.0
+        ],
+        "stance_drift_max_cm_left": 0.0,
+        "stance_drift_cm_right": [
+          0.0
+        ],
+        "stance_drift_max_cm_right": 0.0
+      },
+      "speed_difference_percent": 0.0,
+      "midline_delta": 0.028,
+      "vs_bvh": {
+        "midline": true,
+        "handL": true,
+        "handR": true,
+        "elbowL": false,
+        "elbowR": false,
+        "footL": true,
+        "footR": true,
+        "kneeL": true,
+        "kneeR": true
+      },
+      "checks": {
+        "speed_difference": true,
+        "avgSpeed": true,
+        "Left_drift": true,
+        "Left_height": true,
+        "Right_drift": true,
+        "Right_height": true,
+        "seam": true,
+        "in_place": true,
+        "timing": true,
+        "structure": true,
+        "roundtrip": true,
+        "midline": true,
+        "handL": true,
+        "handR": true,
+        "elbowL": false,
+        "elbowR": false,
+        "footL": true,
+        "footR": true,
+        "kneeL": true,
+        "kneeR": true
+      },
+      "unmet": [
+        "elbowL",
+        "elbowR"
+      ],
+      "passed": false
+    },
+    "Walk": {
+      "structure": {
+        "reference": "A_hero_CMU_Run.fbx",
+        "root": [
+          "Hips"
+        ],
+        "bones": 24,
+        "meshes": 0,
+        "axes": {
+          "UpAxis": 2,
+          "UpAxisSign": 1,
+          "FrontAxis": 1,
+          "FrontAxisSign": -1,
+          "CoordAxis": 0,
+          "CoordAxisSign": 1
+        },
+        "units": {
+          "UpAxis": 2,
+          "UnitScaleFactor": 1.0,
+          "OriginalUnitScaleFactor": 1.0,
+          "TimeMode": 6
+        },
+        "names_match": true,
+        "hierarchy_matches": true,
+        "reference_transforms_match": true,
+        "axes_units_match": true,
+        "curves": 75,
+        "rotations_and_hips_translation_only": true,
+        "keys_per_curve": [
+          36
+        ],
+        "fps": 30.0,
+        "start_frame": 0.0,
+        "end_frame": 35.0,
+        "stance_toe_yaw_from_positive_x_deg": [
+          9.625554230296984e-05,
+          -0.00020496526849456131
+        ]
+      },
+      "seam": {
+        "max_bone_deg": 0.0,
+        "hips_height_cm": 0.0,
+        "max_matrix_delta": 0.0
+      },
+      "ankles": {
+        "Left": {
+          "contact_frames": [
+            0,
+            16
+          ],
+          "standing_z_m": 0.12467288970947266,
+          "min_z_m": 0.1252729445695877,
+          "min_above_standing_cm": 0.06000548601150513,
+          "stance_z_range_cm": 0.700041651725769,
+          "stance_xy_drift_cm": 0.00011328803520882502,
+          "min_toe_z_m": 0.024432305246591568,
+          "knee_flexion_min_deg": 7.252608776092529
+        },
+        "Right": {
+          "contact_frames": [
+            17,
+            33
+          ],
+          "standing_z_m": 0.12407367676496506,
+          "min_z_m": 0.12467371672391891,
+          "min_above_standing_cm": 0.06000399589538574,
+          "stance_z_range_cm": 0.7000081539154053,
+          "stance_xy_drift_cm": 0.00026848798734135926,
+          "min_toe_z_m": 0.024359378963708878,
+          "knee_flexion_min_deg": 7.25042724609375
+        }
+      },
+      "max_rotation_step": {
+        "max_step_deg": 14.515326993841224,
+        "bone": "RightFoot",
+        "frame": 2
+      },
+      "max_hips_xy_m": 1.1980384684306955e-08,
+      "roundtrip_error_m": 5.5591117416042835e-06,
+      "max_basis_error": 1.963973045349121e-05,
+      "bvh": "07_07.bvh",
+      "sha256": "04f8d964aa7c21f60434a5f7d114b2f27756ac91a2ee32f3935b704d025177db",
+      "window": [
+        77,
+        217
+      ],
+      "bvh_hz": 120,
+      "source_distance_m": 1.5161573176354168,
+      "hero_leg_m": 0.7163887055985085,
+      "source_leg_m": 0.8075446833029398,
+      "seconds_ratio": 1.0,
+      "speed_m_s": 1.152868159555364,
+      "arm_proportions": {
+        "Left": {
+          "upper_fraction_hero": 0.45915528183698334,
+          "upper_fraction_src": 0.5966983673822378,
+          "elbow_lower_bound_cm": 5.740232796442893
+        },
+        "Right": {
+          "upper_fraction_hero": 0.4833021353860922,
+          "upper_fraction_src": 0.6079700567541376,
+          "elbow_lower_bound_cm": 5.35498219732953
+        }
+      },
+      "raw_speed_m_s": 1.2995634151160715,
+      "contact_selection": {
+        "Left": {
+          "bvh_frames": [
+            77.0,
+            141.0,
+            217.0
+          ],
+          "ankle_z_m": [
+            0.05068862438201904,
+            0.07482343912124634,
+            0.08447828888893127
+          ],
+          "forward_m_s": [
+            0.5394136905670166,
+            0.15326499938964844,
+            0.651165246963501
+          ]
+        },
+        "Right": {
+          "bvh_frames": [
+            145.0,
+            209.0
+          ],
+          "ankle_z_m": [
+            0.08021557331085205,
+            0.09153583645820618
+          ],
+          "forward_m_s": [
+            0.7813655138015747,
+            0.18795713782310486
+          ]
+        }
+      },
+      "clip": "A_hero_CMU_Walk.fbx",
+      "fbx_sha256": "699ddcce023af85a40d679fec2e35109354bfc8e321adceb339fff8db27994f8",
+      "frames": 36,
+      "seconds": 1.1666666666666667,
+      "skinned_min_z_cm": 0.02191738784313202,
+      "fidelity": {
+        "hero_clip": "A_hero_CMU_Walk.fbx",
+        "bvh": "07_07.bvh",
+        "window": [
+          77,
+          217
+        ],
+        "phase_shift_fraction": 0.0,
+        "arm_len_m": {
+          "hero": 0.4173,
+          "src": 0.4699
+        },
+        "leg_len_m": {
+          "hero": 0.7161,
+          "src": 0.8088
+        },
+        "effectors": {
+          "handL": {
+            "mean_cm": 0.71,
+            "max_cm": 1.13
+          },
+          "elbowL": {
+            "mean_cm": 5.74,
+            "max_cm": 5.78
+          },
+          "footL": {
+            "mean_cm": 1.82,
+            "max_cm": 4.17
+          },
+          "kneeL": {
+            "mean_cm": 2.8,
+            "max_cm": 5.53
+          },
+          "handR": {
+            "mean_cm": 1.0,
+            "max_cm": 3.06
+          },
+          "elbowR": {
+            "mean_cm": 5.38,
+            "max_cm": 5.59
+          },
+          "footR": {
+            "mean_cm": 1.58,
+            "max_cm": 4.49
+          },
+          "kneeR": {
+            "mean_cm": 1.43,
+            "max_cm": 4.08
+          }
+        },
+        "hand_midline_cross_armlen": {
+          "src": 0.001,
+          "hero": -0.016
+        },
+        "shoulder_line_yaw_range_deg": {
+          "src": 23.1,
+          "hero": 22.6
+        },
+        "hips_height_over_leg": {
+          "src": [
+            1.024,
+            1.084
+          ],
+          "hero": [
+            1.0,
+            1.083
+          ]
+        }
+      },
+      "motion_sheet": {
+        "clip": "A_hero_CMU_Walk",
+        "frames": 36,
+        "seconds": 1.167,
+        "fps": 30.0,
+        "hips_z_range_m": [
+          0.8582,
+          0.9004
+        ],
+        "hips_travel_m": 0.0,
+        "hips_travel_lateral_m": 0.0,
+        "stance_back_speed_m_s_left": 1.153,
+        "stance_frames_left": 16,
+        "stance_back_speed_m_s_right": 1.153,
+        "stance_frames_right": 16,
+        "natural_speed_m_s": 1.153,
+        "stance_drift_cm_left": [
+          0.0
+        ],
+        "stance_drift_max_cm_left": 0.0,
+        "stance_drift_cm_right": [
+          0.0
+        ],
+        "stance_drift_max_cm_right": 0.0
+      },
+      "speed_difference_percent": 0.0,
+      "midline_delta": 0.017,
+      "vs_bvh": {
+        "midline": true,
+        "handL": true,
+        "handR": true,
+        "elbowL": false,
+        "elbowR": false,
+        "footL": true,
+        "footR": true,
+        "kneeL": true,
+        "kneeR": true
+      },
+      "checks": {
+        "speed_difference": true,
+        "avgSpeed": true,
+        "Left_drift": true,
+        "Left_height": true,
+        "Right_drift": true,
+        "Right_height": true,
+        "seam": true,
+        "in_place": true,
+        "timing": true,
+        "structure": true,
+        "roundtrip": true,
+        "midline": true,
+        "handL": true,
+        "handR": true,
+        "elbowL": false,
+        "elbowR": false,
+        "footL": true,
+        "footR": true,
+        "kneeL": true,
+        "kneeR": true
+      },
+      "unmet": [
+        "elbowL",
+        "elbowR"
+      ],
+      "passed": false
+    },
+    "Jog": {
+      "structure": {
+        "reference": "A_hero_CMU_Run.fbx",
+        "root": [
+          "Hips"
+        ],
+        "bones": 24,
+        "meshes": 0,
+        "axes": {
+          "UpAxis": 2,
+          "UpAxisSign": 1,
+          "FrontAxis": 1,
+          "FrontAxisSign": -1,
+          "CoordAxis": 0,
+          "CoordAxisSign": 1
+        },
+        "units": {
+          "UpAxis": 2,
+          "UnitScaleFactor": 1.0,
+          "OriginalUnitScaleFactor": 1.0,
+          "TimeMode": 6
+        },
+        "names_match": true,
+        "hierarchy_matches": true,
+        "reference_transforms_match": true,
+        "axes_units_match": true,
+        "curves": 75,
+        "rotations_and_hips_translation_only": true,
+        "keys_per_curve": [
+          25
+        ],
+        "fps": 30.0,
+        "start_frame": 0.0,
+        "end_frame": 24.0,
+        "stance_toe_yaw_from_positive_x_deg": [
+          0.00014842409291304648,
+          -0.00023963219427969307
+        ]
+      },
+      "seam": {
+        "max_bone_deg": 0.0,
+        "hips_height_cm": 0.0,
+        "max_matrix_delta": 0.0
+      },
+      "ankles": {
+        "Left": {
+          "contact_frames": [
+            0,
+            5
+          ],
+          "standing_z_m": 0.12467288970947266,
+          "min_z_m": 0.1252729743719101,
+          "min_above_standing_cm": 0.060008466243743896,
+          "stance_z_range_cm": 0.7000178098678589,
+          "stance_xy_drift_cm": 6.836694228695706e-05,
+          "min_toe_z_m": 0.024432362988591194,
+          "knee_flexion_min_deg": 24.40896224975586
+        },
+        "Right": {
+          "contact_frames": [
+            12,
+            17
+          ],
+          "standing_z_m": 0.12407367676496506,
+          "min_z_m": 0.1246739849448204,
+          "min_above_standing_cm": 0.06003081798553467,
+          "stance_z_range_cm": 0.6999902725219727,
+          "stance_xy_drift_cm": 0.00019493806757964194,
+          "min_toe_z_m": 0.02435974031686783,
+          "knee_flexion_min_deg": 26.22306251525879
+        }
+      },
+      "max_rotation_step": {
+        "max_step_deg": 19.954111640496475,
+        "bone": "RightFoot",
+        "frame": 19
+      },
+      "max_hips_xy_m": 1.040950348141223e-08,
+      "roundtrip_error_m": 4.601704858941957e-06,
+      "max_basis_error": 2.6881694793701172e-05,
+      "bvh": "02_03.bvh",
+      "sha256": "6f4d38b92b041221030de2e1058903e0f7a8fa08f9c6c9efabf7df9a128011ac",
+      "window": [
+        54,
+        149
+      ],
+      "bvh_hz": 120,
+      "source_distance_m": 2.132843157390495,
+      "hero_leg_m": 0.7163887055985085,
+      "source_leg_m": 0.8377307432620857,
+      "seconds_ratio": 1.0105263157894737,
+      "speed_m_s": 2.2798864089938147,
+      "arm_proportions": {
+        "Left": {
+          "upper_fraction_hero": 0.45915528183698334,
+          "upper_fraction_src": 0.5918167118573425,
+          "elbow_lower_bound_cm": 5.536501441763342
+        },
+        "Right": {
+          "upper_fraction_hero": 0.4833021353860922,
+          "upper_fraction_src": 0.5990477588571234,
+          "elbow_lower_bound_cm": 4.971734078058096
+        }
+      },
+      "raw_speed_m_s": 2.694117672493257,
+      "contact_selection": {
+        "Left": {
+          "bvh_frames": [
+            54.0,
+            73.79,
+            149.0
+          ],
+          "ankle_z_m": [
+            0.08079752326011658,
+            0.08906042575836182,
+            0.10454508662223816
+          ],
+          "forward_m_s": [
+            0.5308817625045776,
+            0.3992193043231964,
+            1.2700051069259644
+          ]
+        },
+        "Right": {
+          "bvh_frames": [
+            101.5,
+            121.29
+          ],
+          "ankle_z_m": [
+            0.0965147316455841,
+            0.11351713538169861
+          ],
+          "forward_m_s": [
+            1.0749047994613647,
+            0.5408778786659241
+          ]
+        }
+      },
+      "clip": "A_hero_CMU_Jog.fbx",
+      "fbx_sha256": "60e511ac06bf3b0aed1097c23bbd6554bf0076c266447c78643f27160c1775a7",
+      "frames": 25,
+      "seconds": 0.8,
+      "skinned_min_z_cm": 0.059979550540447235,
+      "fidelity": {
+        "hero_clip": "A_hero_CMU_Jog.fbx",
+        "bvh": "02_03.bvh",
+        "window": [
+          54,
+          149
+        ],
+        "phase_shift_fraction": 0.0,
+        "arm_len_m": {
+          "hero": 0.4173,
+          "src": 0.464
+        },
+        "leg_len_m": {
+          "hero": 0.7161,
+          "src": 0.8399
+        },
+        "effectors": {
+          "handL": {
+            "mean_cm": 2.38,
+            "max_cm": 4.35
+          },
+          "elbowL": {
+            "mean_cm": 6.99,
+            "max_cm": 8.28
+          },
+          "footL": {
+            "mean_cm": 0.89,
+            "max_cm": 4.22
+          },
+          "kneeL": {
+            "mean_cm": 0.98,
+            "max_cm": 2.51
+          },
+          "handR": {
+            "mean_cm": 2.32,
+            "max_cm": 2.87
+          },
+          "elbowR": {
+            "mean_cm": 5.67,
+            "max_cm": 6.78
+          },
+          "footR": {
+            "mean_cm": 0.9,
+            "max_cm": 4.15
+          },
+          "kneeR": {
+            "mean_cm": 0.75,
+            "max_cm": 2.04
+          }
+        },
+        "hand_midline_cross_armlen": {
+          "src": 0.118,
+          "hero": 0.148
+        },
+        "shoulder_line_yaw_range_deg": {
+          "src": 21.7,
+          "hero": 21.6
+        },
+        "hips_height_over_leg": {
+          "src": [
+            0.968,
+            1.078
+          ],
+          "hero": [
+            0.97,
+            1.078
+          ]
+        }
+      },
+      "motion_sheet": {
+        "clip": "A_hero_CMU_Jog",
+        "frames": 25,
+        "seconds": 0.8,
+        "fps": 30.0,
+        "hips_z_range_m": [
+          0.8476,
+          0.9309
+        ],
+        "hips_travel_m": 0.0,
+        "hips_travel_lateral_m": 0.0,
+        "stance_back_speed_m_s_left": 2.28,
+        "stance_frames_left": 5,
+        "stance_back_speed_m_s_right": 2.28,
+        "stance_frames_right": 5,
+        "natural_speed_m_s": 2.28,
+        "stance_drift_cm_left": [
+          0.0
+        ],
+        "stance_drift_max_cm_left": 0.0,
+        "stance_drift_cm_right": [
+          0.0
+        ],
+        "stance_drift_max_cm_right": 0.0
+      },
+      "speed_difference_percent": 0.0,
+      "midline_delta": 0.03,
+      "vs_bvh": {
+        "midline": true,
+        "handL": true,
+        "handR": true,
+        "elbowL": false,
+        "elbowR": false,
+        "footL": true,
+        "footR": true,
+        "kneeL": true,
+        "kneeR": true
+      },
+      "checks": {
+        "speed_difference": true,
+        "avgSpeed": true,
+        "Left_drift": true,
+        "Left_height": true,
+        "Right_drift": true,
+        "Right_height": true,
+        "seam": true,
+        "in_place": true,
+        "timing": true,
+        "structure": true,
+        "roundtrip": true,
+        "midline": true,
+        "handL": true,
+        "handR": true,
+        "elbowL": false,
+        "elbowR": false,
+        "footL": true,
+        "footR": true,
+        "kneeL": true,
+        "kneeR": true
+      },
+      "unmet": [
+        "elbowL",
+        "elbowR"
+      ],
+      "passed": false
+    },
+    "CrouchWalk": {
+      "structure": {
+        "reference": "A_hero_CMU_Run.fbx",
+        "root": [
+          "Hips"
+        ],
+        "bones": 24,
+        "meshes": 0,
+        "axes": {
+          "UpAxis": 2,
+          "UpAxisSign": 1,
+          "FrontAxis": 1,
+          "FrontAxisSign": -1,
+          "CoordAxis": 0,
+          "CoordAxisSign": 1
+        },
+        "units": {
+          "UpAxis": 2,
+          "UnitScaleFactor": 1.0,
+          "OriginalUnitScaleFactor": 1.0,
+          "TimeMode": 6
+        },
+        "names_match": true,
+        "hierarchy_matches": true,
+        "reference_transforms_match": true,
+        "axes_units_match": true,
+        "curves": 75,
+        "rotations_and_hips_translation_only": true,
+        "keys_per_curve": [
+          36
+        ],
+        "fps": 30.0,
+        "start_frame": 0.0,
+        "end_frame": 35.0,
+        "stance_toe_yaw_from_positive_x_deg": [
+          0.00026730235549621284,
+          -0.0004998838412575424
+        ]
+      },
+      "seam": {
+        "max_bone_deg": 0.0,
+        "hips_height_cm": 0.0,
+        "max_matrix_delta": 0.0
+      },
+      "ankles": {
+        "Left": {
+          "contact_frames": [
+            0,
+            16
+          ],
+          "standing_z_m": 0.12467288970947266,
+          "min_z_m": 0.12527255713939667,
+          "min_above_standing_cm": 0.05996674299240112,
+          "stance_z_range_cm": 0.7000580430030823,
+          "stance_xy_drift_cm": 7.068241393426433e-05,
+          "min_toe_z_m": 0.024431828409433365,
+          "knee_flexion_min_deg": 94.84452056884766
+        },
+        "Right": {
+          "contact_frames": [
+            17,
+            33
+          ],
+          "standing_z_m": 0.12407367676496506,
+          "min_z_m": 0.12467412650585175,
+          "min_above_standing_cm": 0.06004497408866882,
+          "stance_z_range_cm": 0.7000163197517395,
+          "stance_xy_drift_cm": 0.00018563910271041095,
+          "min_toe_z_m": 0.02435974031686783,
+          "knee_flexion_min_deg": 95.5259780883789
+        }
+      },
+      "max_rotation_step": {
+        "max_step_deg": 15.072698271282267,
+        "bone": "RightToeBase",
+        "frame": 2
+      },
+      "max_hips_xy_m": 2.9108798926813506e-08,
+      "roundtrip_error_m": 4.209228791296482e-06,
+      "max_basis_error": 2.0116567611694336e-05,
+      "bvh": "07_07.bvh",
+      "sha256": "04f8d964aa7c21f60434a5f7d114b2f27756ac91a2ee32f3935b704d025177db",
+      "window": [
+        77,
+        217
+      ],
+      "bvh_hz": 120,
+      "source_distance_m": 1.5161573176354168,
+      "hero_leg_m": 0.7163887055985085,
+      "source_leg_m": 0.8075446833029398,
+      "seconds_ratio": 1.0,
+      "speed_m_s": 0.7839503484976476,
+      "arm_proportions": {
+        "Left": {
+          "upper_fraction_hero": 0.45915528183698334,
+          "upper_fraction_src": 0.5966983673822378,
+          "elbow_lower_bound_cm": 5.740232796442893
+        },
+        "Right": {
+          "upper_fraction_hero": 0.4833021353860922,
+          "upper_fraction_src": 0.6079700567541376,
+          "elbow_lower_bound_cm": 5.35498219732953
+        }
+      },
+      "raw_speed_m_s": 1.2995634151160715,
+      "contact_selection": {
+        "Left": {
+          "bvh_frames": [
+            77.0,
+            141.0,
+            217.0
+          ],
+          "ankle_z_m": [
+            0.05068862438201904,
+            0.07482343912124634,
+            0.08447828888893127
+          ],
+          "forward_m_s": [
+            0.5394136905670166,
+            0.15326499938964844,
+            0.651165246963501
+          ]
+        },
+        "Right": {
+          "bvh_frames": [
+            145.0,
+            209.0
+          ],
+          "ankle_z_m": [
+            0.08021557331085205,
+            0.09153583645820618
+          ],
+          "forward_m_s": [
+            0.7813655138015747,
+            0.18795713782310486
+          ]
+        }
+      },
+      "clip": "A_hero_CMU_CrouchWalk.fbx",
+      "fbx_sha256": "76146dab70397e56a67ef2461ebd7ae4dfaf0dbd419d28deb31e54b465f93e48",
+      "frames": 36,
+      "seconds": 1.1666666666666667,
+      "skinned_min_z_cm": 0.05992427468299866,
+      "fidelity": {
+        "hero_clip": "A_hero_CMU_CrouchWalk.fbx",
+        "bvh": "07_07.bvh",
+        "window": [
+          77,
+          217
+        ],
+        "phase_shift_fraction": 0.0,
+        "arm_len_m": {
+          "hero": 0.4173,
+          "src": 0.4699
+        },
+        "leg_len_m": {
+          "hero": 0.7161,
+          "src": 0.8088
+        },
+        "effectors": {
+          "handL": {
+            "mean_cm": 2.43,
+            "max_cm": 3.36
+          },
+          "elbowL": {
+            "mean_cm": 5.74,
+            "max_cm": 5.78
+          },
+          "footL": {
+            "mean_cm": 23.77,
+            "max_cm": 26.95
+          },
+          "kneeL": {
+            "mean_cm": 20.33,
+            "max_cm": 28.49
+          },
+          "handR": {
+            "mean_cm": 2.47,
+            "max_cm": 4.52
+          },
+          "elbowR": {
+            "mean_cm": 5.38,
+            "max_cm": 5.59
+          },
+          "footR": {
+            "mean_cm": 23.6,
+            "max_cm": 26.03
+          },
+          "kneeR": {
+            "mean_cm": 20.95,
+            "max_cm": 29.77
+          }
+        },
+        "hand_midline_cross_armlen": {
+          "src": 0.001,
+          "hero": -0.009
+        },
+        "shoulder_line_yaw_range_deg": {
+          "src": 23.1,
+          "hero": 22.4
+        },
+        "hips_height_over_leg": {
+          "src": [
+            1.024,
+            1.084
+          ],
+          "hero": [
+            0.693,
+            0.775
+          ]
+        }
+      },
+      "crouch": {
+        "hips_drop_cm": [
+          21.999990463256836,
+          22.000015258789062
+        ],
+        "added_lean_deg": [
+          16.999982833862305,
+          17.000011444091797
+        ],
+        "stride_ratio": 0.68,
+        "source": "CMU_Walk",
+        "note": "元の直立歩行との距離は参考値。腰を下げて歩幅を縮めた。"
+      },
+      "motion_sheet": {
+        "clip": "A_hero_CMU_CrouchWalk",
+        "frames": 36,
+        "seconds": 1.167,
+        "fps": 30.0,
+        "hips_z_range_m": [
+          0.6382,
+          0.6804
+        ],
+        "hips_travel_m": 0.0,
+        "hips_travel_lateral_m": 0.0,
+        "stance_back_speed_m_s_left": 0.784,
+        "stance_frames_left": 16,
+        "stance_back_speed_m_s_right": 0.784,
+        "stance_frames_right": 16,
+        "natural_speed_m_s": 0.784,
+        "stance_drift_cm_left": [
+          0.0
+        ],
+        "stance_drift_max_cm_left": 0.0,
+        "stance_drift_cm_right": [
+          0.0
+        ],
+        "stance_drift_max_cm_right": 0.0
+      },
+      "speed_difference_percent": 0.0,
+      "midline_delta": 0.01,
+      "vs_bvh": {
+        "midline": true,
+        "handL": true,
+        "handR": true,
+        "elbowL": false,
+        "elbowR": false,
+        "footL": false,
+        "footR": false,
+        "kneeL": false,
+        "kneeR": false
+      },
+      "checks": {
+        "speed_difference": true,
+        "avgSpeed": true,
+        "Left_drift": true,
+        "Left_height": true,
+        "Right_drift": true,
+        "Right_height": true,
+        "seam": true,
+        "in_place": true,
+        "timing": true,
+        "structure": true,
+        "roundtrip": true,
+        "lowered": true,
+        "lean": true,
+        "shorter_stride": true,
+        "flexed": true
+      },
+      "unmet": [],
+      "passed": true
+    }
+  },
+  "baseline": {
+    "measured": {
+      "hero_clip": "A_hero_CMU_Run.fbx",
+      "bvh": "09_01.bvh",
+      "window": [
+        53,
+        143
+      ],
+      "phase_shift_fraction": 0.71875,
+      "arm_len_m": {
+        "hero": 0.4173,
+        "src": 0.5142
+      },
+      "leg_len_m": {
+        "hero": 0.7161,
+        "src": 0.8614
+      },
+      "effectors": {
+        "handL": {
+          "mean_cm": 8.51,
+          "max_cm": 9.88
+        },
+        "elbowL": {
+          "mean_cm": 6.36,
+          "max_cm": 6.78
+        },
+        "footL": {
+          "mean_cm": 1.98,
+          "max_cm": 3.04
+        },
+        "kneeL": {
+          "mean_cm": 2.29,
+          "max_cm": 4.18
+        },
+        "handR": {
+          "mean_cm": 6.65,
+          "max_cm": 8.78
+        },
+        "elbowR": {
+          "mean_cm": 5.82,
+          "max_cm": 6.06
+        },
+        "footR": {
+          "mean_cm": 2.12,
+          "max_cm": 3.29
+        },
+        "kneeR": {
+          "mean_cm": 2.03,
+          "max_cm": 2.87
+        }
+      },
+      "hand_midline_cross_armlen": {
+        "src": 0.12,
+        "hero": 0.232
+      },
+      "shoulder_line_yaw_range_deg": {
+        "src": 18.9,
+        "hero": 17.8
+      },
+      "hips_height_over_leg": {
+        "src": [
+          0.938,
+          1.083
+        ],
+        "hero": [
+          0.942,
+          1.088
+        ]
+      }
+    },
+    "direction_test": {
+      "L": {
+        "upper_direction_mean_deg": 4.010843753814697,
+        "forearm_direction_mean_deg": 5.568652153015137,
+        "elbow_lower_bound_cm": 6.139887809753418,
+        "proportions_only_hand_mean_cm": 10.07596206665039,
+        "residual_hand_mean_cm": 2.115412712097168
+      },
+      "R": {
+        "upper_direction_mean_deg": 1.8718962669372559,
+        "forearm_direction_mean_deg": 6.37832498550415,
+        "elbow_lower_bound_cm": 5.7507781982421875,
+        "proportions_only_hand_mean_cm": 8.369998931884766,
+        "residual_hand_mean_cm": 2.427549123764038
+      }
+    },
+    "sha256": "90641ccca814b9d8d59f63576a548bb5612477364462d142a9f741268fbe3b78"
+  },
+  "sources": {
+    "skin": "SK_hero.fbx",
+    "skin_sha256": "ef1328952d5b433c45246f69369221033bbd55566ae032e8976deffd246b9c9f",
+    "reference": "A_hero_CMU_Run.fbx",
+    "reference_sha256": "b98a9ba8fead28dc505102c96f57287cf5b05a7d2cd5251a596e3068f7a24df1",
+    "license": ".agent-harness/inputs/cmu/CMU-motion-license.md",
+    "motion": "Carnegie Mellon University Graphics Lab, NSF EIA-0196217 / Bruce Hahne, CGspeed"
+  },
+  "tools": {
+    "motion_sheet.py": "337db4c1944bc01dad1108abfd815e56cf0b5d49c65f57cdb6f32288c9f2799b",
+    "retarget_fidelity.py": "dde715ccf410c03dd03a78703b8766504c6b281933f855429472393b6440a5d3"
+  },
+  "method": [
+    "BVH は 0 始まりで両端を含む。左足首が下がり前進が減速する区間を採用した。接地は足首が固定される区間。",
+    "脚の長さは左右の股関節から膝、足首までの合計の平均。腰の水平移動距離に脚長比を掛け、出力秒数で割った。",
+    "旧走りの direction_test では元の上腕と前腕の向きを保ち、主人公の骨の長さを当てた手の位置を既存の FBX と比べた。",
+    "肘の誤差の下限は腕全長に対する上腕の割合の差の絶対値に主人公の腕全長を掛けた値。肩からの距離は回転で変わらない。",
+    "retarget_fidelity は 64 点、motion_sheet は --render 0。足首、腰、姿勢と変形後の最下点は再読込後の全キーで測定。",
+    "屈み歩きは通常歩行からの変形。vs_bvh は直立歩行に対する比較で、屈みの判定は腰の差、上体の前傾差、膝と歩幅を使った。"
+  ]
+}

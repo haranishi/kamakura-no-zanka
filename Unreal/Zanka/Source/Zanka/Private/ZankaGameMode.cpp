@@ -1,0 +1,37 @@
+#include "ZankaGameMode.h"
+
+#include "ZankaCharacter.h"
+#include "ZankaPlayerController.h"
+#include "ZankaQuality.h"
+#include "ZankaSettings.h"
+#include "ZankaStoryDirector.h"
+#include "Engine/World.h"
+#include "EngineUtils.h"
+#include "GameFramework/PlayerStart.h"
+
+AZankaGameMode::AZankaGameMode()
+{
+	DefaultPawnClass = AZankaCharacter::StaticClass();
+	PlayerControllerClass = AZankaPlayerController::StaticClass();
+	HUDClass = nullptr;
+}
+
+void AZankaGameMode::RestartPlayer(AController* NewPlayer)
+{
+	if (!IsValid(NewPlayer)) return;
+	if (TActorIterator<APlayerStart>(GetWorld()))
+	{
+		Super::RestartPlayer(NewPlayer);
+		return;
+	}
+	RestartPlayerAtTransform(NewPlayer, FTransform(UZankaSettings::Get()->FallbackStartCm));
+}
+
+void AZankaGameMode::StartPlay()
+{
+	Super::StartPlay();
+	UWorld* World = GetWorld();
+	ZankaQuality::Apply(World);
+	if (World->GetMapName().EndsWith(TEXT("Kamakura_Escape")) && !TActorIterator<AZankaStoryDirector>(World))
+		World->SpawnActor<AZankaStoryDirector>();
+}

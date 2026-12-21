@@ -1,0 +1,2 @@
+候補                回    fps   p50ms   p95ms   GPUms   fps の幅
+tier_default      2   33.6    26.1    32.2    24.8   31.9〜35.3

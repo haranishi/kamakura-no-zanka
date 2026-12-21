@@ -1,0 +1,293 @@
+{
+  "schema": "zanka-prop/1",
+  "name": "SM_Saya",
+  "seed": 1333,
+  "blender": "5.3.1",
+  "length_unit": "m",
+  "origin": "koiguchi rim center (0,0,0)",
+  "coordinates": {
+    "blade_dir": "+Y",
+    "edge_dir": "-Z",
+    "spine_dir": "+Z",
+    "flat_normals": "+-X"
+  },
+  "provenance": "Original procedural geometry from dimensions, no external assets.",
+  "materials": [
+    {
+      "name": "saya_lacquer",
+      "base_color": [
+        0.025,
+        0.022,
+        0.02
+      ],
+      "metallic": 0.0,
+      "roughness": 0.22
+    },
+    {
+      "name": "saya_koiguchi",
+      "base_color": [
+        0.06,
+        0.05,
+        0.045
+      ],
+      "metallic": 0.0,
+      "roughness": 0.35
+    },
+    {
+      "name": "saya_kojiri",
+      "base_color": [
+        0.06,
+        0.05,
+        0.045
+      ],
+      "metallic": 0.0,
+      "roughness": 0.35
+    },
+    {
+      "name": "saya_kurikata",
+      "base_color": [
+        0.06,
+        0.05,
+        0.045
+      ],
+      "metallic": 0.0,
+      "roughness": 0.35
+    }
+  ],
+  "katana_sheathed_offset_m": [
+    0.0,
+    -0.27025,
+    0.0
+  ],
+  "katana_sheathed_rotation_deg": [
+    0,
+    0,
+    0
+  ],
+  "determinism_verified": true,
+  "design": {
+    "sori_m": 0.015,
+    "chord_m": 0.7022,
+    "koiguchi_length_m": 0.018,
+    "kojiri_length_m": 0.04,
+    "kurikata_width_m": 0.012,
+    "seppa_seat_depth_m": 0.00056,
+    "requested_z_m": [
+      0.026,
+      0.023,
+      0.02
+    ],
+    "deviation": "Z increased for 30 mm blade, clearance and habaki. X unchanged.",
+    "fit_note": "Solid envelope. Habaki crosses the closed mouth behind the seppa."
+  },
+  "vertices": 2651,
+  "triangles": 5302,
+  "dimensions_m": [
+    0.043895,
+    0.75,
+    0.098414
+  ],
+  "bounds_m": [
+    [
+      -0.024402,
+      0.0,
+      -0.0197
+    ],
+    [
+      0.019493,
+      0.75,
+      0.078714
+    ]
+  ],
+  "total_volume_cm3": 632.4936,
+  "material_slots": [
+    "saya_lacquer",
+    "saya_koiguchi",
+    "saya_kojiri",
+    "saya_kurikata"
+  ],
+  "slot_triangles": {
+    "saya_lacquer": 3504,
+    "saya_koiguchi": 598,
+    "saya_kojiri": 1000,
+    "saya_kurikata": 200
+  },
+  "uv_range": [
+    [
+      0.019999999552965164,
+      0.019999999552965164
+    ],
+    [
+      0.9900000095367432,
+      0.9886000156402588
+    ]
+  ],
+  "checks": {
+    "non_manifold_edges": 0,
+    "inconsistent_edges": 0,
+    "loose_vertices": 0,
+    "non_manifold_vertices": 0,
+    "zero_area_triangles": 0,
+    "self_intersections": 0,
+    "collapsed_uv": 0,
+    "uv_out_of_0_1": 0,
+    "uv_overlap_global": 0
+  },
+  "measurements": {
+    "total_length_m": 0.75,
+    "sori_sagitta_m": 0.0147721,
+    "mouth_width_m": 0.038986,
+    "cross_sections": [
+      {
+        "y_m": 0.0015,
+        "x_m": 0.038986,
+        "z_m": 0.0394
+      },
+      {
+        "y_m": 0.5,
+        "x_m": 0.032,
+        "z_m": 0.029095
+      },
+      {
+        "y_m": 0.737,
+        "x_m": 0.028784,
+        "z_m": 0.027081
+      }
+    ],
+    "kurikata_center_y_m": 0.12,
+    "kurikata_length_m": 0.03,
+    "kurikata_lift_m": 0.006
+  },
+  "geometry_sha256": "9d4a0027f97833dd1236c9b6c9401d7c3bc625175699b94f3f1091026a3f1385",
+  "export": {
+    "file": "SM_Saya.fbx",
+    "file_size_bytes": 143148,
+    "axis_forward": "-Z",
+    "axis_up": "Y"
+  },
+  "reimport_verified": {
+    "vertices": 2651,
+    "triangles": 5302,
+    "dimensions_m": [
+      0.043895,
+      0.75,
+      0.098414
+    ],
+    "bounds_m": [
+      [
+        -0.024402,
+        0.0,
+        -0.0197
+      ],
+      [
+        0.019493,
+        0.75,
+        0.078714
+      ]
+    ],
+    "total_volume_cm3": 632.4936,
+    "material_slots": [
+      "saya_lacquer",
+      "saya_koiguchi",
+      "saya_kojiri",
+      "saya_kurikata"
+    ],
+    "slot_triangles": {
+      "saya_lacquer": 3504,
+      "saya_koiguchi": 598,
+      "saya_kojiri": 1000,
+      "saya_kurikata": 200
+    },
+    "uv_range": [
+      [
+        0.019999999552965164,
+        0.019999999552965164
+      ],
+      [
+        0.9900000095367432,
+        0.9886000156402588
+      ]
+    ],
+    "checks": {
+      "non_manifold_edges": 0,
+      "inconsistent_edges": 0,
+      "loose_vertices": 0,
+      "non_manifold_vertices": 0,
+      "zero_area_triangles": 0,
+      "self_intersections": 0,
+      "collapsed_uv": 0,
+      "uv_out_of_0_1": 0,
+      "uv_overlap_global": 0
+    },
+    "measurements": {
+      "total_length_m": 0.75,
+      "sori_sagitta_m": 0.0147721,
+      "mouth_width_m": 0.038986,
+      "cross_sections": [
+        {
+          "y_m": 0.0015,
+          "x_m": 0.038986,
+          "z_m": 0.0394
+        },
+        {
+          "y_m": 0.5,
+          "x_m": 0.032,
+          "z_m": 0.029095
+        },
+        {
+          "y_m": 0.737,
+          "x_m": 0.028784,
+          "z_m": 0.027081
+        }
+      ],
+      "kurikata_center_y_m": 0.12,
+      "kurikata_length_m": 0.03,
+      "kurikata_lift_m": 0.006
+    },
+    "geometry_sha256": "9d4a0027f97833dd1236c9b6c9401d7c3bc625175699b94f3f1091026a3f1385"
+  },
+  "fit": {
+    "seppa_intersections": 0,
+    "surface_clearance_mm": 2.12825,
+    "blade_vertices": 344,
+    "inside": 344,
+    "outside": 0,
+    "min_clearance_mm": 2.13126,
+    "closest_vertex_m": [
+      0.0,
+      0.0447874,
+      -0.0147376
+    ],
+    "tsuba_front_y_m": 0.2683,
+    "tsuba_gap_mm": 1.95,
+    "handle_gap_mm": 9.74999,
+    "intersection_pairs": {
+      "katana_blade": 0,
+      "katana_habaki": 28,
+      "katana_tsuba": 0,
+      "katana_tsuka": 0,
+      "katana_same": 0,
+      "katana_kashira": 0
+    }
+  },
+  "previews": [
+    {
+      "file": "saya_side.png",
+      "width": 1920,
+      "height": 400,
+      "bytes": 587100
+    },
+    {
+      "file": "saya_top.png",
+      "width": 1920,
+      "height": 320,
+      "bytes": 451739
+    },
+    {
+      "file": "saya_fit.png",
+      "width": 1836,
+      "height": 774,
+      "bytes": 1180371
+    }
+  ]
+}

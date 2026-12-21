@@ -1,0 +1,356 @@
+{
+  "note": "Poly Haven（CC0）から取る素材の一覧。role は使い道。res は解像度。",
+  "res": "2k",
+  "texture_maps": [
+    "Diffuse",
+    "nor_dx",
+    "arm"
+  ],
+  "assets": [
+    {
+      "id": "forest_ground_04",
+      "kind": "texture",
+      "role": "地面 森の土と落ち葉"
+    },
+    {
+      "id": "forrest_ground_01",
+      "kind": "texture",
+      "role": "地面 森の土"
+    },
+    {
+      "id": "leaves_forest_ground",
+      "kind": "texture",
+      "role": "地面 落ち葉"
+    },
+    {
+      "id": "brown_mud_leaves_01",
+      "kind": "texture",
+      "role": "地面 泥と葉"
+    },
+    {
+      "id": "leafy_grass",
+      "kind": "texture",
+      "role": "地面 草"
+    },
+    {
+      "id": "sparse_grass",
+      "kind": "texture",
+      "role": "地面 まばらな草"
+    },
+    {
+      "id": "park_dirt",
+      "kind": "texture",
+      "role": "道 踏み固めた土"
+    },
+    {
+      "id": "stony_dirt_path",
+      "kind": "texture",
+      "role": "道 石まじりの土"
+    },
+    {
+      "id": "farm_soil",
+      "kind": "texture",
+      "role": "田畑の土"
+    },
+    {
+      "id": "rock_face",
+      "kind": "texture",
+      "role": "岩肌"
+    },
+    {
+      "id": "rocky_terrain_02",
+      "kind": "texture",
+      "role": "岩の地面"
+    },
+    {
+      "id": "cliff_side",
+      "kind": "texture",
+      "role": "崖"
+    },
+    {
+      "id": "mossy_rock",
+      "kind": "texture",
+      "role": "苔むした岩"
+    },
+    {
+      "id": "coast_sand_01",
+      "kind": "texture",
+      "role": "砂浜"
+    },
+    {
+      "id": "japanese_wooden_wall",
+      "kind": "texture",
+      "role": "家 板壁"
+    },
+    {
+      "id": "japanese_cedar_planks",
+      "kind": "texture",
+      "role": "家 杉板"
+    },
+    {
+      "id": "hinoki_planks",
+      "kind": "texture",
+      "role": "寺 檜板"
+    },
+    {
+      "id": "weathered_planks",
+      "kind": "texture",
+      "role": "家 古い板"
+    },
+    {
+      "id": "thatch_roof_angled",
+      "kind": "texture",
+      "role": "屋根 茅葺き"
+    },
+    {
+      "id": "reed_roof_03",
+      "kind": "texture",
+      "role": "屋根 葦葺き"
+    },
+    {
+      "id": "grey_roof_tiles",
+      "kind": "texture",
+      "role": "屋根 瓦"
+    },
+    {
+      "id": "roof_planks",
+      "kind": "texture",
+      "role": "屋根 板葺き"
+    },
+    {
+      "id": "white_plaster_rough_01",
+      "kind": "texture",
+      "role": "壁 漆喰"
+    },
+    {
+      "id": "japanese_stone_wall",
+      "kind": "texture",
+      "role": "石垣"
+    },
+    {
+      "id": "stone_pathway",
+      "kind": "texture",
+      "role": "石畳の道"
+    },
+    {
+      "id": "japanese_cedar_bark",
+      "kind": "texture",
+      "role": "杉の幹"
+    },
+    {
+      "id": "knotted_pine_bark",
+      "kind": "texture",
+      "role": "松の幹"
+    },
+    {
+      "id": "pine_tree_01",
+      "kind": "model",
+      "role": "木 松"
+    },
+    {
+      "id": "fir_tree_01",
+      "kind": "model",
+      "role": "木 杉に近い針葉樹"
+    },
+    {
+      "id": "tree_small_02",
+      "kind": "model",
+      "role": "木 小さな広葉樹"
+    },
+    {
+      "id": "shrub_01",
+      "kind": "model",
+      "role": "低木"
+    },
+    {
+      "id": "shrub_02",
+      "kind": "model",
+      "role": "低木"
+    },
+    {
+      "id": "fern_02",
+      "kind": "model",
+      "role": "シダ"
+    },
+    {
+      "id": "grass_medium_01",
+      "kind": "model",
+      "role": "草むら"
+    },
+    {
+      "id": "grass_medium_02",
+      "kind": "model",
+      "role": "草むら"
+    },
+    {
+      "id": "fir_sapling_medium",
+      "kind": "model",
+      "role": "若い針葉樹"
+    },
+    {
+      "id": "boulder_01",
+      "kind": "model",
+      "role": "岩"
+    },
+    {
+      "id": "rock_moss_set_01",
+      "kind": "model",
+      "role": "苔の岩"
+    },
+    {
+      "id": "dead_tree_trunk",
+      "kind": "model",
+      "role": "倒木"
+    },
+    {
+      "id": "tree_stump_01",
+      "kind": "model",
+      "role": "切り株"
+    },
+    {
+      "id": "island_tree_01",
+      "kind": "model",
+      "role": "木 広葉樹"
+    },
+    {
+      "id": "island_tree_02",
+      "kind": "model",
+      "role": "木 広葉樹"
+    },
+    {
+      "id": "shrub_04",
+      "kind": "model",
+      "role": "低木"
+    },
+    {
+      "id": "rock_moss_set_02",
+      "kind": "model",
+      "role": "苔の岩"
+    },
+    {
+      "id": "dead_tree_trunk_02",
+      "kind": "model",
+      "role": "倒木"
+    },
+    {
+      "id": "riet_01",
+      "kind": "texture",
+      "role": "葦・古い茅(reed)"
+    },
+    {
+      "id": "grey_plaster_02",
+      "kind": "texture",
+      "role": "漆喰の壁(plaster)"
+    },
+    {
+      "id": "clay_plaster",
+      "kind": "texture",
+      "role": "土壁(clay)"
+    },
+    {
+      "id": "brown_planks_09",
+      "kind": "texture",
+      "role": "板壁・板戸(planks)"
+    },
+    {
+      "id": "brown_planks_03",
+      "kind": "texture",
+      "role": "柱・梁(timber)"
+    },
+    {
+      "id": "brown_planks_07",
+      "kind": "texture",
+      "role": "板葺きの屋根(roof_board)"
+    },
+    {
+      "id": "cobblestone_floor_03",
+      "kind": "texture",
+      "role": "石積み・基壇(stone)"
+    },
+    {
+      "id": "bamboo_wall",
+      "kind": "texture",
+      "role": "竹(bamboo)"
+    },
+    {
+      "id": "forest_floor",
+      "kind": "texture",
+      "role": "地面 林床の落ち葉と小枝（森の道の脇・V2）"
+    },
+    {
+      "id": "mud_forest",
+      "kind": "texture",
+      "role": "地面 湿った森の土（V2）"
+    },
+    {
+      "id": "rocky_trail",
+      "kind": "texture",
+      "role": "地面 石まじりの山道（V2）"
+    },
+    {
+      "id": "sandy_gravel_02",
+      "kind": "texture",
+      "role": "地面 乾いた砂利まじりの土の道（V2）"
+    },
+    {
+      "id": "sand_03",
+      "kind": "texture",
+      "role": "地面 砂浜の細かな波紋（V2）"
+    },
+    {
+      "id": "grass_bermuda_01",
+      "kind": "model",
+      "role": "草 細い葉の草株（同じ形の繰り返しを減らす候補・V2）"
+    },
+    {
+      "id": "weed_plant_02",
+      "kind": "model",
+      "role": "下草 葉色の変化がある雑草（V2）"
+    },
+    {
+      "id": "nettle_plant",
+      "kind": "model",
+      "role": "下草 鋸歯状の葉の低木（V2）"
+    },
+    {
+      "id": "japanese_hackberry_bark",
+      "kind": "texture",
+      "role": "樹皮 広葉樹の苔つき（V2）"
+    },
+    {
+      "id": "dry_branches_medium_01",
+      "kind": "model",
+      "role": "枯れ枝 写真スキャン・林床へ散らす（V2）"
+    },
+    {
+      "id": "tree_stump_02",
+      "kind": "model",
+      "role": "切り株 腐食・林床と道端（V2）"
+    },
+    {
+      "id": "rock_face_02",
+      "kind": "model",
+      "role": "岩 岩肌の地層と苔（V2）"
+    },
+    {
+      "id": "black_painted_planks",
+      "kind": "texture",
+      "role": "板戸 塗装の摩耗（V2）"
+    },
+    {
+      "id": "roof_09",
+      "kind": "texture",
+      "role": "屋根 瓦の欠けと汚れ（V2）"
+    },
+    {
+      "id": "white_plaster_rough_02",
+      "kind": "texture",
+      "role": "壁 漆喰風のひび（V2）"
+    },
+    {
+      "id": "rock_wall_03",
+      "kind": "texture",
+      "role": "石垣 不規則な石（V2）"
+    }
+  ]
+}
