@@ -82,6 +82,8 @@ def models():
             k.wear = wear
             fn(k,w,d,e,r,v)
         yield name,source,(w,d,h),1530+17*i,generate
+    from kit_fill import models as fill_models
+    yield from fill_models()
 
 
 def main():
@@ -90,10 +92,13 @@ def main():
     from kit_preview import render, ANGLES
     parser = argparse.ArgumentParser()
     parser.add_argument("--only", nargs="+")
+    parser.add_argument("--fill", action="store_true")
     parser.add_argument("--no-preview",action="store_true")
     parser.add_argument("--inspect",action="store_true")
     parser.add_argument("--width",type=int,default=960)
     args = parser.parse_args(sys.argv[sys.argv.index("--")+1:] if "--" in sys.argv else [])
+    if args.fill:
+        args.only = [name for name, *_ in models() if name.startswith("SM_Fill_")]
     manifest = dict(schema="zanka-kit/1", length_unit="m", coordinates=["east","north","up"],
                     front="-Y", uv0_m_per_repeat=2, blender=bpy.app.version_string,
                     origin="footprint centre at grade, except the test L at its corner",

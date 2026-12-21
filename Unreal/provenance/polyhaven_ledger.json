@@ -2286,6 +2286,42 @@
   "role": "屋根 板葺き",
   "source": "https://polyhaven.com/a/roof_planks"
  },
+ "rough_linen": {
+  "authors": {
+   "Rico Cilliers": "Processing",
+   "colormass": "Photography"
+  },
+  "files": [
+   {
+    "bytes": 3607181,
+    "map": "Diffuse",
+    "path": "Assets/ThirdParty/polyhaven/rough_linen/rough_linen_Diffuse_2k.jpg",
+    "sha256": "e71016e08dfebea1dd4e8a2a675e3b617a889a782af782f1abb795906f4db1b4",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/rough_linen/rough_linen_diff_2k.jpg"
+   },
+   {
+    "bytes": 3784169,
+    "map": "nor_dx",
+    "path": "Assets/ThirdParty/polyhaven/rough_linen/rough_linen_nor_dx_2k.jpg",
+    "sha256": "88ff1e7c4c5fb4a36f23d72c7a665173f6492114376d4414ab534f70f3e6ce9a",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/rough_linen/rough_linen_nor_dx_2k.jpg"
+   },
+   {
+    "bytes": 5194705,
+    "map": "arm",
+    "path": "Assets/ThirdParty/polyhaven/rough_linen/rough_linen_arm_2k.jpg",
+    "sha256": "c5f29705fc1843c15f48ca187bec1d8b61bccb5859cbbf9a8b793eb172f0593b",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/rough_linen/rough_linen_arm_2k.jpg"
+   }
+  ],
+  "id": "rough_linen",
+  "kind": "texture",
+  "license": "CC0-1.0",
+  "name": "Rough Linen",
+  "retrieved": "2026-12-22",
+  "role": "人物の布 麻の平織り（標準の体の小袖と袴）",
+  "source": "https://polyhaven.com/a/rough_linen"
+ },
  "sand_03": {
   "authors": {
    "Charlotte Baglioni": "All"

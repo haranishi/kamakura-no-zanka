@@ -9,6 +9,7 @@ ue_py.sh で流す。結果は Evidence/tmp/import_characters_result.json。
 注意: 親材質の質感パラメータには必ず既定の質感を入れる（空だと材質ごとコンパイルに失敗し、子まで市松になる）。"""
 import json
 import os
+import runpy
 import traceback
 
 import unreal
@@ -178,25 +179,16 @@ def blend_one(bl):
         natural_cm = float(c.get('speed', c.get('avgSpeed')) or 0.0) * 100.0
         speed = float(assigned)
         rate = (speed / natural_cm) if (speed > 0 and natural_cm > 1.0) else 1.0
-        s = unreal.ZankaBlendSample()
-        s.set_editor_property('animation', seq)
-        s.set_editor_property('speed', speed)
-        s.set_editor_property('rate_scale', rate)
-        samples.append(s)
+        samples.append((seq, speed, rate))
         mx = max(mx, speed)
         report.append({'clip': clip, 'assigned_cm_s': speed, 'natural_cm_s': round(natural_cm, 1), 'rate_scale': round(rate, 3),
-                       'seconds': round(float(seq.get_editor_property('sequence_length')), 3)})
+                       'seconds': round(seq.get_play_length(), 3)})
     bs_path = '%s/%s/BS_%s_Locomotion' % (DEST, cid, cid)
-    if eal.does_asset_exist(bs_path):
-        eal.delete_asset(bs_path)
-    bs, err = unreal.ZankaAnimTools.create_locomotion_blend_space1d('%s/%s' % (DEST, cid), 'BS_%s_Locomotion' % cid, skeleton, samples, mx)
-    if bs is None:
-        notes.append('ブレンドスペース失敗: ' + str(err))
-    else:
-        if err:
-            notes.append('ブレンドスペース: ' + str(err))
-        eal.save_loaded_asset(bs)
-        result.setdefault('blend', {})[cid] = {'path': bs_path, 'samples': report, 'axis_max': mx}
+    if len(samples) != len(bl['samples']):
+        return
+    builder = runpy.run_path(os.path.join(PROJ, 'Scripts', 'Editor', 'build_manny_locomotion.py'))
+    builder['build_blend_space'](bs_path, skeleton, samples)
+    result.setdefault('blend', {})[cid] = {'path': bs_path, 'samples': report, 'axis_max': mx}
 
 
 def main():

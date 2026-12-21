@@ -191,3 +191,10 @@
 - [ ] 6.3 Steam の AI 利用の申告に要る情報を素材台帳から書き出す。年齢区分（燃える町・戦）も確認する。
   進み（2026-12-21）: `provenance/STEAM_AI_DISCLOSURE.md` の下書きができた（事前生成＝はい・実行時生成＝いいえ。日英）。確かめていない記述（手作業のリグ調整など）は親が直した。本人の判断が要る点: 年齢区分（燃える町・戦・流血を出すか）、出荷するキャラの範囲、コード補助の記載要否。Steam の現行ルールと Epic・国土地理院の規約は調査を委任中。
   _Depends: 4.3_ _Requirements: 5.6_
+
+## 7. 体の土台・戦闘・地図の作り込み（2026-12-22 の依頼）
+
+この節の項目は別のファイルに分けた（このファイルが長くなりすぎたため）。
+
+- 体を標準の人型へ載せ替え、刀と敵との戦いを足す → [tasks-body-combat.md](tasks-body-combat.md)（設計 [design-body-combat.md](design-body-combat.md)） _Requirements: 3.5〜3.9_
+- Web 版にある物を序幕の地図へ全部入れる → [tasks-map-fill.md](tasks-map-fill.md)（設計 [design-map-fill.md](design-map-fill.md)） _Requirements: 7_

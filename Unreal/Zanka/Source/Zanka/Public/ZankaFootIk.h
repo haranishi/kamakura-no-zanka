@@ -19,6 +19,8 @@ struct FInput
 	double DeltaSeconds = 0.;
 	double Alpha = 0.;
 	bool bLock = true;
+	// 立ちと屈みを混ぜている間。骨の角度を混ぜた姿勢は足が地面より 10 cm ほど沈むので、その高さを最低点として覚えない。
+	bool bPoseBlend = false;
 	double PlantSpeedCmS = 25.;
 	double MaxPelvisDropCm = 35.;
 	double MaxTiltDeg = 35.;
@@ -32,6 +34,8 @@ struct FLeg
 	FTransform Upper = FTransform::Identity;
 	FTransform Lower = FTransform::Identity;
 	FTransform Foot = FTransform::Identity;
+	FTransform Ball = FTransform::Identity;
+	bool bBall = false;
 };
 
 struct FLocalPose
@@ -52,30 +56,58 @@ ZANKA_API bool SolveTwoBone(const FVector& Hip, const FVector& Knee, const FVect
 ZANKA_API double PelvisDrop(double LeftDeltaCm, double RightDeltaCm, double MaxDropCm);
 ZANKA_API FQuat GroundTilt(const FVector& Normal, double MaxDegrees);
 
+struct ZANKA_API FLowWindow
+{
+	void Push(double HeightCm, double Dt);
+	double Min() const;
+	void Reset() { Current = INDEX_NONE; }
+
+private:
+	static constexpr int32 Count = 16;
+	double Lows[Count]{};
+	double Elapsed = 0.;
+	int32 Current = INDEX_NONE;
+};
+
+struct FSupport
+{
+	FVector Ankle = FVector::ZeroVector;
+	FVector Ball = FVector::ZeroVector;
+	double AnkleSpeedCmS = 0.;
+	double BallSpeedCmS = 0.;
+	double AnkleLiftCm = 0.;
+	double BallLiftCm = 0.;
+};
+
 struct ZANKA_API FPlant
 {
-	FVector Anchor = FVector::ZeroVector;
-	FVector ReleaseOffset = FVector::ZeroVector;
+	FVector2D Anchor = FVector2D::ZeroVector;
+	FVector2D ReleaseOffset = FVector2D::ZeroVector;
 	double Weight = 0.;
 	bool bLocked = false;
+	bool bOnBall = false;
 
-	void Step(double SpeedCmS, double LiftCm, double PlantSpeedCmS, double Dt,
-		const FVector& GroundedAnkle, bool bCanLock);
-	FVector Target(const FVector& GroundedAnkle) const;
+	void Step(const FSupport& Foot, double PlantSpeedCmS, double Dt, bool bCanLock);
+	FVector2D Offset() const;
 };
 
 struct FFootState
 {
 	FPlant Plant;
 	FVector PreviousRawWorld = FVector::ZeroVector;
+	FVector PreviousBallWorld = FVector::ZeroVector;
 	bool bSampled = false;
-	double LowZ = 0.;
+	FLowWindow AnkleLow, BallLow;
 	double FloorDeltaCm = 0.;
 	double FloorWeight = 0.;
 	FVector FloorNormal = FVector::UpVector;
 	FQuat Tilt = FQuat::Identity;
 	double MovedCm = 0.;
 	double Strength = 0.;
+	// 診断用（zanka.ik.debug 2）。固定の判定に使った補正前の値。
+	double RawSpeedCmS = 0.;
+	double LiftCm = 0.;
+	double BallLiftCm = 0.;
 };
 
 struct FState

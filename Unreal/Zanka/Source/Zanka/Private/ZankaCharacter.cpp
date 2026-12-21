@@ -2,6 +2,8 @@
 
 #include "Zanka.h"
 #include "ZankaAnimInstance.h"
+#include "ZankaCombatComponent.h"
+#include "ZankaSkeleton.h"
 #include "ZankaInteractable.h"
 #include "ZankaLeanMath.h"
 #include "ZankaLocomotionComponent.h"
@@ -24,6 +26,7 @@
 #include "GameFramework/SpringArmComponent.h"
 #include "HAL/IConsoleManager.h"
 #include "Kismet/GameplayStatics.h"
+#include "Materials/MaterialInterface.h"
 
 static TAutoConsoleVariable<int32> CVarZankaHud(TEXT("zanka.hud"), 0, TEXT("Show movement and camera stats"));
 
@@ -31,7 +34,7 @@ AZankaCharacter::AZankaCharacter()
 {
 	PrimaryActorTick.bCanEverTick = true;
 	bUseControllerRotationYaw = false;
-	GetCapsuleComponent()->InitCapsuleSize(34.f, 90.f);
+	GetCapsuleComponent()->InitCapsuleSize(34.f, 86.f);
 	GetMesh()->VisibilityBasedAnimTickOption = EVisibilityBasedAnimTickOption::AlwaysTickPoseAndRefreshBones;
 	GetCharacterMovement()->bOrientRotationToMovement = false;
 	GetCharacterMovement()->GetNavAgentPropertiesRef().bCanCrouch = true;
@@ -59,6 +62,7 @@ AZankaCharacter::AZankaCharacter()
 	FollowCamera->SetupAttachment(CameraBoom, USpringArmComponent::SocketName);
 	FollowCamera->bUsePawnControlRotation = false;
 	Locomotion = CreateDefaultSubobject<UZankaLocomotionComponent>(TEXT("Locomotion"));
+	Combat = CreateDefaultSubobject<UZankaCombatComponent>(TEXT("Combat"));
 	SafeReturn = CreateDefaultSubobject<UZankaSafeReturnComponent>(TEXT("SafeReturn"));
 }
 
@@ -71,6 +75,7 @@ void AZankaCharacter::BeginPlay()
 	Locomotion->AddTickPrerequisiteComponent(GetCharacterMovement());
 	GetMesh()->AddTickPrerequisiteComponent(Locomotion);
 	GetMesh()->AddTickPrerequisiteActor(this);
+	Combat->AddTickPrerequisiteComponent(GetMesh());
 	UZankaSettings::Get()->Apply(this);
 	// 刀は、骨が確定したそのコマの手に付ける。評価直後の通知では前のコマの姿勢が読まれ、速い振りで刀が手より1コマ遅れる
 	// （測定器の診断: 前のコマの手との距離 1.3cm・今の手との距離 5.5〜6.1cm）。
@@ -127,13 +132,29 @@ void AZankaCharacter::ApplyTuning()
 	}
 	if (Body != GetMesh()->GetSkeletalMeshAsset())
 	{
+		// 古い体の踏み込み、足の固定、再生中の差し込みを新しい骨格へ持ち越さない。
+		if (IsRolling()) EndRoll(true);
+		CancelSword();
+		bSayaRestHips = false;
+		GetMesh()->SetAnimInstanceClass(nullptr);
 		GetMesh()->SetSkeletalMeshAsset(Body);
+	}
+	GetMesh()->EmptyOverrideMaterials();
+	if (Body && !S.BodyMaterial.IsNull())
+	{
+		if (UMaterialInterface* Material = S.BodyMaterial.LoadSynchronous())
+		{
+			for (int32 I = 0; I < GetMesh()->GetNumMaterials(); ++I) GetMesh()->SetMaterial(I, Material);
+		}
+		else UE_LOG(LogZanka, Warning, TEXT("体の材質を読み込めません"));
 	}
 	FitBody();
 	Locomotion->Refresh();
 	RollClip = Body ? S.RollDodge.LoadSynchronous() : nullptr;
 	if (RollClip && RollClip->GetSkeleton() != Body->GetSkeleton()) RollClip = nullptr;
 	LoadSword();
+	Combat->Configure(S.Body == TEXT("manny") && BodyRig && BodyRig->IsManny());
+	UpdateKatana();
 }
 
 void AZankaCharacter::FitBody()
@@ -160,6 +181,7 @@ void AZankaCharacter::FitBody()
 	// 屈み始めはエンジンが相対位置だけを直接書き換える（既定の足元が 0 のため +35 cm になる）。
 	// 世界行列が古いままだと、設定先が今の位置と同じに見えて SetRelativeLocation が何もしない。先に行列を合わせる。
 	GetMesh()->UpdateComponentToWorld();
+	GetMesh()->SetRelativeScale3D(FVector(S.BodyScale));
 	GetMesh()->SetRelativeLocationAndRotation(FVector(0, 0, -Capsule->GetUnscaledCapsuleHalfHeight()),
 		FRotator(0, S.BodyYawOffsetDeg, 0));
 	CacheInitialMeshOffset(GetMesh()->GetRelativeLocation(), GetMesh()->GetRelativeRotation());
@@ -200,7 +222,7 @@ void AZankaCharacter::StopInput(bool bImmediate)
 
 void AZankaCharacter::MoveInDirection(const FVector& Direction, float Amount, bool bRun, bool bStick, float Dt)
 {
-	if (IsRolling() || (IsCutting() && !Sword.bMovingOut)) return;
+	if (IsRolling() || Combat->Busy() || (Sword.Cutting() && !Sword.bMovingOut)) return;
 	if (IsInputLocked() || Amount <= 0.f || Direction.IsNearlyZero())
 	{
 		StopInput(false);
@@ -241,24 +263,31 @@ void AZankaCharacter::MoveInDirection(const FVector& Direction, float Amount, bo
 void AZankaCharacter::HandleRollPressed()
 {
 	UCharacterMovementComponent* Movement = GetCharacterMovement();
-	const float Distance = UZankaSettings::Get()->RollDistanceCm;
+	const UZankaSettings& S = *UZankaSettings::Get();
+	const float Distance = S.RollDistanceCm;
 	UZankaAnimInstance* Anim = Cast<UZankaAnimInstance>(GetMesh()->GetAnimInstance());
-	if (!Sword.CanRoll() || !Anim || !RollClip || Distance <= 0.f ||
+	const bool bRootRoll = BodyRig && BodyRig->IsManny();
+	if (!Combat->CanRoll() || !Sword.CanRoll() || !Anim || !RollClip || (!bRootRoll && Distance <= 0.f) ||
 		Roll.Check(IsInputLocked(), Movement->IsMovingOnGround(), true) != EZankaRollDecision::Ready) return;
 
 	// 通常の屈み解除と同じ天井・床判定を使う。失敗時は次のフレームでも屈みを保つ。
 	if (bIsCrouched) Movement->UnCrouch(false);
 	if (Roll.Check(IsInputLocked(), Movement->IsMovingOnGround(), !bIsCrouched) != EZankaRollDecision::Ready) return;
 	UnCrouch();
-	const FVector RollInput = IsCutting() ? SwordInput : GetPendingMovementInputVector();
+	const FVector RollInput = (Combat->Enabled() || IsCutting()) ? SwordInput : GetPendingMovementInputVector();
 	CancelSword();
-	const float Duration = Anim->PlayAction(RollClip, .1f, .15f, FMath::Clamp(UZankaSettings::Get()->RollPlayRate, .25f, 4.f), true);
+	const float Rate = FMath::Clamp(S.RollPlayRate, .25f, 4.f);
+	const float Duration = Anim->PlayAction(RollClip, .1f, .15f, Rate, true);
 	if (Duration <= 0.f) return;
 
 	FVector Direction = RollInput.GetSafeNormal2D();
 	if (Direction.IsNearlyZero()) Direction = GetActorForwardVector().GetSafeNormal2D();
 	StopInput(true);
 	SetActorRotation(Direction.Rotation());
+	RollSeconds = 0.f;
+	Roll.Start(Duration);
+	// 標準の前転は差し込みから前進が届く。定速の力まで足すと二重に進む。
+	if (bRootRoll) return;
 	// 歩行と同じ床・段差・壁の処理を通す。水平移動の担当は CharacterMovement だけ。
 	TSharedPtr<FRootMotionSource_ConstantForce> Source = MakeShared<FRootMotionSource_ConstantForce>();
 	Source->InstanceName = TEXT("ZankaRoll");
@@ -266,24 +295,26 @@ void AZankaCharacter::HandleRollPressed()
 	Source->Priority = 500;
 	// 転がり中に足場を外れても、落下の速度は転がりで上書きしない。
 	Source->Settings.SetFlag(ERootMotionSourceSettingsFlags::IgnoreZAccumulate);
-	Source->Force = Direction * (Distance / Duration);
-	Source->Duration = Duration;
+	// 旧体の前転だけ、立ち上がりの間も入力を止めたまま力を切れる。
+	const float Travel = S.RollTravelS > 0.f ? FMath::Min(Duration, S.RollTravelS / Rate) : Duration;
+	Source->Force = Direction * (Distance / Travel);
+	Source->Duration = Travel;
 	Source->FinishVelocityParams.Mode = ERootMotionFinishVelocityMode::SetVelocity;
 	Source->FinishVelocityParams.SetVelocity = FVector::ZeroVector;
 	RollSourceId = Movement->ApplyRootMotionSource(Source);
-	Roll.Start(Duration);
 }
 
 void AZankaCharacter::EndRoll(bool bInterrupted)
 {
 	UCharacterMovementComponent* Movement = GetCharacterMovement();
-	Movement->RemoveRootMotionSourceByID(RollSourceId);
+	if (!BodyRig || !BodyRig->IsManny()) Movement->RemoveRootMotionSourceByID(RollSourceId);
+	RollSourceId = 0;
 	// 空中で打ち切られたときは、横の勢いを残す（その場で垂直に落ちない）。
 	if (Movement->IsMovingOnGround()) Movement->Velocity.X = Movement->Velocity.Y = 0.;
 	if (bInterrupted)
 	{
 		Roll.Finish();
-		if (auto* Anim = Cast<UZankaAnimInstance>(GetMesh()->GetAnimInstance())) Anim->StopAction(.15f);
+		if (auto* Anim = Cast<UZankaAnimInstance>(GetMesh()->GetAnimInstance())) Anim->StopAction(BodyRig && BodyRig->IsManny() ? 0.f : .15f);
 	}
 }
 
@@ -317,6 +348,7 @@ void AZankaCharacter::Interact()
 void AZankaCharacter::Tick(float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds);
+	if (IsRolling()) RollSeconds += DeltaSeconds;
 	if (IsRolling() && (bInputLocked || !GetCharacterMovement()->IsMovingOnGround())) EndRoll(true);
 	else if (Roll.Advance(DeltaSeconds)) EndRoll(false);
 	AdvanceSword(DeltaSeconds);
@@ -325,7 +357,8 @@ void AZankaCharacter::Tick(float DeltaSeconds)
 	{
 		// 走るほど画角を少し広げる。止まる・斬る・会話の間は元へなめらかに戻る（急に変えると画面が揺れて見える）。
 		const UZankaSettings& S = *UZankaSettings::Get();
-		const float Goal = FZankaLeanMath::FovKick(GetVelocity().Size2D(), S.RunSpeedCm, S.RunFovKickDeg);
+		const float Goal = Combat->Busy() ? 0.f :
+			FZankaLeanMath::FovKick(GetVelocity().Size2D(), S.RunSpeedCm, S.RunFovKickDeg);
 		FovKickDeg = FZankaLeanMath::SmoothDamp(FovKickDeg, Goal, FovKickVelocity, .35f, DeltaSeconds);
 		FollowCamera->SetFieldOfView(S.HorizontalFovDeg + FovKickDeg);
 	}

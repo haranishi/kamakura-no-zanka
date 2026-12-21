@@ -2,6 +2,11 @@
 
 #include "CoreMinimal.h"
 
+namespace ZankaDefaults
+{
+	inline constexpr float RunSpeedCm = 500.f;
+}
+
 enum class EZankaRollDecision : uint8
 {
 	Ready, Locked, Rolling, Cooldown, Airborne, NoHeadroom
@@ -23,7 +28,7 @@ private:
 struct ZANKA_API FZankaGaitTuning
 {
 	float WalkSpeedCm = 150.f;
-	float RunSpeedCm = 380.f;
+	float RunSpeedCm = ZankaDefaults::RunSpeedCm;
 	float CrouchSpeedCm = 90.f;
 	float RunStickThreshold = .9f;
 	bool bStick = false;

@@ -1,6 +1,6 @@
 {
   "schema": "zanka-asset-ledger/1",
-  "updated": "2026-12-21",
+  "updated": "2026-12-22",
   "policy": {
     "paid_store_or_login_assets_allowed": false,
     "suspected_violations": []
@@ -22,9 +22,11 @@
       "evidence": [
         "Unreal/provenance/polyhaven_ledger.json",
         "Unreal/Assets/polyhaven_manifest.json",
-        "Unreal/Scripts/Editor/build_landscape_material.py"
+        "Unreal/Scripts/Editor/build_landscape_material.py",
+        "Unreal/Scripts/Editor/import_dress.py"
       ],
-      "status": "confirmed"
+      "status": "confirmed",
+      "notes": "段葛の土手の草にも使用。"
     },
     {
       "id": "ph_tex_forest_ground_04",
@@ -81,9 +83,11 @@
       "evidence": [
         "Unreal/provenance/polyhaven_ledger.json",
         "Unreal/Assets/polyhaven_manifest.json",
-        "Unreal/Scripts/Editor/build_landscape_material.py"
+        "Unreal/Scripts/Editor/build_landscape_material.py",
+        "Unreal/Scripts/Editor/import_dress.py"
       ],
-      "status": "confirmed"
+      "status": "confirmed",
+      "notes": "滑川の濡れた岸にも使用。"
     },
     {
       "id": "ph_tex_stony_dirt_path",
@@ -161,7 +165,8 @@
       "evidence": [
         "Unreal/provenance/polyhaven_ledger.json",
         "Unreal/Assets/polyhaven_manifest.json",
-        "Unreal/Scripts/Editor/build_landscape_material.py"
+        "Unreal/Scripts/Editor/build_landscape_material.py",
+        "Unreal/Scripts/Editor/import_fill.py"
       ],
       "status": "confirmed"
     },
@@ -425,7 +430,7 @@
     },
     {
       "id": "ph_tex_farm_soil",
-      "group": "Poly Haven その他質感（取込済・未参照）",
+      "group": "Poly Haven 地面質感（段葛・菜園）",
       "ue_path": "/Game/Zanka/Textures/PH/farm_soil",
       "ue_content_patterns": [
         "/Game/Zanka/Textures/PH/farm_soil/*"
@@ -435,12 +440,14 @@
       "attribution_required": false,
       "commercial_ok": true,
       "ai_generated": false,
-      "shipped": false,
+      "shipped": true,
       "evidence": [
         "Unreal/provenance/polyhaven_ledger.json",
-        "Unreal/Assets/polyhaven_manifest.json"
+        "Unreal/Assets/polyhaven_manifest.json",
+        "Unreal/Scripts/Editor/import_dress.py"
       ],
-      "status": "confirmed"
+      "status": "confirmed",
+      "notes": "段葛の斜面と菜園の畝に使用。"
     },
     {
       "id": "ph_tex_cliff_side",
@@ -709,9 +716,11 @@
         "Unreal/provenance/polyhaven_ledger.json",
         "Unreal/Assets/polyhaven_manifest.json",
         "Unreal/Scripts/Editor/build_s1.py",
-        "Unreal/Evidence/tmp/audit_perf_content.json"
+        "Unreal/Evidence/tmp/audit_perf_content.json",
+        "Unreal/Scripts/Editor/build_dress.py"
       ],
-      "status": "confirmed"
+      "status": "confirmed",
+      "notes": "若宮大路の松の代わりに a・b・c の3型を使用。"
     },
     {
       "id": "ph_model_tree_small_02",
@@ -826,9 +835,11 @@
         "Unreal/provenance/polyhaven_ledger.json",
         "Unreal/Assets/polyhaven_manifest.json",
         "Unreal/Scripts/Editor/build_grass.py",
-        "Unreal/Evidence/tmp/audit_perf_content.json"
+        "Unreal/Evidence/tmp/audit_perf_content.json",
+        "Unreal/Scripts/Editor/build_dress.py"
       ],
-      "status": "confirmed"
+      "status": "confirmed",
+      "notes": "段葛の草の房に e 型を使用。"
     },
     {
       "id": "ph_model_fern_02",
@@ -969,7 +980,8 @@
         "Unreal/provenance/polyhaven_ledger.json",
         "Unreal/Assets/polyhaven_manifest.json",
         "Unreal/Tools/scatter_clutter.py",
-        "Unreal/Scripts/Editor/build_clutter.py"
+        "Unreal/Scripts/Editor/build_clutter.py",
+        "Unreal/Scripts/Editor/build_fill.py"
       ],
       "status": "confirmed"
     },
@@ -993,7 +1005,8 @@
         "Unreal/provenance/polyhaven_ledger.json",
         "Unreal/Assets/polyhaven_manifest.json",
         "Unreal/Tools/scatter_clutter.py",
-        "Unreal/Scripts/Editor/build_clutter.py"
+        "Unreal/Scripts/Editor/build_clutter.py",
+        "Unreal/Scripts/Editor/build_fill.py"
       ],
       "status": "confirmed"
     },
@@ -1017,9 +1030,12 @@
         "Unreal/provenance/polyhaven_ledger.json",
         "Unreal/Assets/polyhaven_manifest.json",
         "Unreal/Tools/scatter_clutter.py",
-        "Unreal/Scripts/Editor/build_clutter.py"
+        "Unreal/Scripts/Editor/build_clutter.py",
+        "Unreal/Scripts/Editor/build_fill.py",
+        "Unreal/Scripts/Editor/build_dress.py"
       ],
-      "status": "confirmed"
+      "status": "confirmed",
+      "notes": "瀬の岩に a・b・c・d の4型を使用。"
     },
     {
       "id": "ph_model_dead_tree_trunk",
@@ -1888,7 +1904,10 @@
         "/Game/Zanka/Characters/villager_f/SK_villager_f_Skeleton",
         "/Game/Zanka/Characters/villager_f/BS_villager_f_Locomotion",
         "/Game/Zanka/Characters/villager_f/Textures/*",
-        "/Game/Zanka/Characters/Materials/MI_villager_f"
+        "/Game/Zanka/Characters/Materials/MI_villager_f",
+        "/Game/Zanka/Meshes/Life/SM_Life_Talk",
+        "/Game/Zanka/Materials/Life/M_Life_villager_f",
+        "/Game/Zanka/Meshes/Life/SM_Life_Hurry"
       ],
       "source": "Meshy AI API (meshy-7 image-to-3d, Pro plan 2026-10-27; input ref via OpenAI ChatGPT)",
       "license": "Meshy Paid Plan (user-owned, commercial OK; published=0 verified 2026-10-27)",
@@ -1900,10 +1919,13 @@
         "Unreal/provenance/characters_web_dist.json",
         "provenance/meshy-v19.json",
         "NOTICE.md",
-        "Unreal/Zanka/Content/Zanka/Data/story_prologue.json"
+        "Unreal/Zanka/Content/Zanka/Data/story_prologue.json",
+        "Unreal/Studio/blender/build_life_meshes.py",
+        "Unreal/Tools/map_life.py",
+        "Unreal/Scripts/Editor/life_materials.py"
       ],
       "status": "confirmed",
-      "notes": "序幕の逃げ遅れた女（woman）として登場。参考画像プロンプト未保存。"
+      "notes": "序幕の逃げ遅れた女（woman）として登場。参考画像プロンプト未保存。 第3段の Talk（Stand_and_Chat）・Hurry（CMU_Jog）と服の材質に使用。"
     },
     {
       "id": "char_web_villager_m",
@@ -1914,7 +1936,13 @@
         "/Game/Zanka/Characters/villager_m/SK_villager_m_Skeleton",
         "/Game/Zanka/Characters/villager_m/BS_villager_m_Locomotion",
         "/Game/Zanka/Characters/villager_m/Textures/*",
-        "/Game/Zanka/Characters/Materials/MI_villager_m"
+        "/Game/Zanka/Characters/Materials/MI_villager_m",
+        "/Game/Zanka/Meshes/Life/SM_Life_Watch",
+        "/Game/Zanka/Materials/Life/M_Life_villager_m",
+        "/Game/Zanka/Meshes/Life/SM_Life_Sit",
+        "/Game/Zanka/Meshes/Life/SM_Life_Walk",
+        "/Game/Zanka/Meshes/Life/SM_Life_Run",
+        "/Game/Zanka/Meshes/Life/SM_Life_Walk_Near"
       ],
       "source": "Meshy AI API (meshy-7 image-to-3d, Pro plan 2026-10-27; input ref via OpenAI ChatGPT)",
       "license": "Meshy Paid Plan (user-owned, commercial OK; published=0 verified 2026-10-27)",
@@ -1926,10 +1954,13 @@
         "Unreal/provenance/characters_web_dist.json",
         "provenance/meshy-v19.json",
         "NOTICE.md",
-        "Unreal/Zanka/Content/Zanka/Data/story_prologue.json"
+        "Unreal/Zanka/Content/Zanka/Data/story_prologue.json",
+        "Unreal/Studio/blender/build_life_meshes.py",
+        "Unreal/Tools/map_life.py",
+        "Unreal/Scripts/Editor/life_materials.py"
       ],
       "status": "confirmed",
-      "notes": "序幕の峠の年寄り（elder）・荷を負った男（porter）として登場。参考画像プロンプト未保存。"
+      "notes": "序幕の峠の年寄り（elder）・荷を負った男（porter）として登場。参考画像プロンプト未保存。 第3段の Watch（Alert）・Sit（Sit_Cross_Legged_on_Floor）・Walk（Casual_Walk）・Run（CMU_Run）と服の材質に使用。"
     },
     {
       "id": "char_web_child",
@@ -1940,22 +1971,28 @@
         "/Game/Zanka/Characters/child/SK_child_Skeleton",
         "/Game/Zanka/Characters/child/BS_child_Locomotion",
         "/Game/Zanka/Characters/child/Textures/*",
-        "/Game/Zanka/Characters/Materials/MI_child"
+        "/Game/Zanka/Characters/Materials/MI_child",
+        "/Game/Zanka/Meshes/Life/SM_Life_Child",
+        "/Game/Zanka/Materials/Life/M_Life_child",
+        "/Game/Zanka/Meshes/Life/SM_Life_Child_Near"
       ],
       "source": "Meshy AI API (meshy-7 image-to-3d, Pro plan 2026-10-27; input ref via OpenAI ChatGPT)",
       "license": "Meshy Paid Plan (user-owned, commercial OK; published=0 verified 2026-10-27)",
       "attribution_required": false,
       "commercial_ok": true,
       "ai_generated": true,
-      "shipped": "unknown",
+      "shipped": true,
       "evidence": [
         "Unreal/provenance/characters_web_dist.json",
         "provenance/meshy-v19.json",
         "NOTICE.md",
-        "Unreal/Zanka/Content/Zanka/Data/story_prologue.json"
+        "Unreal/Zanka/Content/Zanka/Data/story_prologue.json",
+        "Unreal/Studio/blender/build_life_meshes.py",
+        "Unreal/Tools/map_life.py",
+        "Unreal/Scripts/Editor/life_materials.py"
       ],
       "status": "needs_review",
-      "notes": "Content 取込済・story_prologue.json の models に記載あるが序幕の配置 sites には未登場。出荷有無を確定要。"
+      "notes": "第3段で Child と服の材質に使用。姿勢は anim_cmu_run の CMU_Run。元のキャラクターを出荷に含めるかは要確認。 2026-12-22: 第3段で序幕の地図に置いた（SM_Life_Child・SM_Life_Child_Near。走る姿勢の写しで、骨つきの本体は置いていない）ので、出荷に含まれる。"
     },
     {
       "id": "char_web_soldier",
@@ -2040,7 +2077,8 @@
       "group": "人物動作（CMU モーションキャプチャ）",
       "ue_path": "/Game/Zanka/Characters/*/Anims/A_*_CMU_Jog",
       "ue_content_patterns": [
-        "/Game/Zanka/Characters/*/Anims/A_*_CMU_Jog"
+        "/Game/Zanka/Characters/*/Anims/A_*_CMU_Jog",
+        "/Game/Zanka/Meshes/Life/SM_Life_Hurry"
       ],
       "source": "Carnegie Mellon University Graphics Lab Motion Capture Database (mocap.cs.cmu.edu)",
       "license": "CMU Mocap Database terms (commercial game inclusion OK; no standalone resale; attribution required)",
@@ -2051,17 +2089,22 @@
       "evidence": [
         "Unreal/provenance/characters_web_dist.json",
         "NOTICE.md",
-        "Unreal/Evidence/tmp/import_characters_result.json"
+        "Unreal/Evidence/tmp/import_characters_result.json",
+        "Unreal/Studio/blender/build_life_meshes.py",
+        "Unreal/Tools/map_life.py"
       ],
       "status": "confirmed",
-      "notes": "BS_*_Locomotion で使用。出荷版のクレジット／README に CMU と NSF EIA-0196217 の謝辞を必ず入れること（元の subject/trial ID は未記録）。"
+      "notes": "BS_*_Locomotion で使用。出荷版のクレジット／README に CMU と NSF EIA-0196217 の謝辞を必ず入れること（元の subject/trial ID は未記録）。 char_web_villager_f の CMU_Jog の静止姿勢を SM_Life_Hurry に使用。"
     },
     {
       "id": "anim_cmu_run",
       "group": "人物動作（CMU モーションキャプチャ）",
       "ue_path": "/Game/Zanka/Characters/*/Anims/A_*_CMU_Run",
       "ue_content_patterns": [
-        "/Game/Zanka/Characters/*/Anims/A_*_CMU_Run"
+        "/Game/Zanka/Characters/*/Anims/A_*_CMU_Run",
+        "/Game/Zanka/Meshes/Life/SM_Life_Run",
+        "/Game/Zanka/Meshes/Life/SM_Life_Child",
+        "/Game/Zanka/Meshes/Life/SM_Life_Child_Near"
       ],
       "source": "Carnegie Mellon University Graphics Lab Motion Capture Database (mocap.cs.cmu.edu)",
       "license": "CMU Mocap Database terms (commercial game inclusion OK; no standalone resale; attribution required)",
@@ -2072,10 +2115,12 @@
       "evidence": [
         "Unreal/provenance/characters_web_dist.json",
         "NOTICE.md",
-        "Unreal/Evidence/tmp/import_characters_result.json"
+        "Unreal/Evidence/tmp/import_characters_result.json",
+        "Unreal/Studio/blender/build_life_meshes.py",
+        "Unreal/Tools/map_life.py"
       ],
       "status": "confirmed",
-      "notes": "BS_*_Locomotion で使用。出荷版のクレジット／README に CMU と NSF EIA-0196217 の謝辞を必ず入れること（元の subject/trial ID は未記録）。"
+      "notes": "BS_*_Locomotion で使用。出荷版のクレジット／README に CMU と NSF EIA-0196217 の謝辞を必ず入れること（元の subject/trial ID は未記録）。 char_web_villager_m の CMU_Run の静止姿勢を SM_Life_Run に使用。 char_web_child の CMU_Run の静止姿勢を SM_Life_Child に使用。"
     },
     {
       "id": "anim_web_meshy_hero",
@@ -2103,7 +2148,8 @@
       "group": "人物動作（Web版由来・Meshy動作系）",
       "ue_path": "/Game/Zanka/Characters/villager_f/Anims",
       "ue_content_patterns": [
-        "/Game/Zanka/Characters/villager_f/Anims/A_villager_f_*"
+        "/Game/Zanka/Characters/villager_f/Anims/A_villager_f_*",
+        "/Game/Zanka/Meshes/Life/SM_Life_Talk"
       ],
       "source": "Meshy Motion Library / Meshy Text to Motion (retargeted from author's unpublished project; 22 non-CMU clips)",
       "license": "unknown",
@@ -2114,17 +2160,23 @@
       "evidence": [
         "Unreal/provenance/characters_web_dist.json",
         "NOTICE.md",
-        "tools/measure-clip-provenance.mjs"
+        "tools/measure-clip-provenance.mjs",
+        "Unreal/Studio/blender/build_life_meshes.py",
+        "Unreal/Tools/map_life.py"
       ],
       "status": "needs_review",
-      "notes": "Alert・Casual_Walk が BS_villager_f_Locomotion で使用。生成契約・AI 該当内訳が未記録。"
+      "notes": "Alert・Casual_Walk が BS_villager_f_Locomotion で使用。生成契約・AI 該当内訳が未記録。 char_web_villager_f の Stand_and_Chat の静止姿勢を SM_Life_Talk に使用。"
     },
     {
       "id": "anim_web_meshy_villager_m",
       "group": "人物動作（Web版由来・Meshy動作系）",
       "ue_path": "/Game/Zanka/Characters/villager_m/Anims",
       "ue_content_patterns": [
-        "/Game/Zanka/Characters/villager_m/Anims/A_villager_m_*"
+        "/Game/Zanka/Characters/villager_m/Anims/A_villager_m_*",
+        "/Game/Zanka/Meshes/Life/SM_Life_Watch",
+        "/Game/Zanka/Meshes/Life/SM_Life_Sit",
+        "/Game/Zanka/Meshes/Life/SM_Life_Walk",
+        "/Game/Zanka/Meshes/Life/SM_Life_Walk_Near"
       ],
       "source": "Meshy Motion Library / Meshy Text to Motion (retargeted from author's unpublished project; 22 non-CMU clips)",
       "license": "unknown",
@@ -2135,10 +2187,12 @@
       "evidence": [
         "Unreal/provenance/characters_web_dist.json",
         "NOTICE.md",
-        "tools/measure-clip-provenance.mjs"
+        "tools/measure-clip-provenance.mjs",
+        "Unreal/Studio/blender/build_life_meshes.py",
+        "Unreal/Tools/map_life.py"
       ],
       "status": "needs_review",
-      "notes": "Alert・Casual_Walk が BS_villager_m_Locomotion で使用。生成契約・AI 該当内訳が未記録。"
+      "notes": "Alert・Casual_Walk が BS_villager_m_Locomotion で使用。生成契約・AI 該当内訳が未記録。 char_web_villager_m の Alert の静止姿勢を SM_Life_Watch に使用。 char_web_villager_m の Sit_Cross_Legged_on_Floor の静止姿勢を SM_Life_Sit に使用。 char_web_villager_m の Casual_Walk の静止姿勢を SM_Life_Walk に使用。"
     },
     {
       "id": "anim_web_meshy_child",
@@ -2371,20 +2425,28 @@
         "/Game/Zanka/Characters/nibakobi/SK_nibakobi",
         "/Game/Zanka/Characters/nibakobi/SK_nibakobi_Skeleton",
         "/Game/Zanka/Characters/nibakobi/Textures/*",
-        "/Game/Zanka/Characters/Materials/MI_nibakobi"
+        "/Game/Zanka/Characters/Materials/MI_nibakobi",
+        "/Game/Zanka/Meshes/Life/SM_Life_Pack",
+        "/Game/Zanka/Materials/Life/M_Life_nibakobi",
+        "/Game/Zanka/Meshes/Life/SM_Life_PackStep",
+        "/Game/Zanka/Meshes/Life/SM_Life_Pack_Near",
+        "/Game/Zanka/Meshes/Life/SM_Life_PackStep_Near"
       ],
       "source": "Meshy AI API (meshy-7 t-pose, 2026-11-27, task_id=01a21a80-1c5b-7555-934a-3f7e5c401bba)",
       "license": "Meshy Paid Plan (2026-11-27; published=0 and input-image provenance unverified in repo)",
       "attribution_required": "unknown",
       "commercial_ok": "unknown",
       "ai_generated": true,
-      "shipped": "unknown",
+      "shipped": true,
       "evidence": [
         "Unreal/provenance/characters_meshy_1127.json",
-        "Unreal/Scripts/Blender/README.md"
+        "Unreal/Scripts/Blender/README.md",
+        "Unreal/Studio/blender/build_life_meshes.py",
+        "Unreal/Tools/map_life.py",
+        "Unreal/Scripts/Editor/life_materials.py"
       ],
       "status": "needs_review",
-      "notes": "契約証跡・published=0・入力画像出所がリポジトリ外。序幕未登場。"
+      "notes": "契約証跡・published=0・入力画像の出所はリポジトリ外。第3段で Pack・PackStep と服の材質に使用。姿勢は anim_1127_nibakobi の Walk。 2026-12-22: 第3段で序幕の地図に置いた（SM_Life_Pack 系 4 型。歩く姿勢の写し）ので、出荷に含まれる。権利の記録が揃うまで要確認のまま。"
     },
     {
       "id": "anim_1127_tokiyuki",
@@ -2511,20 +2573,26 @@
       "group": "人物動作（Meshy 1127由来）",
       "ue_path": "/Game/Zanka/Characters/nibakobi/Anims",
       "ue_content_patterns": [
-        "/Game/Zanka/Characters/nibakobi/Anims/*"
+        "/Game/Zanka/Characters/nibakobi/Anims/*",
+        "/Game/Zanka/Meshes/Life/SM_Life_Pack",
+        "/Game/Zanka/Meshes/Life/SM_Life_PackStep",
+        "/Game/Zanka/Meshes/Life/SM_Life_Pack_Near",
+        "/Game/Zanka/Meshes/Life/SM_Life_PackStep_Near"
       ],
       "source": "unknown (external animate_v3/humans/nibakobi/nibakobi_anim.glb; 2 clips)",
       "license": "unknown",
       "attribution_required": "unknown",
       "commercial_ok": "unknown",
       "ai_generated": "unknown",
-      "shipped": "unknown",
+      "shipped": true,
       "evidence": [
         "Unreal/provenance/characters_meshy_1127.json",
-        "Unreal/Scripts/Blender/README.md"
+        "Unreal/Scripts/Blender/README.md",
+        "Unreal/Studio/blender/build_life_meshes.py",
+        "Unreal/Tools/map_life.py"
       ],
       "status": "needs_review",
-      "notes": "animate_v3 の動作出所・権利・AI 生成有無がリポジトリ未記録。"
+      "notes": "animate_v3 の動作出所・権利・AI 生成有無がリポジトリ未記録。 char_1127_nibakobi の Walk の静止姿勢を SM_Life_Pack に使用。 char_1127_nibakobi の Walk の静止姿勢を SM_Life_PackStep に使用。 2026-12-22: この動きの静止姿勢を写した SM_Life_Pack 系を序幕の地図に置いたので、出荷に含まれる。権利の記録が揃うまで要確認のまま。"
     },
     {
       "id": "terrain_kamakura_escape_map",
@@ -3106,6 +3174,1817 @@
       "commercial_ok": true,
       "ai_generated": false,
       "shipped": true,
+      "status": "confirmed"
+    },
+    {
+      "id": "anim_ual1_source",
+      "group": "人物動作（Quaternius Universal Animation Library）",
+      "ue_path": "/Game/Zanka/Anim/UAL/UAL1",
+      "ue_content_patterns": [
+        "/Game/Zanka/Anim/UAL/UAL1/*"
+      ],
+      "source": "Quaternius Universal Animation Library [Standard] (https://quaternius.itch.io/universal-animation-library)",
+      "license": "CC0-1.0",
+      "attribution_required": false,
+      "commercial_ok": true,
+      "ai_generated": false,
+      "shipped": false,
+      "evidence": [
+        "Unreal/provenance/quaternius_ual.json",
+        "Unreal/Scripts/Editor/retarget_to_manny.py",
+        ".kiro/specs/unreal-night/design-body-combat.md"
+      ],
+      "status": "confirmed",
+      "notes": "配布元の GLB を取り込んだ元の骨格と動き 43 本。写し替えの元にだけ使い、出荷には入れない。"
+    },
+    {
+      "id": "anim_ual2_source",
+      "group": "人物動作（Quaternius Universal Animation Library）",
+      "ue_path": "/Game/Zanka/Anim/UAL/UAL2",
+      "ue_content_patterns": [
+        "/Game/Zanka/Anim/UAL/UAL2/*"
+      ],
+      "source": "Quaternius Universal Animation Library 2 [Standard] (https://quaternius.itch.io/universal-animation-library-2)",
+      "license": "CC0-1.0",
+      "attribution_required": false,
+      "commercial_ok": true,
+      "ai_generated": false,
+      "shipped": false,
+      "evidence": [
+        "Unreal/provenance/quaternius_ual.json",
+        "Unreal/Scripts/Editor/retarget_to_manny.py",
+        ".kiro/specs/unreal-night/design-body-combat.md"
+      ],
+      "status": "confirmed",
+      "notes": "配布元の GLB を取り込んだ元の骨格と動き 43 本。写し替えの元にだけ使い、出荷には入れない。"
+    },
+    {
+      "id": "anim_ual1_on_manny",
+      "group": "人物動作（Quaternius Universal Animation Library）",
+      "ue_path": "/Game/Zanka/Anim/Manny/UAL1",
+      "ue_content_patterns": [
+        "/Game/Zanka/Anim/Manny/UAL1/*"
+      ],
+      "source": "Quaternius Universal Animation Library [Standard] を UE の IK リターゲットで標準の人型の骨へ写したもの（43 本）",
+      "license": "CC0-1.0",
+      "attribution_required": false,
+      "commercial_ok": true,
+      "ai_generated": false,
+      "shipped": true,
+      "evidence": [
+        "Unreal/provenance/quaternius_ual.json",
+        "Unreal/Scripts/Editor/retarget_to_manny.py",
+        ".kiro/specs/unreal-night/design-body-combat.md"
+      ],
+      "status": "confirmed",
+      "notes": "待機・歩き・走り・屈み・転がり・のけぞり・倒れに使う。"
+    },
+    {
+      "id": "anim_ual2_on_manny",
+      "group": "人物動作（Quaternius Universal Animation Library）",
+      "ue_path": "/Game/Zanka/Anim/Manny/UAL2",
+      "ue_content_patterns": [
+        "/Game/Zanka/Anim/Manny/UAL2/*"
+      ],
+      "source": "Quaternius Universal Animation Library 2 [Standard] を UE の IK リターゲットで標準の人型の骨へ写したもの（43 本）",
+      "license": "CC0-1.0",
+      "attribution_required": false,
+      "commercial_ok": true,
+      "ai_generated": false,
+      "shipped": true,
+      "evidence": [
+        "Unreal/provenance/quaternius_ual.json",
+        "Unreal/Scripts/Editor/retarget_to_manny.py",
+        ".kiro/specs/unreal-night/design-body-combat.md"
+      ],
+      "status": "confirmed",
+      "notes": "刀の斬り・突き・受け・吹き飛び・起き上がりに使う。"
+    },
+    {
+      "id": "anim_hero_on_manny_compare",
+      "group": "自作材質・草設定・物語・検証資産",
+      "ue_path": "/Game/Zanka/Anim/Manny/Hero",
+      "ue_content_patterns": [
+        "/Game/Zanka/Anim/Manny/Hero/*"
+      ],
+      "source": "これまでの主人公の動き 46 本（台帳の CMU・Meshy の各項目）を、比べるために標準の人型へ写したもの",
+      "license": "元の動きと同じ（CMU の条件・自作の Meshy 生成）",
+      "attribution_required": true,
+      "commercial_ok": true,
+      "ai_generated": false,
+      "shipped": false,
+      "evidence": [
+        "Unreal/Scripts/Editor/retarget_to_manny.py",
+        ".kiro/specs/unreal-night/tasks-body-combat.md"
+      ],
+      "status": "confirmed",
+      "notes": "比べた結果、不採用（体が反り両手が離れる）。出荷には入れない。作り直せるので、消しても困らない。"
+    },
+    {
+      "id": "anim_manny_rigs",
+      "group": "自作材質・草設定・物語・検証資産",
+      "ue_path": "/Game/Zanka/Anim/Rigs",
+      "ue_content_patterns": [
+        "/Game/Zanka/Anim/Rigs/*"
+      ],
+      "source": "Self-authored: retarget_to_manny.py が自動で作る IK リグと写し替えの設定",
+      "license": "Author-owned (original work)",
+      "attribution_required": false,
+      "commercial_ok": true,
+      "ai_generated": false,
+      "shipped": false,
+      "evidence": [
+        "Unreal/Scripts/Editor/retarget_to_manny.py"
+      ],
+      "status": "confirmed",
+      "notes": "エディタの中だけで使う。"
+    },
+    {
+      "id": "anim_manny_blendspace",
+      "group": "自作材質・草設定・物語・検証資産",
+      "ue_path": "/Game/Zanka/Anim/Manny/BS_Manny_Locomotion",
+      "ue_content_patterns": [
+        "/Game/Zanka/Anim/Manny/BS_*"
+      ],
+      "source": "Self-authored: 標準の人型へ写した歩き・走りを並べたブレンドスペース",
+      "license": "Author-owned (original work)",
+      "attribution_required": false,
+      "commercial_ok": true,
+      "ai_generated": false,
+      "shipped": true,
+      "evidence": [
+        ".kiro/specs/unreal-night/design-body-combat.md"
+      ],
+      "status": "confirmed"
+    },
+    {
+      "id": "mat_manny_cloth",
+      "group": "自作材質・草設定・物語・検証資産",
+      "ue_path": "/Game/Zanka/Characters/Manny",
+      "ue_content_patterns": [
+        "/Game/Zanka/Characters/Manny/*"
+      ],
+      "source": "Self-authored: build_manny_look.py が作る布の材質（体の位置で小袖・帯・袴・頭巾・足袋・手に色を分ける）",
+      "license": "Author-owned (original work)",
+      "attribution_required": false,
+      "commercial_ok": true,
+      "ai_generated": false,
+      "shipped": true,
+      "evidence": [
+        "Unreal/Scripts/Editor/build_manny_look.py"
+      ],
+      "status": "confirmed",
+      "notes": "織り目は Poly Haven の rough_linen（別項目）。"
+    },
+    {
+      "id": "map_anim_preview",
+      "group": "自作材質・草設定・物語・検証資産",
+      "ue_path": "/Game/Zanka/Maps/AnimPreview",
+      "ue_content_patterns": [
+        "/Game/Zanka/Maps/AnimPreview"
+      ],
+      "source": "Self-authored: preview_anims.py が作る、動きの確認用の地図（床・太陽・空）",
+      "license": "Author-owned (original work)",
+      "attribution_required": false,
+      "commercial_ok": true,
+      "ai_generated": false,
+      "shipped": false,
+      "evidence": [
+        "Unreal/Scripts/Editor/preview_anims.py"
+      ],
+      "status": "confirmed"
+    },
+    {
+      "id": "ph_tex_rough_linen",
+      "group": "Poly Haven 布（標準の体・幟・軒幕）",
+      "ue_path": "/Game/Zanka/Textures/PH/rough_linen",
+      "ue_content_patterns": [
+        "/Game/Zanka/Textures/PH/rough_linen/*"
+      ],
+      "source": "Poly Haven (https://polyhaven.com/a/rough_linen)",
+      "license": "CC0-1.0",
+      "attribution_required": false,
+      "commercial_ok": true,
+      "ai_generated": false,
+      "shipped": true,
+      "evidence": [
+        "Unreal/provenance/polyhaven_ledger.json",
+        "Unreal/Assets/polyhaven_manifest.json",
+        "Unreal/Scripts/Editor/build_manny_look.py",
+        "Unreal/Scripts/Editor/import_dress.py"
+      ],
+      "status": "confirmed",
+      "notes": "幟と軒幕の布にも使用。"
+    },
+    {
+      "id": "ue_mannequins",
+      "group": "UE 標準の人型（Mannequins・エンジン付属）",
+      "ue_path": "/Game/Characters/Mannequins",
+      "ue_content_patterns": [
+        "/Game/Characters/Mannequins/*"
+      ],
+      "source": "Unreal Engine 5.9 の雛形（Third Person）に付属する標準の人型の体・骨格・材質・質感・動き",
+      "license": "Unreal Engine EULA（UE で作った製品の一部として配布できる。単体での再配布は不可）",
+      "attribution_required": true,
+      "commercial_ok": true,
+      "ai_generated": false,
+      "shipped": true,
+      "evidence": [
+        "Unreal/provenance/PUBLISH_CHECK.md",
+        ".kiro/specs/unreal-night/design-body-combat.md"
+      ],
+      "status": "needs_review",
+      "notes": "Content は Git の外なので、公開リポジトリには入らない。使うのは体と骨格。付属の動きと材質は使っていない（体には自作の布の材質を入れる）。出荷前に、EULA の該当の条と表記を人が原文で確かめる。"
+    },
+    {
+      "id": "kit_SM_Fill_Mai",
+      "group": "建物キット（自作・手続き生成）",
+      "ue_path": "/Game/Zanka/Meshes/Kit/SM_Fill_Mai",
+      "ue_content_patterns": [
+        "/Game/Zanka/Meshes/Kit/SM_Fill_Mai"
+      ],
+      "source": "Blender 手続き生成（序幕の寺社・桟橋・柵）",
+      "license": "Author-owned (original work)",
+      "attribution_required": false,
+      "commercial_ok": true,
+      "ai_generated": false,
+      "shipped": true,
+      "evidence": [
+        "Unreal/Assets/Authored/kit/kit_manifest.json",
+        "Unreal/Studio/blender/kit_fill.py",
+        "Unreal/Scripts/Editor/import_kit.py",
+        "Unreal/Scripts/Editor/build_fill.py"
+      ],
+      "status": "confirmed"
+    },
+    {
+      "id": "kit_SM_Fill_Hall",
+      "group": "建物キット（自作・手続き生成）",
+      "ue_path": "/Game/Zanka/Meshes/Kit/SM_Fill_Hall",
+      "ue_content_patterns": [
+        "/Game/Zanka/Meshes/Kit/SM_Fill_Hall"
+      ],
+      "source": "Blender 手続き生成（序幕の寺社・桟橋・柵）",
+      "license": "Author-owned (original work)",
+      "attribution_required": false,
+      "commercial_ok": true,
+      "ai_generated": false,
+      "shipped": true,
+      "evidence": [
+        "Unreal/Assets/Authored/kit/kit_manifest.json",
+        "Unreal/Studio/blender/kit_fill.py",
+        "Unreal/Scripts/Editor/import_kit.py",
+        "Unreal/Scripts/Editor/build_fill.py"
+      ],
+      "status": "confirmed"
+    },
+    {
+      "id": "kit_SM_Fill_Romon",
+      "group": "建物キット（自作・手続き生成）",
+      "ue_path": "/Game/Zanka/Meshes/Kit/SM_Fill_Romon",
+      "ue_content_patterns": [
+        "/Game/Zanka/Meshes/Kit/SM_Fill_Romon"
+      ],
+      "source": "Blender 手続き生成（序幕の寺社・桟橋・柵）",
+      "license": "Author-owned (original work)",
+      "attribution_required": false,
+      "commercial_ok": true,
+      "ai_generated": false,
+      "shipped": true,
+      "evidence": [
+        "Unreal/Assets/Authored/kit/kit_manifest.json",
+        "Unreal/Studio/blender/kit_fill.py",
+        "Unreal/Scripts/Editor/import_kit.py",
+        "Unreal/Scripts/Editor/build_fill.py"
+      ],
+      "status": "confirmed"
+    },
+    {
+      "id": "kit_SM_Fill_Gate",
+      "group": "建物キット（自作・手続き生成）",
+      "ue_path": "/Game/Zanka/Meshes/Kit/SM_Fill_Gate",
+      "ue_content_patterns": [
+        "/Game/Zanka/Meshes/Kit/SM_Fill_Gate"
+      ],
+      "source": "Blender 手続き生成（序幕の寺社・桟橋・柵）",
+      "license": "Author-owned (original work)",
+      "attribution_required": false,
+      "commercial_ok": true,
+      "ai_generated": false,
+      "shipped": true,
+      "evidence": [
+        "Unreal/Assets/Authored/kit/kit_manifest.json",
+        "Unreal/Studio/blender/kit_fill.py",
+        "Unreal/Scripts/Editor/import_kit.py",
+        "Unreal/Scripts/Editor/build_fill.py"
+      ],
+      "status": "confirmed"
+    },
+    {
+      "id": "kit_SM_Fill_Torii",
+      "group": "建物キット（自作・手続き生成）",
+      "ue_path": "/Game/Zanka/Meshes/Kit/SM_Fill_Torii",
+      "ue_content_patterns": [
+        "/Game/Zanka/Meshes/Kit/SM_Fill_Torii"
+      ],
+      "source": "Blender 手続き生成（序幕の寺社・桟橋・柵）",
+      "license": "Author-owned (original work)",
+      "attribution_required": false,
+      "commercial_ok": true,
+      "ai_generated": false,
+      "shipped": true,
+      "evidence": [
+        "Unreal/Assets/Authored/kit/kit_manifest.json",
+        "Unreal/Studio/blender/kit_fill.py",
+        "Unreal/Scripts/Editor/import_kit.py",
+        "Unreal/Scripts/Editor/build_fill.py",
+        "Unreal/Scripts/Editor/build_dress.py"
+      ],
+      "status": "confirmed",
+      "notes": "一の鳥居と二の鳥居にも使用。柱の間隔は各地点の書き出しに合わせた。"
+    },
+    {
+      "id": "kit_SM_Fill_Stairs",
+      "group": "建物キット（自作・手続き生成）",
+      "ue_path": "/Game/Zanka/Meshes/Kit/SM_Fill_Stairs",
+      "ue_content_patterns": [
+        "/Game/Zanka/Meshes/Kit/SM_Fill_Stairs"
+      ],
+      "source": "Blender 手続き生成（序幕の寺社・桟橋・柵）",
+      "license": "Author-owned (original work)",
+      "attribution_required": false,
+      "commercial_ok": true,
+      "ai_generated": false,
+      "shipped": true,
+      "evidence": [
+        "Unreal/Assets/Authored/kit/kit_manifest.json",
+        "Unreal/Studio/blender/kit_fill.py",
+        "Unreal/Scripts/Editor/import_kit.py",
+        "Unreal/Scripts/Editor/build_fill.py"
+      ],
+      "status": "confirmed"
+    },
+    {
+      "id": "kit_SM_Fill_GreatHall",
+      "group": "建物キット（自作・手続き生成）",
+      "ue_path": "/Game/Zanka/Meshes/Kit/SM_Fill_GreatHall",
+      "ue_content_patterns": [
+        "/Game/Zanka/Meshes/Kit/SM_Fill_GreatHall"
+      ],
+      "source": "Blender 手続き生成（序幕の寺社・桟橋・柵）",
+      "license": "Author-owned (original work)",
+      "attribution_required": false,
+      "commercial_ok": true,
+      "ai_generated": false,
+      "shipped": true,
+      "evidence": [
+        "Unreal/Assets/Authored/kit/kit_manifest.json",
+        "Unreal/Studio/blender/kit_fill.py",
+        "Unreal/Scripts/Editor/import_kit.py",
+        "Unreal/Scripts/Editor/build_fill.py"
+      ],
+      "status": "confirmed"
+    },
+    {
+      "id": "kit_SM_Fill_Burnt",
+      "group": "建物キット（自作・手続き生成）",
+      "ue_path": "/Game/Zanka/Meshes/Kit/SM_Fill_Burnt",
+      "ue_content_patterns": [
+        "/Game/Zanka/Meshes/Kit/SM_Fill_Burnt"
+      ],
+      "source": "Blender 手続き生成（序幕の寺社・桟橋・柵）",
+      "license": "Author-owned (original work)",
+      "attribution_required": false,
+      "commercial_ok": true,
+      "ai_generated": false,
+      "shipped": true,
+      "evidence": [
+        "Unreal/Assets/Authored/kit/kit_manifest.json",
+        "Unreal/Studio/blender/kit_fill.py",
+        "Unreal/Scripts/Editor/import_kit.py",
+        "Unreal/Scripts/Editor/build_fill.py"
+      ],
+      "status": "confirmed"
+    },
+    {
+      "id": "kit_SM_Fill_Pier",
+      "group": "建物キット（自作・手続き生成）",
+      "ue_path": "/Game/Zanka/Meshes/Kit/SM_Fill_Pier",
+      "ue_content_patterns": [
+        "/Game/Zanka/Meshes/Kit/SM_Fill_Pier"
+      ],
+      "source": "Blender 手続き生成（序幕の寺社・桟橋・柵）",
+      "license": "Author-owned (original work)",
+      "attribution_required": false,
+      "commercial_ok": true,
+      "ai_generated": false,
+      "shipped": true,
+      "evidence": [
+        "Unreal/Assets/Authored/kit/kit_manifest.json",
+        "Unreal/Studio/blender/kit_fill.py",
+        "Unreal/Scripts/Editor/import_kit.py",
+        "Unreal/Scripts/Editor/build_fill.py"
+      ],
+      "status": "confirmed"
+    },
+    {
+      "id": "kit_SM_Fill_Rail",
+      "group": "建物キット（自作・手続き生成）",
+      "ue_path": "/Game/Zanka/Meshes/Kit/SM_Fill_Rail",
+      "ue_content_patterns": [
+        "/Game/Zanka/Meshes/Kit/SM_Fill_Rail"
+      ],
+      "source": "Blender 手続き生成（序幕の寺社・桟橋・柵）",
+      "license": "Author-owned (original work)",
+      "attribution_required": false,
+      "commercial_ok": true,
+      "ai_generated": false,
+      "shipped": true,
+      "evidence": [
+        "Unreal/Assets/Authored/kit/kit_manifest.json",
+        "Unreal/Studio/blender/kit_fill.py",
+        "Unreal/Scripts/Editor/import_kit.py",
+        "Unreal/Scripts/Editor/build_fill.py"
+      ],
+      "status": "confirmed"
+    },
+    {
+      "id": "kit_SM_Fill_Post",
+      "group": "建物キット（自作・手続き生成）",
+      "ue_path": "/Game/Zanka/Meshes/Kit/SM_Fill_Post",
+      "ue_content_patterns": [
+        "/Game/Zanka/Meshes/Kit/SM_Fill_Post"
+      ],
+      "source": "Blender 手続き生成（序幕の寺社・桟橋・柵）",
+      "license": "Author-owned (original work)",
+      "attribution_required": false,
+      "commercial_ok": true,
+      "ai_generated": false,
+      "shipped": true,
+      "evidence": [
+        "Unreal/Assets/Authored/kit/kit_manifest.json",
+        "Unreal/Studio/blender/kit_fill.py",
+        "Unreal/Scripts/Editor/import_kit.py",
+        "Unreal/Scripts/Editor/build_fill.py"
+      ],
+      "status": "confirmed"
+    },
+    {
+      "id": "prop_1127_kobune",
+      "group": "大仏・舟（Meshy 1127由来）",
+      "ue_path": "/Game/Zanka/Meshes/Fill/SM_kobune",
+      "ue_content_patterns": [
+        "/Game/Zanka/Meshes/Fill/SM_kobune",
+        "/Game/Zanka/Materials/Fill/MI_kobune",
+        "/Game/Zanka/Textures/Fill/T_kobune_*"
+      ],
+      "source": "Meshy AI API (meshy-7, 2026-11-27, task_id=01a21a7d-f128-75c8-b1d5-40eda6333999, design=antigravity)",
+      "license": "Meshy Paid Plan (2026-11-27, evidence outside this repository)",
+      "attribution_required": "unknown",
+      "commercial_ok": "unknown",
+      "ai_generated": true,
+      "shipped": true,
+      "evidence": [
+        "Unreal/Studio/blender/build_fill_meshes.py",
+        "Unreal/Scripts/Editor/import_fill.py",
+        "Unreal/Scripts/Editor/build_fill.py",
+        "Unreal/Scripts/Editor/build_dress.py"
+      ],
+      "status": "needs_review",
+      "glb_sha256": "553e27f41a71d56d109fabed28507dec1e51cca799d233a585c145b4d5ae421c",
+      "notes": "meshy-1127/manifest.json の kobune。序幕に配置。出荷前に生成時の契約、公開設定、入力画像の権利を確認する。 浜の小舟20艘にも同じモデルを使用。"
+    },
+    {
+      "id": "prop_1127_hobune",
+      "group": "大仏・舟（Meshy 1127由来）",
+      "ue_path": "/Game/Zanka/Meshes/Fill/SM_hobune",
+      "ue_content_patterns": [
+        "/Game/Zanka/Meshes/Fill/SM_hobune",
+        "/Game/Zanka/Materials/Fill/MI_hobune",
+        "/Game/Zanka/Textures/Fill/T_hobune_*"
+      ],
+      "source": "Meshy AI API (meshy-7, 2026-11-27, task_id=01a21a7d-f627-710d-a89b-8285d8983ae2, design=antigravity)",
+      "license": "Meshy Paid Plan (2026-11-27, evidence outside this repository)",
+      "attribution_required": "unknown",
+      "commercial_ok": "unknown",
+      "ai_generated": true,
+      "shipped": true,
+      "evidence": [
+        "Unreal/Studio/blender/build_fill_meshes.py",
+        "Unreal/Scripts/Editor/import_fill.py",
+        "Unreal/Scripts/Editor/build_fill.py"
+      ],
+      "status": "needs_review",
+      "glb_sha256": "cf6fb92e68885749163354bd53951f605f972697a1a40d28a922fb6a64b480a3",
+      "notes": "meshy-1127/manifest.json の hobune。序幕に配置。出荷前に生成時の契約、公開設定、入力画像の権利を確認する。"
+    },
+    {
+      "id": "prop_1127_daibutsu",
+      "group": "大仏・舟（Meshy 1127由来）",
+      "ue_path": "/Game/Zanka/Meshes/Fill/SM_daibutsu",
+      "ue_content_patterns": [
+        "/Game/Zanka/Meshes/Fill/SM_daibutsu",
+        "/Game/Zanka/Materials/Fill/MI_daibutsu",
+        "/Game/Zanka/Textures/Fill/T_daibutsu_*"
+      ],
+      "source": "Meshy AI API (meshy-7 ultra, 2026-11-27, task_id=01a21a83-1873-7725-9faa-a6eb5692dae8, design=meshy nano-banana-2)",
+      "license": "Meshy Paid Plan (2026-11-27, evidence outside this repository)",
+      "attribution_required": "unknown",
+      "commercial_ok": "unknown",
+      "ai_generated": true,
+      "shipped": true,
+      "evidence": [
+        "Unreal/Studio/blender/build_fill_meshes.py",
+        "Unreal/Scripts/Editor/import_fill.py",
+        "Unreal/Scripts/Editor/build_fill.py"
+      ],
+      "status": "needs_review",
+      "glb_sha256": "eb81efb0296b266abacc6c78aab2902c718ca967fe9b783a021c1f01e2211d0a",
+      "notes": "meshy-1127/manifest.json の daibutsu。序幕に配置。出荷前に生成時の契約、公開設定、入力画像の権利を確認する。"
+    },
+    {
+      "id": "terrain_fill_namerigawa",
+      "group": "地形・地図データ（外部KZ_WORLDS_DIR由来）",
+      "ue_path": "/Game/Zanka/Meshes/Fill/SM_Namerigawa",
+      "ue_content_patterns": [
+        "/Game/Zanka/Meshes/Fill/SM_Namerigawa"
+      ],
+      "source": "序幕の川の断面と水位から作成",
+      "license": "国土地理院コンテンツ利用規約（公共データ利用規約 PDL1.0）",
+      "attribution_required": true,
+      "commercial_ok": true,
+      "ai_generated": false,
+      "shipped": true,
+      "evidence": [
+        "Unreal/Generated/kamakura-escape/manifest.json",
+        "Unreal/Tools/map_fill.py",
+        "Unreal/Studio/blender/build_fill_meshes.py",
+        "Unreal/Scripts/Editor/build_fill.py"
+      ],
+      "status": "confirmed",
+      "attribution_text": "地理院タイル（標高タイル（基盤地図情報数値標高モデル））を加工して作成"
+    },
+    {
+      "id": "terrain_fill_crag_0",
+      "group": "地形・地図データ（外部KZ_WORLDS_DIR由来）",
+      "ue_path": "/Game/Zanka/Meshes/Fill/SM_Crag_0",
+      "ue_content_patterns": [
+        "/Game/Zanka/Meshes/Fill/SM_Crag_0"
+      ],
+      "source": "序幕の標高と岩壁の四隅から作成",
+      "license": "国土地理院コンテンツ利用規約（公共データ利用規約 PDL1.0）",
+      "attribution_required": true,
+      "commercial_ok": true,
+      "ai_generated": false,
+      "shipped": true,
+      "evidence": [
+        "Unreal/Generated/kamakura-escape/manifest.json",
+        "Unreal/Tools/map_fill.py",
+        "Unreal/Studio/blender/build_fill_meshes.py",
+        "Unreal/Scripts/Editor/build_fill.py"
+      ],
+      "status": "confirmed",
+      "attribution_text": "地理院タイル（標高タイル（基盤地図情報数値標高モデル））を加工して作成"
+    },
+    {
+      "id": "terrain_fill_crag_1",
+      "group": "地形・地図データ（外部KZ_WORLDS_DIR由来）",
+      "ue_path": "/Game/Zanka/Meshes/Fill/SM_Crag_1",
+      "ue_content_patterns": [
+        "/Game/Zanka/Meshes/Fill/SM_Crag_1"
+      ],
+      "source": "序幕の標高と岩壁の四隅から作成",
+      "license": "国土地理院コンテンツ利用規約（公共データ利用規約 PDL1.0）",
+      "attribution_required": true,
+      "commercial_ok": true,
+      "ai_generated": false,
+      "shipped": true,
+      "evidence": [
+        "Unreal/Generated/kamakura-escape/manifest.json",
+        "Unreal/Tools/map_fill.py",
+        "Unreal/Studio/blender/build_fill_meshes.py",
+        "Unreal/Scripts/Editor/build_fill.py"
+      ],
+      "status": "confirmed",
+      "attribution_text": "地理院タイル（標高タイル（基盤地図情報数値標高モデル））を加工して作成"
+    },
+    {
+      "id": "tex_fill_clearance",
+      "group": "自作手続きテクスチャ（植生の除外範囲）",
+      "ue_path": "/Game/Zanka/Textures/Fill/T_FillClearance",
+      "ue_content_patterns": [
+        "/Game/Zanka/Textures/Fill/T_FillClearance"
+      ],
+      "source": "建物・桟橋の底面と川幅から草の除外範囲を作成",
+      "license": "Author-owned (original work)",
+      "attribution_required": false,
+      "commercial_ok": true,
+      "ai_generated": false,
+      "shipped": true,
+      "evidence": [
+        "Unreal/Tools/map_fill.py",
+        "Unreal/Studio/blender/build_fill_meshes.py",
+        "Unreal/Scripts/Editor/import_fill.py"
+      ],
+      "status": "confirmed"
+    },
+    {
+      "id": "mat_fill_m_namerigawa",
+      "group": "自作材質・草設定・物語・検証資産",
+      "ue_path": "/Game/Zanka/Materials/Fill/M_Namerigawa",
+      "ue_content_patterns": [
+        "/Game/Zanka/Materials/Fill/M_Namerigawa"
+      ],
+      "source": "序幕の海と建物キットの材質を使用。岩壁には ph_tex_rock_face を使用。",
+      "license": "Author-owned (original work)",
+      "attribution_required": false,
+      "commercial_ok": true,
+      "ai_generated": false,
+      "shipped": true,
+      "evidence": [
+        "Unreal/Scripts/Editor/import_fill.py",
+        "Unreal/Scripts/Editor/build_fill.py"
+      ],
+      "status": "confirmed"
+    },
+    {
+      "id": "mat_fill_mi_lamp_0",
+      "group": "自作材質・草設定・物語・検証資産",
+      "ue_path": "/Game/Zanka/Materials/Fill/MI_Lamp_0",
+      "ue_content_patterns": [
+        "/Game/Zanka/Materials/Fill/MI_Lamp_0"
+      ],
+      "source": "序幕の海と建物キットの材質を使用。岩壁には ph_tex_rock_face を使用。",
+      "license": "Author-owned (original work)",
+      "attribution_required": false,
+      "commercial_ok": true,
+      "ai_generated": false,
+      "shipped": true,
+      "evidence": [
+        "Unreal/Scripts/Editor/import_fill.py",
+        "Unreal/Scripts/Editor/build_fill.py"
+      ],
+      "status": "confirmed"
+    },
+    {
+      "id": "mat_fill_mi_lamp_1",
+      "group": "自作材質・草設定・物語・検証資産",
+      "ue_path": "/Game/Zanka/Materials/Fill/MI_Lamp_1",
+      "ue_content_patterns": [
+        "/Game/Zanka/Materials/Fill/MI_Lamp_1"
+      ],
+      "source": "序幕の海と建物キットの材質を使用。岩壁には ph_tex_rock_face を使用。",
+      "license": "Author-owned (original work)",
+      "attribution_required": false,
+      "commercial_ok": true,
+      "ai_generated": false,
+      "shipped": true,
+      "evidence": [
+        "Unreal/Scripts/Editor/import_fill.py",
+        "Unreal/Scripts/Editor/build_fill.py"
+      ],
+      "status": "confirmed"
+    },
+    {
+      "id": "mat_fill_mi_lamp_2",
+      "group": "自作材質・草設定・物語・検証資産",
+      "ue_path": "/Game/Zanka/Materials/Fill/MI_Lamp_2",
+      "ue_content_patterns": [
+        "/Game/Zanka/Materials/Fill/MI_Lamp_2"
+      ],
+      "source": "序幕の海と建物キットの材質を使用。岩壁には ph_tex_rock_face を使用。",
+      "license": "Author-owned (original work)",
+      "attribution_required": false,
+      "commercial_ok": true,
+      "ai_generated": false,
+      "shipped": true,
+      "evidence": [
+        "Unreal/Scripts/Editor/import_fill.py",
+        "Unreal/Scripts/Editor/build_fill.py"
+      ],
+      "status": "confirmed"
+    },
+    {
+      "id": "mat_fill_mi_burnt",
+      "group": "自作材質・草設定・物語・検証資産",
+      "ue_path": "/Game/Zanka/Materials/Fill/MI_Burnt",
+      "ue_content_patterns": [
+        "/Game/Zanka/Materials/Fill/MI_Burnt"
+      ],
+      "source": "序幕の海と建物キットの材質を使用。岩壁には ph_tex_rock_face を使用。",
+      "license": "Author-owned (original work)",
+      "attribution_required": false,
+      "commercial_ok": true,
+      "ai_generated": false,
+      "shipped": true,
+      "evidence": [
+        "Unreal/Scripts/Editor/import_fill.py",
+        "Unreal/Scripts/Editor/build_fill.py"
+      ],
+      "status": "confirmed"
+    },
+    {
+      "id": "mat_fill_mi_vermilion",
+      "group": "自作材質・草設定・物語・検証資産",
+      "ue_path": "/Game/Zanka/Materials/Fill/MI_Vermilion",
+      "ue_content_patterns": [
+        "/Game/Zanka/Materials/Fill/MI_Vermilion"
+      ],
+      "source": "序幕の海と建物キットの材質を使用。岩壁には ph_tex_rock_face を使用。",
+      "license": "Author-owned (original work)",
+      "attribution_required": false,
+      "commercial_ok": true,
+      "ai_generated": false,
+      "shipped": true,
+      "evidence": [
+        "Unreal/Scripts/Editor/import_fill.py",
+        "Unreal/Scripts/Editor/build_fill.py"
+      ],
+      "status": "confirmed"
+    },
+    {
+      "id": "mat_fill_mi_crag",
+      "group": "自作材質・草設定・物語・検証資産",
+      "ue_path": "/Game/Zanka/Materials/Fill/MI_Crag",
+      "ue_content_patterns": [
+        "/Game/Zanka/Materials/Fill/MI_Crag"
+      ],
+      "source": "序幕の海と建物キットの材質を使用。岩壁には ph_tex_rock_face を使用。",
+      "license": "Author-owned (original work)",
+      "attribution_required": false,
+      "commercial_ok": true,
+      "ai_generated": false,
+      "shipped": true,
+      "evidence": [
+        "Unreal/Scripts/Editor/import_fill.py",
+        "Unreal/Scripts/Editor/build_fill.py"
+      ],
+      "status": "confirmed"
+    },
+    {
+      "id": "map_combat_arena",
+      "group": "自作材質・草設定・物語・検証資産",
+      "ue_path": "/Game/Zanka/Maps/Combat_Arena",
+      "ue_content_patterns": [
+        "/Game/Zanka/Maps/Combat_Arena",
+        "/Game/Zanka/Materials/MI_ArenaSoil"
+      ],
+      "source": "Self-authored: build_combat_arena.py が作る稽古場の地図と、土の地面の材質（既存の地面の質感を使う）",
+      "license": "Author-owned (original work)",
+      "attribution_required": false,
+      "commercial_ok": true,
+      "ai_generated": false,
+      "shipped": true,
+      "evidence": [
+        "Unreal/Scripts/Editor/build_combat_arena.py"
+      ],
+      "status": "confirmed"
+    },
+    {
+      "id": "mat_dress_mi_dress_banner_red",
+      "group": "自作材質・草設定・物語・検証資産",
+      "ue_path": "/Game/Zanka/Materials/Dress/MI_Dress_banner_red",
+      "ue_content_patterns": [
+        "/Game/Zanka/Materials/Dress/MI_Dress_banner_red"
+      ],
+      "source": "UE の自作材質。登録済み ph_tex_rough_linen を参照。",
+      "license": "Author-owned (original work)",
+      "attribution_required": false,
+      "commercial_ok": true,
+      "ai_generated": false,
+      "shipped": true,
+      "evidence": [
+        "Unreal/Scripts/Editor/import_dress.py",
+        "Unreal/Scripts/Editor/build_dress.py"
+      ],
+      "status": "confirmed"
+    },
+    {
+      "id": "mat_dress_mi_dress_foam",
+      "group": "自作材質・草設定・物語・検証資産",
+      "ue_path": "/Game/Zanka/Materials/Dress/MI_Dress_foam",
+      "ue_content_patterns": [
+        "/Game/Zanka/Materials/Dress/MI_Dress_foam"
+      ],
+      "source": "UE の自作材質。組み込み素材の追加なし。",
+      "license": "Author-owned (original work)",
+      "attribution_required": false,
+      "commercial_ok": true,
+      "ai_generated": false,
+      "shipped": true,
+      "evidence": [
+        "Unreal/Scripts/Editor/import_dress.py",
+        "Unreal/Scripts/Editor/build_dress.py"
+      ],
+      "status": "confirmed"
+    },
+    {
+      "id": "mat_dress_mi_dress_gold",
+      "group": "自作材質・草設定・物語・検証資産",
+      "ue_path": "/Game/Zanka/Materials/Dress/MI_Dress_gold",
+      "ue_content_patterns": [
+        "/Game/Zanka/Materials/Dress/MI_Dress_gold"
+      ],
+      "source": "UE の自作材質。組み込み素材の追加なし。",
+      "license": "Author-owned (original work)",
+      "attribution_required": false,
+      "commercial_ok": true,
+      "ai_generated": false,
+      "shipped": true,
+      "evidence": [
+        "Unreal/Scripts/Editor/import_dress.py",
+        "Unreal/Scripts/Editor/build_dress.py"
+      ],
+      "status": "confirmed"
+    },
+    {
+      "id": "mat_dress_mi_dress_grass",
+      "group": "自作材質・草設定・物語・検証資産",
+      "ue_path": "/Game/Zanka/Materials/Dress/MI_Dress_grass",
+      "ue_content_patterns": [
+        "/Game/Zanka/Materials/Dress/MI_Dress_grass"
+      ],
+      "source": "UE の自作材質。登録済み ph_tex_leafy_grass を参照。",
+      "license": "Author-owned (original work)",
+      "attribution_required": false,
+      "commercial_ok": true,
+      "ai_generated": false,
+      "shipped": true,
+      "evidence": [
+        "Unreal/Scripts/Editor/import_dress.py",
+        "Unreal/Scripts/Editor/build_dress.py"
+      ],
+      "status": "confirmed"
+    },
+    {
+      "id": "mat_dress_mi_dress_green",
+      "group": "自作材質・草設定・物語・検証資産",
+      "ue_path": "/Game/Zanka/Materials/Dress/MI_Dress_green",
+      "ue_content_patterns": [
+        "/Game/Zanka/Materials/Dress/MI_Dress_green"
+      ],
+      "source": "UE の自作材質。組み込み素材の追加なし。",
+      "license": "Author-owned (original work)",
+      "attribution_required": false,
+      "commercial_ok": true,
+      "ai_generated": false,
+      "shipped": true,
+      "evidence": [
+        "Unreal/Scripts/Editor/import_dress.py",
+        "Unreal/Scripts/Editor/build_dress.py"
+      ],
+      "status": "confirmed"
+    },
+    {
+      "id": "mat_dress_mi_dress_indigo",
+      "group": "自作材質・草設定・物語・検証資産",
+      "ue_path": "/Game/Zanka/Materials/Dress/MI_Dress_indigo",
+      "ue_content_patterns": [
+        "/Game/Zanka/Materials/Dress/MI_Dress_indigo"
+      ],
+      "source": "UE の自作材質。登録済み ph_tex_rough_linen を参照。",
+      "license": "Author-owned (original work)",
+      "attribution_required": false,
+      "commercial_ok": true,
+      "ai_generated": false,
+      "shipped": true,
+      "evidence": [
+        "Unreal/Scripts/Editor/import_dress.py",
+        "Unreal/Scripts/Editor/build_dress.py"
+      ],
+      "status": "confirmed"
+    },
+    {
+      "id": "mat_dress_mi_dress_ivory",
+      "group": "自作材質・草設定・物語・検証資産",
+      "ue_path": "/Game/Zanka/Materials/Dress/MI_Dress_ivory",
+      "ue_content_patterns": [
+        "/Game/Zanka/Materials/Dress/MI_Dress_ivory"
+      ],
+      "source": "UE の自作材質。組み込み素材の追加なし。",
+      "license": "Author-owned (original work)",
+      "attribution_required": false,
+      "commercial_ok": true,
+      "ai_generated": false,
+      "shipped": true,
+      "evidence": [
+        "Unreal/Scripts/Editor/import_dress.py",
+        "Unreal/Scripts/Editor/build_dress.py"
+      ],
+      "status": "confirmed"
+    },
+    {
+      "id": "mat_dress_mi_dress_kelp",
+      "group": "自作材質・草設定・物語・検証資産",
+      "ue_path": "/Game/Zanka/Materials/Dress/MI_Dress_kelp",
+      "ue_content_patterns": [
+        "/Game/Zanka/Materials/Dress/MI_Dress_kelp"
+      ],
+      "source": "UE の自作材質。組み込み素材の追加なし。",
+      "license": "Author-owned (original work)",
+      "attribution_required": false,
+      "commercial_ok": true,
+      "ai_generated": false,
+      "shipped": true,
+      "evidence": [
+        "Unreal/Scripts/Editor/import_dress.py",
+        "Unreal/Scripts/Editor/build_dress.py"
+      ],
+      "status": "confirmed"
+    },
+    {
+      "id": "mat_dress_mi_dress_linen",
+      "group": "自作材質・草設定・物語・検証資産",
+      "ue_path": "/Game/Zanka/Materials/Dress/MI_Dress_linen",
+      "ue_content_patterns": [
+        "/Game/Zanka/Materials/Dress/MI_Dress_linen"
+      ],
+      "source": "UE の自作材質。登録済み ph_tex_rough_linen を参照。",
+      "license": "Author-owned (original work)",
+      "attribution_required": false,
+      "commercial_ok": true,
+      "ai_generated": false,
+      "shipped": true,
+      "evidence": [
+        "Unreal/Scripts/Editor/import_dress.py",
+        "Unreal/Scripts/Editor/build_dress.py"
+      ],
+      "status": "confirmed"
+    },
+    {
+      "id": "mat_dress_mi_dress_pink",
+      "group": "自作材質・草設定・物語・検証資産",
+      "ue_path": "/Game/Zanka/Materials/Dress/MI_Dress_pink",
+      "ue_content_patterns": [
+        "/Game/Zanka/Materials/Dress/MI_Dress_pink"
+      ],
+      "source": "UE の自作材質。組み込み素材の追加なし。",
+      "license": "Author-owned (original work)",
+      "attribution_required": false,
+      "commercial_ok": true,
+      "ai_generated": false,
+      "shipped": true,
+      "evidence": [
+        "Unreal/Scripts/Editor/import_dress.py",
+        "Unreal/Scripts/Editor/build_dress.py"
+      ],
+      "status": "confirmed"
+    },
+    {
+      "id": "mat_dress_mi_dress_plume",
+      "group": "自作材質・草設定・物語・検証資産",
+      "ue_path": "/Game/Zanka/Materials/Dress/MI_Dress_plume",
+      "ue_content_patterns": [
+        "/Game/Zanka/Materials/Dress/MI_Dress_plume"
+      ],
+      "source": "UE の自作材質。組み込み素材の追加なし。",
+      "license": "Author-owned (original work)",
+      "attribution_required": false,
+      "commercial_ok": true,
+      "ai_generated": false,
+      "shipped": true,
+      "evidence": [
+        "Unreal/Scripts/Editor/import_dress.py",
+        "Unreal/Scripts/Editor/build_dress.py"
+      ],
+      "status": "confirmed"
+    },
+    {
+      "id": "mat_dress_mi_dress_red",
+      "group": "自作材質・草設定・物語・検証資産",
+      "ue_path": "/Game/Zanka/Materials/Dress/MI_Dress_red",
+      "ue_content_patterns": [
+        "/Game/Zanka/Materials/Dress/MI_Dress_red"
+      ],
+      "source": "UE の自作材質。組み込み素材の追加なし。",
+      "license": "Author-owned (original work)",
+      "attribution_required": false,
+      "commercial_ok": true,
+      "ai_generated": false,
+      "shipped": true,
+      "evidence": [
+        "Unreal/Scripts/Editor/import_dress.py",
+        "Unreal/Scripts/Editor/build_dress.py"
+      ],
+      "status": "confirmed"
+    },
+    {
+      "id": "mat_dress_mi_dress_soil",
+      "group": "自作材質・草設定・物語・検証資産",
+      "ue_path": "/Game/Zanka/Materials/Dress/MI_Dress_soil",
+      "ue_content_patterns": [
+        "/Game/Zanka/Materials/Dress/MI_Dress_soil"
+      ],
+      "source": "UE の自作材質。登録済み ph_tex_farm_soil を参照。",
+      "license": "Author-owned (original work)",
+      "attribution_required": false,
+      "commercial_ok": true,
+      "ai_generated": false,
+      "shipped": true,
+      "evidence": [
+        "Unreal/Scripts/Editor/import_dress.py",
+        "Unreal/Scripts/Editor/build_dress.py"
+      ],
+      "status": "confirmed"
+    },
+    {
+      "id": "mat_dress_mi_dress_tuft",
+      "group": "自作材質・草設定・物語・検証資産",
+      "ue_path": "/Game/Zanka/Materials/Dress/MI_Dress_tuft",
+      "ue_content_patterns": [
+        "/Game/Zanka/Materials/Dress/MI_Dress_tuft"
+      ],
+      "source": "UE の自作材質。登録済み ph_model_grass_medium_02 を参照。",
+      "license": "Author-owned (original work)",
+      "attribution_required": false,
+      "commercial_ok": true,
+      "ai_generated": false,
+      "shipped": true,
+      "evidence": [
+        "Unreal/Scripts/Editor/import_dress.py",
+        "Unreal/Scripts/Editor/build_dress.py"
+      ],
+      "status": "confirmed"
+    },
+    {
+      "id": "mat_dress_mi_dress_violet",
+      "group": "自作材質・草設定・物語・検証資産",
+      "ue_path": "/Game/Zanka/Materials/Dress/MI_Dress_violet",
+      "ue_content_patterns": [
+        "/Game/Zanka/Materials/Dress/MI_Dress_violet"
+      ],
+      "source": "UE の自作材質。組み込み素材の追加なし。",
+      "license": "Author-owned (original work)",
+      "attribution_required": false,
+      "commercial_ok": true,
+      "ai_generated": false,
+      "shipped": true,
+      "evidence": [
+        "Unreal/Scripts/Editor/import_dress.py",
+        "Unreal/Scripts/Editor/build_dress.py"
+      ],
+      "status": "confirmed"
+    },
+    {
+      "id": "mat_dress_mi_dress_wet",
+      "group": "自作材質・草設定・物語・検証資産",
+      "ue_path": "/Game/Zanka/Materials/Dress/MI_Dress_wet",
+      "ue_content_patterns": [
+        "/Game/Zanka/Materials/Dress/MI_Dress_wet"
+      ],
+      "source": "UE の自作材質。登録済み ph_tex_brown_mud_leaves_01 を参照。",
+      "license": "Author-owned (original work)",
+      "attribution_required": false,
+      "commercial_ok": true,
+      "ai_generated": false,
+      "shipped": true,
+      "evidence": [
+        "Unreal/Scripts/Editor/import_dress.py",
+        "Unreal/Scripts/Editor/build_dress.py"
+      ],
+      "status": "confirmed"
+    },
+    {
+      "id": "mat_dress_mi_dress_window",
+      "group": "自作材質・草設定・物語・検証資産",
+      "ue_path": "/Game/Zanka/Materials/Dress/MI_Dress_window",
+      "ue_content_patterns": [
+        "/Game/Zanka/Materials/Dress/MI_Dress_window"
+      ],
+      "source": "UE の自作材質。組み込み素材の追加なし。",
+      "license": "Author-owned (original work)",
+      "attribution_required": false,
+      "commercial_ok": true,
+      "ai_generated": false,
+      "shipped": true,
+      "evidence": [
+        "Unreal/Scripts/Editor/import_dress.py",
+        "Unreal/Scripts/Editor/build_dress.py"
+      ],
+      "status": "confirmed"
+    },
+    {
+      "id": "mat_dress_m_dress_banner",
+      "group": "自作材質・草設定・物語・検証資産",
+      "ue_path": "/Game/Zanka/Materials/Dress/M_Dress_banner",
+      "ue_content_patterns": [
+        "/Game/Zanka/Materials/Dress/M_Dress_banner"
+      ],
+      "source": "UE の自作材質。登録済み ph_tex_rough_linen を参照。",
+      "license": "Author-owned (original work)",
+      "attribution_required": false,
+      "commercial_ok": true,
+      "ai_generated": false,
+      "shipped": true,
+      "evidence": [
+        "Unreal/Scripts/Editor/import_dress.py",
+        "Unreal/Scripts/Editor/build_dress.py"
+      ],
+      "status": "confirmed"
+    },
+    {
+      "id": "mat_dress_m_dress_foam",
+      "group": "自作材質・草設定・物語・検証資産",
+      "ue_path": "/Game/Zanka/Materials/Dress/M_Dress_foam",
+      "ue_content_patterns": [
+        "/Game/Zanka/Materials/Dress/M_Dress_foam"
+      ],
+      "source": "UE の自作材質。組み込み素材の追加なし。",
+      "license": "Author-owned (original work)",
+      "attribution_required": false,
+      "commercial_ok": true,
+      "ai_generated": false,
+      "shipped": true,
+      "evidence": [
+        "Unreal/Scripts/Editor/import_dress.py",
+        "Unreal/Scripts/Editor/build_dress.py"
+      ],
+      "status": "confirmed"
+    },
+    {
+      "id": "prop_dress_bamboo",
+      "group": "序幕の小物と草花（Blender 手続き生成）",
+      "ue_path": "/Game/Zanka/Meshes/Dress/SM_Dress_Bamboo",
+      "ue_content_patterns": [
+        "/Game/Zanka/Meshes/Dress/SM_Dress_Bamboo"
+      ],
+      "source": "自作キットの部材から手続き生成。外部モデルなし。",
+      "license": "Author-owned (original work)",
+      "attribution_required": false,
+      "commercial_ok": true,
+      "ai_generated": false,
+      "shipped": true,
+      "evidence": [
+        "Unreal/Studio/blender/kit_dress.py",
+        "Unreal/Studio/blender/build_dress_meshes.py",
+        "Unreal/Scripts/Editor/import_dress.py",
+        "Unreal/Scripts/Editor/build_dress.py"
+      ],
+      "status": "confirmed"
+    },
+    {
+      "id": "terrain_dress_banks",
+      "group": "地形・地図データ（外部KZ_WORLDS_DIR由来）",
+      "ue_path": "/Game/Zanka/Meshes/Dress/SM_Dress_Banks",
+      "ue_content_patterns": [
+        "/Game/Zanka/Meshes/Dress/SM_Dress_Banks"
+      ],
+      "source": "序幕の地形と橋の端点・段葛の断面・水際の線から手続き生成",
+      "license": "国土地理院コンテンツ利用規約（公共データ利用規約 PDL1.0）",
+      "attribution_required": true,
+      "commercial_ok": true,
+      "ai_generated": false,
+      "shipped": true,
+      "evidence": [
+        "Unreal/Generated/kamakura-escape/manifest.json",
+        "Unreal/Tools/map_dress.py",
+        "Unreal/Studio/blender/kit_dress.py",
+        "Unreal/Studio/blender/build_dress_meshes.py",
+        "Unreal/Scripts/Editor/import_dress.py",
+        "Unreal/Scripts/Editor/build_dress.py"
+      ],
+      "status": "confirmed",
+      "attribution_text": "地理院タイル（標高タイル（基盤地図情報数値標高モデル））を加工して作成"
+    },
+    {
+      "id": "prop_dress_banner",
+      "group": "序幕の小物と草花（Blender 手続き生成）",
+      "ue_path": "/Game/Zanka/Meshes/Dress/SM_Dress_Banner",
+      "ue_content_patterns": [
+        "/Game/Zanka/Meshes/Dress/SM_Dress_Banner"
+      ],
+      "source": "自作キットの部材から手続き生成。外部モデルなし。",
+      "license": "Author-owned (original work)",
+      "attribution_required": false,
+      "commercial_ok": true,
+      "ai_generated": false,
+      "shipped": true,
+      "evidence": [
+        "Unreal/Studio/blender/kit_dress.py",
+        "Unreal/Studio/blender/build_dress_meshes.py",
+        "Unreal/Scripts/Editor/import_dress.py",
+        "Unreal/Scripts/Editor/build_dress.py"
+      ],
+      "status": "confirmed"
+    },
+    {
+      "id": "terrain_dress_berms",
+      "group": "地形・地図データ（外部KZ_WORLDS_DIR由来）",
+      "ue_path": "/Game/Zanka/Meshes/Dress/SM_Dress_Berms",
+      "ue_content_patterns": [
+        "/Game/Zanka/Meshes/Dress/SM_Dress_Berms"
+      ],
+      "source": "序幕の地形と橋の端点・段葛の断面・水際の線から手続き生成",
+      "license": "国土地理院コンテンツ利用規約（公共データ利用規約 PDL1.0）",
+      "attribution_required": true,
+      "commercial_ok": true,
+      "ai_generated": false,
+      "shipped": true,
+      "evidence": [
+        "Unreal/Generated/kamakura-escape/manifest.json",
+        "Unreal/Tools/map_dress.py",
+        "Unreal/Studio/blender/kit_dress.py",
+        "Unreal/Studio/blender/build_dress_meshes.py",
+        "Unreal/Scripts/Editor/import_dress.py",
+        "Unreal/Scripts/Editor/build_dress.py"
+      ],
+      "status": "confirmed",
+      "attribution_text": "地理院タイル（標高タイル（基盤地図情報数値標高モデル））を加工して作成"
+    },
+    {
+      "id": "prop_dress_board",
+      "group": "序幕の小物と草花（Blender 手続き生成）",
+      "ue_path": "/Game/Zanka/Meshes/Dress/SM_Dress_Board",
+      "ue_content_patterns": [
+        "/Game/Zanka/Meshes/Dress/SM_Dress_Board"
+      ],
+      "source": "自作キットの部材から手続き生成。外部モデルなし。",
+      "license": "Author-owned (original work)",
+      "attribution_required": false,
+      "commercial_ok": true,
+      "ai_generated": false,
+      "shipped": true,
+      "evidence": [
+        "Unreal/Studio/blender/kit_dress.py",
+        "Unreal/Studio/blender/build_dress_meshes.py",
+        "Unreal/Scripts/Editor/import_dress.py",
+        "Unreal/Scripts/Editor/build_dress.py"
+      ],
+      "status": "confirmed"
+    },
+    {
+      "id": "terrain_dress_bridge0",
+      "group": "地形・地図データ（外部KZ_WORLDS_DIR由来）",
+      "ue_path": "/Game/Zanka/Meshes/Dress/SM_Dress_Bridge0",
+      "ue_content_patterns": [
+        "/Game/Zanka/Meshes/Dress/SM_Dress_Bridge0"
+      ],
+      "source": "序幕の地形と橋の端点・段葛の断面・水際の線から手続き生成",
+      "license": "国土地理院コンテンツ利用規約（公共データ利用規約 PDL1.0）",
+      "attribution_required": true,
+      "commercial_ok": true,
+      "ai_generated": false,
+      "shipped": true,
+      "evidence": [
+        "Unreal/Generated/kamakura-escape/manifest.json",
+        "Unreal/Tools/map_dress.py",
+        "Unreal/Studio/blender/kit_dress.py",
+        "Unreal/Studio/blender/build_dress_meshes.py",
+        "Unreal/Scripts/Editor/import_dress.py",
+        "Unreal/Scripts/Editor/build_dress.py"
+      ],
+      "status": "confirmed",
+      "attribution_text": "地理院タイル（標高タイル（基盤地図情報数値標高モデル））を加工して作成"
+    },
+    {
+      "id": "terrain_dress_bridge1",
+      "group": "地形・地図データ（外部KZ_WORLDS_DIR由来）",
+      "ue_path": "/Game/Zanka/Meshes/Dress/SM_Dress_Bridge1",
+      "ue_content_patterns": [
+        "/Game/Zanka/Meshes/Dress/SM_Dress_Bridge1"
+      ],
+      "source": "序幕の地形と橋の端点・段葛の断面・水際の線から手続き生成",
+      "license": "国土地理院コンテンツ利用規約（公共データ利用規約 PDL1.0）",
+      "attribution_required": true,
+      "commercial_ok": true,
+      "ai_generated": false,
+      "shipped": true,
+      "evidence": [
+        "Unreal/Generated/kamakura-escape/manifest.json",
+        "Unreal/Tools/map_dress.py",
+        "Unreal/Studio/blender/kit_dress.py",
+        "Unreal/Studio/blender/build_dress_meshes.py",
+        "Unreal/Scripts/Editor/import_dress.py",
+        "Unreal/Scripts/Editor/build_dress.py"
+      ],
+      "status": "confirmed",
+      "attribution_text": "地理院タイル（標高タイル（基盤地図情報数値標高モデル））を加工して作成"
+    },
+    {
+      "id": "prop_dress_bucket",
+      "group": "序幕の小物と草花（Blender 手続き生成）",
+      "ue_path": "/Game/Zanka/Meshes/Dress/SM_Dress_Bucket",
+      "ue_content_patterns": [
+        "/Game/Zanka/Meshes/Dress/SM_Dress_Bucket"
+      ],
+      "source": "自作キットの部材から手続き生成。外部モデルなし。",
+      "license": "Author-owned (original work)",
+      "attribution_required": false,
+      "commercial_ok": true,
+      "ai_generated": false,
+      "shipped": true,
+      "evidence": [
+        "Unreal/Studio/blender/kit_dress.py",
+        "Unreal/Studio/blender/build_dress_meshes.py",
+        "Unreal/Scripts/Editor/import_dress.py",
+        "Unreal/Scripts/Editor/build_dress.py"
+      ],
+      "status": "confirmed"
+    },
+    {
+      "id": "prop_dress_cargo",
+      "group": "序幕の小物と草花（Blender 手続き生成）",
+      "ue_path": "/Game/Zanka/Meshes/Dress/SM_Dress_Cargo",
+      "ue_content_patterns": [
+        "/Game/Zanka/Meshes/Dress/SM_Dress_Cargo"
+      ],
+      "source": "自作キットの部材から手続き生成。外部モデルなし。",
+      "license": "Author-owned (original work)",
+      "attribution_required": false,
+      "commercial_ok": true,
+      "ai_generated": false,
+      "shipped": true,
+      "evidence": [
+        "Unreal/Studio/blender/kit_dress.py",
+        "Unreal/Studio/blender/build_dress_meshes.py",
+        "Unreal/Scripts/Editor/import_dress.py",
+        "Unreal/Scripts/Editor/build_dress.py"
+      ],
+      "status": "confirmed"
+    },
+    {
+      "id": "prop_dress_firewood",
+      "group": "序幕の小物と草花（Blender 手続き生成）",
+      "ue_path": "/Game/Zanka/Meshes/Dress/SM_Dress_Firewood",
+      "ue_content_patterns": [
+        "/Game/Zanka/Meshes/Dress/SM_Dress_Firewood"
+      ],
+      "source": "自作キットの部材から手続き生成。外部モデルなし。",
+      "license": "Author-owned (original work)",
+      "attribution_required": false,
+      "commercial_ok": true,
+      "ai_generated": false,
+      "shipped": true,
+      "evidence": [
+        "Unreal/Studio/blender/kit_dress.py",
+        "Unreal/Studio/blender/build_dress_meshes.py",
+        "Unreal/Scripts/Editor/import_dress.py",
+        "Unreal/Scripts/Editor/build_dress.py"
+      ],
+      "status": "confirmed"
+    },
+    {
+      "id": "prop_dress_foam",
+      "group": "序幕の小物と草花（Blender 手続き生成）",
+      "ue_path": "/Game/Zanka/Meshes/Dress/SM_Dress_Foam",
+      "ue_content_patterns": [
+        "/Game/Zanka/Meshes/Dress/SM_Dress_Foam"
+      ],
+      "source": "自作キットの部材から手続き生成。外部モデルなし。",
+      "license": "Author-owned (original work)",
+      "attribution_required": false,
+      "commercial_ok": true,
+      "ai_generated": false,
+      "shipped": true,
+      "evidence": [
+        "Unreal/Studio/blender/kit_dress.py",
+        "Unreal/Studio/blender/build_dress_meshes.py",
+        "Unreal/Scripts/Editor/import_dress.py",
+        "Unreal/Scripts/Editor/build_dress.py"
+      ],
+      "status": "confirmed"
+    },
+    {
+      "id": "prop_dress_garden",
+      "group": "序幕の小物と草花（Blender 手続き生成）",
+      "ue_path": "/Game/Zanka/Meshes/Dress/SM_Dress_Garden",
+      "ue_content_patterns": [
+        "/Game/Zanka/Meshes/Dress/SM_Dress_Garden"
+      ],
+      "source": "自作キットの部材から手続き生成。外部モデルなし。",
+      "license": "Author-owned (original work)",
+      "attribution_required": false,
+      "commercial_ok": true,
+      "ai_generated": false,
+      "shipped": true,
+      "evidence": [
+        "Unreal/Studio/blender/kit_dress.py",
+        "Unreal/Studio/blender/build_dress_meshes.py",
+        "Unreal/Scripts/Editor/import_dress.py",
+        "Unreal/Scripts/Editor/build_dress.py"
+      ],
+      "status": "confirmed"
+    },
+    {
+      "id": "prop_dress_gorinto",
+      "group": "序幕の小物と草花（Blender 手続き生成）",
+      "ue_path": "/Game/Zanka/Meshes/Dress/SM_Dress_Gorinto",
+      "ue_content_patterns": [
+        "/Game/Zanka/Meshes/Dress/SM_Dress_Gorinto"
+      ],
+      "source": "自作キットの部材から手続き生成。外部モデルなし。",
+      "license": "Author-owned (original work)",
+      "attribution_required": false,
+      "commercial_ok": true,
+      "ai_generated": false,
+      "shipped": true,
+      "evidence": [
+        "Unreal/Studio/blender/kit_dress.py",
+        "Unreal/Studio/blender/build_dress_meshes.py",
+        "Unreal/Scripts/Editor/import_dress.py",
+        "Unreal/Scripts/Editor/build_dress.py"
+      ],
+      "status": "confirmed"
+    },
+    {
+      "id": "prop_dress_hamahirugao",
+      "group": "序幕の小物と草花（Blender 手続き生成）",
+      "ue_path": "/Game/Zanka/Meshes/Dress/SM_Dress_Hamahirugao",
+      "ue_content_patterns": [
+        "/Game/Zanka/Meshes/Dress/SM_Dress_Hamahirugao"
+      ],
+      "source": "自作キットの部材から手続き生成。外部モデルなし。",
+      "license": "Author-owned (original work)",
+      "attribution_required": false,
+      "commercial_ok": true,
+      "ai_generated": false,
+      "shipped": true,
+      "evidence": [
+        "Unreal/Studio/blender/kit_dress.py",
+        "Unreal/Studio/blender/build_dress_meshes.py",
+        "Unreal/Scripts/Editor/import_dress.py",
+        "Unreal/Scripts/Editor/build_dress.py"
+      ],
+      "status": "confirmed"
+    },
+    {
+      "id": "prop_dress_jizo",
+      "group": "序幕の小物と草花（Blender 手続き生成）",
+      "ue_path": "/Game/Zanka/Meshes/Dress/SM_Dress_Jizo",
+      "ue_content_patterns": [
+        "/Game/Zanka/Meshes/Dress/SM_Dress_Jizo"
+      ],
+      "source": "自作キットの部材から手続き生成。外部モデルなし。",
+      "license": "Author-owned (original work)",
+      "attribution_required": false,
+      "commercial_ok": true,
+      "ai_generated": false,
+      "shipped": true,
+      "evidence": [
+        "Unreal/Studio/blender/kit_dress.py",
+        "Unreal/Studio/blender/build_dress_meshes.py",
+        "Unreal/Scripts/Editor/import_dress.py",
+        "Unreal/Scripts/Editor/build_dress.py"
+      ],
+      "status": "confirmed"
+    },
+    {
+      "id": "prop_dress_kikyo",
+      "group": "序幕の小物と草花（Blender 手続き生成）",
+      "ue_path": "/Game/Zanka/Meshes/Dress/SM_Dress_Kikyo",
+      "ue_content_patterns": [
+        "/Game/Zanka/Meshes/Dress/SM_Dress_Kikyo"
+      ],
+      "source": "自作キットの部材から手続き生成。外部モデルなし。",
+      "license": "Author-owned (original work)",
+      "attribution_required": false,
+      "commercial_ok": true,
+      "ai_generated": false,
+      "shipped": true,
+      "evidence": [
+        "Unreal/Studio/blender/kit_dress.py",
+        "Unreal/Studio/blender/build_dress_meshes.py",
+        "Unreal/Scripts/Editor/import_dress.py",
+        "Unreal/Scripts/Editor/build_dress.py"
+      ],
+      "status": "confirmed"
+    },
+    {
+      "id": "prop_dress_lantern",
+      "group": "序幕の小物と草花（Blender 手続き生成）",
+      "ue_path": "/Game/Zanka/Meshes/Dress/SM_Dress_Lantern",
+      "ue_content_patterns": [
+        "/Game/Zanka/Meshes/Dress/SM_Dress_Lantern"
+      ],
+      "source": "自作キットの部材から手続き生成。外部モデルなし。",
+      "license": "Author-owned (original work)",
+      "attribution_required": false,
+      "commercial_ok": true,
+      "ai_generated": false,
+      "shipped": true,
+      "evidence": [
+        "Unreal/Studio/blender/kit_dress.py",
+        "Unreal/Studio/blender/build_dress_meshes.py",
+        "Unreal/Scripts/Editor/import_dress.py",
+        "Unreal/Scripts/Editor/build_dress.py"
+      ],
+      "status": "confirmed"
+    },
+    {
+      "id": "prop_dress_log",
+      "group": "序幕の小物と草花（Blender 手続き生成）",
+      "ue_path": "/Game/Zanka/Meshes/Dress/SM_Dress_Log",
+      "ue_content_patterns": [
+        "/Game/Zanka/Meshes/Dress/SM_Dress_Log"
+      ],
+      "source": "自作キットの部材から手続き生成。外部モデルなし。",
+      "license": "Author-owned (original work)",
+      "attribution_required": false,
+      "commercial_ok": true,
+      "ai_generated": false,
+      "shipped": true,
+      "evidence": [
+        "Unreal/Studio/blender/kit_dress.py",
+        "Unreal/Studio/blender/build_dress_meshes.py",
+        "Unreal/Scripts/Editor/import_dress.py",
+        "Unreal/Scripts/Editor/build_dress.py"
+      ],
+      "status": "confirmed"
+    },
+    {
+      "id": "prop_dress_ominaeshi",
+      "group": "序幕の小物と草花（Blender 手続き生成）",
+      "ue_path": "/Game/Zanka/Meshes/Dress/SM_Dress_Ominaeshi",
+      "ue_content_patterns": [
+        "/Game/Zanka/Meshes/Dress/SM_Dress_Ominaeshi"
+      ],
+      "source": "自作キットの部材から手続き生成。外部モデルなし。",
+      "license": "Author-owned (original work)",
+      "attribution_required": false,
+      "commercial_ok": true,
+      "ai_generated": false,
+      "shipped": true,
+      "evidence": [
+        "Unreal/Studio/blender/kit_dress.py",
+        "Unreal/Studio/blender/build_dress_meshes.py",
+        "Unreal/Scripts/Editor/import_dress.py",
+        "Unreal/Scripts/Editor/build_dress.py"
+      ],
+      "status": "confirmed"
+    },
+    {
+      "id": "prop_dress_paver",
+      "group": "序幕の小物と草花（Blender 手続き生成）",
+      "ue_path": "/Game/Zanka/Meshes/Dress/SM_Dress_Paver",
+      "ue_content_patterns": [
+        "/Game/Zanka/Meshes/Dress/SM_Dress_Paver"
+      ],
+      "source": "自作キットの部材から手続き生成。外部モデルなし。",
+      "license": "Author-owned (original work)",
+      "attribution_required": false,
+      "commercial_ok": true,
+      "ai_generated": false,
+      "shipped": true,
+      "evidence": [
+        "Unreal/Studio/blender/kit_dress.py",
+        "Unreal/Studio/blender/build_dress_meshes.py",
+        "Unreal/Scripts/Editor/import_dress.py",
+        "Unreal/Scripts/Editor/build_dress.py"
+      ],
+      "status": "confirmed"
+    },
+    {
+      "id": "prop_dress_pebble",
+      "group": "序幕の小物と草花（Blender 手続き生成）",
+      "ue_path": "/Game/Zanka/Meshes/Dress/SM_Dress_Pebble",
+      "ue_content_patterns": [
+        "/Game/Zanka/Meshes/Dress/SM_Dress_Pebble"
+      ],
+      "source": "自作キットの部材から手続き生成。外部モデルなし。",
+      "license": "Author-owned (original work)",
+      "attribution_required": false,
+      "commercial_ok": true,
+      "ai_generated": false,
+      "shipped": true,
+      "evidence": [
+        "Unreal/Studio/blender/kit_dress.py",
+        "Unreal/Studio/blender/build_dress_meshes.py",
+        "Unreal/Scripts/Editor/import_dress.py",
+        "Unreal/Scripts/Editor/build_dress.py"
+      ],
+      "status": "confirmed"
+    },
+    {
+      "id": "prop_dress_shell",
+      "group": "序幕の小物と草花（Blender 手続き生成）",
+      "ue_path": "/Game/Zanka/Meshes/Dress/SM_Dress_Shell",
+      "ue_content_patterns": [
+        "/Game/Zanka/Meshes/Dress/SM_Dress_Shell"
+      ],
+      "source": "自作キットの部材から手続き生成。外部モデルなし。",
+      "license": "Author-owned (original work)",
+      "attribution_required": false,
+      "commercial_ok": true,
+      "ai_generated": false,
+      "shipped": true,
+      "evidence": [
+        "Unreal/Studio/blender/kit_dress.py",
+        "Unreal/Studio/blender/build_dress_meshes.py",
+        "Unreal/Scripts/Editor/import_dress.py",
+        "Unreal/Scripts/Editor/build_dress.py"
+      ],
+      "status": "confirmed"
+    },
+    {
+      "id": "prop_dress_susuki",
+      "group": "序幕の小物と草花（Blender 手続き生成）",
+      "ue_path": "/Game/Zanka/Meshes/Dress/SM_Dress_Susuki",
+      "ue_content_patterns": [
+        "/Game/Zanka/Meshes/Dress/SM_Dress_Susuki"
+      ],
+      "source": "自作キットの部材から手続き生成。外部モデルなし。",
+      "license": "Author-owned (original work)",
+      "attribution_required": false,
+      "commercial_ok": true,
+      "ai_generated": false,
+      "shipped": true,
+      "evidence": [
+        "Unreal/Studio/blender/kit_dress.py",
+        "Unreal/Studio/blender/build_dress_meshes.py",
+        "Unreal/Scripts/Editor/import_dress.py",
+        "Unreal/Scripts/Editor/build_dress.py"
+      ],
+      "status": "confirmed"
+    },
+    {
+      "id": "prop_dress_tent",
+      "group": "序幕の小物と草花（Blender 手続き生成）",
+      "ue_path": "/Game/Zanka/Meshes/Dress/SM_Dress_Tent",
+      "ue_content_patterns": [
+        "/Game/Zanka/Meshes/Dress/SM_Dress_Tent"
+      ],
+      "source": "自作キットの部材から手続き生成。外部モデルなし。",
+      "license": "Author-owned (original work)",
+      "attribution_required": false,
+      "commercial_ok": true,
+      "ai_generated": false,
+      "shipped": true,
+      "evidence": [
+        "Unreal/Studio/blender/kit_dress.py",
+        "Unreal/Studio/blender/build_dress_meshes.py",
+        "Unreal/Scripts/Editor/import_dress.py",
+        "Unreal/Scripts/Editor/build_dress.py"
+      ],
+      "status": "confirmed"
+    },
+    {
+      "id": "prop_dress_weed",
+      "group": "序幕の小物と草花（Blender 手続き生成）",
+      "ue_path": "/Game/Zanka/Meshes/Dress/SM_Dress_Weed",
+      "ue_content_patterns": [
+        "/Game/Zanka/Meshes/Dress/SM_Dress_Weed"
+      ],
+      "source": "自作キットの部材から手続き生成。外部モデルなし。",
+      "license": "Author-owned (original work)",
+      "attribution_required": false,
+      "commercial_ok": true,
+      "ai_generated": false,
+      "shipped": true,
+      "evidence": [
+        "Unreal/Studio/blender/kit_dress.py",
+        "Unreal/Studio/blender/build_dress_meshes.py",
+        "Unreal/Scripts/Editor/import_dress.py",
+        "Unreal/Scripts/Editor/build_dress.py"
+      ],
+      "status": "confirmed"
+    },
+    {
+      "id": "prop_dress_wood",
+      "group": "序幕の小物と草花（Blender 手続き生成）",
+      "ue_path": "/Game/Zanka/Meshes/Dress/SM_Dress_Wood",
+      "ue_content_patterns": [
+        "/Game/Zanka/Meshes/Dress/SM_Dress_Wood"
+      ],
+      "source": "自作キットの部材から手続き生成。外部モデルなし。",
+      "license": "Author-owned (original work)",
+      "attribution_required": false,
+      "commercial_ok": true,
+      "ai_generated": false,
+      "shipped": true,
+      "evidence": [
+        "Unreal/Studio/blender/kit_dress.py",
+        "Unreal/Studio/blender/build_dress_meshes.py",
+        "Unreal/Scripts/Editor/import_dress.py",
+        "Unreal/Scripts/Editor/build_dress.py"
+      ],
+      "status": "confirmed"
+    },
+    {
+      "id": "prop_dress_yamayuri",
+      "group": "序幕の小物と草花（Blender 手続き生成）",
+      "ue_path": "/Game/Zanka/Meshes/Dress/SM_Dress_Yamayuri",
+      "ue_content_patterns": [
+        "/Game/Zanka/Meshes/Dress/SM_Dress_Yamayuri"
+      ],
+      "source": "自作キットの部材から手続き生成。外部モデルなし。",
+      "license": "Author-owned (original work)",
+      "attribution_required": false,
+      "commercial_ok": true,
+      "ai_generated": false,
+      "shipped": true,
+      "evidence": [
+        "Unreal/Studio/blender/kit_dress.py",
+        "Unreal/Studio/blender/build_dress_meshes.py",
+        "Unreal/Scripts/Editor/import_dress.py",
+        "Unreal/Scripts/Editor/build_dress.py"
+      ],
+      "status": "confirmed"
+    },
+    {
+      "id": "tex_dress_clearance",
+      "group": "自作手続きテクスチャ（植生の除外範囲）",
+      "ue_path": "/Game/Zanka/Textures/Dress/T_DressClearance",
+      "ue_content_patterns": [
+        "/Game/Zanka/Textures/Dress/T_DressClearance"
+      ],
+      "source": "路地と新たな地物の足元から草の除外範囲を作成",
+      "license": "Author-owned (original work)",
+      "attribution_required": false,
+      "commercial_ok": true,
+      "ai_generated": false,
+      "shipped": true,
+      "evidence": [
+        "Unreal/Tools/map_dress.py",
+        "Unreal/Studio/blender/build_dress_meshes.py",
+        "Unreal/Scripts/Editor/import_dress.py"
+      ],
+      "status": "confirmed"
+    },
+    {
+      "id": "life_cards",
+      "group": "自作材質・草設定・物語・検証資産",
+      "ue_path": "/Game/Zanka/Meshes/Life/SM_Life_Cards_*",
+      "ue_content_patterns": [
+        "/Game/Zanka/Meshes/Life/SM_Life_Cards_*"
+      ],
+      "source": "粒子の枚数に応じて作る自作の板。枚数の異なる束を同じ素材として記録。",
+      "license": "Author-owned (original work)",
+      "attribution_required": false,
+      "commercial_ok": true,
+      "ai_generated": false,
+      "shipped": true,
+      "evidence": [
+        "Unreal/Studio/blender/build_life_meshes.py",
+        "Unreal/Tools/map_life.py"
+      ],
+      "status": "confirmed"
+    },
+    {
+      "id": "life_screens",
+      "group": "自作材質・草設定・物語・検証資産",
+      "ue_path": "/Game/Zanka/Meshes/Life/SM_Life_Screen_koya",
+      "ue_content_patterns": [
+        "/Game/Zanka/Meshes/Life/SM_Life_Screen_koya",
+        "/Game/Zanka/Meshes/Life/SM_Life_Screen_machiya",
+        "/Game/Zanka/Meshes/Life/SM_Life_Screen_machiya_b"
+      ],
+      "source": "建物キットの窓に合わせた発光面。",
+      "license": "Author-owned (original work)",
+      "attribution_required": false,
+      "commercial_ok": true,
+      "ai_generated": false,
+      "shipped": true,
+      "evidence": [
+        "Unreal/Studio/blender/build_life_meshes.py",
+        "Unreal/Assets/Authored/kit/kit_manifest.json"
+      ],
+      "status": "confirmed"
+    },
+    {
+      "id": "life_fauna",
+      "group": "自作材質・草設定・物語・検証資産",
+      "ue_path": "/Game/Zanka/Meshes/Life/SM_Life_Crow",
+      "ue_content_patterns": [
+        "/Game/Zanka/Meshes/Life/SM_Life_Crow",
+        "/Game/Zanka/Meshes/Life/SM_Life_Kite",
+        "/Game/Zanka/Meshes/Life/SM_Life_Sparrow",
+        "/Game/Zanka/Meshes/Life/SM_Life_Dragonfly"
+      ],
+      "source": "鳥の翼と胴、蜻蛉の面を手続き生成。",
+      "license": "Author-owned (original work)",
+      "attribution_required": false,
+      "commercial_ok": true,
+      "ai_generated": false,
+      "shipped": true,
+      "evidence": [
+        "Unreal/Studio/blender/build_life_meshes.py"
+      ],
+      "status": "confirmed"
+    },
+    {
+      "id": "life_materials",
+      "group": "自作材質・草設定・物語・検証資産",
+      "ue_path": "/Game/Zanka/Materials/Life/M_Life_Flame",
+      "ue_content_patterns": [
+        "/Game/Zanka/Materials/Life/M_Life_Flame",
+        "/Game/Zanka/Materials/Life/M_Life_Ember",
+        "/Game/Zanka/Materials/Life/M_Life_Screen",
+        "/Game/Zanka/Materials/Life/M_Life_Drift",
+        "/Game/Zanka/Materials/Life/M_Life_Crow",
+        "/Game/Zanka/Materials/Life/M_Life_Kite",
+        "/Game/Zanka/Materials/Life/M_Life_Sparrow",
+        "/Game/Zanka/Materials/Life/M_Life_Dragonfly"
+      ],
+      "source": "第3段の自作材質。既存の煙ノイズを再利用。",
+      "license": "Author-owned (original work)",
+      "attribution_required": false,
+      "commercial_ok": true,
+      "ai_generated": false,
+      "shipped": true,
+      "evidence": [
+        "Unreal/Scripts/Editor/life_materials.py",
+        "Unreal/Scripts/Editor/build_life.py"
+      ],
       "status": "confirmed"
     }
   ]

@@ -3,10 +3,12 @@
 #include "CoreMinimal.h"
 #include "UObject/Object.h"
 #include "UObject/SoftObjectPtr.h"
+#include "ZankaMotionMath.h"
 #include "ZankaSettings.generated.h"
 
 class AZankaCharacter;
 class UAnimSequence;
+class UMaterialInterface;
 class USkeletalMesh;
 class UStaticMesh;
 class UBlendSpace;
@@ -16,15 +18,14 @@ namespace ZankaDefaults
 	inline constexpr float MouseSensitivityDegPerCount = .10f;
 	inline constexpr float PadLookDegS = 150.f;
 	inline constexpr float HorizontalFovDeg = 80.f;
-	// 0 → 歩き(150) が約 0.25 秒、0 → 走り(380) が約 0.8 秒。止まりは歩きから約 0.25 秒・走りから約 0.6 秒
-	// （Web 版の 1200/1600 は 0.1 秒で止まり、姿勢が飛んで見えた）。
+	// Web 版の 1200/1600 は 0.1 秒で止まり、姿勢が飛んで見えた。
 	inline constexpr float AccelCmS2 = 700.f;
 	inline constexpr float BrakeCmS2 = 640.f;
 	inline constexpr float TurnBrakeCmS2 = 650.f;
 	inline constexpr float RunTurnRateDegS = 240.f;
 	// 動きの手触りの既定値を変えるたびに上げる。保存済みの設定のうち、旧い既定値のままの項目だけ新しい既定値へ移す
 	// （保存値が優先されるため、そのままでは新しい手触りに切り替わらない）。
-	inline constexpr int32 SettingsVersion = 3;
+	inline constexpr int32 SettingsVersion = 4;
 	inline constexpr float TurnRateDegS = 540.f;
 	inline constexpr bool bInvertY = false;
 	inline constexpr bool bCameraAutoRecenter = false;
@@ -40,6 +41,7 @@ class ZANKA_API UZankaSettings : public UObject
 
 public:
 	static UZankaSettings* Get();
+	bool SelectBody(FName Name);
 	// 保存済みの設定が旧い既定値のままなら、新しい既定値へ移す（利用者が変えた値は残す）。何度呼んでも同じ。
 	// 移した（版が上がった）ときだけ true。
 	bool MigrateSavedValues();
@@ -49,25 +51,34 @@ public:
 	UPROPERTY(Config) int32 Version = 0;
 	// 走り・曲がりで体を傾ける量の倍率（0 で無効）。
 	UPROPERTY(Config) float LeanScale = 1.f;
-	UPROPERTY(Config) TSoftObjectPtr<USkeletalMesh> DefaultBodyMesh;
-	UPROPERTY(Config) float BodyYawOffsetDeg = -90.f;
-	UPROPERTY(Config) float CapsuleHalfHeightCm = 90.f;
+	// 体の組は DefaultGame.ini からまとめて選ぶ。以前の個人設定に残った動きを混ぜない。
+	FName Body = NAME_None;
+	UPROPERTY(Transient) TSoftObjectPtr<USkeletalMesh> DefaultBodyMesh;
+	UPROPERTY(Transient) TSoftObjectPtr<UMaterialInterface> BodyMaterial;
+	UPROPERTY(Transient) float BodyScale = .92f;
+	UPROPERTY(Transient) float BodyYawOffsetDeg = -90.f;
+	UPROPERTY(Config) float CapsuleHalfHeightCm = 86.f;
 	UPROPERTY(Config) float CrouchedHalfHeight = 55.f;
-	UPROPERTY(Config) TSoftObjectPtr<UBlendSpace> LocomotionBlendSpace;
+	UPROPERTY(Transient) TSoftObjectPtr<UBlendSpace> LocomotionBlendSpace;
 	UPROPERTY(Config) float PlayRateScale = 1.f;
-	// 歩き・走りの速さでの再生倍率の補正（足の滑りの実測から決める。1 なら補正なし）。
-	UPROPERTY(Config) float WalkStrideScale = 1.f;
-	UPROPERTY(Config) float RunStrideScale = 1.f;
-	UPROPERTY(Config) TSoftObjectPtr<UAnimSequence> CrouchWalk;
-	UPROPERTY(Config) float CrouchPlayRate = 0.f;
-	UPROPERTY(Config) TSoftObjectPtr<UAnimSequence> RollDodge;
+	// 歩き・走りの速さでの再生倍率の補正（足の滑りの実測から決める。1 なら補正なし）。動きの組ごとに違うので、体の設定から読む。
+	UPROPERTY(Transient) float WalkStrideScale = 1.f;
+	UPROPERTY(Transient) float RunStrideScale = 1.f;
+	UPROPERTY(Transient) TSoftObjectPtr<UAnimSequence> CrouchIdle;
+	UPROPERTY(Transient) TSoftObjectPtr<UAnimSequence> CrouchWalk;
+	UPROPERTY(Transient) float CrouchPlayRate = 0.f;
+	UPROPERTY(Transient) TSoftObjectPtr<UAnimSequence> RollDodge;
 	UPROPERTY(Config) float RollDistanceCm = 320.f;
-	// 転がりの動きの再生倍率。元の動きは約 1.9 秒で、等倍だと歩く速さの這いになる（2026-12-21 実測）。
-	UPROPERTY(Config) float RollPlayRate = 1.8f;
+	UPROPERTY(Transient) float RollPlayRate = 1.f;
+	// 元の動きで前進が止まる時刻。0 なら最後まで進む。
+	UPROPERTY(Transient) float RollTravelS = 0.f;
 
-	UPROPERTY(Config) TSoftObjectPtr<UAnimSequence> SwordGuard;
-	UPROPERTY(Config) TSoftObjectPtr<UAnimSequence> SwordCutA;
-	UPROPERTY(Config) TSoftObjectPtr<UAnimSequence> SwordCutB;
+	UPROPERTY(Transient) TSoftObjectPtr<UAnimSequence> SwordGuard;
+	UPROPERTY(Transient) TSoftObjectPtr<UAnimSequence> SwordCutA;
+	UPROPERTY(Transient) TSoftObjectPtr<UAnimSequence> SwordCutB;
+	UPROPERTY(Transient) bool bKatanaRightHand = true;
+	UPROPERTY(Transient) FVector KatanaHandOffsetCm = FVector::ZeroVector;
+	UPROPERTY(Transient) FRotator KatanaHandRotation = FRotator::ZeroRotator;
 	UPROPERTY(Config) TSoftObjectPtr<UStaticMesh> KatanaMesh;
 	UPROPERTY(Config) float KatanaPalmForwardCm = 5.f;
 	UPROPERTY(Config) float KatanaKashiraBackCm = 3.f;
@@ -79,7 +90,7 @@ public:
 	UPROPERTY(Config, meta=(ClampMin="0", ClampMax="1")) float BendLimitCompress = .3f;
 	// 腰に差す鞘。口の中心（体の座標系・安静時・cm。前 X・右 Y・上 Z）と、水平から下へ傾ける角・体の外（左）へ振る角。
 	UPROPERTY(Config) TSoftObjectPtr<UStaticMesh> SayaMesh;
-	UPROPERTY(Config) FVector SayaMouthCm = FVector(12.f, -17.f, 100.f);
+	UPROPERTY(Transient) FVector SayaMouthCm = FVector(12.f, -17.f, 100.f);
 	UPROPERTY(Config) float SayaDownDeg = 27.f;
 	UPROPERTY(Config) float SayaOutDeg = 6.f;
 	// 刀を鞘に納めたとき、刀の原点（柄頭）を口の面から手前へずらす距離（cm）。
@@ -90,13 +101,13 @@ public:
 
 	UPROPERTY(Config) bool FootIk = true;
 	UPROPERTY(Config) bool FootLock = true;
-	UPROPERTY(Config) float FootPlantSpeedCmS = 25.f;
+	UPROPERTY(Transient) float FootPlantSpeedCmS = 25.f;
 	UPROPERTY(Config) float FootIkMaxPelvisDropCm = 35.f;
 	UPROPERTY(Config) float FootIkMaxTiltDeg = 35.f;
 	UPROPERTY(Config) float FootIkPelvisInterpSpeed = 12.f;
 
 	UPROPERTY(Config) float WalkSpeedCm = 150.f;
-	UPROPERTY(Config) float RunSpeedCm = 380.f;
+	UPROPERTY(Config) float RunSpeedCm = ZankaDefaults::RunSpeedCm;
 	UPROPERTY(Config) float CrouchSpeedCm = 90.f;
 	UPROPERTY(Config) float RunStickThreshold = .9f;
 	UPROPERTY(Config) float AccelCmS2 = ZankaDefaults::AccelCmS2;

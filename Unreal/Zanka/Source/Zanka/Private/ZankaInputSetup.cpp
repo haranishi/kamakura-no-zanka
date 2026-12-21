@@ -44,6 +44,10 @@ void UZankaInputSetup::Build()
 	Run = MakeAction(EInputActionValueType::Boolean);
 	Crouch = MakeAction(EInputActionValueType::Boolean);
 	Attack = MakeAction(EInputActionValueType::Boolean);
+	Thrust = MakeAction(EInputActionValueType::Boolean);
+	Heavy = MakeAction(EInputActionValueType::Boolean);
+	Guard = MakeAction(EInputActionValueType::Boolean);
+	LockOn = MakeAction(EInputActionValueType::Boolean);
 	Roll = MakeAction(EInputActionValueType::Boolean);
 	Interact = MakeAction(EInputActionValueType::Boolean);
 	Pause = MakeAction(EInputActionValueType::Boolean);
@@ -85,7 +89,15 @@ void UZankaInputSetup::Build()
 	Context->MapKey(Interact, EKeys::Enter);
 	Context->MapKey(Attack, EKeys::LeftMouseButton);
 	Context->MapKey(Attack, EKeys::Gamepad_RightShoulder);
-	Context->MapKey(Attack, EKeys::Gamepad_FaceButton_Top);
+	Context->MapKey(Thrust, EKeys::RightMouseButton);
+	Context->MapKey(Thrust, EKeys::Gamepad_RightTrigger);
+	Context->MapKey(Heavy, EKeys::F);
+	Context->MapKey(Heavy, EKeys::Gamepad_FaceButton_Top);
+	Context->MapKey(Guard, EKeys::Q);
+	Context->MapKey(Guard, EKeys::Gamepad_LeftShoulder);
+	Context->MapKey(LockOn, EKeys::MiddleMouseButton);
+	Context->MapKey(LockOn, EKeys::Tab);
+	Context->MapKey(LockOn, EKeys::Gamepad_RightThumbstick);
 	Context->MapKey(Interact, EKeys::Gamepad_FaceButton_Bottom);
 	Context->MapKey(Pause, EKeys::Escape);
 	Context->MapKey(Pause, EKeys::Gamepad_Special_Right);

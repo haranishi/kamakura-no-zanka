@@ -10,6 +10,8 @@ import { selectLampHouses } from '../../dist/valley/kamakura-lamps.js';
 import { facilityFootprint, facilitySolid } from '../../dist/valley/kamakura-facilities.js';
 import { buildColliders } from '../../dist/valley/collision.js';
 import { describeWorld, surfaceClasses } from './heightfield.mjs';
+import { bearing } from './placement.mjs';
+import { dressing } from './dressing.mjs';
 import { mapId, staging } from './story.mjs';
 export { readStop } from './story.mjs';
 
@@ -49,8 +51,6 @@ export async function getMap(worlds, map = mapId) {
   const ground = withBridgeDecks(terrain, bridgeSites(data, terrain));
   return { data, ground, terrain, files };
 }
-
-const bearing = yaw => ((-yaw * 180 / Math.PI) % 360 + 360) % 360;
 
 function treesFromSource(bytes) {
   // prepareAvenue changes the decoded list, and decodeVeg drops y_up_m.
@@ -107,11 +107,13 @@ function town({ houses, meta }, terrain) {
   })) } };
 }
 
-function facilitiesFromKit(facilities, terrain, boxes) {
+function facilitiesFromKit(facilities, terrain, boxes, records) {
   // The shipped meshes have their heading baked into their vertices.
   const positions = kitNodes(facilities.kit, 'facilities.glb');
   return facilities.nodes.map(n => {
-    const box = facilityFootprint(n, positions(n.node), n.part !== 'stairs');
+    const vertices = positions(n.node);
+    const box = facilityFootprint(n, vertices, n.part !== 'stairs');
+    records.push({ node: n, base: box, bounds: facilityFootprint(n, vertices, false) });
     if (facilitySolid(n)) boxes.push(box);
     const [east, south] = n.anchor_xz;
     return { node: n.node, facility: n.facility, part: n.part, east, north: -south,
@@ -138,7 +140,8 @@ export async function buildStage(worlds, map = mapId, size = 2017) {
   }
   const locate = ({ x, y, ...rest }) => ({ ...rest, east: x, north: y, up: terrain.heightAt(x, -y) });
   const { houses, lights, boxes } = town(data, terrain);
-  const facilities = facilitiesFromKit(data.facilities, terrain, boxes);
+  const houseBoxes = boxes.slice(), records = [];
+  const facilities = facilitiesFromKit(data.facilities, terrain, boxes, records);
   const colliders = buildColliders({ bounds: ground.bounds, extraBoxes: boxes });
   const scene = {
     schema: 'zanka-scene/1', world: describeWorld(data, size), surface_classes: surfaceClasses, atmosphere,
@@ -148,6 +151,7 @@ export async function buildStage(worlds, map = mapId, size = 2017) {
     trees: treesFromSource(files.get('veg_f32.bin')),
     roads: Object.keys(data.roads).sort().map(id => ({ id, ...data.roads[id] })),
     rivers: data.rivers.rivers, works: data.works,
+    dressing: dressing(data, terrain, houseBoxes, records, ground),
   };
   for (const name of ['campaign-story.js', 'opening-data.js']) {
     files.set(name, readFileSync(new URL('../../dist/valley/' + name, import.meta.url)));

@@ -3,6 +3,7 @@
 #include "Ui/ZankaUiMath.h"
 #include "Ui/ZankaWidgets.h"
 #include "ZankaCharacter.h"
+#include "ZankaArena.h"
 #include "ZankaPlayerController.h"
 #include "ZankaQuality.h"
 #include "ZankaSettings.h"
@@ -163,11 +164,29 @@ namespace ZankaWidgets
 			})
 			[Label(FText::FromString(TEXT("つづける")), 20)];
 		InitialFocus = Resume;
-		Rows->AddSlot().AutoHeight().Padding(0.f, 18.f, 0.f, 0.f)
-		[
-			SNew(SHorizontalBox)
-			+ SHorizontalBox::Slot().FillWidth(1.f).Padding(0.f, 0.f, 8.f, 0.f)[Resume]
-			+ SHorizontalBox::Slot().FillWidth(1.f).Padding(8.f, 0.f, 0.f, 0.f)
+		UWorld* World = Ui.GetGameInstance()->GetWorld();
+		const bool bArena = AZankaArena::IsArena(World);
+		const bool bStory = World && World->GetMapName().EndsWith(TEXT("Kamakura_Escape"));
+		TSharedRef<SHorizontalBox> Buttons = SNew(SHorizontalBox);
+		Buttons->AddSlot().FillWidth(1.f).Padding(0.f, 0.f, 8.f, 0.f)[Resume];
+		if (bArena || (bStory && UZankaSettings::Get()->Body == TEXT("manny")))
+		{
+			Buttons->AddSlot().FillWidth(1.f).Padding(8.f, 0.f)
+			[
+				SNew(SButton).ButtonColorAndOpacity(Ink(255)).HAlign(HAlign_Center).ContentPadding(FMargin(12.f, 10.f))
+				.OnClicked_Lambda([Owner, bArena]
+				{
+					if (Owner.IsValid())
+					{
+						Owner->HidePause();
+						AZankaArena::Travel(Owner->GetGameInstance()->GetWorld(), !bArena);
+					}
+					return FReply::Handled();
+				})
+				[Label(FText::FromString(bArena ? TEXT("序幕へ戻る") : TEXT("稽古場へ")), 20)]
+			];
+		}
+		Buttons->AddSlot().FillWidth(1.f).Padding(8.f, 0.f, 0.f, 0.f)
 			[
 				SNew(SButton).ButtonColorAndOpacity(Ink(255)).HAlign(HAlign_Center).ContentPadding(FMargin(20.f, 10.f))
 				.OnClicked_Lambda([Owner]
@@ -181,8 +200,8 @@ namespace ZankaWidgets
 					return FReply::Handled();
 				})
 				[Label(FText::FromString(TEXT("初期値に戻す")), 20)]
-			]
-		];
+			];
+		Rows->AddSlot().AutoHeight().Padding(0.f, 18.f, 0.f, 0.f)[Buttons];
 
 		return SNew(SZankaModal)
 			.KeyHandler([Owner](const FKeyEvent& Event)

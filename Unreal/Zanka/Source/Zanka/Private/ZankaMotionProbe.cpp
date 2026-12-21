@@ -3,9 +3,11 @@
 #include "Zanka.h"
 #include "ZankaAnimInstance.h"
 #include "ZankaCharacter.h"
+#include "ZankaCombatComponent.h"
 #include "ZankaLocomotionComponent.h"
 #include "ZankaSafeReturnComponent.h"
 #include "ZankaSettings.h"
+#include "ZankaSkeleton.h"
 #include "ZankaWalkBot.h"
 #include "Components/BoxComponent.h"
 #include "Components/CapsuleComponent.h"
@@ -42,7 +44,8 @@ constexpr FStep Steps[] = {
 	{TEXT("walk"), EInput::Walk, 4 * Hz},
 	{TEXT("walk_stop"), EInput::Stop, Hz},
 	{TEXT("run"), EInput::Run, 4 * Hz},
-	{TEXT("run_stop"), EInput::Stop, 3 * Hz / 2},
+	// 500 cm/s からの制動に約 0.78 秒。その後の 45 区間を最後まで採る。
+	{TEXT("run_stop"), EInput::Stop, 2 * Hz},
 	{TEXT("crouch"), EInput::Lower, Hz / 4},
 	{TEXT("crouch_walk"), EInput::Sneak, 3 * Hz},
 	{TEXT("crouch_stop"), EInput::Stop, Hz},
@@ -51,9 +54,14 @@ constexpr FStep Steps[] = {
 	{TEXT("sword_cut_a"), EInput::CutA, 13 * Hz / 10},
 	{TEXT("sword_cut_b"), EInput::CutB, 12 * Hz / 10}
 };
-const FName LeftFoot(TEXT("LeftFoot"));
-const FName RightFoot(TEXT("RightFoot"));
 constexpr double FloorZ = 30000.;
+// measure_clips の根の前進（縮尺 1）。突きの加速中に二通りの打ち切りを試す。
+constexpr double RollCm = 522.2;
+constexpr double DashTravelCm = 386.2;
+constexpr int32 HitTrial = 108;
+constexpr int32 RollTrial = 156;
+constexpr int32 Interrupt = 14;
+constexpr int32 LastFrame = RollTrial + Interrupt + 76;
 
 static bool IsCut(EInput Input)
 {
@@ -126,8 +134,10 @@ void AZankaMotionProbe::Start(const TArray<FString>& Args, UWorld* World)
 		return;
 	}
 	USkeletalMeshComponent* Mesh = Hero->GetMesh();
-	if (!Cast<UZankaAnimInstance>(Mesh->GetAnimInstance()) || !Hero->Locomotion->HasCrouchWalk() ||
-		Mesh->GetBoneIndex(LeftFoot) == INDEX_NONE || Mesh->GetBoneIndex(RightFoot) == INDEX_NONE)
+	Probe->Rig = FZankaSkeleton::Find(Mesh);
+	if (!Probe->Rig || !Cast<UZankaAnimInstance>(Mesh->GetAnimInstance()) || !Hero->Locomotion->HasCrouchWalk() ||
+		(Probe->Rig->IsManny() && !Hero->Locomotion->HasCrouchIdle()) || Mesh->GetBoneIndex(Probe->Rig->Root) == INDEX_NONE ||
+		Mesh->GetBoneIndex(Probe->Rig->Legs[0][2]) == INDEX_NONE || Mesh->GetBoneIndex(Probe->Rig->Legs[1][2]) == INDEX_NONE)
 	{
 		Probe->Finish(TEXT("主人公の動きか足首の骨がありません"));
 		return;
@@ -152,6 +162,7 @@ void AZankaMotionProbe::Start(const TArray<FString>& Args, UWorld* World)
 	Movement->AddTickPrerequisiteComponent(Probe->Driver);
 	Probe->AddTickPrerequisiteComponent(Movement);
 	Probe->AddTickPrerequisiteComponent(Mesh);
+	Probe->AddTickPrerequisiteComponent(Hero->Combat);
 }
 
 void AZankaMotionProbe::RecordContact(int32 CutIndex, FVector BladeRoot, FVector BladeTip, FVector Forward)
@@ -175,9 +186,24 @@ void AZankaMotionProbe::Drive(float Dt)
 		return;
 	}
 	bInputSent = true;
+	if (RootFrame != INDEX_NONE)
+	{
+		DriveRoot(*Hero);
+		return;
+	}
 	const EInput Input = Steps[Phase].Input;
 	if (IsGait(Input))
 	{
+		if (Rig->IsManny() && Input == EInput::Sneak && Frame == 0)
+		{
+			// 屈んでいる間は攻撃を始めず、屈みと納刀を保つ。
+			Hero->OnAttackPressed.Broadcast();
+			if (!Hero->bIsCrouched || Hero->IsCutting())
+			{
+				Finish(TEXT("標準の体で攻撃入力が屈みを解除しました"));
+				return;
+			}
+		}
 		Hero->MoveInDirection(FVector::ForwardVector, 1.f, Input == EInput::Run, false, Dt);
 		return;
 	}
@@ -199,6 +225,54 @@ void AZankaMotionProbe::Drive(float Dt)
 	}
 }
 
+void AZankaMotionProbe::DriveRoot(AZankaCharacter& Hero)
+{
+	using namespace ZankaMotionTrial;
+	if (RootFrame == 0 || RootFrame == HitTrial || RootFrame == RollTrial)
+	{
+		RootStart = Hero.GetActorLocation();
+		if (!Hero.Combat->Attack(TEXT("Sword_Dash"), FVector::ForwardVector))
+			Finish(TEXT("突きを開始できません"));
+	}
+	else if (RootFrame == HitTrial + Interrupt || RootFrame == RollTrial + Interrupt)
+	{
+		if (!Hero.Combat->Attacking() || Hero.GetActorLocation().X - RootStart.X < 1.)
+		{
+			Finish(TEXT("突きの前進中に打ち切れません"));
+			return;
+		}
+		RootStart = Hero.GetActorLocation();
+		if (RootFrame == HitTrial + Interrupt)
+		{
+			Hero.Combat->React(TEXT("Hit_Chest"), FVector::ForwardVector);
+			if (Hero.Combat->Phase() != ZankaCombat::EState::Stagger) Finish(TEXT("のけぞりを開始できません"));
+		}
+		else
+		{
+			// 踏み込みと反対に転がり、前の突きが残った分を距離の不足として検出する。
+			Hero.PrepareSwordInput(-FVector::ForwardVector, false, true, 1.f / Hz);
+			Hero.OnRollPressed.Broadcast();
+			if (!Hero.IsRolling() || Hero.IsCutting()) Finish(TEXT("突きから前転へ移れません"));
+		}
+	}
+}
+
+void AZankaMotionProbe::MeasureRoot(const AZankaCharacter& Hero)
+{
+	using namespace ZankaMotionTrial;
+	const FVector Delta = Hero.GetActorLocation() - RootStart;
+	if (RootFrame == HitTrial - 1)
+	{
+		DashCm = Delta.X;
+		SideCm = FMath::Abs(Delta.Y);
+	}
+	if (RootFrame >= HitTrial + Interrupt && RootFrame < RollTrial)
+		HitDriftCm = FMath::Max(HitDriftCm, Delta.Size2D());
+	if (RootFrame++ != LastFrame) return;
+	RollErrorCm = (Delta + FVector::ForwardVector * (RollCm * UZankaSettings::Get()->BodyScale)).Size2D();
+	Finish();
+}
+
 void AZankaMotionProbe::Tick(float Dt)
 {
 	using namespace ZankaMotionTrial;
@@ -213,10 +287,42 @@ void AZankaMotionProbe::Tick(float Dt)
 	}
 	bInputSent = false;
 	const USkeletalMeshComponent* Mesh = Hero->GetMesh();
+	if (Rig != FZankaSkeleton::Find(Mesh))
+	{
+		Finish(TEXT("測定中に体が切り替わりました"));
+		return;
+	}
+	if (Rig->IsManny())
+	{
+		const FVector Root = Mesh->GetBoneLocation(Rig->Root, EBoneSpaces::ComponentSpace);
+		MaxRootOffsetCm = FMath::Max(MaxRootOffsetCm, Root.Size2D() * Mesh->GetRelativeScale3D().X);
+		if (RootFrame != INDEX_NONE)
+		{
+			MeasureRoot(*Hero);
+			return;
+		}
+		if (Steps[Phase].Input == EInput::Sneak && Frame == 0)
+		{
+			// 刀は抜かず、握った場合の位置を手の座標に戻して、縮尺の二重掛けを検出する。
+			const auto& S = *UZankaSettings::Get();
+			const FTransform Hand = Mesh->GetSocketTransform(Rig->Hands[1], RTS_World);
+			FTransform Grip;
+			bHandGrip = Hero->GetKatanaGrip(Grip) && Grip.GetScale3D().Equals(FVector::OneVector, .001)
+				&& Hand.InverseTransformPosition(Grip.GetLocation()).Equals(S.KatanaHandOffsetCm, .01)
+				&& (Hand.GetRotation().Inverse() * Grip.GetRotation()).Equals(S.KatanaHandRotation.Quaternion(), .001);
+			const FTransform& Saya = Hero->Saya->GetComponentTransform();
+			const FTransform& Sword = Hero->Katana->GetComponentTransform();
+			bSheathed = Hero->Katana->GetStaticMesh() && Hero->Saya->GetStaticMesh()
+				&& Hero->Katana->IsVisible() && Hero->Saya->IsVisible()
+				&& Sword.GetScale3D().Equals(FVector::OneVector, .001) && Saya.GetScale3D().Equals(FVector::OneVector, .001)
+				&& Saya.InverseTransformPosition(Sword.GetLocation()).Equals(FVector(0, S.KatanaInSayaCm, 0), .01)
+				&& Sword.GetRotation().Equals(Saya.GetRotation(), .001);
+		}
+	}
 	FZankaFootSample& Now = Samples.AddDefaulted_GetRef();
 	Now.Center = Hero->GetActorLocation();
-	Now.Feet[0] = Mesh->GetSocketTransform(LeftFoot, RTS_World);
-	Now.Feet[1] = Mesh->GetSocketTransform(RightFoot, RTS_World);
+	Now.Feet[0] = Mesh->GetSocketTransform(Rig->Legs[0][2], RTS_World);
+	Now.Feet[1] = Mesh->GetSocketTransform(Rig->Legs[1][2], RTS_World);
 	Now.SpeedCmS = Hero->GetVelocity().Size2D();
 	Now.CrouchRate = Hero->Locomotion->GetCrouchRate();
 	Now.BodyOffsetCm = FMath::Abs(Mesh->GetComponentLocation().Z -
@@ -248,8 +354,8 @@ void AZankaMotionProbe::Tick(float Dt)
 		// 評価直後の装着と、全更新後の手を照合する。1コマ遅れなら振りの速い区間で差が出る。
 		const int32 Cut = Step.Input == EInput::CutA ? 0 : 1;
 		const auto& S = *UZankaSettings::Get();
-		const FVector Wrist = Mesh->GetSocketLocation(TEXT("LeftHand"));
-		const FVector Palm = Wrist + (Wrist - Mesh->GetSocketLocation(TEXT("LeftForeArm"))).GetSafeNormal() * S.KatanaPalmForwardCm;
+		const FVector Wrist = Mesh->GetSocketLocation(Rig->Hands[0]);
+		const FVector Palm = Wrist + (Wrist - Mesh->GetSocketLocation(Rig->Forearms[0])).GetSafeNormal() * S.KatanaPalmForwardCm;
 		const FVector Grip = Hero->Katana->GetComponentTransform().TransformPosition(FVector(0., -S.KatanaKashiraBackCm, 0.));
 		MaxGripError[Cut] = FMath::Max(MaxGripError[Cut], FVector::Distance(Palm, Grip));
 		if (bHavePreviousPalm) MaxGripToPrevious[Cut] = FMath::Max(MaxGripToPrevious[Cut], FVector::Distance(PreviousPalm, Grip));
@@ -266,6 +372,11 @@ void AZankaMotionProbe::Tick(float Dt)
 	if (IsCut(Step.Input) && Hero->IsCutting())
 	{
 		Finish(TEXT("斬りが所定の秒数で終わりません"));
+		return;
+	}
+	if (Rig->IsManny() && Step.Input == EInput::Roll)
+	{
+		RootFrame = 0;
 		return;
 	}
 	if (Phase + 1 == int32(UE_ARRAY_COUNT(Steps)))
@@ -297,6 +408,7 @@ void AZankaMotionProbe::Finish(const FString& Error)
 	using namespace ZankaMotionTrial;
 	const TSharedRef<FJsonObject> Report = MakeShared<FJsonObject>();
 	Report->SetStringField(TEXT("label"), Label);
+	if (Rig) Report->SetStringField(TEXT("body"), Rig->IsManny() ? TEXT("manny") : TEXT("hero"));
 	Report->SetNumberField(TEXT("hz"), Hz);
 	Report->SetNumberField(TEXT("frames"), Samples.Num());
 	Report->SetNumberField(TEXT("slide_limit_cm"), FZankaFootMetrics::SlideLimitCm);
@@ -323,10 +435,28 @@ void AZankaMotionProbe::Finish(const FString& Error)
 		double MaxBodyOffset = 0.;
 		for (const FZankaFootSample& Sample : All) MaxBodyOffset = FMath::Max(MaxBodyOffset, Sample.BodyOffsetCm);
 		bBody = MaxBodyOffset <= BodyOffsetLimitCm;
+		if (Rig->IsManny())
+		{
+			const double Expected = DashTravelCm * UZankaSettings::Get()->BodyScale;
+			const bool bRoot = FMath::Abs(DashCm - Expected) <= 3. && SideCm <= 1. && HitDriftCm <= 1. && RollErrorCm <= 3.;
+			bBody = bBody && bRoot;
+			Report->SetNumberField(TEXT("dash_cm"), DashCm);
+			Report->SetNumberField(TEXT("dash_side_cm"), SideCm);
+			Report->SetNumberField(TEXT("hit_drift_cm"), HitDriftCm);
+			Report->SetNumberField(TEXT("cancel_roll_error_cm"), RollErrorCm);
+			UE_LOG(LogZanka, Display, TEXT("ZANKA_MOTION_METRIC root pass=%d dash_cm=%.2f target_cm=%.2f side_cm=%.2f hit_drift_cm=%.2f cancel_roll_error_cm=%.2f"),
+				int32(bRoot), DashCm, Expected, SideCm, HitDriftCm, RollErrorCm);
+			Report->SetNumberField(TEXT("max_root_offset_cm"), MaxRootOffsetCm);
+			Report->SetBoolField(TEXT("hand_grip_pass"), bHandGrip);
+			Report->SetBoolField(TEXT("sheathed_pass"), bSheathed);
+			bBody = bBody && MaxRootOffsetCm <= BodyOffsetLimitCm && bHandGrip && bSheathed;
+			UE_LOG(LogZanka, Display, TEXT("ZANKA_MOTION_METRIC manny root_cm=%.3f grip=%d sheathed=%d"),
+				MaxRootOffsetCm, int32(bHandGrip), int32(bSheathed));
+		}
 		Report->SetNumberField(TEXT("max_body_offset_cm"), MaxBodyOffset);
 		Report->SetNumberField(TEXT("body_offset_limit_cm"), BodyOffsetLimitCm);
 		int32 StartIndex = 0;
-		for (int32 I = 0; I < int32(UE_ARRAY_COUNT(Steps)); ++I)
+		for (int32 I = 0; I <= Phase; ++I)
 		{
 			const FStep& Step = Steps[I];
 			const int32 Count = Step.Input == EInput::Roll ? RollFrames : Step.Frames;
@@ -486,7 +616,9 @@ void AZankaMotionProbe::Finish(const FString& Error)
 			else if (Step.Input == EInput::Roll)
 			{
 				bValid = bValid && Distance > 0.;
-				Row->SetNumberField(TEXT("target_cm"), UZankaSettings::Get()->RollDistanceCm);
+				const double TargetCm = Rig->IsManny() ? RollCm * UZankaSettings::Get()->BodyScale : UZankaSettings::Get()->RollDistanceCm;
+				Row->SetNumberField(TEXT("target_cm"), TargetCm);
+				if (Rig->IsManny()) bBody = bBody && FMath::Abs(Distance - TargetCm) <= 3.;
 			}
 			Stages->SetObjectField(Step.Name, Row);
 			UE_LOG(LogZanka, Display, TEXT("ZANKA_MOTION_METRIC %s frames=%d distance_cm=%.2f max_angle_deg=%.3f jumps=%d%s"),

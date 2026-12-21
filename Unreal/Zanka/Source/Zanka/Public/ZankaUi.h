@@ -35,6 +35,8 @@ public:
 
 	/** 画面左上の目的。空で消す。 */
 	void SetObjective(const FText& Text);
+	// 狙いが外れたときや旧体では、負の値を渡して枠ごと消す。
+	void SetHealth(int32 HeroHP, int32 HeroMax, int32 TargetHP, int32 TargetMax);
 
 	/** 画面下中央の操作の促し（例: 「E  話す」）。空で消す。 */
 	void SetPrompt(const FText& Text);

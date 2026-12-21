@@ -26,8 +26,19 @@ Blender 5.3.1 で FBX を1点ずつ再読込し、型名・原点・外形・三
 |SM_House_Kura_B|kura_b|8.7×10.3×10.3076|9.7076|46852|done|[正面](SM_House_Kura_B_front.png) [斜め](SM_House_Kura_B_oblique.png) [上方](SM_House_Kura_B_roof.png)|
 |SM_House_Banya_B|banya_b|5.6×11.8×6.69745|6.09745|46936|done|[正面](SM_House_Banya_B_front.png) [斜め](SM_House_Banya_B_oblique.png) [上方](SM_House_Banya_B_roof.png)|
 |SM_House_Yashiki_B|yashiki_b|19.4×18.6×11.051|10.451|68952|done|[正面](SM_House_Yashiki_B_front.png) [斜め](SM_House_Yashiki_B_oblique.png) [上方](SM_House_Yashiki_B_roof.png)|
+|SM_Fill_Mai|tsurugaoka:mai|12.4×8.4×8.78|8.18|54912|done|[正面](SM_Fill_Mai_front.png) [斜め](SM_Fill_Mai_oblique.png) [上方](SM_Fill_Mai_roof.png)|
+|SM_Fill_Hall|tsurugaoka:hall|16.4×10.4×10.63|10.03|90512|done|[正面](SM_Fill_Hall_front.png) [斜め](SM_Fill_Hall_oblique.png) [上方](SM_Fill_Hall_roof.png)|
+|SM_Fill_Romon|romon|11.4×7.4×13.114|12.514|103016|done|[正面](SM_Fill_Romon_front.png) [斜め](SM_Fill_Romon_oblique.png) [上方](SM_Fill_Romon_roof.png)|
+|SM_Fill_Gate|daibutsuden:gate|13.2×7.2×8.922|8.322|43920|done|[正面](SM_Fill_Gate_front.png) [斜め](SM_Fill_Gate_oblique.png) [上方](SM_Fill_Gate_roof.png)|
+|SM_Fill_Torii|torii|8.8315×0.8315×7.031|6.431|1700|done|[正面](SM_Fill_Torii_front.png) [斜め](SM_Fill_Torii_oblique.png) [上方](SM_Fill_Torii_roof.png)|
+|SM_Fill_Stairs|stairs|10.8×21×8.72143|8.12143|27024|done|[正面](SM_Fill_Stairs_front.png) [斜め](SM_Fill_Stairs_oblique.png) [上方](SM_Fill_Stairs_roof.png)|
+|SM_Fill_GreatHall|daibutsuden:hall|47.94×46.42×7.69742|7.09742|9792|done|[正面](SM_Fill_GreatHall_front.png) [斜め](SM_Fill_GreatHall_oblique.png) [上方](SM_Fill_GreatHall_roof.png)|
+|SM_Fill_Burnt|toshoji:burnt|22.4×22.4×5.73664|5.13664|25240|done|[正面](SM_Fill_Burnt_front.png) [斜め](SM_Fill_Burnt_oblique.png) [上方](SM_Fill_Burnt_roof.png)|
+|SM_Fill_Pier|pier|2.4×14×5.204|4.604|13560|done|[正面](SM_Fill_Pier_front.png) [斜め](SM_Fill_Pier_oblique.png) [上方](SM_Fill_Pier_roof.png)|
+|SM_Fill_Rail|rail|0.103×0.103×2.4|1.8|44|done|[正面](SM_Fill_Rail_front.png) [斜め](SM_Fill_Rail_oblique.png) [上方](SM_Fill_Rail_roof.png)|
+|SM_Fill_Post|rail:post|0.172×0.172×1.7|1.1|1004|done|[正面](SM_Fill_Post_front.png) [斜め](SM_Fill_Post_oblique.png) [上方](SM_Fill_Post_roof.png)|
 
-全20点で各1メッシュ。幅と奥行の最大誤差は台帳精度で 0%。全 UV0 の最小・最大は [-4.85, -5.484] と [4.85, 6.502]。各モデルの詳細は台帳に記載。
+全31点で各1メッシュ。幅と奥行の最大誤差は台帳精度で 0%。全 UV0 の最小・最大は [-11.985, -11.605] と [11.985, 11.605]。各モデルの詳細は台帳に記載。
 再構築時の不整合辺、孤立点、面積ゼロ、面内の反転、負またはゼロ体積の部材、退化 UV、同方向の共面重複は検出なし。
 共面検査は法線を小数4桁、平面距離を小数5桁に丸め、部材間の三角形を分離軸で照合した。仕口で立体同士の差し込みがある。UE の描画でちらつきがないかは未確認。
 

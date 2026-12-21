@@ -78,27 +78,110 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(FZankaIkPlantTest, "Zanka.Ik.Plant",
 	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
 bool FZankaIkPlantTest::RunTest(const FString&)
 {
-	ZankaFootIk::FPlant Foot;
-	const FVector Here(1, 2, 16), Ahead(9, 2, 18);
-	Foot.Step(25., 0., 25., .05, Here, true);
+	using namespace ZankaFootIk;
+	FPlant Foot;
+	FSupport Support;
+	Support.Ankle = FVector(1, 2, 16);
+	Support.Ball = FVector(16, 2, 2);
+	Support.BallLiftCm = 2.;
+	Support.AnkleSpeedCmS = 25.;
+	Foot.Step(Support, 25., .05, true);
 	TestFalse(TEXT("速さが境界ちょうどなら固定しない"), Foot.bLocked);
-	Foot.Step(10., 3.01, 25., .05, Here, true);
-	TestFalse(TEXT("低くなるまで待つ"), Foot.bLocked);
-	Foot.Step(24., 3., 25., .05, Here, true);
-	TestTrue(TEXT("低速かつ低いと接地"), Foot.bLocked);
-	Foot.Step(60., 6., 25., .05, Ahead, true);
-	TestTrue(TEXT("開始条件を外れても離地までは動かない"), Foot.bLocked && Foot.Target(Ahead).Equals(Here));
-	Foot.Step(60.1, 0., 25., .05, Ahead, true);
+	Support.AnkleSpeedCmS = 24.;
+	Support.AnkleLiftCm = 3.01;
+	Foot.Step(Support, 25., .05, true);
+	TestFalse(TEXT("3cm を超えていれば待つ"), Foot.bLocked);
+	Support.AnkleLiftCm = 3.;
+	Foot.Step(Support, 25., .05, true);
+	TestTrue(TEXT("3cm 以内で固定する"), Foot.bLocked && Foot.bOnBall);
+	Support.AnkleLiftCm = 2.;
+	Support.AnkleSpeedCmS = 60.;
+	Foot.Step(Support, 25., .05, true);
+	TestTrue(TEXT("2cm なら足首が支える"), Foot.bLocked && !Foot.bOnBall);
+	Support.Ankle.X += 8.;
+	Foot.Step(Support, 25., .05, true);
+	TestTrue(TEXT("速さ 60 ではまだ動かない"), Foot.bLocked && Foot.Offset().Equals(FVector2D(-8., 0.)));
+	Support.AnkleSpeedCmS = 60.1;
+	Foot.Step(Support, 25., .05, true);
 	TestFalse(TEXT("速くなると解除する"), Foot.bLocked);
-	TestTrue(TEXT("解除の中間で半分だけ戻す"), Foot.Target(Ahead).Equals((Here + Ahead) * .5));
-	const FVector Stride(5, 0, 0);
-	TestTrue(TEXT("解除後に振り出した分はそのまま進む"), Foot.Target(Ahead + Stride).Equals((Here + Ahead) * .5 + Stride));
-	Foot.Step(30., 0., 25., .05, Ahead, true);
-	TestTrue(TEXT("0.1秒で動作に戻る"), Foot.Target(Ahead).Equals(Ahead));
-	Foot.Step(0., 0., 25., .05, Ahead, true);
-	TestTrue(TEXT("次の着地点に固定する"), Foot.bLocked && Foot.Anchor.Equals(Ahead));
-	Foot.Step(0., 6.01, 25., .05, Here, true);
-	TestFalse(TEXT("遅くても足が上がれば解除する"), Foot.bLocked);
+	TestTrue(TEXT("解除の中間で半分だけ戻す"), Foot.Offset().Equals(FVector2D(-4., 0.)));
+	Support.Ankle.X += 5.;
+	Support.AnkleSpeedCmS = 0.;
+	Foot.Step(Support, 25., .025, true);
+	TestTrue(TEXT("振り出した分を引き戻さず、解除時のずれだけを滑らかに戻す"),
+		Foot.Offset().Equals(FVector2D(-1.25, 0.)));
+	Foot.Step(Support, 25., .025, true);
+	TestTrue(TEXT("0.1秒で動作に戻り、途中では留め直さない"), !Foot.bLocked && Foot.Offset().IsNearlyZero());
+	Foot.Step(Support, 25., .05, true);
+	TestTrue(TEXT("次の着地点に固定する"), Foot.bLocked && Foot.Anchor.Equals(FVector2D(14., 2.)));
+	Foot.Step(Support, 25., .05, false);
+	TestFalse(TEXT("固定を禁止すると外す"), Foot.bLocked);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FZankaIkHeelToeTest, "Zanka.Ik.HeelToe",
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
+bool FZankaIkHeelToeTest::RunTest(const FString&)
+{
+	using namespace ZankaFootIk;
+	FPlant Foot;
+	FSupport Support;
+	Support.Ball = FVector(15., 0., 0.);
+	Foot.Step(Support, 25., .05, true);
+	Support.Ankle = FVector(1., 2., 0.);
+	Foot.Step(Support, 25., .05, true);
+	const FVector2D Before = Foot.Offset();
+	TestTrue(TEXT("かかとを留める"), Foot.bLocked && !Foot.bOnBall && Before.Equals(FVector2D(-1., -2.)));
+	Support.AnkleLiftCm = 7.;
+	Support.AnkleSpeedCmS = 100.;
+	Support.Ball.X += 3.;
+	Foot.Step(Support, 25., .05, true);
+	TestTrue(TEXT("つま先に移ってもずれが連続する"), Foot.bLocked && Foot.bOnBall && Foot.Offset().Equals(Before));
+	Support.Ball.X += 1.;
+	Support.BallSpeedCmS = 140.;
+	Support.BallLiftCm = 6.;
+	Foot.Step(Support, 25., .05, true);
+	TestTrue(TEXT("つま先の移動だけを打ち消す"), Foot.bLocked && Foot.Offset().Equals(FVector2D(-2., -2.)));
+	Support.BallLiftCm = 6.01;
+	Foot.Step(Support, 25., .05, true);
+	TestFalse(TEXT("つま先が 6cm を超えると離す"), Foot.bLocked);
+	Foot = {};
+	Support.BallLiftCm = 1.5;
+	Support.BallSpeedCmS = 60.;
+	Foot.Step(Support, 25., .05, true);
+	TestFalse(TEXT("つま先の速さが 60 では留めない"), Foot.bLocked);
+	Support.BallSpeedCmS = 59.;
+	Foot.Step(Support, 25., .05, true);
+	TestTrue(TEXT("かかとが 7cm 浮いてもつま先で留まる"), Foot.bLocked && Foot.bOnBall);
+	Support.BallSpeedCmS = 140.1;
+	Foot.Step(Support, 25., .05, true);
+	TestFalse(TEXT("つま先の速さが 140 を超えると離す"), Foot.bLocked);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FZankaIkLowWindowTest, "Zanka.Ik.LowWindow",
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
+bool FZankaIkLowWindowTest::RunTest(const FString&)
+{
+	for (int32 Hz : {30, 120})
+	{
+		ZankaFootIk::FLowWindow Window;
+		for (int32 I = 0; I <= 2 * Hz; ++I)
+		{
+			Window.Push(I == 0 ? -2. : I == Hz ? 3. : 8., 1. / Hz);
+			if (I == Hz * 3 / 2) TestEqual(TEXT("1.5 秒前の最低点は残る"), Window.Min(), -2.);
+			if (I == Hz * 8 / 5 + 1) TestEqual(TEXT("30 / 120 コマとも古い最低点だけを忘れる"), Window.Min(), 3.);
+		}
+		Window.Push(-10., 0.);
+		Window.Push(std::numeric_limits<double>::quiet_NaN(), 2.);
+		TestEqual(TEXT("無効な入力では窓を進めない"), Window.Min(), 3.);
+		Window.Push(12., 1.61);
+		TestEqual(TEXT("長い停止で全て忘れる"), Window.Min(), 12.);
+		Window.Push(-9., 1. / Hz);
+		Window.Reset();
+		Window.Push(7., 1. / Hz);
+		TestEqual(TEXT("作り直すと、姿勢を混ぜる間に沈んだ高さを忘れる"), Window.Min(), 7.);
+	}
 	return true;
 }
 
@@ -152,6 +235,63 @@ bool FZankaIkSlopeTest::RunTest(const FString&)
 		const FTransform Foot = ZankaIkTest::WorldFoot(Pose, I, Input.ComponentToWorld);
 		const double Height = FVector::DotProduct(Foot.GetLocation() - Base, Normal);
 		TestTrue(TEXT("足ごとの元の高さを面の法線方向に保つ"), FMath::IsNearlyEqual(Height, I ? 19. : 16., .001));
+	}
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FZankaIkPlantHeightTest, "Zanka.Ik.PlantHeight",
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
+bool FZankaIkPlantHeightTest::RunTest(const FString&)
+{
+	using namespace ZankaIkTest;
+	auto Input = OnFloor();
+	Input.DeltaSeconds = .05;
+	ZankaFootIk::FState State;
+	for (int32 I = 0; I < 2; ++I)
+	{
+		auto Pose = Standing();
+		TestTrue(TEXT("平地で留める"), ZankaFootIk::Apply(Input, State, Pose));
+	}
+	Input.ComponentToWorld.SetTranslation(FVector(1., 0., 0.));
+	auto Pose = Standing();
+	Pose.Hips.SetTranslation(FVector(0., 0., 81.));
+	TestTrue(TEXT("固定中に足首を上げる"), ZankaFootIk::Apply(Input, State, Pose));
+	TestTrue(TEXT("水平だけ留め、高さは動きと同じ 1cm 上がる"), State.Feet[0].Plant.bLocked &&
+		WorldFoot(Pose, 0, Input.ComponentToWorld).GetLocation().Equals(FVector(0., -10., 17.), .001));
+
+	Input.Ground[0].Normal = FVector(-.6, 0., .8);
+	Input.ComponentToWorld.SetTranslation(FVector(2., 0., 0.));
+	Pose = Standing();
+	TestTrue(TEXT("固定中に坂に移る"), ZankaFootIk::Apply(Input, State, Pose));
+	// 足首の真下は 1.5cm 高い。2cm 戻した先では床が 0cm、面からの距離 16cm は鉛直で 20cm。
+	TestTrue(TEXT("ずらした先の床に合わせる"), State.Feet[0].Plant.bLocked &&
+		WorldFoot(Pose, 0, Input.ComponentToWorld).GetLocation().Equals(FVector(0., -10., 20.), .001));
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FZankaIkBallPoseTest, "Zanka.Ik.BallPose",
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
+bool FZankaIkBallPoseTest::RunTest(const FString&)
+{
+	using namespace ZankaIkTest;
+	auto Input = OnFloor();
+	ZankaFootIk::FState State;
+	for (int32 I = 0; I < 3; ++I)
+	{
+		auto Pose = Standing();
+		const double Lift = I ? 7. : 0.;
+		Pose.Hips.SetTranslation(FVector(0., 0., 80. + Lift));
+		Pose.Legs[0].bBall = true;
+		Pose.Legs[0].Ball.SetTranslation(FVector(15. - 2. * I, 0., -14. - Lift));
+		Input.ComponentToWorld.SetTranslation(FVector(2. * I, 0., 0.));
+		TestTrue(TEXT("つま先を入力にして解く"), ZankaFootIk::Apply(Input, State, Pose));
+		if (!I) continue;
+		const auto& Left = State.Feet[0];
+		TestTrue(TEXT("足首が速くても静止したつま先で支える"), Left.Plant.bLocked && Left.Plant.bOnBall
+			&& Left.LiftCm == 7. && Left.BallLiftCm == 0.);
+		TestTrue(TEXT("つま先のない側では足首の高さを使う"), !State.Feet[1].Plant.bLocked && State.Feet[1].BallLiftCm == 7.);
+		const FTransform Ball = Pose.Legs[0].Ball * WorldFoot(Pose, 0, Input.ComponentToWorld);
+		TestTrue(TEXT("つま先は同じ場所に残る"), Ball.GetLocation().Equals(FVector(15., -10., 2.), .001));
 	}
 	return true;
 }
@@ -213,10 +353,22 @@ bool FZankaIkInvalidTest::RunTest(const FString&)
 	TestTrue(TEXT("解を上書きしない"), Out.Knee.Equals(Knee) && Out.Ankle.Equals(Ankle));
 	TestFalse(TEXT("長さゼロの骨"), ZankaFootIk::SolveTwoBone(Hip, Hip, Ankle, Ankle, Knee, Out));
 	ZankaFootIk::FPlant Foot;
-	Foot.Step(0., 0., 25., .01, Ankle, true);
-	Foot.Step(90., 0., 25., -.1, Hip, false);
-	Foot.Step(Nan, 0., 25., .1, Hip, false);
-	TestTrue(TEXT("負の時間と非数で固定が壊れない"), Foot.bLocked && Foot.Anchor.Equals(Ankle));
+	ZankaFootIk::FSupport Support;
+	Foot.Step(Support, 25., .01, true);
+	Support.Ankle = Hip;
+	Foot.Step(Support, 25., -.1, false);
+	Foot.Step(Support, 25., 0., false);
+	Foot.Step(Support, -1., .1, false);
+	Support.AnkleSpeedCmS = Nan;
+	Foot.Step(Support, 25., .1, false);
+	Support.AnkleSpeedCmS = 0.;
+	Support.BallSpeedCmS = -1.;
+	Foot.Step(Support, 25., .1, false);
+	Support.BallSpeedCmS = 0.;
+	Support.BallLiftCm = Nan;
+	Foot.Step(Support, 25., .1, false);
+	TestTrue(TEXT("無効な時間・速さ・高さでは固定が壊れない"),
+		Foot.bLocked && Foot.Weight == 1. && Foot.Anchor.IsNearlyZero() && Foot.Offset().IsNearlyZero());
 
 	auto Input = ZankaIkTest::OnFloor();
 	Input.Ground[0].Point.Z = -8.;
