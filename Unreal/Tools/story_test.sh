@@ -2,7 +2,7 @@
 # 序幕の通し試験: 窓つきで起動し、物語の試験用ボット（zanka.walkbot.story）が道を往復する。会話中は止まって「押す」を送り続ける。
 # 使い方: Tools/story_test.sh <ラベル> [最大秒=480] [解像度=1920x1080] [撮る秒（カンマ区切り）]
 # 前の保存の記録を消してから始める（保存が残っていると「つづきから」の幕が出て、ボットが進めない）。
-# 環境変数: ZK_SAVE_FIXTURE=保存の記録の見本 / ZK_LEGS=down,back（歩く道の順）/ ZK_EXTRA_CMDS=追加の命令。
+# 環境変数: ZK_SAVE_FIXTURE=保存の記録の見本 / ZK_LEGS=down,back（歩く道の順）/ ZK_EXTRA_CMDS=追加の命令 / ZK_NOBOT=1（ボットを起動しない。人の入力を流す試験用で、zanka.keyseq などを ZK_EXTRA_CMDS で渡す）。
 # 結果: ログの ZANKA_STORY 行（台詞・字幕・目的・保存）と ZANKA_STORY_COMPLETED / ZANKA_STORY_BOT_DONE。画は Saved/Evidence/shot_<ラベル>_<秒>.png。
 set -u
 source "${0:A:h}/ue_env.sh" || exit 1
@@ -17,9 +17,10 @@ legs="${ZK_LEGS:-down,back}"; legargs=""; for l in ${(s:,:)legs}; do legargs+=" 
 log="$ZK_EVIDENCE/tests/story_${label}.log"; mkdir -p "${log:h}"; : > "$log"
 id="story_${label}_$$"
 shots=""; for t in ${(s:,:)times}; do shots+=",zanka.shot.at $t ${label}_${t}"; done
+botcmd="zanka.at 3 zanka.walkbot.story${legargs}"; [[ "${ZK_NOBOT:-0}" == "1" ]] && botcmd="zanka.hud 1"
 open -g -n -a "$ZK_EDITOR_APP" --args "$ZK_PROJECT" /Game/Zanka/Maps/Kamakura_Escape -game -windowed "-ResX=${res%x*}" "-ResY=${res#*x}" -ForceRes \
   -NoSplash -nosound -DisablePython "-WalkTestId=$id" "-ABSLOG=$log" \
-  "-ExecCmds=zanka.hud 1,zanka.story.log 1,${auto}${ZK_EXTRA_CMDS:+$ZK_EXTRA_CMDS,}zanka.at 3 zanka.walkbot.story${legargs}${shots}"
+  "-ExecCmds=zanka.hud 1,zanka.story.log 1,${auto}${ZK_EXTRA_CMDS:+$ZK_EXTRA_CMDS,}${botcmd}${shots}"
 sleep 3
 pid="$(pgrep -f "UnrealEditor.*-WalkTestId=$id" | head -1)"
 [[ -n "$pid" ]] || { print -u2 "起動したプロセスが見つからない"; exit 4; }
