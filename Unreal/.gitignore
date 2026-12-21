@@ -32,6 +32,7 @@ Evidence/collide_probes.json
 Evidence/save_*.json
 Evidence/python-result.json
 Evidence/scatter_plants.json
+Evidence/scatter_clutter.json
 # 実行のたびに作り直される補助ファイル（絶対パスを含む）
 Tools/_console_runner.py
 __pycache__/

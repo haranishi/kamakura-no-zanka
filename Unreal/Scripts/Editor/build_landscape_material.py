@@ -34,6 +34,11 @@ for lname, tid, _, _ in LAYERS:
         textures[lname, kind] = eal.load_asset(path)
         if textures[lname, kind] is None:
             raise RuntimeError('Missing texture: ' + path)
+for kind in ('D', 'N'):
+    path = '/Game/Zanka/Textures/PH/leaves_forest_ground/T_leaves_forest_ground_' + kind
+    textures['litter', kind] = eal.load_asset(path)
+    if not textures['litter', kind]:
+        raise RuntimeError('Missing texture: ' + path)
 
 # 大きな色むらの画像（左上が南西、右へ北、下へ東）を取り込む
 macro_path = '/Game/Zanka/Textures/T_Zanka_GroundColor'
@@ -142,6 +147,15 @@ wide = custom('Wide albedo', """
 return float2(-0.19909 * P.x - 0.18238 * P.y, 0.18238 * P.x - 0.19909 * P.y);
 """, 2, P=detail)
 
+# 地図の歪みを通す前の座標。約 2.7・1.5 m の波で 0.8・0.34 m の位相をずらす。
+# xy は接線空間の勾配、z は色と落ち葉の密度。層の境界や草の生える位置は動かさない。
+relief = custom('Forest floor relief', """
+float2 p = PosCm * 0.01;
+float2 a = sin(p.x * float2(2.10,-1.73) + p.y * float2(0.97,3.84));
+float2 b = sin(p.x * float2(4.36,16.2) + p.y * float2(-6.7,8.6) + 2.3*a.yx);
+return float3(0.078*a + 0.042*b, dot(a+b, float2(0.32,0.24)));
+""", 3, PosCm=xy)
+
 sums = {}
 for i, (lname, tid, tile_m, tint) in enumerate(LAYERS):
     uv = mul(detail, 1.0 / tile_m)
@@ -168,7 +182,18 @@ for i, (lname, tid, tile_m, tint) in enumerate(LAYERS):
     gain = custom(lname + ' relief',
                   'return 0.04 + W * (0.10 + saturate(0.50 + (AO - %.6f) * 3.8));' % (AO_MEAN[lname] / 255),
                   1, W=weight, AO=mask(arm, 'r'))
-    for key, value in (('color', mul(mix, tc)), ('normal', n), ('arm', arm), ('total', None)):
+    albedo = mul(mix, tc)
+    if lname == 'forest':
+        # 土の引き伸ばしが落ち葉まで続かないよう、葉はワールド座標で読む。
+        leaf_uv = mul(xy, 1.0 / 217.0)
+        leaves = sample(textures['litter', 'D'], 'D', leaf_uv)
+        leaf_normal = sample(textures['litter', 'N'], 'N', leaf_uv)
+        density = custom('Leaf pockets', 'return saturate(0.53 + 0.54 * R.z + 0.14 * V);',
+                         1, R=relief, V=variation)
+        albedo = custom('Dry leaves', 'return lerp(Soil, Leaf * float3(0.55,0.60,0.48), A);',
+                        3, Soil=albedo, Leaf=leaves, A=density)
+        n = custom('Leaf relief', 'return lerp(N, L, A);', 3, N=n, L=leaf_normal, A=density)
+    for key, value in (('color', albedo), ('normal', n), ('arm', arm), ('total', None)):
         lw = node(unreal.MaterialExpressionLandscapeLayerWeight)
         lw.set_editor_property('parameter_name', lname)
         lw.set_editor_property('preview_weight', preview)
@@ -179,13 +204,14 @@ for i, (lname, tid, tile_m, tint) in enumerate(LAYERS):
 
 inv = custom('Normalize layer weights', 'return rcp(max(Total, 0.0001));', 1, Total=mask(sums['total'], 'r'))
 normal = node(unreal.MaterialExpressionNormalize)
-link(sums['normal'], normal, '')
+link(custom('Slope variation', 'return N + float3(R.xy * N.z, 0);',
+            3, N=sums['normal'], R=relief), normal, '')
 arm = mul(sums['arm'], inv)
 muv = custom('880 m map', 'return PosCm / 88000.0 + 0.5;', 2, PosCm=xy)
 ground = sample(macro_tex, 'D', muv)
 color = custom('Map tint and exposure', """
-return Albedo * (0.70 + 0.60 * Ground) * (1.0 + 0.15 * Variation);
-""", 3, Albedo=mul(sums['color'], inv), Ground=ground, Variation=variation)
+return Albedo * (0.70 + 0.60 * Ground) * (1.0 + 0.15 * Variation + 0.10 * R.z);
+""", 3, Albedo=mul(sums['color'], inv), Ground=ground, Variation=variation, R=relief)
 rough = custom('Surface roughness', 'return saturate(Rough * (1.0 + 0.055 * Variation));',
                1, Rough=mask(arm, 'g'), Variation=variation)
 for value, prop in ((color, unreal.MaterialProperty.MP_BASE_COLOR),

@@ -386,7 +386,7 @@
     },
     {
       "id": "ph_tex_leaves_forest_ground",
-      "group": "Poly Haven その他質感（取込済・未参照）",
+      "group": "Poly Haven 地面質感（森の落ち葉）",
       "ue_path": "/Game/Zanka/Textures/PH/leaves_forest_ground",
       "ue_content_patterns": [
         "/Game/Zanka/Textures/PH/leaves_forest_ground/*"
@@ -396,10 +396,11 @@
       "attribution_required": false,
       "commercial_ok": true,
       "ai_generated": false,
-      "shipped": false,
+      "shipped": true,
       "evidence": [
         "Unreal/provenance/polyhaven_ledger.json",
-        "Unreal/Assets/polyhaven_manifest.json"
+        "Unreal/Assets/polyhaven_manifest.json",
+        "Unreal/Scripts/Editor/build_landscape_material.py"
       ],
       "status": "confirmed"
     },
@@ -879,10 +880,11 @@
     },
     {
       "id": "ph_model_shrub_01",
-      "group": "Poly Haven 植物・岩3D（未配置・未取込）",
+      "group": "Poly Haven 植物・岩3D（レベル配置済）",
       "ue_path": "/Game/Zanka/Meshes/PH/shrub_01/SM_shrub_01",
       "ue_content_patterns": [
         "/Game/Zanka/Meshes/PH/shrub_01/*",
+        "/Game/Zanka/Meshes/PH/shrub_01_split/*",
         "/Game/Zanka/Textures/PH/shrub_01/*",
         "/Game/Zanka/Materials/MI/MI_shrub_01_*"
       ],
@@ -891,19 +893,22 @@
       "attribution_required": false,
       "commercial_ok": true,
       "ai_generated": false,
-      "shipped": false,
+      "shipped": true,
       "evidence": [
         "Unreal/provenance/polyhaven_ledger.json",
-        "Unreal/Assets/polyhaven_manifest.json"
+        "Unreal/Assets/polyhaven_manifest.json",
+        "Unreal/Tools/scatter_clutter.py",
+        "Unreal/Scripts/Editor/build_clutter.py"
       ],
       "status": "confirmed"
     },
     {
       "id": "ph_model_shrub_02",
-      "group": "Poly Haven 植物・岩3D（未配置・未取込）",
+      "group": "Poly Haven 植物・岩3D（レベル配置済）",
       "ue_path": "/Game/Zanka/Meshes/PH/shrub_02/SM_shrub_02",
       "ue_content_patterns": [
         "/Game/Zanka/Meshes/PH/shrub_02/*",
+        "/Game/Zanka/Meshes/PH/shrub_02_split/*",
         "/Game/Zanka/Textures/PH/shrub_02/*",
         "/Game/Zanka/Materials/MI/MI_shrub_02_*"
       ],
@@ -912,19 +917,22 @@
       "attribution_required": false,
       "commercial_ok": true,
       "ai_generated": false,
-      "shipped": false,
+      "shipped": true,
       "evidence": [
         "Unreal/provenance/polyhaven_ledger.json",
-        "Unreal/Assets/polyhaven_manifest.json"
+        "Unreal/Assets/polyhaven_manifest.json",
+        "Unreal/Tools/scatter_clutter.py",
+        "Unreal/Scripts/Editor/build_clutter.py"
       ],
       "status": "confirmed"
     },
     {
       "id": "ph_model_fir_sapling_medium",
-      "group": "Poly Haven 植物・岩3D（未配置・未取込）",
+      "group": "Poly Haven 植物・岩3D（レベル配置済）",
       "ue_path": "/Game/Zanka/Meshes/PH/fir_sapling_medium/SM_fir_sapling_medium",
       "ue_content_patterns": [
         "/Game/Zanka/Meshes/PH/fir_sapling_medium/*",
+        "/Game/Zanka/Meshes/PH/fir_sapling_medium_split/*",
         "/Game/Zanka/Textures/PH/fir_sapling_medium/*",
         "/Game/Zanka/Materials/MI/MI_fir_sapling_medium_*"
       ],
@@ -933,16 +941,18 @@
       "attribution_required": false,
       "commercial_ok": true,
       "ai_generated": false,
-      "shipped": false,
+      "shipped": true,
       "evidence": [
         "Unreal/provenance/polyhaven_ledger.json",
-        "Unreal/Assets/polyhaven_manifest.json"
+        "Unreal/Assets/polyhaven_manifest.json",
+        "Unreal/Tools/scatter_clutter.py",
+        "Unreal/Scripts/Editor/build_clutter.py"
       ],
       "status": "confirmed"
     },
     {
       "id": "ph_model_boulder_01",
-      "group": "Poly Haven 植物・岩3D（未配置・未取込）",
+      "group": "Poly Haven 植物・岩3D（レベル配置済）",
       "ue_path": "/Game/Zanka/Meshes/PH/boulder_01/SM_boulder_01",
       "ue_content_patterns": [
         "/Game/Zanka/Meshes/PH/boulder_01/*",
@@ -954,19 +964,22 @@
       "attribution_required": false,
       "commercial_ok": true,
       "ai_generated": false,
-      "shipped": false,
+      "shipped": true,
       "evidence": [
         "Unreal/provenance/polyhaven_ledger.json",
-        "Unreal/Assets/polyhaven_manifest.json"
+        "Unreal/Assets/polyhaven_manifest.json",
+        "Unreal/Tools/scatter_clutter.py",
+        "Unreal/Scripts/Editor/build_clutter.py"
       ],
       "status": "confirmed"
     },
     {
       "id": "ph_model_rock_moss_set_01",
-      "group": "Poly Haven 植物・岩3D（未配置・未取込）",
+      "group": "Poly Haven 植物・岩3D（レベル配置済）",
       "ue_path": "/Game/Zanka/Meshes/PH/rock_moss_set_01/SM_rock_moss_set_01",
       "ue_content_patterns": [
         "/Game/Zanka/Meshes/PH/rock_moss_set_01/*",
+        "/Game/Zanka/Meshes/PH/rock_moss_set_01_split/*",
         "/Game/Zanka/Textures/PH/rock_moss_set_01/*",
         "/Game/Zanka/Materials/MI/MI_rock_moss_set_01_*"
       ],
@@ -975,19 +988,22 @@
       "attribution_required": false,
       "commercial_ok": true,
       "ai_generated": false,
-      "shipped": false,
+      "shipped": true,
       "evidence": [
         "Unreal/provenance/polyhaven_ledger.json",
-        "Unreal/Assets/polyhaven_manifest.json"
+        "Unreal/Assets/polyhaven_manifest.json",
+        "Unreal/Tools/scatter_clutter.py",
+        "Unreal/Scripts/Editor/build_clutter.py"
       ],
       "status": "confirmed"
     },
     {
       "id": "ph_model_rock_moss_set_02",
-      "group": "Poly Haven 植物・岩3D（未配置・未取込）",
+      "group": "Poly Haven 植物・岩3D（レベル配置済）",
       "ue_path": "/Game/Zanka/Meshes/PH/rock_moss_set_02/SM_rock_moss_set_02",
       "ue_content_patterns": [
         "/Game/Zanka/Meshes/PH/rock_moss_set_02/*",
+        "/Game/Zanka/Meshes/PH/rock_moss_set_02_split/*",
         "/Game/Zanka/Textures/PH/rock_moss_set_02/*",
         "/Game/Zanka/Materials/MI/MI_rock_moss_set_02_*"
       ],
@@ -996,16 +1012,18 @@
       "attribution_required": false,
       "commercial_ok": true,
       "ai_generated": false,
-      "shipped": false,
+      "shipped": true,
       "evidence": [
         "Unreal/provenance/polyhaven_ledger.json",
-        "Unreal/Assets/polyhaven_manifest.json"
+        "Unreal/Assets/polyhaven_manifest.json",
+        "Unreal/Tools/scatter_clutter.py",
+        "Unreal/Scripts/Editor/build_clutter.py"
       ],
       "status": "confirmed"
     },
     {
       "id": "ph_model_dead_tree_trunk",
-      "group": "Poly Haven 植物・岩3D（未配置・未取込）",
+      "group": "Poly Haven 植物・岩3D（レベル配置済）",
       "ue_path": "/Game/Zanka/Meshes/PH/dead_tree_trunk/SM_dead_tree_trunk",
       "ue_content_patterns": [
         "/Game/Zanka/Meshes/PH/dead_tree_trunk/*",
@@ -1017,16 +1035,18 @@
       "attribution_required": false,
       "commercial_ok": true,
       "ai_generated": false,
-      "shipped": false,
+      "shipped": true,
       "evidence": [
         "Unreal/provenance/polyhaven_ledger.json",
-        "Unreal/Assets/polyhaven_manifest.json"
+        "Unreal/Assets/polyhaven_manifest.json",
+        "Unreal/Tools/scatter_clutter.py",
+        "Unreal/Scripts/Editor/build_clutter.py"
       ],
       "status": "confirmed"
     },
     {
       "id": "ph_model_dead_tree_trunk_02",
-      "group": "Poly Haven 植物・岩3D（未配置・未取込）",
+      "group": "Poly Haven 植物・岩3D（レベル配置済）",
       "ue_path": "/Game/Zanka/Meshes/PH/dead_tree_trunk_02/SM_dead_tree_trunk_02",
       "ue_content_patterns": [
         "/Game/Zanka/Meshes/PH/dead_tree_trunk_02/*",
@@ -1038,16 +1058,18 @@
       "attribution_required": false,
       "commercial_ok": true,
       "ai_generated": false,
-      "shipped": false,
+      "shipped": true,
       "evidence": [
         "Unreal/provenance/polyhaven_ledger.json",
-        "Unreal/Assets/polyhaven_manifest.json"
+        "Unreal/Assets/polyhaven_manifest.json",
+        "Unreal/Tools/scatter_clutter.py",
+        "Unreal/Scripts/Editor/build_clutter.py"
       ],
       "status": "confirmed"
     },
     {
       "id": "ph_model_tree_stump_01",
-      "group": "Poly Haven 植物・岩3D（未配置・未取込）",
+      "group": "Poly Haven 植物・岩3D（レベル配置済）",
       "ue_path": "/Game/Zanka/Meshes/PH/tree_stump_01/SM_tree_stump_01",
       "ue_content_patterns": [
         "/Game/Zanka/Meshes/PH/tree_stump_01/*",
@@ -1059,10 +1081,12 @@
       "attribution_required": false,
       "commercial_ok": true,
       "ai_generated": false,
-      "shipped": false,
+      "shipped": true,
       "evidence": [
         "Unreal/provenance/polyhaven_ledger.json",
-        "Unreal/Assets/polyhaven_manifest.json"
+        "Unreal/Assets/polyhaven_manifest.json",
+        "Unreal/Tools/scatter_clutter.py",
+        "Unreal/Scripts/Editor/build_clutter.py"
       ],
       "status": "confirmed"
     },
