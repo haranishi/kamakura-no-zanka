@@ -1,6 +1,8 @@
-# 素材台帳（UE 版『残火の鎌倉』・2026-12-21 時点）
+# 素材台帳（UE 版『残火の鎌倉』）
 
-## 結論と方針違反の確認
+2026-12-22 の[序幕の第2段・第3段](#序幕の第2段第3段)までに、25グループ236件を登録した。確認済みは205件、出荷前に確認が必要なものは31件。
+
+## 2026-12-21 時点の集計と方針違反の確認
 
 - **方針違反の疑い（有料素材・Fab・Megascans・Epic ログイン必須・CC BY-SA/GPL）：0 件。** 現行 Content（`.uasset` 695 件・`.umap`/`.json` 3 件）に該当素材の混入はない。
 - **台帳規模：19 グループ・全 147 件**（確認済み 120 件／要確認 27 件。2026-12-21 の追加分を含む）。1 素材ごとの完全版は `Unreal/provenance/asset_ledger.json`、整合検査は `Unreal/provenance/check_ledger.py`。
@@ -18,26 +20,63 @@
 | 建物キット（自作・手続き生成） | 20 | Blender 手続き自作 | 作者帰属（商用可） | いいえ | 不要 | 19 はい／1 いいえ | 確認済み | `Unreal/Assets/Authored/kit/kit_manifest.json`, `Unreal/Studio/blender/README.md`（`SM_Test_Axis` は検証用） |
 | 自作手続きテクスチャ（波法線・煙ノイズ） | 3 | Python 手続き自作 | 作者帰属（商用可） | いいえ | 不要 | 1 はい／2 いいえ | 確認済み | `Unreal/Tools/gen_sea_normal.py`, `Unreal/Scripts/Editor/build_fx.py` |
 | 自作材質・草設定・物語・検証資産 | 14 | UE スクリプト／作者執筆 | 作者帰属（商用可） | いいえ | 不要 | 11 はい／3 いいえ | 確認済み | `Unreal/Scripts/Editor/build_*.py`, `Unreal/Studio/export-story.mjs`, `LICENSE-ASSETS.md` |
-| 人物3D（Web版由来・Meshy Pro 10/27） | 7 | Meshy API Pro＋OpenAI参考画 | Meshy 有料（商用可） | **はい** | 不要 | 3 はい／4 不明 | **3 確認済／4 要確認** | `Unreal/provenance/characters_web_dist.json`, `provenance/meshy-v19.json`, `NOTICE.md` |
+| 人物3D（Web版由来・Meshy Pro 10/27） | 7 | Meshy API Pro＋OpenAI参考画 | Meshy 有料（商用可） | **はい** | 不要 | 4 はい／3 不明 | **3 確認済／4 要確認** | `Unreal/provenance/characters_web_dist.json`, `provenance/meshy-v19.json`, `NOTICE.md` |
 | 人物動作（CMU モーションキャプチャ） | 2 | CMU Mocap（7体×2種=14本） | ゲーム同梱可・単体転売不可 | いいえ | **必要（CMU謝辞）** | はい | 確認済み | `Unreal/provenance/characters_web_dist.json`, `NOTICE.md`, `Unreal/Evidence/tmp/import_characters_result.json` |
 | 人物動作（主人公の CMU 作り直し・2026-12-21） | 2 | CMU Mocap 07_07・02_03・09_08（歩き・ジョグ・走り・屈み歩き）と 02_07（刀の構え・斬り2種・受け）、待機の腕は 07_07 の一コマ。出所の試行番号を記録済み | ゲーム同梱可・単体転売不可 | いいえ | **必要（CMU謝辞）** | はい | 確認済み | `Unreal/provenance/motion/*.json`, `tools/blender/cmu_to_hero.py`, `tools/blender/cmu_sword_to_hero.py` |
 | 自作の小道具（Blender 手続き生成） | 1 | 刀 `SM_Katana`（外部素材なし） | 作者帰属（商用可） | いいえ | 不要 | はい | 確認済み | `Unreal/Assets/Authored/props/katana_manifest.json`, `Unreal/Studio/blender/katana.py` |
 | 自作の小道具（Blender 手続き生成） | 1 | 鞘 `SM_Saya`（外部素材なし） | 作者帰属（商用可） | いいえ | 不要 | はい | 確認済み | `Unreal/Assets/Authored/props/saya_manifest.json`, `Unreal/Studio/blender/saya.py` |
 | 人物動作（Web版由来・Meshy動作系） | 7 | Meshy 動作庫／Text to Motion | 不明（未確認） | 不明 | 不明 | 3 はい／4 不明 | **要確認** | `Unreal/provenance/characters_web_dist.json`, `NOTICE.md`, `tools/measure-clip-provenance.mjs` |
-| 人物3D（Meshy 1127由来） | 7 | Meshy API（2026-11-27） | 有料契約と記載・証跡外置 | **はい** | 不明 | 不明 | **要確認** | `Unreal/provenance/characters_meshy_1127.json`, `Unreal/Scripts/Blender/README.md` |
-| 人物動作（Meshy 1127由来） | 7 | 外部 `animate_v3`（出所未記録） | 不明 | 不明 | 不明 | 不明 | **要確認** | `Unreal/provenance/characters_meshy_1127.json`, `Unreal/Scripts/Blender/README.md` |
+| 人物3D（Meshy 1127由来） | 7 | Meshy API（2026-11-27） | 有料契約と記載・証跡外置 | **はい** | 不明 | 1 はい／6 不明 | **要確認** | `Unreal/provenance/characters_meshy_1127.json`, `Unreal/Scripts/Blender/README.md` |
+| 人物動作（Meshy 1127由来） | 7 | 外部 `animate_v3`（出所未記録） | 不明 | 不明 | 不明 | 1 はい／6 不明 | **要確認** | `Unreal/provenance/characters_meshy_1127.json`, `Unreal/Scripts/Blender/README.md` |
 | 地形・地図データ（外部 `KZ_WORLDS_DIR`） | 3 | 国土地理院の標高タイル（DEM5A・z15）を加工した高さ・色・8層マスク | 国土地理院コンテンツ利用規約（PDL1.0・商用可） | いいえ（手続き計算） | **必要**（出典と加工の明示） | はい | 確認済み（2026-12-21） | `Unreal/Generated/kamakura-escape/manifest.json`, `Unreal/Studio/README.md` |
 | UE 付属素材（`Engine/Content` 等） | 2 | UE 5.8 付属（基本形・雲・既定フォント） | 不明（AI未閲覧） | 不明 | 不明 | 不明 | **要確認** | `Unreal/Scripts/Editor/build_s1.py`, `build_fx.py`, `build_collision.py`, `Unreal/Zanka/Source/Zanka/Private/Ui/ZankaWidgets.h` |
 
 鞘 `SM_Saya` 追記後の集計は 19 グループ・148 件（確認済み 121 件、要確認 27 件）。
 
-## 要確認 27 件の中身と確かめ方
+### 2026-12-22 の追加（体の載せ替え）
+
+| グループ | 点数 | 出所 | 権利 | AI 生成か | 表示義務 | 出荷に入るか | 状態 | 根拠のファイル |
+| --- | ---: | --- | --- | --- | --- | --- | --- | --- |
+| 人物動作（Quaternius Universal Animation Library） | 4 | Quaternius（配布元の無料版 2 包み・各 43 本） | CC0-1.0（商用可） | いいえ | 不要 | 2 はい（写し替えた分）／2 いいえ（取り込んだ元） | 確認済み | `Unreal/provenance/quaternius_ual.json`, `Unreal/Scripts/Editor/retarget_to_manny.py` |
+| UE 標準の人型（Mannequins・エンジン付属） | 1 | UE 5.9 の雛形に付属 | Unreal Engine EULA（UE の製品の一部としてだけ配布できる） | いいえ | **必要**（UE の表記） | はい | 要確認（出荷前に原文を人が確かめる） | `Unreal/provenance/PUBLISH_CHECK.md` |
+| Poly Haven 人物の布（標準の体） | 1 | Poly Haven（`rough_linen`） | CC0-1.0（商用可） | いいえ | 不要 | はい | 確認済み | `Unreal/provenance/polyhaven_ledger.json`, `Unreal/Scripts/Editor/build_manny_look.py` |
+| 自作材質・草設定・物語・検証資産（追加 5） | 5 | UE スクリプト | 作者帰属（比べ用の動きは元の動きの条件） | いいえ | 不要 | 2 はい／3 いいえ | 確認済み | `Unreal/Scripts/Editor/build_manny_look.py`, `preview_anims.py`, `retarget_to_manny.py` |
+
+追記後の集計は 22 グループ・159 件（確認済み 131 件、要確認 28 件）。標準の人型は `Content/`（Git の外）に置くだけで、公開リポジトリには入れない。
+
+### 2026-12-22 の追加（序幕の地図・第1段）
+
+| グループ | 点数 | 出所 | 権利 | AI 生成か | 表示義務 | 出荷に入るか | 状態 | 根拠のファイル |
+| --- | ---: | --- | --- | --- | --- | --- | --- | --- |
+| 建物キット | 11 | 寺社8型、桟橋、柵の杭と横木 | 作者帰属 | いいえ | 不要 | はい | 確認済み | `Studio/blender/kit_fill.py`、`Assets/Authored/kit/kit_manifest.json` |
+| 大仏・舟 | 3 | Meshy 1127 の `daibutsu`、`kobune`、`hobune` と各質感 | 生成時の契約証跡は別保管 | はい | 不明 | はい | 要確認 | `Studio/blender/build_fill_meshes.py`、`Scripts/Editor/import_fill.py` |
+| 地形・地図 | 3 | 滑川と切通の岩壁2面 | 地形データと同じ | いいえ | 出典・加工の明示 | はい | 確認済み | `Tools/map_fill.py`、`Studio/blender/build_fill_meshes.py` |
+| 自作材質・植生の除外範囲 | 8 | 障子3色、焼けた柱、朱塗り、岩肌、流水、草のマスク | 作者帰属 | いいえ | 不要 | はい | 確認済み | `Scripts/Editor/import_fill.py` |
+
+Poly Haven の `rock_face`、`boulder_01`、`rock_moss_set_01`、`rock_moss_set_02` は登録済みの CC0 素材を再利用した。
+Meshy の3点は `asset_ledger.json` に生成番号と元の GLB の SHA-256 を記録した。出荷前に契約、公開設定と入力画像の権利を確かめる。
+
+### 序幕の第2段・第3段
+
+第2段で47件を追加した。いずれも手続き生成で、生成AIは使っていない。
+
+| 追加した素材 | 件数 | 出所と表示条件 | 生成・取込の記録 |
+| --- | ---: | --- | --- |
+| 柵、庭の小物、草花5種、白波の面など | 23 | Blenderで自作。表示不要 | `Studio/blender/kit_dress.py`、`Studio/blender/build_dress_meshes.py` |
+| 橋2本、段葛の土手、滑川の岸 | 4 | 地図の断面と標高を加工。地形と同じ出典・加工の明示が必要 | `Tools/map_dress.py`、`Studio/blender/build_dress_meshes.py` |
+| 材質19点と草を除く範囲の画像 | 20 | 自作。下記のCC0素材も使用。表示不要 | `Scripts/Editor/import_dress.py` |
+
+若宮大路の松には、頂点数の多い `pine_tree_01` に代えて `fir_tree_01` の3型を使った。土手の草は `grass_medium_02`、瀬の岩は `rock_moss_set_02`。質感には `farm_soil`、`leafy_grass`、`brown_mud_leaves_01`、`rough_linen` を使った。いずれも取得済みのPoly Haven素材（CC0）。鳥居と浜の小舟は第1段の資産を使い、小舟の契約確認は引き継ぐ。
+
+第3段の自作分は粒子用の板、窓の発光面、鳥と蜻蛉、材質の4件にまとめた。人物の9姿勢と近景用の4型は、`Tools/map_life.py` に従って元の人物と動作の両方に紐づけた。子供と荷運び役も使用するため、出荷前にMeshyの記録とCMUの謝辞を確認する。
+
+## 2026-12-21 時点の要確認 27 件と確かめ方
 
 解決済み（2026-12-21）: 地形・地図データ 3 件。標高・広域色・8 層マスクは、国土地理院の標高タイル（DEM5A・z15）を加工したもので、OpenStreetMap は使っていない。公式の地理院タイル一覧で、この標高タイルは「基本測量成果以外で出典の記載のみで利用可能なもの」に入っている。国土地理院コンテンツ利用規約（PDL1.0）が適用され、商用利用も可能。要るのは出典と、加工したことの明示（記載例「地理院タイル（標高タイル（基盤地図情報数値標高モデル））を加工して作成」）。2026-11 の「測量法が未確認なので加工データは公開しない」という判断は、この確認で解けた。クレジット画面へ入れること。
 
 1. **Web 版由来の Meshy 動作系（7 件・うち 3 件は序幕で使用）**：`Alert`・`Samurai_Walk`・`Casual_Walk` 等は作者の別作品キャッシュ由来。`NOTICE.md` と `tools/measure-clip-provenance.mjs` で未確認扱い。元の取得ログから「契約種別（有料/無料）」と「AI 生成（Text to Motion）か動作ライブラリか」を切り分ける。
-2. **Meshy 1127 人物 3D（7 件）と動作（7 件）**：`characters_meshy_1127.json` に「有料契約中の生成（2026-11-27）」と `meshy_task_id` はあるが、`published=0` 確認・入力画像の出所・`animate_v3` 動作の取得元がリポジトリ外（`~/Projects/kamakura-w2c/meshy-1127/`）。出荷に含めるなら同フォルダの記録を本リポジトリへ移し、不要なら Content から除外する。
-3. **Web 版人物 3D の未配置 4 体（`child`/`soldier`/`officer`/`archer`）**：権利は `provenance/meshy-v19.json` で確認済み（有料 Pro・`published=0`）だが、序幕では未スポーン。今後の章で出荷するか、序幕単体ならクック対象から外すかを決める。
+2. **Meshy 1127 人物 3D（7 件）と動作（7 件）**：`characters_meshy_1127.json` に「有料契約中の生成（2026-11-27）」と `meshy_task_id` はあるが、`published=0` 確認・入力画像の出所・`animate_v3` 動作の取得元がリポジトリ外（`~/Projects/kamakura-w2c/meshy-1127/`）。荷運び役（`nibakobi`）は第3段で歩く姿勢の写し（`SM_Life_Pack` 系）を序幕の地図に置いたので、出荷に含まれる。出荷の前に同フォルダの記録を本リポジトリへ移す。移せない物は地図と Content から外す。
+3. **Web 版人物 3D の未配置 3 体（`soldier`/`officer`/`archer`）と、置いた 1 体（`child`）**：権利は `provenance/meshy-v19.json` で確認済み（有料 Pro・`published=0`）。`child` は 2026-12-22 の第3段で、走る姿勢を写したメッシュ（`SM_Life_Child` 系）として序幕の地図に置いたので、出荷に含まれる。残る 3 体は序幕では未スポーン。今後の章で出荷するか、序幕単体ならクック対象から外すかを決める。
 4. **UE 付属素材（`Engine/Content` 2 件・AI 未閲覧）**：Epic 利用許諾 6(e) に従い中身は読んでいない。本リポジトリのスクリプトは `/Engine/BasicShapes/{Plane,Sphere,Cylinder}`・`/Engine/EngineSky/VolumetricClouds/m_SimpleVolumetricCloud_Inst`、UI は `FCoreStyle::GetDefaultFontStyle` を参照している。
 
 ## 人が行う `Engine/Content` と出荷物の確認手順
