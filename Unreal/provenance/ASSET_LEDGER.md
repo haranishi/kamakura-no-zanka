@@ -3,10 +3,10 @@
 ## 結論と方針違反の確認
 
 - **方針違反の疑い（有料素材・Fab・Megascans・Epic ログイン必須・CC BY-SA/GPL）：0 件。** 現行 Content（`.uasset` 695 件・`.umap`/`.json` 3 件）に該当素材の混入はない。
-- **台帳規模：19 グループ・全 146 件**（確認済み 119 件／要確認 27 件。2026-12-21 の追加分を含む）。1 素材ごとの完全版は `Unreal/provenance/asset_ledger.json`、整合検査は `Unreal/provenance/check_ledger.py`。
+- **台帳規模：19 グループ・全 147 件**（確認済み 120 件／要確認 27 件。2026-12-21 の追加分を含む）。1 素材ごとの完全版は `Unreal/provenance/asset_ledger.json`、整合検査は `Unreal/provenance/check_ledger.py`。
 - **出荷前の必須対応**：① クレジット画面に入れる文（CMU の謝辞 2 文、地形の出典「地理院タイル（標高タイル（基盤地図情報数値標高モデル））を加工して作成」、UE の表記 2 文）、② 要確認 27 件の解消、③ 未出荷アセット（実験マップ・未配置人物等）のパッケージ除外設定、④ 有料配布の前に Epic の Release Form を提出。製品ごとの世界総収入が累計 US$1,000,000 を超えた分に 5% のロイヤリティ。④と UE の表記文は委任先が公式の EULA を読んだ結果で、親は未検証（ページが JS 描画で自動取得できない）。出荷前に人が原文を確かめる。
 
-## 素材グループ別の一覧（19 グループ・146 件）
+## 素材グループ別の一覧（19 グループ・147 件）
 
 | グループ | 点数 | 出所 | 権利 | AI 生成か | 表示義務 | 出荷に入るか | 状態 | 根拠のファイル |
 | --- | ---: | --- | --- | --- | --- | --- | --- | --- |
@@ -20,7 +20,7 @@
 | 自作材質・草設定・物語・検証資産 | 14 | UE スクリプト／作者執筆 | 作者帰属（商用可） | いいえ | 不要 | 11 はい／3 いいえ | 確認済み | `Unreal/Scripts/Editor/build_*.py`, `Unreal/Studio/export-story.mjs`, `LICENSE-ASSETS.md` |
 | 人物3D（Web版由来・Meshy Pro 10/27） | 7 | Meshy API Pro＋OpenAI参考画 | Meshy 有料（商用可） | **はい** | 不要 | 3 はい／4 不明 | **3 確認済／4 要確認** | `Unreal/provenance/characters_web_dist.json`, `provenance/meshy-v19.json`, `NOTICE.md` |
 | 人物動作（CMU モーションキャプチャ） | 2 | CMU Mocap（7体×2種=14本） | ゲーム同梱可・単体転売不可 | いいえ | **必要（CMU謝辞）** | はい | 確認済み | `Unreal/provenance/characters_web_dist.json`, `NOTICE.md`, `Unreal/Evidence/tmp/import_characters_result.json` |
-| 人物動作（主人公の CMU 作り直し・2026-12-21） | 2 | CMU Mocap 07_07・02_03・09_08（歩き・ジョグ・走り・屈み歩き）と 02_07（刀の構え・斬り2種・受け）。出所の試行番号を記録済み | ゲーム同梱可・単体転売不可 | いいえ | **必要（CMU謝辞）** | はい | 確認済み | `Unreal/provenance/motion/*.json`, `tools/blender/cmu_to_hero.py`, `tools/blender/cmu_sword_to_hero.py` |
+| 人物動作（主人公の CMU 作り直し・2026-12-21） | 2 | CMU Mocap 07_07・02_03・09_08（歩き・ジョグ・走り・屈み歩き）と 02_07（刀の構え・斬り2種・受け）、待機の腕は 07_07 の一コマ。出所の試行番号を記録済み | ゲーム同梱可・単体転売不可 | いいえ | **必要（CMU謝辞）** | はい | 確認済み | `Unreal/provenance/motion/*.json`, `tools/blender/cmu_to_hero.py`, `tools/blender/cmu_sword_to_hero.py` |
 | 自作の小道具（Blender 手続き生成） | 1 | 刀 `SM_Katana`（外部素材なし） | 作者帰属（商用可） | いいえ | 不要 | はい | 確認済み | `Unreal/Assets/Authored/props/katana_manifest.json`, `Unreal/Studio/blender/katana.py` |
 | 人物動作（Web版由来・Meshy動作系） | 7 | Meshy 動作庫／Text to Motion | 不明（未確認） | 不明 | 不明 | 3 はい／4 不明 | **要確認** | `Unreal/provenance/characters_web_dist.json`, `NOTICE.md`, `tools/measure-clip-provenance.mjs` |
 | 人物3D（Meshy 1127由来） | 7 | Meshy API（2026-11-27） | 有料契約と記載・証跡外置 | **はい** | 不明 | 不明 | **要確認** | `Unreal/provenance/characters_meshy_1127.json`, `Unreal/Scripts/Blender/README.md` |

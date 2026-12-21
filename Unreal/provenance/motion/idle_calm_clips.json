@@ -1,0 +1,40 @@
+[
+  {
+    "name": "Idle_Calm",
+    "seconds": 6.0,
+    "loop": true,
+    "speed": 0,
+    "avgSpeed": 0.0,
+    "hipsY": [
+      0.9311,
+      0.9311
+    ],
+    "kind": "idle",
+    "frames": 181,
+    "input_frames": 181,
+    "fps": 30,
+    "start_frame": 0,
+    "end_frame": 180,
+    "bones": 24,
+    "meshes": 0,
+    "fbx": {
+      "UpAxis": 2,
+      "UnitScaleFactor": 1.0,
+      "OriginalUnitScaleFactor": 1.0,
+      "TimeMode": 6
+    },
+    "measured_seconds": 6.0,
+    "hips_delta_xy_m": [
+      0.0,
+      0.0
+    ],
+    "hips_horizontal_displacement_m": 0.0,
+    "hips_height_range_m": [
+      0.9310948252677917,
+      0.9310948252677917
+    ],
+    "max_bone_position_error_m": 2.612587422845536e-06,
+    "max_basis_error": 1.6868114471435547e-05,
+    "loop_max_delta": 0.0
+  }
+]

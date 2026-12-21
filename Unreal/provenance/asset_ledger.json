@@ -3039,6 +3039,28 @@
       "status": "confirmed"
     },
     {
+      "id": "anim_idle_calm",
+      "group": "人物動作（CMU モーションキャプチャ）",
+      "ue_path": "/Game/Zanka/Characters/hero/Anims/A_hero_Idle_Calm",
+      "ue_content_patterns": [
+        "/Game/Zanka/Characters/hero/Anims/A_hero_Idle_Calm"
+      ],
+      "source": "主人公の待機（落ち着いた立ち姿・6 秒ループ）。腕の姿は CMU Mocap 07_07（歩き）の「両腕が体の脇を通るコマ」の肩・腕・前腕・手の回転を材料に、tools/blender/make_idle_calm.py（Antigravity が作成）が脚・腰・呼吸・重心の揺れ・頭の揺れを手続きで足して作成（2026-12-21）",
+      "license": "CMU Mocap Database terms (commercial game inclusion OK; no standalone resale; attribution required)",
+      "evidence": [
+        "Unreal/provenance/motion/idle_calm_report.json",
+        "Unreal/provenance/motion/idle_calm_clips.json",
+        "Unreal/provenance/motion/CMU-motion-license.md",
+        "tools/blender/make_idle_calm.py"
+      ],
+      "notes": "腕の材料だけが CMU の記録で、ほかは数式（正弦波の和）による手続き生成。生成 AI による動作生成ではない（Steam の AI 申告は本人の最終判断）。BS_hero_Locomotion の速さ 0 の標本として使用（旧 Alert は置き換え）。クレジットに CMU の謝辞が必須。",
+      "attribution_required": true,
+      "commercial_ok": true,
+      "ai_generated": false,
+      "shipped": true,
+      "status": "confirmed"
+    },
+    {
       "id": "prop_katana",
       "group": "自作の小道具（Blender 手続き生成）",
       "ue_path": "/Game/Zanka/Meshes/Props/SM_Katana",
