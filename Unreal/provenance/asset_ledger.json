@@ -2990,6 +2990,76 @@
       ],
       "status": "confirmed",
       "notes": "2026-12-21 取得済み・UE へは未取込（V2 の候補。取り込んで配置したら shipped と ue_path を更新する）。"
+    },
+    {
+      "id": "anim_cmu_hero_locomotion",
+      "group": "人物動作（CMU モーションキャプチャ）",
+      "ue_path": "/Game/Zanka/Characters/hero/Anims/A_hero_CMU_{Walk,Jog,Run,CrouchWalk}",
+      "ue_content_patterns": [
+        "/Game/Zanka/Characters/hero/Anims/A_hero_CMU_Walk",
+        "/Game/Zanka/Characters/hero/Anims/A_hero_CMU_Jog",
+        "/Game/Zanka/Characters/hero/Anims/A_hero_CMU_Run",
+        "/Game/Zanka/Characters/hero/Anims/A_hero_CMU_CrouchWalk"
+      ],
+      "source": "Carnegie Mellon University Graphics Lab Motion Capture Database (mocap.cs.cmu.edu): 07_07（歩き）・02_03（ジョグ）・09_08（走り）の BVH（cgspeed 版）。屈み歩きは 07_07 から手続きで作成。2026-12-21 に tools/blender/cmu_to_hero.py で主人公の骨へ写し替え",
+      "license": "CMU Mocap Database terms (commercial game inclusion OK; no standalone resale; attribution required)",
+      "evidence": [
+        "Unreal/provenance/motion/cmu_hero_locomotion_report.json",
+        "Unreal/provenance/motion/CMU-motion-license.md",
+        "NOTICE.md",
+        "tools/blender/cmu_to_hero.py"
+      ],
+      "notes": "主人公の歩き・ジョグ・走り・屈み歩きは出所（被験者と試行）が記録済み。BS_hero_Locomotion で使用。出荷版のクレジットに CMU と NSF EIA-0196217 の謝辞が必須。生成 AI は使っていない（写し替えは自作の IK スクリプト）。",
+      "attribution_required": true,
+      "commercial_ok": true,
+      "ai_generated": false,
+      "shipped": true,
+      "status": "confirmed"
+    },
+    {
+      "id": "anim_cmu_hero_sword",
+      "group": "人物動作（CMU モーションキャプチャ）",
+      "ue_path": "/Game/Zanka/Characters/hero/Anims/A_hero_CMU_Sword{GuardLow,CutA_Step,CutB_Step,Parry}",
+      "ue_content_patterns": [
+        "/Game/Zanka/Characters/hero/Anims/A_hero_CMU_Sword*"
+      ],
+      "source": "CMU Mocap 02_07（剣術）。作者の別プロジェクト「湊の残火」（Unity・非公開）で足の IK と再タイミングを施した完成クリップ 4 本を、右構えへ左右反転し、tools/blender/cmu_sword_to_hero.py で主人公の骨へ写し替え（2026-12-21）",
+      "license": "CMU Mocap Database terms (commercial game inclusion OK; no standalone resale; attribution required)",
+      "evidence": [
+        "Unreal/provenance/motion/cmu_hero_sword_report.json",
+        "Unreal/provenance/motion/cmu_hero_sword_clips.json",
+        "Unreal/provenance/motion/CMU-motion-license.md",
+        "tools/blender/cmu_sword_to_hero.py"
+      ],
+      "notes": "元データは CMU のモーションキャプチャ（非 AI）。足の IK・再タイミングは作者のスクリプト処理で、生成 AI による動作生成ではない（Steam の AI 申告は本人の最終判断）。クレジットに CMU の謝辞が必須。Parry は構えと姿勢がつながらない（腰 7.7 cm・足首 14〜16 cm の差）。",
+      "attribution_required": true,
+      "commercial_ok": true,
+      "ai_generated": false,
+      "shipped": true,
+      "status": "confirmed"
+    },
+    {
+      "id": "prop_katana",
+      "group": "自作の小道具（Blender 手続き生成）",
+      "ue_path": "/Game/Zanka/Meshes/Props/SM_Katana",
+      "ue_content_patterns": [
+        "/Game/Zanka/Meshes/Props/SM_Katana",
+        "/Game/Zanka/Materials/Props/MI_Katana_*"
+      ],
+      "source": "Self-authored procedural Blender geometry (Unreal/Studio/blender/katana.py, Antigravity が作成。外部モデル・画像・生成 AI 画像は不使用。単色の材質のみ)",
+      "license": "Author-owned (original work)",
+      "evidence": [
+        "Unreal/Assets/Authored/props/katana_manifest.json",
+        "Unreal/Studio/blender/katana.py",
+        "Unreal/Scripts/Editor/import_katana.py",
+        "Unreal/Evidence/props/katana_side.png"
+      ],
+      "notes": "抜身の刀（全長 1.00 m・刃長 0.70 m・反り 1.5 cm・4,620 三角形・6 材質）。手続き生成のため建物キットと同じ扱い。",
+      "attribution_required": false,
+      "commercial_ok": true,
+      "ai_generated": false,
+      "shipped": true,
+      "status": "confirmed"
     }
   ]
 }

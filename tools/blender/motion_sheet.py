@@ -3,7 +3,7 @@
 # 何を：歩き・走り・刀の動きが自然かを、UE を開かずに（画面なし・本人の作業を止めずに）見る。
 #       コマごとの PNG と、足・腰の測定値（JSON）を出す。並べて見る台紙は motion_sheet_stitch.py が作る。
 # 実行：Blender --background --factory-startup --python tools/blender/motion_sheet.py -- \
-#         <SK_キャラ.fbx> <出力フォルダ> <動き.fbx> [<動き.fbx> ...] [--frames 8] [--view side|front|q34] [--w 480] [--h 560] [--render 1|0] [--sword 1|0]
+#         <SK_キャラ.fbx> <出力フォルダ> <動き.fbx> [<動き.fbx> ...] [--frames 8] [--view side|front|q34] [--w 480] [--h 560] [--render 1|0] [--sword 1|0] [--endpoint 1|0]
 # 出力：<出力フォルダ>/<動きの名前>/f00.png … と、<出力フォルダ>/<動きの名前>/info.json
 #       info.json = 秒数・フレーム数・腰の高さの範囲・腰の移動・足が接地している間の「体に対する足の後ろ向きの速さ」（歩幅と速さの整合）。
 # 前提：メッシュと動きは同じ骨の名前（Meshy の骨・Hips/LeftUpLeg…）。動きは骨だけの FBX（A_<キャラ>_<動き>.fbx）。
@@ -17,7 +17,7 @@ import bpy
 from mathutils import Vector
 
 argv = sys.argv[sys.argv.index('--') + 1:]
-opts = {'--frames': 8, '--view': 'side', '--w': 480, '--h': 560, '--render': 1, '--sword': 0}
+opts = {'--frames': 8, '--view': 'side', '--w': 480, '--h': 560, '--render': 1, '--sword': 0, '--endpoint': 0}
 pos = []
 i = 0
 while i < len(argv):
@@ -227,7 +227,8 @@ for clip in clips:
     cam_data.ortho_scale = max(2.25, (extent + 1.0) * H / W)
 
     for f in range(NF if RENDER else 0):
-        pose_at(act, start + (end - start) * f / NF)
+        # 既定は周期もの用に最後の 1 コマを外す（先頭と同じ姿勢のため）。--endpoint 1 で最後のコマまで均等に取る（skel_sheet.py と同じ並び）。
+        pose_at(act, start + (end - start) * f / ((NF - 1) if int(opts['--endpoint']) else NF))
         scene.render.filepath = str(cell_dir / ('f%02d.png' % f))
         bpy.ops.render.render(write_still=True)
     print('[sheet]', name, 'seconds', info['seconds'], 'hipsZ', info['hips_z_range_m'], 'natural speed', info.get('natural_speed_m_s'),

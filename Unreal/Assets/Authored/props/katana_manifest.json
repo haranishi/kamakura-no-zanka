@@ -1,0 +1,211 @@
+{
+  "schema": "zanka-prop/1",
+  "name": "SM_Katana",
+  "seed": 1333,
+  "blender": "5.3.1",
+  "length_unit": "m",
+  "origin": "kashira butt end (0, 0, 0)",
+  "coordinates": {
+    "blade_dir": "+Y",
+    "edge_dir": "-Z",
+    "spine_dir": "+Z",
+    "flat_normals": "+-X"
+  },
+  "provenance": "Original procedural geometry created from dimensions and design specifications.",
+  "export": {
+    "file": "SM_Katana.fbx",
+    "file_size_bytes": 110028,
+    "axis_forward": "-Z",
+    "axis_up": "Y"
+  },
+  "materials": [
+    {
+      "name": "katana_blade",
+      "base_color": [
+        0.72,
+        0.74,
+        0.77
+      ],
+      "metallic": 1.0,
+      "roughness": 0.25
+    },
+    {
+      "name": "katana_habaki",
+      "base_color": [
+        0.75,
+        0.58,
+        0.22
+      ],
+      "metallic": 1.0,
+      "roughness": 0.35
+    },
+    {
+      "name": "katana_tsuba",
+      "base_color": [
+        0.1,
+        0.1,
+        0.11
+      ],
+      "metallic": 1.0,
+      "roughness": 0.5
+    },
+    {
+      "name": "katana_tsuka",
+      "base_color": [
+        0.05,
+        0.07,
+        0.12
+      ],
+      "metallic": 0.0,
+      "roughness": 0.8
+    },
+    {
+      "name": "katana_same",
+      "base_color": [
+        0.78,
+        0.75,
+        0.68
+      ],
+      "metallic": 0.0,
+      "roughness": 0.6
+    },
+    {
+      "name": "katana_kashira",
+      "base_color": [
+        0.14,
+        0.12,
+        0.1
+      ],
+      "metallic": 1.0,
+      "roughness": 0.45
+    }
+  ],
+  "vertices": 2328,
+  "triangles": 4620,
+  "bounds_m": [
+    [
+      -0.039,
+      0.0,
+      -0.039
+    ],
+    [
+      0.039,
+      0.999941,
+      0.074891
+    ]
+  ],
+  "dimensions_m": [
+    0.078,
+    0.99994,
+    0.11389
+  ],
+  "total_volume_cm3": 260.465,
+  "material_slots": [
+    "katana_blade",
+    "katana_habaki",
+    "katana_tsuba",
+    "katana_tsuka",
+    "katana_same",
+    "katana_kashira"
+  ],
+  "slot_triangles": {
+    "katana_blade": 684,
+    "katana_habaki": 448,
+    "katana_tsuba": 1536,
+    "katana_tsuka": 1200,
+    "katana_same": 80,
+    "katana_kashira": 672
+  },
+  "uv_range": [
+    [
+      0.01,
+      0.015
+    ],
+    [
+      0.99,
+      0.99
+    ]
+  ],
+  "measurements": {
+    "total_length_m": 0.99994,
+    "origin_y_min_m": 0.0,
+    "blade_chord_length_m": 0.7022,
+    "blade_exposed_y_span_m": 0.69964,
+    "blade_mesh_y_span_m": 0.70164,
+    "sori_sagitta_m": 0.01498,
+    "kissaki_z_rise_from_mune_machi_m": 0.05989,
+    "tsuba_diameter_x_m": 0.078,
+    "tsuba_diameter_z_m": 0.078,
+    "tsuba_thickness_y_m": 0.006,
+    "tsuka_total_length_m": 0.2605,
+    "tsuka_max_width_x_m": 0.02624,
+    "tsuka_max_height_z_m": 0.03229
+  },
+  "checks": {
+    "non_manifold_edges": 0,
+    "loose_vertices": 0,
+    "zero_area_triangles": 0,
+    "folded_triangles": 0,
+    "collapsed_uv": 0,
+    "uv_out_of_0_1": 0,
+    "uv_overlap_per_slot": 0,
+    "uv_overlap_global": 0,
+    "negative_total_volume": 0,
+    "inward_shells": 0,
+    "coplanar_shell_pairs": 0
+  },
+  "geometry_sha256": "e13da03a6e1bfee0fdb4c9c3dafa7bf6d4ae259ba3feb157c62498c9c32fc619",
+  "reimport_verified": {
+    "vertices": 2328,
+    "triangles": 4620,
+    "dimensions_m": [
+      0.078,
+      0.99994,
+      0.11389
+    ],
+    "material_slots": [
+      "katana_blade",
+      "katana_habaki",
+      "katana_tsuba",
+      "katana_tsuka",
+      "katana_same",
+      "katana_kashira"
+    ],
+    "measurements": {
+      "total_length_m": 0.99994,
+      "origin_y_min_m": 0.0,
+      "blade_chord_length_m": 0.7022,
+      "blade_exposed_y_span_m": 0.69964,
+      "blade_mesh_y_span_m": 0.70164,
+      "sori_sagitta_m": 0.01498,
+      "kissaki_z_rise_from_mune_machi_m": 0.05989,
+      "tsuba_diameter_x_m": 0.078,
+      "tsuba_diameter_z_m": 0.078,
+      "tsuba_thickness_y_m": 0.006,
+      "tsuka_total_length_m": 0.2605,
+      "tsuka_max_width_x_m": 0.02624,
+      "tsuka_max_height_z_m": 0.03229
+    }
+  },
+  "determinism_verified": true,
+  "previews": [
+    {
+      "file": "katana_side.png",
+      "width": 1600,
+      "height": 520,
+      "bytes": 680746
+    },
+    {
+      "file": "katana_top.png",
+      "width": 1600,
+      "height": 520,
+      "bytes": 669089
+    },
+    {
+      "file": "katana_detail.png",
+      "width": 1280,
+      "height": 840,
+      "bytes": 915122
+    }
+  ]
+}
