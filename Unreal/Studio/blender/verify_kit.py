@@ -14,6 +14,14 @@ from kit_check import array, measure
 from kit_lib import Kit, SWATCH
 from kit_preview import ANGLES
 
+# 屋根を持つ型と、繰り返す柵や柱列では必要な細かさが違う。従来の20型の基準は保つ。
+FILL_BUDGET = {
+    "Mai": (30000, 80000), "Hall": (80000, 160000), "Romon": (80000, 160000),
+    "Gate": (30000, 80000), "Torii": (1000, 4000), "Stairs": (15000, 50000),
+    "GreatHall": (5000, 20000), "Burnt": (15000, 50000), "Pier": (8000, 20000),
+    "Rail": (44, 44), "Post": (800, 1200),
+}
+
 
 def require(condition, message):
     if not condition:
@@ -40,7 +48,8 @@ def verify_fbx(row):
     slots = info["material_slots"]
     require(slots==row["material_slots"] and set(slots)<=SWATCH.keys(),name+" slots "+str(slots))
     if "roof_tile" in slots:
-        require(name.startswith(("SM_Jochiji_","SM_House_Kura_","SM_Wall_Fence_")),name+" unexpected tiles")
+        require(name.startswith(("SM_Jochiji_","SM_House_Kura_","SM_Wall_Fence_")) or
+                name in {"SM_Fill_"+s for s in ("Mai", "Hall", "Romon", "Gate")},name+" unexpected tiles")
     for key in ("dimensions_m","bounds_m","uv_range"):
         require(np.allclose(info[key],row[key],atol=.00005,rtol=0),f"{name} {key}: {info[key]}")
     lo,hi = np.array(info["bounds_m"])
@@ -56,6 +65,8 @@ def verify_fbx(row):
             band = (80000,160000)
         elif name.startswith("SM_House_Yashiki"):
             band = (40000,90000)
+        elif name.startswith("SM_Fill_"):
+            band = FILL_BUDGET[name.removeprefix("SM_Fill_")]
         require(band[0]<=info["triangles"]<=band[1],name+" triangle budget")
     return info
 
@@ -79,8 +90,8 @@ def check_pngs(row):
 def main():
     rows = json.loads(MANIFEST.read_text())["models"]
     specs = list(models())
-    require(len(rows)==len(specs)==20,"Incomplete delivery")
-    require(len({r["source_type"] for r in rows})==20,"Duplicate source types")
+    require(len(rows)==len(specs)==20+len(FILL_BUDGET),"Incomplete delivery")
+    require(len({r["source_type"] for r in rows})==len(rows),"Duplicate source types")
     lines = ["# 建物キットの検証", "",
              f"Blender {bpy.app.version_string} で FBX を1点ずつ再読込し、型名・原点・外形・三角形数・材質の名前と順序・UV0 の範囲を照合。寸法と UV の照合許容差は 0.00005。",
              "同じ種で再構築した頂点、三角形、ループ UV、材質番号のハッシュを台帳と照合。各 PNG を復号し寸法と輝度変化を確認。",
@@ -109,7 +120,11 @@ def main():
     lines.extend(["",f"全{len(rows)}点で各1メッシュ。幅と奥行の最大誤差は台帳精度で {error:g}%。全 UV0 の最小・最大は {limits[0]} と {limits[1]}。各モデルの詳細は台帳に記載。",
                   "再構築時の不整合辺、孤立点、面積ゼロ、面内の反転、負またはゼロ体積の部材、退化 UV、同方向の共面重複は検出なし。",
                   "共面検査は法線を小数4桁、平面距離を小数5桁に丸め、部材間の三角形を分離軸で照合した。仕口で立体同士の差し込みがある。UE の描画でちらつきがないかは未確認。"])
-    (PREVIEWS/"verification.md").write_text("\n".join(lines)+"\n",encoding="utf8")
+    # 以前の造形を比較した手書きの記録は、再検査でも残す。
+    output = PREVIEWS/"verification.md"
+    previous = output.read_text(encoding="utf8") if output.exists() else ""
+    _, heading, history = previous.partition("\n## ")
+    output.write_text("\n".join(lines)+"\n"+heading+history, encoding="utf8")
     print("VERIFIED",len(rows),"models",len(rows)*3,"previews",limits)
 
 

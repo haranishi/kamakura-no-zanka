@@ -3,8 +3,8 @@
 Node.js の標準機能とリポジトリ内の読み取り処理を使う。KZ_WORLDS_DIR は地図別フォルダの親。対象は序幕だけで、8地図を通す回帰試験では他の7地図も使う。
 
 ```sh
-node Unreal/Studio/export-ue.mjs --worlds "$KZ_WORLDS_DIR" --map kamakura-escape --out Unreal/Generated/kamakura-escape --size 2017
-NODE_OPTIONS=--max-old-space-size=1536 timeout 600 node --test Unreal/Tests/stage.test.mjs
+node Unreal/Studio/export-ue.mjs --worlds "$KZ_WORLDS_DIR" --map kamakura-escape --out Unreal/Generated/kamakura-escape-next --size 2017
+NODE_OPTIONS=--max-old-space-size=1536 node --test Unreal/Tests/
 ```
 
 ## scene.json の項目
@@ -31,6 +31,7 @@ NODE_OPTIONS=--max-old-space-size=1536 timeout 600 node --test Unreal/Tests/stag
 | rivers | object[] | 1 | 193点の xy_m と各点の全幅、川床、水面標高、深さ |
 | works | object | 1 | 柵8、岩群30、岩壁2、桟橋1、係留4 |
 | story | object | 1 | travel、arrival、points 2件、exit、banter 2件。語りの ref は text も解決済み |
+| dressing | object | 43配列 | 町・道・水辺の配置と動く物の発生地点。計8,811件。[区分別の件数と配置方法](DRESSING.md) |
 
 ## 座標と読み込み
 

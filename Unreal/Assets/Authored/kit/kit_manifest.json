@@ -1535,6 +1535,806 @@
         "SM_House_Yashiki_B_oblique.png",
         "SM_House_Yashiki_B_roof.png"
       ]
+    },
+    {
+      "name": "SM_Fill_Mai",
+      "source_type": "tsurugaoka:mai",
+      "seed": 2110,
+      "target_m": [
+        12.4,
+        8.4,
+        8
+      ],
+      "xy_error_pct": [
+        0.0,
+        0.0
+      ],
+      "before_fit_xy_m": [
+        12.50656,
+        8.48357
+      ],
+      "file": "fbx/SM_Fill_Mai.fbx",
+      "axis_forward": "-Z",
+      "axis_up": "Y",
+      "bounds_m": [
+        [
+          -6.2,
+          -4.2,
+          -0.6
+        ],
+        [
+          6.2,
+          4.2,
+          8.18
+        ]
+      ],
+      "dimensions_m": [
+        12.4,
+        8.4,
+        8.78
+      ],
+      "above_ground_m": 8.18,
+      "triangles": 54912,
+      "material_slots": [
+        "stone",
+        "planks",
+        "timber",
+        "metal",
+        "plaster",
+        "roof_tile"
+      ],
+      "uv_range": [
+        [
+          -3.1,
+          -2.9671
+        ],
+        [
+          3.1,
+          4.09
+        ]
+      ],
+      "checks": {
+        "non_manifold_edges": 0,
+        "loose_vertices": 0,
+        "zero_area": 0,
+        "folded_triangles": 0,
+        "collapsed_uv": 0,
+        "inward_shells": 0,
+        "coplanar_shell_pairs": 0
+      },
+      "geometry_sha256": "4f0ddd585df88a8275df5f022b847eb21fa1da3923a8a5438d46812e0725f4c7",
+      "status": "done",
+      "reason": "",
+      "previews": [
+        "SM_Fill_Mai_front.png",
+        "SM_Fill_Mai_oblique.png",
+        "SM_Fill_Mai_roof.png"
+      ]
+    },
+    {
+      "name": "SM_Fill_Hall",
+      "source_type": "tsurugaoka:hall",
+      "seed": 2111,
+      "target_m": [
+        16.4,
+        10.4,
+        10
+      ],
+      "xy_error_pct": [
+        0.0,
+        0.0
+      ],
+      "before_fit_xy_m": [
+        16.50515,
+        10.48827
+      ],
+      "file": "fbx/SM_Fill_Hall.fbx",
+      "axis_forward": "-Z",
+      "axis_up": "Y",
+      "bounds_m": [
+        [
+          -8.2,
+          -5.2,
+          -0.6
+        ],
+        [
+          8.2,
+          5.2,
+          10.03
+        ]
+      ],
+      "dimensions_m": [
+        16.4,
+        10.4,
+        10.63
+      ],
+      "above_ground_m": 10.03,
+      "triangles": 90512,
+      "material_slots": [
+        "stone",
+        "timber",
+        "plaster",
+        "shoji",
+        "planks",
+        "metal",
+        "roof_tile"
+      ],
+      "uv_range": [
+        [
+          -4.1,
+          -3.57815
+        ],
+        [
+          4.1,
+          5.015
+        ]
+      ],
+      "checks": {
+        "non_manifold_edges": 0,
+        "loose_vertices": 0,
+        "zero_area": 0,
+        "folded_triangles": 0,
+        "collapsed_uv": 0,
+        "inward_shells": 0,
+        "coplanar_shell_pairs": 0
+      },
+      "geometry_sha256": "4c84e799e0e65f40df4f061a0c49cde8f8d1f4eef89164516550df9a1d0aea9e",
+      "status": "done",
+      "reason": "",
+      "previews": [
+        "SM_Fill_Hall_front.png",
+        "SM_Fill_Hall_oblique.png",
+        "SM_Fill_Hall_roof.png"
+      ]
+    },
+    {
+      "name": "SM_Fill_Romon",
+      "source_type": "romon",
+      "seed": 2112,
+      "target_m": [
+        11.4,
+        7.4,
+        12
+      ],
+      "xy_error_pct": [
+        0.0,
+        0.0
+      ],
+      "before_fit_xy_m": [
+        11.48923,
+        7.50639
+      ],
+      "file": "fbx/SM_Fill_Romon.fbx",
+      "axis_forward": "-Z",
+      "axis_up": "Y",
+      "bounds_m": [
+        [
+          -5.7,
+          -3.7,
+          -0.6
+        ],
+        [
+          5.7,
+          3.7,
+          12.514
+        ]
+      ],
+      "dimensions_m": [
+        11.4,
+        7.4,
+        13.114
+      ],
+      "above_ground_m": 12.514,
+      "triangles": 103016,
+      "material_slots": [
+        "stone",
+        "timber",
+        "metal",
+        "plaster",
+        "planks",
+        "roof_tile",
+        "shoji"
+      ],
+      "uv_range": [
+        [
+          -2.85,
+          -3.52073
+        ],
+        [
+          2.85,
+          6.257
+        ]
+      ],
+      "checks": {
+        "non_manifold_edges": 0,
+        "loose_vertices": 0,
+        "zero_area": 0,
+        "folded_triangles": 0,
+        "collapsed_uv": 0,
+        "inward_shells": 0,
+        "coplanar_shell_pairs": 0
+      },
+      "geometry_sha256": "ffa91f0505b7960718f05e90891102ad2507f5ebd87121361c27464d5e461524",
+      "status": "done",
+      "reason": "",
+      "previews": [
+        "SM_Fill_Romon_front.png",
+        "SM_Fill_Romon_oblique.png",
+        "SM_Fill_Romon_roof.png"
+      ]
+    },
+    {
+      "name": "SM_Fill_Gate",
+      "source_type": "daibutsuden:gate",
+      "seed": 2113,
+      "target_m": [
+        13.2,
+        7.2,
+        8
+      ],
+      "xy_error_pct": [
+        0.0,
+        0.0
+      ],
+      "before_fit_xy_m": [
+        13.3054,
+        7.28783
+      ],
+      "file": "fbx/SM_Fill_Gate.fbx",
+      "axis_forward": "-Z",
+      "axis_up": "Y",
+      "bounds_m": [
+        [
+          -6.6,
+          -3.6,
+          -0.6
+        ],
+        [
+          6.6,
+          3.6,
+          8.322
+        ]
+      ],
+      "dimensions_m": [
+        13.2,
+        7.2,
+        8.922
+      ],
+      "above_ground_m": 8.322,
+      "triangles": 43920,
+      "material_slots": [
+        "stone",
+        "timber",
+        "metal",
+        "plaster",
+        "planks",
+        "roof_tile"
+      ],
+      "uv_range": [
+        [
+          -3.3,
+          -2.63853
+        ],
+        [
+          3.3,
+          4.161
+        ]
+      ],
+      "checks": {
+        "non_manifold_edges": 0,
+        "loose_vertices": 0,
+        "zero_area": 0,
+        "folded_triangles": 0,
+        "collapsed_uv": 0,
+        "inward_shells": 0,
+        "coplanar_shell_pairs": 0
+      },
+      "geometry_sha256": "0ae77c0bf91d0439e77017b33398c06f8e71f7137f23d658d2cac62c9db575f1",
+      "status": "done",
+      "reason": "",
+      "previews": [
+        "SM_Fill_Gate_front.png",
+        "SM_Fill_Gate_oblique.png",
+        "SM_Fill_Gate_roof.png"
+      ]
+    },
+    {
+      "name": "SM_Fill_Torii",
+      "source_type": "torii",
+      "seed": 2114,
+      "target_m": [
+        8.8315,
+        0.8315,
+        6.5
+      ],
+      "xy_error_pct": [
+        0.0,
+        0.0
+      ],
+      "before_fit_xy_m": [
+        8.832,
+        0.8315
+      ],
+      "file": "fbx/SM_Fill_Torii.fbx",
+      "axis_forward": "-Z",
+      "axis_up": "Y",
+      "bounds_m": [
+        [
+          -4.41575,
+          -0.41575,
+          -0.6
+        ],
+        [
+          4.41575,
+          0.41575,
+          6.431
+        ]
+      ],
+      "dimensions_m": [
+        8.8315,
+        0.8315,
+        7.031
+      ],
+      "above_ground_m": 6.431,
+      "triangles": 1700,
+      "material_slots": [
+        "stone",
+        "timber",
+        "metal"
+      ],
+      "uv_range": [
+        [
+          -2.20788,
+          -0.3
+        ],
+        [
+          2.20788,
+          3.2155
+        ]
+      ],
+      "checks": {
+        "non_manifold_edges": 0,
+        "loose_vertices": 0,
+        "zero_area": 0,
+        "folded_triangles": 0,
+        "collapsed_uv": 0,
+        "inward_shells": 0,
+        "coplanar_shell_pairs": 0
+      },
+      "geometry_sha256": "2a7aa8d593ee6a23c545b00dcec03ddc3eed1bb8d410272649a7704c37605d37",
+      "status": "done",
+      "reason": "",
+      "previews": [
+        "SM_Fill_Torii_front.png",
+        "SM_Fill_Torii_oblique.png",
+        "SM_Fill_Torii_roof.png"
+      ]
+    },
+    {
+      "name": "SM_Fill_Stairs",
+      "source_type": "stairs",
+      "seed": 2115,
+      "target_m": [
+        10.8,
+        21,
+        8
+      ],
+      "xy_error_pct": [
+        0.0,
+        0.0
+      ],
+      "before_fit_xy_m": [
+        10.8,
+        21.0165
+      ],
+      "file": "fbx/SM_Fill_Stairs.fbx",
+      "axis_forward": "-Z",
+      "axis_up": "Y",
+      "bounds_m": [
+        [
+          -5.4,
+          -10.5,
+          -0.6
+        ],
+        [
+          5.4,
+          10.5,
+          8.121428
+        ]
+      ],
+      "dimensions_m": [
+        10.8,
+        21.0,
+        8.72143
+      ],
+      "above_ground_m": 8.12143,
+      "triangles": 27024,
+      "material_slots": [
+        "stone"
+      ],
+      "uv_range": [
+        [
+          -5.24351,
+          -5.25
+        ],
+        [
+          5.24975,
+          5.25
+        ]
+      ],
+      "checks": {
+        "non_manifold_edges": 0,
+        "loose_vertices": 0,
+        "zero_area": 0,
+        "folded_triangles": 0,
+        "collapsed_uv": 0,
+        "inward_shells": 0,
+        "coplanar_shell_pairs": 0
+      },
+      "geometry_sha256": "3701ab3dfe2dad4871d04d9ecd3a02b29d2d5515722178fa8d304d5d53011178",
+      "status": "done",
+      "reason": "",
+      "previews": [
+        "SM_Fill_Stairs_front.png",
+        "SM_Fill_Stairs_oblique.png",
+        "SM_Fill_Stairs_roof.png"
+      ]
+    },
+    {
+      "name": "SM_Fill_GreatHall",
+      "source_type": "daibutsuden:hall",
+      "seed": 2116,
+      "target_m": [
+        47.94,
+        46.42,
+        7
+      ],
+      "xy_error_pct": [
+        0.0,
+        0.0
+      ],
+      "before_fit_xy_m": [
+        47.94,
+        46.42
+      ],
+      "file": "fbx/SM_Fill_GreatHall.fbx",
+      "axis_forward": "-Z",
+      "axis_up": "Y",
+      "bounds_m": [
+        [
+          -23.969999,
+          -23.209999,
+          -0.6
+        ],
+        [
+          23.969999,
+          23.209999,
+          7.097424
+        ]
+      ],
+      "dimensions_m": [
+        47.94,
+        46.42,
+        7.69742
+      ],
+      "above_ground_m": 7.09742,
+      "triangles": 9792,
+      "material_slots": [
+        "stone",
+        "timber"
+      ],
+      "uv_range": [
+        [
+          -11.985,
+          -11.605
+        ],
+        [
+          11.985,
+          11.605
+        ]
+      ],
+      "checks": {
+        "non_manifold_edges": 0,
+        "loose_vertices": 0,
+        "zero_area": 0,
+        "folded_triangles": 0,
+        "collapsed_uv": 0,
+        "inward_shells": 0,
+        "coplanar_shell_pairs": 0
+      },
+      "geometry_sha256": "b80c4f5f0f563cfa2370aeccf961e8a55451b10942756c2e087387cf20dec8dc",
+      "status": "done",
+      "reason": "",
+      "previews": [
+        "SM_Fill_GreatHall_front.png",
+        "SM_Fill_GreatHall_oblique.png",
+        "SM_Fill_GreatHall_roof.png"
+      ]
+    },
+    {
+      "name": "SM_Fill_Burnt",
+      "source_type": "toshoji:burnt",
+      "seed": 2117,
+      "target_m": [
+        22.4,
+        22.4,
+        5
+      ],
+      "xy_error_pct": [
+        0.0,
+        0.0
+      ],
+      "before_fit_xy_m": [
+        22.4,
+        22.87362
+      ],
+      "file": "fbx/SM_Fill_Burnt.fbx",
+      "axis_forward": "-Z",
+      "axis_up": "Y",
+      "bounds_m": [
+        [
+          -11.2,
+          -11.200001,
+          -0.6
+        ],
+        [
+          11.2,
+          11.200001,
+          5.136635
+        ]
+      ],
+      "dimensions_m": [
+        22.4,
+        22.4,
+        5.73664
+      ],
+      "above_ground_m": 5.13664,
+      "triangles": 25240,
+      "material_slots": [
+        "stone",
+        "timber"
+      ],
+      "uv_range": [
+        [
+          -5.6,
+          -5.6
+        ],
+        [
+          5.6,
+          5.6
+        ]
+      ],
+      "checks": {
+        "non_manifold_edges": 0,
+        "loose_vertices": 0,
+        "zero_area": 0,
+        "folded_triangles": 0,
+        "collapsed_uv": 0,
+        "inward_shells": 0,
+        "coplanar_shell_pairs": 0
+      },
+      "geometry_sha256": "3842dc0854bbb6f76c04c0fc02a3dec296d509e4009b5f174b64e994d55c8909",
+      "status": "done",
+      "reason": "",
+      "previews": [
+        "SM_Fill_Burnt_front.png",
+        "SM_Fill_Burnt_oblique.png",
+        "SM_Fill_Burnt_roof.png"
+      ]
+    },
+    {
+      "name": "SM_Fill_Pier",
+      "source_type": "pier",
+      "seed": 2118,
+      "target_m": [
+        2.4,
+        14,
+        4.6
+      ],
+      "xy_error_pct": [
+        0.0,
+        0.0
+      ],
+      "before_fit_xy_m": [
+        2.4,
+        14.0
+      ],
+      "file": "fbx/SM_Fill_Pier.fbx",
+      "axis_forward": "-Z",
+      "axis_up": "Y",
+      "bounds_m": [
+        [
+          -1.2,
+          -7.0,
+          -0.6
+        ],
+        [
+          1.2,
+          7.0,
+          4.604
+        ]
+      ],
+      "dimensions_m": [
+        2.4,
+        14.0,
+        5.204
+      ],
+      "above_ground_m": 4.604,
+      "triangles": 13560,
+      "material_slots": [
+        "timber",
+        "rope",
+        "planks",
+        "metal"
+      ],
+      "uv_range": [
+        [
+          -3.5,
+          -3.5
+        ],
+        [
+          3.5,
+          3.5
+        ]
+      ],
+      "checks": {
+        "non_manifold_edges": 0,
+        "loose_vertices": 0,
+        "zero_area": 0,
+        "folded_triangles": 0,
+        "collapsed_uv": 0,
+        "inward_shells": 0,
+        "coplanar_shell_pairs": 0
+      },
+      "geometry_sha256": "06a4ee7452a53c9d42fea63b3db70c3d02fdfe55a97876d4f1a728a62cf66eae",
+      "status": "done",
+      "reason": "",
+      "previews": [
+        "SM_Fill_Pier_front.png",
+        "SM_Fill_Pier_oblique.png",
+        "SM_Fill_Pier_roof.png"
+      ]
+    },
+    {
+      "name": "SM_Fill_Rail",
+      "source_type": "rail",
+      "seed": 2119,
+      "target_m": [
+        0.103,
+        0.103,
+        1.8
+      ],
+      "xy_error_pct": [
+        0.0,
+        0.0
+      ],
+      "before_fit_xy_m": [
+        0.103,
+        0.103
+      ],
+      "file": "fbx/SM_Fill_Rail.fbx",
+      "axis_forward": "-Z",
+      "axis_up": "Y",
+      "bounds_m": [
+        [
+          -0.0515,
+          -0.0515,
+          -0.6
+        ],
+        [
+          0.0515,
+          0.0515,
+          1.8
+        ]
+      ],
+      "dimensions_m": [
+        0.103,
+        0.103,
+        2.4
+      ],
+      "above_ground_m": 1.8,
+      "triangles": 44,
+      "material_slots": [
+        "timber"
+      ],
+      "uv_range": [
+        [
+          -0.02575,
+          -0.3
+        ],
+        [
+          0.02575,
+          0.9
+        ]
+      ],
+      "checks": {
+        "non_manifold_edges": 0,
+        "loose_vertices": 0,
+        "zero_area": 0,
+        "folded_triangles": 0,
+        "collapsed_uv": 0,
+        "inward_shells": 0,
+        "coplanar_shell_pairs": 0
+      },
+      "geometry_sha256": "62e8a97fe6c7fcb839bb9f19ef71302d9eedaa236a1c3afc4058967fae46ece2",
+      "status": "done",
+      "reason": "",
+      "previews": [
+        "SM_Fill_Rail_front.png",
+        "SM_Fill_Rail_oblique.png",
+        "SM_Fill_Rail_roof.png"
+      ]
+    },
+    {
+      "name": "SM_Fill_Post",
+      "source_type": "rail:post",
+      "seed": 2120,
+      "target_m": [
+        0.172,
+        0.172,
+        1.1
+      ],
+      "xy_error_pct": [
+        0.0,
+        0.0
+      ],
+      "before_fit_xy_m": [
+        0.172,
+        0.172
+      ],
+      "file": "fbx/SM_Fill_Post.fbx",
+      "axis_forward": "-Z",
+      "axis_up": "Y",
+      "bounds_m": [
+        [
+          -0.086,
+          -0.086,
+          -0.6
+        ],
+        [
+          0.086,
+          0.086,
+          1.1
+        ]
+      ],
+      "dimensions_m": [
+        0.172,
+        0.172,
+        1.7
+      ],
+      "above_ground_m": 1.1,
+      "triangles": 1004,
+      "material_slots": [
+        "timber",
+        "rope"
+      ],
+      "uv_range": [
+        [
+          -0.03816,
+          -0.3
+        ],
+        [
+          0.03816,
+          0.55
+        ]
+      ],
+      "checks": {
+        "non_manifold_edges": 0,
+        "loose_vertices": 0,
+        "zero_area": 0,
+        "folded_triangles": 0,
+        "collapsed_uv": 0,
+        "inward_shells": 0,
+        "coplanar_shell_pairs": 0
+      },
+      "geometry_sha256": "d571b90dd1e66a317d3ff6c0145d944f966398ae3c325067b213b4906450acdb",
+      "status": "done",
+      "reason": "",
+      "previews": [
+        "SM_Fill_Post_front.png",
+        "SM_Fill_Post_oblique.png",
+        "SM_Fill_Post_roof.png"
+      ]
     }
   ]
 }

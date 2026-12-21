@@ -130,8 +130,11 @@ def build_materials():
         eal.save_loaded_asset(mi)
 
 
-names = P.get('kit') or [m['name'] for m in manifest['models']] if 'models' in manifest else P.get('kit')
-if P.get('materials', True):
+names = P.get('kit') or [m['name'] for m in manifest['models']]
+if P.get('fill'):
+    # 追加分だけを取り込むときは、既存の家や材質の参照を保つ。
+    names = [name for name in names if name.startswith('SM_Fill_')]
+if P.get('materials', not P.get('fill')):
     build_materials()
     runpy.run_path(os.path.join(os.path.dirname(__file__), 'build_kit_weather.py'))
 result = {}
@@ -163,13 +166,16 @@ for name in names:
     if mesh is None:
         notes.append('取り込み失敗: ' + name)
         continue
-    slots = [str(s.get_editor_property('material_slot_name')) for s in mesh.get_editor_property('static_materials')]
+    materials = list(mesh.get_editor_property('static_materials'))
+    slots = [str(s.get_editor_property('material_slot_name')) for s in materials]
     for si, slot in enumerate(slots):
         mi = eal.load_asset('%s/MI_Kit_%s' % (MAT_DEST, slot))
         if mi is None:
             notes.append('MI 無し: %s / %s' % (name, slot))
         else:
-            mesh.set_material(si, mi)
+            materials[si].set_editor_property('material_interface', mi)
+    # 5.9 は差し替えるたびに距離場を作り直すので、全スロットをまとめて渡す。
+    mesh.set_editor_property('static_materials', materials)
     eal.save_loaded_asset(mesh)
     b = mesh.get_bounds()
     result[name] = {'size_cm': [round(b.box_extent.x * 2), round(b.box_extent.y * 2), round(b.box_extent.z * 2)],
