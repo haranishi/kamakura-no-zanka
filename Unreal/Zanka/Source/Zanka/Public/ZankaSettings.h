@@ -50,6 +50,13 @@ public:
 	// 転がりの動きの再生倍率。元の動きは約 1.9 秒で、等倍だと歩く速さの這いになる（2026-12-21 実測）。
 	UPROPERTY(Config) float RollPlayRate = 1.8f;
 
+	UPROPERTY(Config) bool FootIk = true;
+	UPROPERTY(Config) bool FootLock = true;
+	UPROPERTY(Config) float FootPlantSpeedCmS = 25.f;
+	UPROPERTY(Config) float FootIkMaxPelvisDropCm = 35.f;
+	UPROPERTY(Config) float FootIkMaxTiltDeg = 35.f;
+	UPROPERTY(Config) float FootIkPelvisInterpSpeed = 12.f;
+
 	UPROPERTY(Config) float WalkSpeedCm = 150.f;
 	UPROPERTY(Config) float RunSpeedCm = 380.f;
 	UPROPERTY(Config) float CrouchSpeedCm = 90.f;

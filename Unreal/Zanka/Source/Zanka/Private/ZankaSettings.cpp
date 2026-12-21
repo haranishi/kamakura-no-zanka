@@ -26,6 +26,11 @@ void UZankaSettings::Apply(AZankaCharacter* Character)
 	PadDeadZone = FMath::Clamp(PadDeadZone, 0.f, .99f);
 	PadExpo = FMath::Max(PadExpo, .01f);
 	WalkableFloorAngle = FMath::Clamp(WalkableFloorAngle, 0.f, 89.f);
+	// 固定を始める速さが解除の速さを超えると、同じ速さで固定と解除を繰り返す。
+	FootPlantSpeedCmS = FMath::Clamp(FootPlantSpeedCmS, 0.f, 60.f);
+	FootIkMaxPelvisDropCm = FMath::Clamp(FootIkMaxPelvisDropCm, 0.f, 60.f);
+	FootIkMaxTiltDeg = FMath::Clamp(FootIkMaxTiltDeg, 0.f, 60.f);
+	FootIkPelvisInterpSpeed = FMath::Clamp(FootIkPelvisInterpSpeed, 0.f, 100.f);
 	CapsuleHalfHeightCm = FMath::Max(CapsuleHalfHeightCm, 34.f);
 	FallLimitCm = FMath::Max(FallLimitCm, 1.f);
 	WorldHalfExtentCm = FMath::Max(WorldHalfExtentCm, 1.f);

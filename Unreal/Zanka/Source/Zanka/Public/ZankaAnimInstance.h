@@ -41,4 +41,5 @@ private:
 	bool bPendingLock = false;
 	bool bAssetsChanged = true;
 	float CachedGaitTime = 0.f;
+	double IkDebugElapsed = 0.;
 };
