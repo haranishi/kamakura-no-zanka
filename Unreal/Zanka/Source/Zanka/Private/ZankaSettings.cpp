@@ -45,7 +45,11 @@ void UZankaSettings::Apply(AZankaCharacter* Character)
 	RunFovKickDeg = FMath::Clamp(RunFovKickDeg, 0.f, 15.f);
 	MotionBlurAmount = FMath::Clamp(MotionBlurAmount, 0.f, 1.f);
 	MotionBlurMaxPercent = FMath::Clamp(MotionBlurMaxPercent, 0.f, 20.f);
-	BendLimitKneeDeg = FMath::Clamp(BendLimitKneeDeg, 0.f, 90.f);
+	// 折れの上限は、やわらげの幅（8°）より小さい値では直立でも反ってしまうので、0（無効）か 10° 以上にする。
+	BendLimitKneeDeg = BendLimitKneeDeg < 10.f ? 0.f : FMath::Min(BendLimitKneeDeg, 90.f);
+	QualityTier = FMath::Clamp(QualityTier, 0, 2);
+	SayaDownDeg = FMath::Clamp(SayaDownDeg, -80.f, 80.f);
+	SayaOutDeg = FMath::Clamp(SayaOutDeg, -80.f, 80.f);
 	BendLimitCompress = FMath::Clamp(BendLimitCompress, 0.f, 1.f);
 	DrawS = FMath::Max(DrawS, .04f);
 	SheatheS = FMath::Max(SheatheS, .04f);

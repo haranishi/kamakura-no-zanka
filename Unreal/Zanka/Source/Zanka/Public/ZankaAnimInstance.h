@@ -47,6 +47,7 @@ private:
 	FZankaLean LeanPose;
 	FZankaLean LeanVelocity;
 	float LeanWeight = 0.f;
+	float BendWeight = 0.f;
 	float LeanPrevSpeed = 0.f;
 	float LeanPrevYaw = 0.f;
 	bool bLeanPrimed = false;

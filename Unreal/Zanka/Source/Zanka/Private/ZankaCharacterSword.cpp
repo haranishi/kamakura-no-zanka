@@ -125,7 +125,9 @@ void AZankaCharacter::CancelSword()
 	}
 	Sword.Cancel();
 	PendingContact = INDEX_NONE;
-	Katana->SetVisibility(false);
+	// 中断（前転・会話・休止・離地）では刀をすぐ鞘へ戻す。手から鞘へ 0.4 秒かけて飛ばすと、前転中や休止の再開直後に空中を動いて見える。
+	KatanaBlend = 0.f;
+	UpdateKatana();
 }
 
 void AZankaCharacter::AdvanceSword(float Dt)
@@ -153,9 +155,16 @@ FTransform AZankaCharacter::SayaWorld() const
 	const FVector Blade(-FMath::Cos(Down) * FMath::Cos(Out), -FMath::Cos(Down) * FMath::Sin(Out), -FMath::Sin(Down));
 	// 峰（局所の +Z）は下向き。刃は上（刃を上にして差す）。
 	const FVector Spine = FVector::VectorPlaneProject(-FVector::UpVector, Blade).GetSafeNormal();
-	const FTransform Desired(FRotationMatrix::MakeFromYZ(-Blade, Spine).ToQuat(), S.SayaMouthCm);
+	// 体の座標系の前（X）は、メッシュの向きの補正（BodyYawOffsetDeg）の逆。傾きの層と同じ約束で口の位置と向きを回す。
+	const FQuat Frame(FVector::ZAxisVector, FMath::DegreesToRadians(-Body->GetRelativeRotation().Yaw));
+	const FTransform Desired(Frame * FRotationMatrix::MakeFromYZ(-Blade, Spine).ToQuat(), Frame.RotateVector(S.SayaMouthCm));
 	const FTransform HipsNow = bSayaRestHips ? Body->GetSocketTransform(TEXT("Hips"), RTS_Component) : SayaRestHips;
 	return Desired * SayaRestHips.Inverse() * HipsNow * Body->GetComponentTransform();
+}
+
+bool AZankaCharacter::HasSaya() const
+{
+	return Saya && Saya->GetStaticMesh() && bSayaRestHips;
 }
 
 void AZankaCharacter::UpdateKatana()
@@ -165,12 +174,17 @@ void AZankaCharacter::UpdateKatana()
 	const auto& S = *UZankaSettings::Get();
 	USkeletalMeshComponent* Body = GetMesh();
 	const bool bDrawn = Sword.Cutting() || Sword.Guarding() || Contact != INDEX_NONE;
-	const bool bHasSaya = Saya && Saya->GetStaticMesh() && bSayaRestHips;
+	const bool bHasSaya = HasSaya();
 	// 鞘が無いときは従来どおり、構えの間だけ手に出す。
 	if (bHasSaya)
 	{
-		const float Dt = GetWorld() ? GetWorld()->GetDeltaSeconds() : 0.f;
-		KatanaBlend = FMath::FInterpConstantTo(KatanaBlend, bDrawn ? 1.f : 0.f, Dt, 1.f / (bDrawn ? S.DrawS : S.SheatheS));
+		// 骨の確定の通知は 1 コマに複数回来ることがある。進めるのは 1 コマに 1 回だけ。
+		if (GFrameCounter != KatanaBlendFrame)
+		{
+			KatanaBlendFrame = GFrameCounter;
+			const float Dt = GetWorld() ? GetWorld()->GetDeltaSeconds() : 0.f;
+			KatanaBlend = FMath::FInterpConstantTo(KatanaBlend, bDrawn ? 1.f : 0.f, Dt, 1.f / (bDrawn ? S.DrawS : S.SheatheS));
+		}
 	}
 	else
 	{
@@ -189,7 +203,8 @@ void AZankaCharacter::UpdateKatana()
 	{
 		Saya->SetVisibility(false);
 	}
-	if (KatanaBlend <= 0.f)
+	// 当たりの通知は、刀がまだ鞘にあるコマ（時間が進まないコマ）でも落とさない。
+	if (KatanaBlend <= 0.f && Contact == INDEX_NONE)
 	{
 		if (bHasSaya)
 		{

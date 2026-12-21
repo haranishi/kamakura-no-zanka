@@ -116,9 +116,9 @@ constexpr FZankaLeanBone ZankaLeanChain[] = {
 
 // 体の座標系（X が前・Y が右・Z が上）で骨を回す。親の回転を挟んで局所の回転へ直し、子は動かさず親について行かせる。
 // 前へ倒す = Y 軸まわりの正、右へ倒す = X 軸まわりの負、右を向く = Z 軸まわりの正（UE の左手系）。
-bool ApplyZankaLean(FPoseContext& Output, const FZankaLean& Lean, float Weight, float AxisYawDeg, float BendKneeDeg, float BendCompress)
+bool ApplyZankaLean(FPoseContext& Output, const FZankaLean& Lean, float Weight, float AxisYawDeg, float BendKneeDeg, float BendCompress, float BendWeight)
 {
-	if ((Weight <= 0.f && BendKneeDeg <= 0.f) || Output.Pose.GetNumBones() == 0) return false;
+	if ((Weight <= 0.f && (BendKneeDeg <= 0.f || BendWeight <= 0.f)) || Output.Pose.GetNumBones() == 0) return false;
 	const FBoneContainer& Bones = Output.Pose.GetBoneContainer();
 	const FCompactPoseBoneIndex Root = ZankaPoseIndex(Bones, ZankaHipsName);
 	if (Root.GetInt() != 0) return false;
@@ -142,7 +142,7 @@ bool ApplyZankaLean(FPoseContext& Output, const FZankaLean& Lean, float Weight, 
 	// 斬りのあとに背中が深く折れる（お辞儀のように見える）のを、深すぎる分だけ背骨で戻す。
 	// 腰から頭へのベクトルが真上から前へ何度倒れているかを、傾きを足す前の姿勢で測る。
 	float LimitRad = 0.f;
-	if (BendKneeDeg > 0.f)
+	if (BendKneeDeg > 0.f && BendWeight > 0.f)
 	{
 		FQuat Cs = FQuat(Output.Pose[Root].GetRotation());
 		FVector Pos = FVector(Output.Pose[Root].GetTranslation());
@@ -154,8 +154,9 @@ bool ApplyZankaLean(FPoseContext& Output, const FZankaLean& Lean, float Weight, 
 			Cs = Cs * FQuat(Bone.GetRotation());
 		}
 		const FVector Up = Pos - HipsPos;
-		const float BendDeg = FMath::RadiansToDegrees(FMath::Atan2(FVector::DotProduct(Up, ForwardAxis), Up.Z));
-		LimitRad = FMath::DegreesToRadians(FZankaLeanMath::BendLimit(BendDeg, BendKneeDeg, BendCompress));
+		// 90° を超えて折れても角度が反転しない（Up.Z が負になっても 90° で頭打ち）。
+		const float BendDeg = FMath::RadiansToDegrees(FMath::Atan2(FVector::DotProduct(Up, ForwardAxis), FMath::Max(Up.Z, 1.f)));
+		LimitRad = FMath::DegreesToRadians(FZankaLeanMath::BendLimit(BendDeg, BendKneeDeg, BendCompress)) * FMath::Clamp(BendWeight, 0.f, 1.f);
 	}
 	for (int32 I = 0; I < Count; ++I)
 	{
@@ -198,7 +199,7 @@ struct FZankaAnimProxy final : FAnimInstanceProxy
 	{
 		Slot.Evaluate_AnyThread(Output);
 		// 走り・曲がりの傾きは、足の補正より前に上半身へ載せる（足の接地には関わらない）。
-		if (!bLockHorizontal) ApplyZankaLean(Output, Lean, LeanWeight, LeanAxisYawDeg, BendKneeDeg, BendCompress);
+		if (!bLockHorizontal) ApplyZankaLean(Output, Lean, LeanWeight, LeanAxisYawDeg, BendKneeDeg, BendCompress, BendWeight);
 		// Roll_Dodge の親骨 Hips は約 360 cm 進む。カプセルと二重に進まないよう、
 		// 前転の回転と上下動だけを残す。通常の歩きや刀の動きには適用しない。
 		if (bLockHorizontal && Output.Pose.GetNumBones() > 0)
@@ -228,6 +229,7 @@ struct FZankaAnimProxy final : FAnimInstanceProxy
 	float LeanAxisYawDeg = 0.f;
 	float BendKneeDeg = 0.f;
 	float BendCompress = .3f;
+	float BendWeight = 0.f;
 	ZankaFootIk::FInput FootInput;
 	ZankaFootIk::FState FootState;
 };
@@ -322,8 +324,13 @@ void UZankaAnimInstance::NativeUpdateAnimation(float DeltaSeconds)
 		Proxy.LeanWeight = LeanWeight * FMath::Clamp(Settings.LeanScale, 0.f, 2.f);
 		// 体の座標系の「前」は、体を人物の向きに合わせる回転（BodyYawOffsetDeg）の逆。既定の 0 度なら +X。
 		Proxy.LeanAxisYawDeg = Mesh ? -Mesh->GetRelativeRotation().Yaw : 0.f;
+		// 折れの上限は、主人公が斬り・構えのあいだだけ（NPC のお辞儀や屈み歩きは自然なまま）。入りと戻りは 0.12 秒で重みを動かす。
+		// 構えが解けていく途中（Stance.Alpha が残る間）と、斬りの動きが流れている間も含める。
+		const bool bSwordPose = Hero && (Hero->IsCutting() || Hero->WantsGuardPose() || Proxy.Stance.Alpha > 0.f || Action);
+		BendWeight = FMath::FInterpConstantTo(BendWeight, bSwordPose ? 1.f : 0.f, StepS, 1.f / .12f);
 		Proxy.BendKneeDeg = Settings.BendLimitKneeDeg;
 		Proxy.BendCompress = Settings.BendLimitCompress;
+		Proxy.BendWeight = BendWeight;
 	}
 	Feet.DeltaSeconds = FMath::IsFinite(DeltaSeconds) && DeltaSeconds > 0.f ? DeltaSeconds : 0.;
 	// 前転中だけは開始コマから腰の水平固定を優先する。

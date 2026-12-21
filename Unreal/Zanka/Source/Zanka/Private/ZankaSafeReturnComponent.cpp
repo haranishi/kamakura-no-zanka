@@ -4,7 +4,9 @@
 #include "ZankaCharacter.h"
 #include "ZankaSettings.h"
 #include "Components/CapsuleComponent.h"
+#include "Camera/PlayerCameraManager.h"
 #include "Engine/World.h"
+#include "GameFramework/PlayerController.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "HAL/IConsoleManager.h"
 #include "Kismet/GameplayStatics.h"
@@ -52,6 +54,11 @@ void UZankaSafeReturnComponent::CheckPosition(float Dt)
 		{
 			Hero->StopInput(true);
 			SinceSample = 0.f;
+			// 瞬間移動の 1 コマで、動きのぼかしが長い尾を引かないよう、カメラの切り替えとして知らせる。
+			if (const APlayerController* PC = Cast<APlayerController>(Hero->GetController()))
+			{
+				if (PC->PlayerCameraManager) PC->PlayerCameraManager->SetGameCameraCutThisFrame();
+			}
 			OnReturnedToSafe.Broadcast();
 		}
 		return;

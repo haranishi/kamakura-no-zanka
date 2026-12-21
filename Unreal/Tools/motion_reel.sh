@@ -4,7 +4,7 @@
 # 実時間より遅くなる（撮りながら進める）代わりに、画面の時間が飛ばない＝本人が見る滑らかさを再現できる（静止画の連写では見えない）。
 # 使い方: Tools/motion_reel.sh <ラベル> [解像度=1280x720]
 # 窓が開くので、本人の作業中に流さない: Tools/when_idle.sh 1 30 Tools/motion_reel.sh <ラベル>（本人が離れると言った時は直接でよい）
-# 環境変数: ZK_REEL（流す章。空白区切り。既定は walk run turn rev crouch sword roll）/ ZK_CAM_PITCH（既定 -3）/ ZK_CAM_YAW（既定 0。主人公の右が東＝画面の右）
+# 環境変数: ZK_REEL（流す章。空白区切り。既定は walk run turn rev crouch sword roll。cancel＝斬りの途中で前転）/ ZK_CAM_PITCH（既定 -3）/ ZK_CAM_YAW（既定 0。主人公の右が東＝画面の右）
 #   ZK_REEL_PRE=<命令,命令…> を最初に流す（例: 画質の段 zanka.q.tier 2）。
 #   ZK_REEL_MAP=story なら序幕の地図（斜面があり、足の補正が混ざる）。既定は平らな LightLab（地面の高さの影響なしで動きだけを見る）。
 # 結果: Saved/Evidence/rec_<ラベル>/f00000.png… と Saved/Evidence/reel_<ラベル>.mp4、ログ Evidence/tests/story_<ラベル>.log（ZANKA_REC_TRACE が 1 刻み 1 行）。
@@ -20,6 +20,8 @@ part[rev]="LeftShift+D:1.4 LeftShift+A:1.4 wait:1.5"
 part[crouch]="C:0.1 wait:0.6 D:2.2 wait:0.8 C:0.1 wait:0.8"
 part[sword]="LeftMouseButton:0.08 wait:0.85 LeftMouseButton:0.08 wait:3.3"
 part[roll]="SpaceBar:0.1 wait:1.4"
+# 斬りの途中で前転して中断する（刀が手から鞘へ、宙を飛ばず戻るかを見る）。
+part[cancel]="LeftMouseButton:0.08 wait:0.3 SpaceBar:0.1 wait:2.4"
 parts=(${=ZK_REEL:-walk run turn rev crouch sword roll})
 body=""; secs=0.5
 for name in $parts; do

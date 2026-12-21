@@ -78,9 +78,11 @@ private:
 	bool bFacingVelocity = false;
 	// 刀の位置: 0＝鞘の中、1＝手の中。抜く・納めるあいだの途中の値。
 	float KatanaBlend = 0.f;
+	uint64 KatanaBlendFrame = 0;
 	FTransform SayaRestHips = FTransform::Identity;
 	bool bSayaRestHips = false;
 	FTransform SayaWorld() const;
+	bool HasSaya() const;
 	// 走りで広げた画角の分（度）と、その変化の速さ。
 	float FovKickDeg = 0.f;
 	float FovKickVelocity = 0.f;

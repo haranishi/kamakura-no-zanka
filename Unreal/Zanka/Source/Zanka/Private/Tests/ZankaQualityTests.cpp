@@ -1,4 +1,5 @@
 #include "ZankaQuality.h"
+#include <limits>
 
 #if WITH_DEV_AUTOMATION_TESTS
 #include "Misc/AutomationTest.h"
@@ -25,6 +26,9 @@ bool FZankaQualityRenderScale::RunTest(const FString& Parameters)
 	TestEqual(TEXT("小さな窓は 100%"), ZankaQuality::ScreenPercentageFor(640, 360, 125.f), 100.f);
 	TestEqual(TEXT("下限"), ZankaQuality::ScreenPercentageFor(7680, 4320, 25.f), 35.f);
 	TestEqual(TEXT("窓が無いときは 100%"), ZankaQuality::ScreenPercentageFor(0, 0, 125.f), 100.f);
+	// 負どうしの積が正になっても通り抜けない・数でない予算でも落ちない。
+	TestEqual(TEXT("負の大きさは 100%"), ZankaQuality::ScreenPercentageFor(-1920, -1080, 125.f), 100.f);
+	TestEqual(TEXT("数でない予算は 100%"), ZankaQuality::ScreenPercentageFor(1920, 1080, std::numeric_limits<float>::quiet_NaN()), 100.f);
 	return true;
 }
 #endif

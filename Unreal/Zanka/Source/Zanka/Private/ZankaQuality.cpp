@@ -136,6 +136,9 @@ namespace
 		}
 	}
 
+	// 空の撮り直しを止める遅延処理。段を切り替えたとき、前の段の予約が後から効かないよう保持して外す。
+	FTSTicker::FDelegateHandle SkyFreezeHandle;
+
 	void ApplyScene(UWorld* World, int32 Tier)
 	{
 		const FSceneTier& Scene = Tier == 1 ? HighScene : (Tier == 2 ? SmoothScene : StandardScene);
@@ -143,10 +146,15 @@ namespace
 		SetCloud(World, Scene.CloudViewScale, Scene.CloudStopThreshold);
 		SetSunCloudShadows(World, Scene.bSunCloudShadows);
 		SetSkyRealtime(World, true);
+		if (SkyFreezeHandle.IsValid())
+		{
+			FTSTicker::GetCoreTicker().RemoveTicker(SkyFreezeHandle);
+			SkyFreezeHandle.Reset();
+		}
 		if (Scene.bFreezeSkyCapture)
 		{
 			const TWeakObjectPtr<UWorld> WeakWorld(World);
-			FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateLambda([WeakWorld](float)
+			SkyFreezeHandle = FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateLambda([WeakWorld](float)
 			{
 				SetSkyRealtime(WeakWorld.Get(), false);
 				return false;
@@ -159,8 +167,9 @@ namespace
 
 float ZankaQuality::ScreenPercentageFor(int32 WidthPx, int32 HeightPx, float BudgetPercent)
 {
+	// 窓が無い・負の大きさ・数でない予算は縮小しない（負どうしの積が正になって通り抜けないように、辺ごとに見る）。
+	if (WidthPx <= 0 || HeightPx <= 0 || !FMath::IsFinite(BudgetPercent)) return 100.f;
 	const double Pixels = double(WidthPx) * double(HeightPx);
-	if (!(Pixels >= 1.0)) return 100.f;
 	const double Target = BudgetPixels * FMath::Clamp(double(BudgetPercent), 25.0, 400.0) / 100.0;
 	return float(FMath::Clamp(FMath::Sqrt(Target / Pixels) * 100.0, 35.0, 100.0));
 }
@@ -172,6 +181,7 @@ float ZankaQuality::BudgetPercentFor(int32 Tier, float BudgetPercent)
 
 void ZankaQuality::UpdateRenderScale()
 {
+	if (FParse::Param(FCommandLine::Get(), TEXT("ZankaNoQuality"))) return;
 	const UZankaSettings& S = *UZankaSettings::Get();
 	if (S.QualityTier == 1 || !GEngine || !GEngine->GameViewport || !GEngine->GameViewport->Viewport) return;
 	const FIntPoint Size = GEngine->GameViewport->Viewport->GetSizeXY();
@@ -186,7 +196,9 @@ void ZankaQuality::UpdateRenderScale()
 void ZankaQuality::Apply(UWorld* World)
 {
 	if (FParse::Param(FCommandLine::Get(), TEXT("ZankaNoQuality"))) return;
-	const int32 Tier = FMath::Clamp(UZankaSettings::Get()->QualityTier, 0, 2);
+	// 範囲外（壊れた保存）は設定そのものを直し、縮小率の計算（UpdateRenderScale）と同じ段にそろえる。
+	UZankaSettings::Get()->QualityTier = FMath::Clamp(UZankaSettings::Get()->QualityTier, 0, 2);
+	const int32 Tier = UZankaSettings::Get()->QualityTier;
 	if (Tier == 1)
 	{
 		for (const FCVarValue& Item : High) SetCVar(Item);
