@@ -63,9 +63,48 @@ void AZankaWalkBot::Start(UWorld* World, const FString& Path, bool bRun)
 	}
 }
 
+void AZankaWalkBot::StartStory(UWorld* World, const TArray<FString>& Paths)
+{
+	AZankaCharacter* Hero = Cast<AZankaCharacter>(UGameplayStatics::GetPlayerPawn(World, 0));
+	TArray<TArray<FVector2D>> Routes;
+	for (const FString& Path : Paths)
+	{
+		TArray<FVector2D>& Route = Routes.AddDefaulted_GetRef();
+		if (!ReadZankaRoute(Path, Route)) Routes.Pop();
+	}
+	if (!Hero || Routes.IsEmpty())
+	{
+		UE_LOG(LogZanka, Warning, TEXT("StoryBot requires a player and at least one valid route"));
+		return;
+	}
+	Stop(World);
+	if (AZankaWalkBot* Bot = World->SpawnActor<AZankaWalkBot>())
+	{
+		Bot->Target = Hero;
+		Hero->WalkBot = Bot;
+		Bot->bStory = true;
+		Bot->Legs = MoveTemp(Routes);
+		Bot->Points = Bot->Legs[0];
+		// 途中から始めたとき（保存からの再開など）のため、最初の道も立っている場所に近い点から。
+		const FVector2D Here(Hero->GetActorLocation());
+		double Best = 2000. * 2000.;
+		for (int32 I = 0; I < Bot->Points.Num(); ++I)
+		{
+			const double D = (Bot->Points[I] - Here).SizeSquared();
+			if (D < Best) { Best = D; Bot->Index = I; }
+		}
+		Hero->GetCharacterMovement()->AddTickPrerequisiteActor(Bot);
+	}
+}
+
 bool AZankaWalkBot::IsDriving(const AZankaCharacter* Hero)
 {
 	return Hero && Hero->WalkBot.IsValid();
+}
+
+bool AZankaWalkBot::IsStoryDriving(const AZankaCharacter* Hero)
+{
+	return Hero && Hero->WalkBot.IsValid() && Hero->WalkBot->bStory;
 }
 
 void AZankaWalkBot::Stop(UWorld* World)
@@ -94,11 +133,50 @@ void AZankaWalkBot::Tick(float DeltaSeconds)
 		Destroy();
 		return;
 	}
+	if (bStory)
+	{
+		// 人が「押す」を連打する代わり。会話の送り・目的地での話しかけに使う。
+		MashTimer += DeltaSeconds;
+		if (MashTimer >= 0.6f)
+		{
+			MashTimer = 0.f;
+			Hero->OnInteractPressed.Broadcast();
+		}
+	}
 	if (Hero->IsInputLocked()) return;
 	const FVector2D Here(Hero->GetActorLocation());
+	const int32 IndexBefore = Index;
 	while (Points.IsValidIndex(Index) && (Points[Index] - Here).SizeSquared() <= 150. * 150.) ++Index;
-	if (!Points.IsValidIndex(Index))
+	// 物語の試験では、道の最後の点が建物の判定の中でも止まらないよう、10 秒進まなければその道は終わりとみなす。
+	const bool bStuck = bStory && Points.IsValidIndex(Index) && (StuckTimer = (Index != IndexBefore ? 0.f : StuckTimer + DeltaSeconds)) > 10.f;
+	if (bStuck && LegEndWait == 0.f) UE_LOG(LogZanka, Display, TEXT("ZANKA_STORY_BOT_STUCK leg=%d index=%d/%d"), Leg, Index, Points.Num());
+	if (!Points.IsValidIndex(Index) || bStuck)
 	{
+		if (bStory)
+		{
+			// 道の終わりでは、話しかけと会話が終わるのを待ってから次の道へ。
+			LegEndWait += DeltaSeconds;
+			if (LegEndWait < 12.f) return;
+			LegEndWait = 0.f;
+			StuckTimer = 0.f;
+			if (Legs.IsValidIndex(Leg + 1))
+			{
+				Points = Legs[++Leg];
+				// 次の道は、いま立っている場所に一番近い点から始める。
+				Index = 0;
+				double Best = TNumericLimits<double>::Max();
+				for (int32 I = 0; I < Points.Num(); ++I)
+				{
+					const double D = (Points[I] - Here).SizeSquared();
+					if (D < Best) { Best = D; Index = I; }
+				}
+				UE_LOG(LogZanka, Display, TEXT("ZANKA_STORY_BOT_LEG %d from index %d"), Leg, Index);
+				return;
+			}
+			Destroy();
+			UE_LOG(LogZanka, Display, TEXT("ZANKA_STORY_BOT_DONE"));
+			return;
+		}
 		Destroy();
 		UE_LOG(LogZanka, Display, TEXT("ZANKA_WALKBOT_DONE"));
 		return;
@@ -122,6 +200,17 @@ static FAutoConsoleCommandWithWorldAndArgs ZankaBotStart(TEXT("zanka.walkbot.sta
 			return;
 		}
 		AZankaWalkBot::Start(World, Args[0], Args.Num() == 2 && Args[1] == TEXT("1"));
+	}));
+
+static FAutoConsoleCommandWithWorldAndArgs ZankaBotStory(TEXT("zanka.walkbot.story"), TEXT("Route.json [Route.json...] (story test: walks, advances dialogue)"),
+	FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
+	{
+		if (Args.IsEmpty())
+		{
+			UE_LOG(LogZanka, Warning, TEXT("zanka.walkbot.story <route.json> [route.json...]"));
+			return;
+		}
+		AZankaWalkBot::StartStory(World, Args);
 	}));
 
 static FAutoConsoleCommandWithWorld ZankaBotStop(TEXT("zanka.walkbot.stop"), TEXT("Stop automated walking"),

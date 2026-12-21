@@ -24,6 +24,9 @@ Evidence/kit_previews/*.png
 Evidence/tmp/
 Evidence/tests/
 Evidence/params.json
+# 私有の世界データから作る試験用の点・保存の見本（座標を含む）
+Evidence/collide_probes.json
+Evidence/save_*.json
 Evidence/python-result.json
 Evidence/scatter_plants.json
 # 実行のたびに作り直される補助ファイル（絶対パスを含む）

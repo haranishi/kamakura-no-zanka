@@ -81,6 +81,8 @@ void UZankaInputSetup::Build()
 	Context->MapKey(Roll, EKeys::SpaceBar);
 	Context->MapKey(Roll, EKeys::Gamepad_FaceButton_Left);
 	Context->MapKey(Interact, EKeys::E);
+	Context->MapKey(Interact, EKeys::Enter);
+	Context->MapKey(Interact, EKeys::LeftMouseButton);
 	Context->MapKey(Interact, EKeys::Gamepad_FaceButton_Bottom);
 	Context->MapKey(Pause, EKeys::Escape);
 	Context->MapKey(Pause, EKeys::Gamepad_Special_Right);

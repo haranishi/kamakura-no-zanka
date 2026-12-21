@@ -14,6 +14,7 @@ class ZANKA_API UZankaLocomotionComponent : public UActorComponent
 public:
 	UZankaLocomotionComponent();
 	void Refresh();
+	void ApplyBlendSpace(UBlendSpace* Blend);
 	virtual void TickComponent(float Dt, ELevelTick TickType, FActorComponentTickFunction* TickFunction) override;
 
 private:

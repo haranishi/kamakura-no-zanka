@@ -5,8 +5,10 @@
 #include "ZankaInputSetup.h"
 #include "ZankaMotionMath.h"
 #include "ZankaSettings.h"
+#include "ZankaUi.h"
 #include "ZankaWalkBot.h"
 #include "Camera/PlayerCameraManager.h"
+#include "Engine/GameInstance.h"
 #include "Engine/LocalPlayer.h"
 #include "EnhancedInputComponent.h"
 #include "EnhancedInputSubsystems.h"
@@ -87,7 +89,16 @@ void AZankaPlayerController::PostProcessInput(const float DeltaTime, const bool 
 	const bool bInteract = Pressed(Actions->Interact, bInteractDown);
 	AZankaCharacter* Hero = Cast<AZankaCharacter>(GetPawn());
 	if (!Hero) return;
-	if (bPause && (bGamePaused || !Hero->bInputLocked)) SetPause(!bGamePaused);
+	UZankaUi* Ui = GetGameInstance()->GetSubsystem<UZankaUi>();
+	if (bPause && Ui && !Ui->IsBannerOpen())
+	{
+		// UIOnly 中の Esc / Start は Slate で消費し、ここにはゲーム側の押下だけが届く。
+		if (Ui->IsPauseOpen()) Ui->HidePause();
+		else if (!bGamePaused && !Hero->bInputLocked) Ui->ShowPause();
+	}
+	const bool bUiOpen = Ui && (Ui->IsPauseOpen() || Ui->IsBannerOpen());
+	// 会話の送りのため、入力を止めているときも「押した」を伝える（休止中は出さない）。
+	if (bInteract && !bGamePaused && !bUiOpen) Hero->OnInteractPressed.Broadcast();
 
 	const UZankaSettings& S = *UZankaSettings::Get();
 	FVector2D Move = Enhanced->GetBoundActionValue(Actions->Move).Get<FVector2D>();
@@ -95,7 +106,7 @@ void AZankaPlayerController::PostProcessInput(const float DeltaTime, const bool 
 	if (Move.SizeSquared() <= FMath::Square(S.PadDeadZone)) Move = FVector2D::ZeroVector;
 	const FVector2D Look = Enhanced->GetBoundActionValue(Actions->Look).Get<FVector2D>();
 	const bool bRun = Enhanced->GetBoundActionValue(Actions->Run).Get<bool>();
-	const bool bLocked = bGamePaused || bPause || Hero->IsInputLocked();
+	const bool bLocked = bGamePaused || bPause || bUiOpen || Hero->IsInputLocked();
 	bBlockMove = (bLocked || bBlockMove) && !Move.IsNearlyZero();
 	bBlockRun = (bLocked || bBlockRun) && bRun;
 	const FVector2D RightStick(GetInputAnalogKeyState(EKeys::Gamepad_RightX), GetInputAnalogKeyState(EKeys::Gamepad_RightY));

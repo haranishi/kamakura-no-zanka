@@ -2,6 +2,7 @@
 質感 → 親材質 M_Character（ORM 版・分離版）→ 子 MI → 骨つきメッシュ → 動き → 主人公の歩きのブレンドスペース。
 params.json（Evidence/params.json）: {"ids": ["hero", ...], "scale": 1.0,
   "blend": {"id": "hero", "samples": [["Alert", 0], ["Samurai_Walk", 150], ["CMU_Jog", 260], ["CMU_Run", 380]]}}
+  blend は 1 件でも配列でもよい。"only_blend": true を足すと、取り込みは飛ばしてブレンドスペースだけ作る。
   blend の samples は [動きの名前, 割り当てる速さ cm/s]。再生速度の倍率は 割り当てた速さ ÷ 動きの自然な速さ（JSON の speed / avgSpeed）で自動に入れる。
 ue_py.sh で流す。結果は Evidence/tmp/import_characters_result.json。
 注意: 親材質の質感パラメータには必ず既定の質感を入れる（空だと材質ごとコンパイルに失敗し、子まで市松になる）。"""
@@ -155,7 +156,54 @@ def find(cdir, stem):
     return None
 
 
+
+def blend_one(bl):
+    """1 体ぶんの歩きのブレンドスペースを作る。"""
+    cid = bl['id']
+    meta = json.load(open(os.path.join(CHARS, cid, cid + '.json'), encoding='utf-8'))
+    raw = meta.get('clips', {})
+    clips = {c['name']: c for c in raw} if isinstance(raw, list) else raw
+    sk = eal.load_asset('%s/%s/SK_%s' % (DEST, cid, cid))
+    skeleton = sk.get_editor_property('skeleton')
+    samples = []
+    report = []
+    mx = 0.0
+    for clip, assigned in bl['samples']:
+        seq = eal.load_asset('%s/%s/Anims/A_%s_%s' % (DEST, cid, cid, clip))
+        if seq is None:
+            notes.append('ブレンドスペースの動きが無い: ' + clip)
+            continue
+        c = clips.get(clip, {})
+        natural_cm = float(c.get('speed', c.get('avgSpeed')) or 0.0) * 100.0
+        speed = float(assigned)
+        rate = (speed / natural_cm) if (speed > 0 and natural_cm > 1.0) else 1.0
+        s = unreal.ZankaBlendSample()
+        s.set_editor_property('animation', seq)
+        s.set_editor_property('speed', speed)
+        s.set_editor_property('rate_scale', rate)
+        samples.append(s)
+        mx = max(mx, speed)
+        report.append({'clip': clip, 'assigned_cm_s': speed, 'natural_cm_s': round(natural_cm, 1), 'rate_scale': round(rate, 3),
+                       'seconds': round(float(seq.get_editor_property('sequence_length')), 3)})
+    bs_path = '%s/%s/BS_%s_Locomotion' % (DEST, cid, cid)
+    if eal.does_asset_exist(bs_path):
+        eal.delete_asset(bs_path)
+    bs, err = unreal.ZankaAnimTools.create_locomotion_blend_space1d('%s/%s' % (DEST, cid), 'BS_%s_Locomotion' % cid, skeleton, samples, mx)
+    if bs is None:
+        notes.append('ブレンドスペース失敗: ' + str(err))
+    else:
+        if err:
+            notes.append('ブレンドスペース: ' + str(err))
+        eal.save_loaded_asset(bs)
+        result.setdefault('blend', {})[cid] = {'path': bs_path, 'samples': report, 'axis_max': mx}
+
+
 def main():
+    if P.get('only_blend'):
+        for one in (P['blend'] if isinstance(P['blend'], list) else [P['blend']]):
+            blend_one(one)
+        eal.save_directory(DEST, only_if_is_dirty=True, recursive=True)
+        return
     ids = P.get('ids') or sorted(d for d in os.listdir(CHARS) if os.path.isdir(os.path.join(CHARS, d)))
     # 1) 質感
     textures = {}
@@ -236,46 +284,10 @@ def main():
             rec['anims'] = got
         except Exception:
             notes.append('例外 %s: %s' % (cid, traceback.format_exc()[-600:]))
-    # 4) 歩きのブレンドスペース
+    # 4) 歩きのブレンドスペース（blend は 1 件または配列）
     bl = P.get('blend')
-    if bl:
-        cid = bl['id']
-        meta = json.load(open(os.path.join(CHARS, cid, cid + '.json'), encoding='utf-8'))
-        raw = meta.get('clips', {})
-        clips = {c['name']: c for c in raw} if isinstance(raw, list) else raw
-        sk = eal.load_asset('%s/%s/SK_%s' % (DEST, cid, cid))
-        skeleton = sk.get_editor_property('skeleton')
-        samples = []
-        report = []
-        mx = 0.0
-        for clip, assigned in bl['samples']:
-            seq = eal.load_asset('%s/%s/Anims/A_%s_%s' % (DEST, cid, cid, clip))
-            if seq is None:
-                notes.append('ブレンドスペースの動きが無い: ' + clip)
-                continue
-            c = clips.get(clip, {})
-            natural_cm = float(c.get('speed', c.get('avgSpeed')) or 0.0) * 100.0
-            speed = float(assigned)
-            rate = (speed / natural_cm) if (speed > 0 and natural_cm > 1.0) else 1.0
-            s = unreal.ZankaBlendSample()
-            s.set_editor_property('animation', seq)
-            s.set_editor_property('speed', speed)
-            s.set_editor_property('rate_scale', rate)
-            samples.append(s)
-            mx = max(mx, speed)
-            report.append({'clip': clip, 'assigned_cm_s': speed, 'natural_cm_s': round(natural_cm, 1), 'rate_scale': round(rate, 3),
-                           'seconds': round(float(seq.get_editor_property('sequence_length')), 3)})
-        bs_path = '%s/%s/BS_%s_Locomotion' % (DEST, cid, cid)
-        if eal.does_asset_exist(bs_path):
-            eal.delete_asset(bs_path)
-        bs, err = unreal.ZankaAnimTools.create_locomotion_blend_space1d('%s/%s' % (DEST, cid), 'BS_%s_Locomotion' % cid, skeleton, samples, mx)
-        if bs is None:
-            notes.append('ブレンドスペース失敗: ' + str(err))
-        else:
-            if err:
-                notes.append('ブレンドスペース: ' + str(err))
-            eal.save_loaded_asset(bs)
-            result['blend'] = {'path': bs_path, 'samples': report, 'axis_max': mx}
+    for one in (bl if isinstance(bl, list) else ([bl] if bl else [])):
+        blend_one(one)
     eal.save_directory(DEST, only_if_is_dirty=True, recursive=True)
 
 

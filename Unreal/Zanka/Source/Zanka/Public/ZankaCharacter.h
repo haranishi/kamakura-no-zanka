@@ -11,6 +11,8 @@ class UZankaLocomotionComponent;
 class UZankaSafeReturnComponent;
 
 DECLARE_DYNAMIC_MULTICAST_DELEGATE(FZankaRollPressed);
+/** 操作の「話す／送る」を押した（入力を止めている間、会話の送りにも使う。休止中は出さない）。 */
+DECLARE_DYNAMIC_MULTICAST_DELEGATE(FZankaInteractPressed);
 
 UCLASS()
 class ZANKA_API AZankaCharacter : public ACharacter
@@ -29,6 +31,7 @@ public:
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Zanka") TObjectPtr<UZankaSafeReturnComponent> SafeReturn;
 	UPROPERTY(BlueprintReadWrite, Category="Zanka") bool bInputLocked = false;
 	UPROPERTY(BlueprintAssignable, Category="Zanka") FZankaRollPressed OnRollPressed;
+	UPROPERTY(BlueprintAssignable, Category="Zanka") FZankaInteractPressed OnInteractPressed;
 
 	void ApplyTuning();
 	void MoveInDirection(const FVector& Direction, float Amount, bool bRun, bool bStick, float Dt);

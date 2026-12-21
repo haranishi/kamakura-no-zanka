@@ -1,0 +1,243 @@
+#include "ZankaStoryFlow.h"
+
+#if WITH_DEV_AUTOMATION_TESTS
+#include "Misc/AutomationTest.h"
+
+namespace ZankaFlowTests
+{
+// Synthetic script: no map, assets, translated lines or filesystem required.
+static FZankaStoryData Script()
+{
+	FZankaStoryData D;
+	D.Arrival.SetNum(2);
+	D.Stops.SetNum(3);
+	for (int32 I = 0; I < D.Stops.Num(); ++I)
+	{
+		auto& S = D.Stops[I];
+		S.Id = FString::FromInt(I);
+		S.Label = S.Id;
+		S.Center = FVector2D(I * 4000., 0.);
+		S.Radius = 500.;
+		S.Lines.SetNum(1);
+		if (I) S.After.Add(D.Stops[I - 1].Id);
+	}
+	D.Stops[0].Npcs = {TEXT("x")};
+	D.Stops[1].Npcs = {TEXT("a"), TEXT("b")};
+	D.Stops[1].Joins = D.Stops[1].Npcs;
+	D.Banter.SetNum(2);
+	for (int32 I = 0; I < D.Banter.Num(); ++I)
+	{
+		D.Banter[I].After = D.Stops[1].Id;
+		D.Banter[I].Delay = 2.f + I * 8.f;
+		D.Banter[I].Lines.SetNum(2);
+		D.Banter[I].Lines[0].Pause = 1.f;
+	}
+	return D;
+}
+
+static TMap<FString, FVector2D> Pair(FVector2D A, FVector2D B)
+{
+	TMap<FString, FVector2D> Result;
+	Result.Add(TEXT("a"), A);
+	Result.Add(TEXT("b"), B);
+	return Result;
+}
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FZankaStoryArrival, "Zanka.Story.Arrival",
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
+bool FZankaStoryArrival::RunTest(const FString& Parameters)
+{
+	const auto D = ZankaFlowTests::Script();
+	FZankaStoryFlow F;
+	F.Begin(D);
+	const auto P = D.Stops[0].Center;
+	const auto First = F.Step(P, {}, false, 0);
+	TestTrue(TEXT("Start"), First.SaveBeat == TEXT("start") && First.Dialogue == &D.Arrival[0]);
+	const auto Last = F.Step(P, {}, true, 0);
+	TestTrue(TEXT("Send"), Last.Dialogue == &D.Arrival[1] && Last.bLast);
+	const auto Free = F.Step(P, {}, true, 0);
+	TestTrue(TEXT("Closing press consumed"), !Free.Dialogue && Free.Objective == D.Stops[0].Label);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FZankaStoryPrerequisite, "Zanka.Story.Prerequisite",
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
+bool FZankaStoryPrerequisite::RunTest(const FString& Parameters)
+{
+	auto D = ZankaFlowTests::Script();
+	D.Arrival.Reset();
+	FZankaStoryFlow F;
+	F.Begin(D);
+	const auto Early = F.Step(D.Stops[1].Center, {}, true, 0);
+	TestTrue(TEXT("Hidden"), Early.Visible == D.Stops[0].Npcs && !Early.Dialogue);
+	const auto Talk = F.Step(D.Stops[0].Center, {}, true, 0);
+	TestTrue(TEXT("Still hidden"), Talk.Dialogue && Talk.Visible == D.Stops[0].Npcs);
+	const auto Next = F.Step(D.Stops[0].Center, {}, true, 0);
+	TestTrue(TEXT("Unlocked after last line"), Next.SaveBeat == D.Beat(1) && Next.Visible == D.Stops[1].Npcs);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FZankaStoryDistance, "Zanka.Story.Distance",
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
+bool FZankaStoryDistance::RunTest(const FString& Parameters)
+{
+	const auto D = ZankaFlowTests::Script();
+	FZankaStoryFlow F;
+	F.Begin(D, 1);
+	const auto P = D.Stops[1].Center;
+	TestFalse(TEXT("Too far"), F.Step(P + FVector2D(0, 501), {}, true, 0).Dialogue != nullptr);
+	TestFalse(TEXT("Must press"), F.Step(P, {}, false, 0).Dialogue != nullptr);
+	TestTrue(TEXT("Boundary"), F.Step(P + FVector2D(0, 500), {}, true, 0).Dialogue != nullptr);
+	const auto Joined = F.Step(P, {}, true, 0);
+	TestTrue(TEXT("Both join at checkpoint"), Joined.FollowTargets.Num() == 2 && Joined.SaveBeat == D.Beat(2));
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FZankaStoryPause, "Zanka.Story.Pause",
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
+bool FZankaStoryPause::RunTest(const FString& Parameters)
+{
+	auto D = ZankaFlowTests::Script();
+	D.Arrival[0].Pause = 1.25f;
+	FZankaStoryFlow F;
+	F.Begin(D);
+	const auto P = FVector2D::ZeroVector;
+	TestTrue(TEXT("Ignore send"), F.Step(P, {}, true, 1.f).Dialogue == &D.Arrival[0]);
+	TestTrue(TEXT("Automatic"), F.Step(P, {}, false, .25f).Dialogue == &D.Arrival[1]);
+	TestTrue(TEXT("No queued press"), F.Step(P, {}, false, 3.f).Dialogue == &D.Arrival[1]);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FZankaStoryWait, "Zanka.Story.Wait",
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
+bool FZankaStoryWait::RunTest(const FString& Parameters)
+{
+	const auto D = ZankaFlowTests::Script();
+	FZankaStoryFlow F;
+	F.Begin(D, 2);
+	const auto P = D.Stops[1].Center;
+	auto People = ZankaFlowTests::Pair(P, P - FVector2D(0, 1501));
+	const auto Wait = F.Step(P, People, false, 0);
+	TestTrue(TEXT("Wait for slower walker"), Wait.bWait && Wait.Prompt == TEXT("二人を待つ"));
+	People[TEXT("b")] = P - FVector2D(0, 1500);
+	TestFalse(TEXT("Caught up"), F.Step(P, People, false, 0).bWait);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FZankaStoryExit, "Zanka.Story.Exit",
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
+bool FZankaStoryExit::RunTest(const FString& Parameters)
+{
+	auto D = ZankaFlowTests::Script();
+	D.Stops.Last().Radius = 600.;
+	FZankaStoryFlow F;
+	F.Begin(D, 2);
+	const auto P = D.Stops.Last().Center;
+	const auto Alone = F.Step(P, {}, true, 0);
+	TestTrue(TEXT("No followers"), !Alone.Dialogue && Alone.Objective == TEXT("二人を待つ"));
+	auto People = ZankaFlowTests::Pair(P, P + FVector2D(1001, 0));
+	TestFalse(TEXT("Only one"), F.Step(P, People, true, 0).Dialogue != nullptr);
+	People[TEXT("b")] = P + FVector2D(1000, 0);
+	TestFalse(TEXT("Hero outside"), F.Step(P + FVector2D(601, 0), People, true, 0).Dialogue != nullptr);
+	TestFalse(TEXT("No auto exit"), F.Step(P, People, false, 0).bCompleted);
+	TestTrue(TEXT("Opposite edges"), F.Step(P - FVector2D(600, 0), People, true, 0).Dialogue == &D.Stops.Last().Lines[0]);
+	const auto End = F.Step(P, People, true, 0);
+	TestTrue(TEXT("After dialogue"), End.bCompleted && End.SaveBeat == TEXT("completed"));
+	TestTrue(TEXT("Single save"), F.Step(P, People, true, 0).SaveBeat.IsEmpty());
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FZankaStoryTrail, "Zanka.Story.Trail",
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
+bool FZankaStoryTrail::RunTest(const FString& Parameters)
+{
+	const auto D = ZankaFlowTests::Script();
+	FZankaStoryFlow F;
+	F.Begin(D, 2);
+	const FVector2D P(0, 0), Corner(600, 0), End(600, 900);
+	auto People = ZankaFlowTests::Pair(P, P);
+	F.Step(P, People, false, 0);
+	F.Step(Corner, People, false, 3);
+	for (int32 I = 1; I <= 6; ++I)
+	{
+		const auto Frame = F.Step(End, People, false, .5f);
+		const auto* A = Frame.FollowTargets.Find(TEXT("a"));
+		TestTrue(TEXT("Follow via corner"), A && A->Equals(FVector2D(I * 100, 0), .1));
+		if (!A) return false;
+		People[TEXT("a")] = *A;
+	}
+	const auto Turn = F.Step(End, People, false, .5f);
+	const auto* B = Turn.FollowTargets.Find(TEXT("b"));
+	const auto* A = Turn.FollowTargets.Find(TEXT("a"));
+	TestTrue(TEXT("Independent cursors"), A && B && A->Y > 0 && B->X == 100. && B->Y == 0.);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FZankaStoryBanter, "Zanka.Story.Banter",
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
+bool FZankaStoryBanter::RunTest(const FString& Parameters)
+{
+	const auto D = ZankaFlowTests::Script();
+	FZankaStoryFlow F;
+	F.Begin(D, 1);
+	const auto P = D.Stops[1].Center;
+	const auto People = ZankaFlowTests::Pair(P, P);
+	TestTrue(TEXT("Before rescue"), !F.Step(P, People, false, 50).Caption);
+	F.Step(P, People, true, 0);
+	F.Step(P, People, true, 5);
+	TestTrue(TEXT("Delay from end"), !F.Step(P, People, false, 1).Caption);
+	const auto First = F.Step(P, People, false, 1);
+	TestTrue(TEXT("First unlocked"), !First.Dialogue && First.Caption == &D.Banter[0].Lines[0] && First.bSaveBanter);
+	TestTrue(TEXT("No repeat"), !F.Step(P, People, true, .5f).Caption);
+	TestTrue(TEXT("Pause elapsed"), F.Step(P, People, false, .5f).Caption == &D.Banter[0].Lines[1]);
+	TestTrue(TEXT("Second"), F.Step(P, People, false, 7).Caption == &D.Banter[1].Lines[0]);
+	TestTrue(TEXT("Final cue"), F.Step(P, People, false, 1).Caption == &D.Banter[1].Lines[1]);
+	TestTrue(TEXT("Exactly twice"), !F.Step(P, People, false, 100).Caption && F.PlayedBanter().Num() == 2);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FZankaStoryResume, "Zanka.Story.Resume",
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
+bool FZankaStoryResume::RunTest(const FString& Parameters)
+{
+	const auto D = ZankaFlowTests::Script();
+	FZankaStoryFlow F;
+	const auto P = D.Stops[1].Center;
+	for (int32 I = 0; I <= D.Stops.Num(); ++I)
+		TestEqual(TEXT("Beat round trip"), D.DoneAt(D.Beat(I)), I);
+	TestEqual(TEXT("Unknown beat"), D.DoneAt(TEXT("invalid")), int32(INDEX_NONE));
+	F.Begin(D, 1);
+	TestTrue(TEXT("Second objective"), F.Step(P, {}, false, 0).Objective == D.Stops[1].Label);
+	F.Begin(D, 2, {0});
+	const auto Return = F.Step(P, ZankaFlowTests::Pair(P, P), false, 11);
+	TestTrue(TEXT("Skip played"), Return.FollowTargets.Num() == 2 && Return.Caption == &D.Banter[1].Lines[0]);
+	F.Begin(D, D.Stops.Num());
+	TestTrue(TEXT("End banner"), F.Step(P, {}, false, 0).bCompleted);
+	F.Begin(D);
+	TestTrue(TEXT("Restart"), F.PlayedBanter().IsEmpty() && F.Step(P, {}, false, 0).Dialogue == &D.Arrival[0]);
+	return true;
+}
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FZankaStoryLag, "Zanka.Story.Lag",
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
+bool FZankaStoryLag::RunTest(const FString& Parameters)
+{
+	const auto D = ZankaFlowTests::Script();
+	FZankaStoryFlow F;
+	F.Begin(D, 2);
+	const FVector2D Origin(0, 0);
+	auto People = ZankaFlowTests::Pair(Origin, Origin);
+	// Walk 30 m in half-metre increments, retiring consumed samples along the way.
+	for (int32 I = 0; I <= 60; ++I)
+	{
+		const auto Frame = F.Step(FVector2D(I * 50, 0), People, false, .5f);
+		TestEqual(TEXT("Both targets retained"), Frame.FollowTargets.Num(), 2);
+		People = Frame.FollowTargets;
+	}
+	const auto* A = People.Find(TEXT("a"));
+	const auto* B = People.Find(TEXT("b"));
+	TestTrue(TEXT("Staggered at 2.1 m and 3 m"), A && B && A->Equals(FVector2D(2790, 0), .1)
+		&& B->Equals(FVector2D(2700, 0), .1));
+	return true;
+}
+#endif

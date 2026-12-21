@@ -11,5 +11,6 @@ class ZANKA_API AZankaGameMode : public AGameModeBase
 
 public:
 	AZankaGameMode();
+	virtual void StartPlay() override;
 	virtual void RestartPlayer(AController* NewPlayer) override;
 };

@@ -19,8 +19,12 @@ UZankaLocomotionComponent::UZankaLocomotionComponent()
 
 void UZankaLocomotionComponent::Refresh()
 {
+	ApplyBlendSpace(UZankaSettings::Get()->LocomotionBlendSpace.LoadSynchronous());
+}
+
+void UZankaLocomotionComponent::ApplyBlendSpace(UBlendSpace* Blend)
+{
 	USkeletalMeshComponent* Mesh = CastChecked<ACharacter>(GetOwner())->GetMesh();
-	UBlendSpace* Blend = UZankaSettings::Get()->LocomotionBlendSpace.LoadSynchronous();
 	if (!Blend || !Mesh->GetSkeletalMeshAsset())
 	{
 		if (ActiveBlend) Mesh->SetAnimation(nullptr);
