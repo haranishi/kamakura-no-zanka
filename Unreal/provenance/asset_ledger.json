@@ -2488,18 +2488,20 @@
         "/Game/Zanka/Maps/Kamakura_Escape"
       ],
       "source": "国土地理院 標高タイル DEM5A(z15) を加工（KZ_WORLDS_DIR の height_u16.bin ほか。Unreal/Studio/export-ue.mjs で書き出し）。出典: Obsidian 残火の鎌倉_全体マップ制作",
-      "license": "unknown",
-      "attribution_required": "unknown",
-      "commercial_ok": "unknown",
-      "ai_generated": "unknown",
+      "license": "国土地理院コンテンツ利用規約（公共データ利用規約 PDL1.0）。標高タイルは「基本測量成果以外で出典の記載のみで利用可能なもの」",
+      "attribution_required": true,
+      "commercial_ok": true,
+      "ai_generated": false,
       "shipped": true,
       "evidence": [
         "Unreal/Generated/kamakura-escape/manifest.json",
         "Unreal/Studio/README.md",
         "Unreal/Zanka/Config/DefaultEngine.ini"
       ],
-      "status": "needs_review",
-      "notes": "原典は国土地理院 DEM5A（OSM は不使用）と判明。2026-11 時点の判断は「測量法の扱いが未確認なので加工データは公開しない」。規約の一次資料を確認中（ue-release-terms 調査）。また /Engine/ 素材を参照。"
+      "status": "confirmed",
+      "notes": "出荷物に入れてよい（出典と、加工したことの明示が要る）。クレジットへ「地理院タイル（標高タイル（基盤地図情報数値標高モデル））を加工して作成」を入れる。測量法の承認申請は、基本測量成果以外のタイルなので不要と公式ページにある。 また /Engine/ 素材を参照。",
+      "attribution_text": "地理院タイル（標高タイル（基盤地図情報数値標高モデル））を加工して作成",
+      "verified": "2026-12-21 親が国土地理院の公式ページで確認（maps.gsi.go.jp/development/ichiran.html の分類・www.gsi.go.jp/kikakuchousei/kikakuchousei40182.html の PDL1.0 と加工の記載例）"
     },
     {
       "id": "terrain_ground_color",
@@ -2509,17 +2511,19 @@
         "/Game/Zanka/Textures/T_Zanka_GroundColor"
       ],
       "source": "KZ_WORLDS_DIR の ground_rgb.bin（標高から作った地面の色。Obsidian 残火の鎌倉_全体マップ制作 に「標高から作ったデータ」とある）",
-      "license": "unknown",
-      "attribution_required": "unknown",
-      "commercial_ok": "unknown",
-      "ai_generated": "unknown",
+      "license": "国土地理院コンテンツ利用規約（公共データ利用規約 PDL1.0）。標高タイルは「基本測量成果以外で出典の記載のみで利用可能なもの」",
+      "attribution_required": true,
+      "commercial_ok": true,
+      "ai_generated": false,
       "shipped": true,
       "evidence": [
         "Unreal/Generated/kamakura-escape/manifest.json",
         "Unreal/Scripts/Editor/build_landscape_material.py"
       ],
-      "status": "needs_review",
-      "notes": "M_Landscape_Zanka で使用。標高からの手続き計算とみられるが、航空写真を使っていないことは未確認。国土地理院の規約確認と合わせて決める。"
+      "status": "confirmed",
+      "notes": "出荷物に入れてよい（出典と、加工したことの明示が要る）。クレジットへ「地理院タイル（標高タイル（基盤地図情報数値標高モデル））を加工して作成」を入れる。測量法の承認申請は、基本測量成果以外のタイルなので不要と公式ページにある。",
+      "attribution_text": "地理院タイル（標高タイル（基盤地図情報数値標高モデル））を加工して作成",
+      "verified": "2026-12-21 親が国土地理院の公式ページで確認（maps.gsi.go.jp/development/ichiran.html の分類・www.gsi.go.jp/kikakuchousei/kikakuchousei40182.html の PDL1.0 と加工の記載例）"
     },
     {
       "id": "terrain_layer_infos",
@@ -2529,17 +2533,19 @@
         "/Game/Zanka/Landscape/LayerInfos/LI_*"
       ],
       "source": "KZ_WORLDS_DIR の surface_class_u8.bin（標高と史実から自作した地面の種類マスク。Obsidian 残火の鎌倉_全体マップ制作）",
-      "license": "unknown",
-      "attribution_required": "unknown",
-      "commercial_ok": "unknown",
-      "ai_generated": "unknown",
+      "license": "国土地理院コンテンツ利用規約（公共データ利用規約 PDL1.0）。標高タイルは「基本測量成果以外で出典の記載のみで利用可能なもの」",
+      "attribution_required": true,
+      "commercial_ok": true,
+      "ai_generated": false,
       "shipped": true,
       "evidence": [
         "Unreal/Generated/kamakura-escape/manifest.json",
         "Unreal/Scripts/Editor/build_s1.py"
       ],
-      "status": "needs_review",
-      "notes": "Kamakura_Escape の地形8層マスク。標高・史実からの自作。国土地理院の規約確認と合わせて決める。"
+      "status": "confirmed",
+      "notes": "出荷物に入れてよい（出典と、加工したことの明示が要る）。クレジットへ「地理院タイル（標高タイル（基盤地図情報数値標高モデル））を加工して作成」を入れる。測量法の承認申請は、基本測量成果以外のタイルなので不要と公式ページにある。",
+      "attribution_text": "地理院タイル（標高タイル（基盤地図情報数値標高モデル））を加工して作成",
+      "verified": "2026-12-21 親が国土地理院の公式ページで確認（maps.gsi.go.jp/development/ichiran.html の分類・www.gsi.go.jp/kikakuchousei/kikakuchousei40182.html の PDL1.0 と加工の記載例）"
     },
     {
       "id": "ue_engine_content_level",
