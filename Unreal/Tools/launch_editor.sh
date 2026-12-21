@@ -9,5 +9,5 @@ if lsof -nP -iTCP:8000 -sTCP:LISTEN > /dev/null 2>&1; then
 fi
 # -ExecCmds の値は空白で分割されるおそれがある（2026-12-21 のレビュー）。空白を含むパスでは係が読まれないので、先に止める。
 case "$ZK_UNREAL_DIR" in *" "*) print -u2 "Unreal/ のパスに空白があります。命令箱の係を読ませられないので、空白の無い場所から使ってください。"; exit 5;; esac
-open -g -n -a "$ZK_EDITOR_APP" --args "$ZK_PROJECT" ${1:+"$1"} -ModelContextProtocolStartServer "-ExecCmds=py $ZK_UNREAL_DIR/Scripts/Editor/inbox_listener.py"
+zk_open_app "$ZK_PROJECT" ${1:+"$1"} -ModelContextProtocolStartServer "-ExecCmds=py $ZK_UNREAL_DIR/Scripts/Editor/inbox_listener.py"
 print "起動しました。約40秒〜数分で 127.0.0.1:8000 が開きます。"
