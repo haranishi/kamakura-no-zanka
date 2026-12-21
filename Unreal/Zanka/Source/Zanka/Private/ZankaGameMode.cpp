@@ -2,6 +2,7 @@
 
 #include "ZankaCharacter.h"
 #include "ZankaPlayerController.h"
+#include "ZankaQuality.h"
 #include "ZankaSettings.h"
 #include "ZankaStoryDirector.h"
 #include "Engine/World.h"
@@ -30,6 +31,7 @@ void AZankaGameMode::StartPlay()
 {
 	Super::StartPlay();
 	UWorld* World = GetWorld();
+	ZankaQuality::Apply(World);
 	if (World->GetMapName().EndsWith(TEXT("Kamakura_Escape")) && !TActorIterator<AZankaStoryDirector>(World))
 		World->SpawnActor<AZankaStoryDirector>();
 }

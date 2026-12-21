@@ -9,6 +9,20 @@ class AZankaCharacter;
 class USkeletalMesh;
 class UBlendSpace;
 
+namespace ZankaDefaults
+{
+	inline constexpr float MouseSensitivityDegPerCount = .10f;
+	inline constexpr float PadLookDegS = 150.f;
+	inline constexpr float HorizontalFovDeg = 80.f;
+	inline constexpr float AccelCmS2 = 1200.f;
+	inline constexpr float BrakeCmS2 = 1600.f;
+	inline constexpr float TurnRateDegS = 540.f;
+	inline constexpr bool bInvertY = false;
+	inline constexpr bool bCameraAutoRecenter = false;
+	inline constexpr int32 QualityTier = 0;
+	inline constexpr float RenderBudgetPercent = 125.f;
+}
+
 UCLASS(Config=GameUserSettings)
 class ZANKA_API UZankaSettings : public UObject
 {
@@ -30,28 +44,28 @@ public:
 	UPROPERTY(Config) float RunSpeedCm = 380.f;
 	UPROPERTY(Config) float CrouchSpeedCm = 90.f;
 	UPROPERTY(Config) float RunStickThreshold = .9f;
-	UPROPERTY(Config) float AccelCmS2 = 1200.f;
-	UPROPERTY(Config) float BrakeCmS2 = 1600.f;
+	UPROPERTY(Config) float AccelCmS2 = ZankaDefaults::AccelCmS2;
+	UPROPERTY(Config) float BrakeCmS2 = ZankaDefaults::BrakeCmS2;
 	UPROPERTY(Config) float TurnBrakeCmS2 = 900.f;
 	UPROPERTY(Config) float GroundFriction = 8.f;
 	UPROPERTY(Config) float BrakingFriction = 0.f;
-	UPROPERTY(Config) float TurnRateDegS = 540.f;
+	UPROPERTY(Config) float TurnRateDegS = ZankaDefaults::TurnRateDegS;
 	UPROPERTY(Config) float RunTurnRateDegS = 300.f;
 	UPROPERTY(Config) float WalkableFloorAngle = 50.f;
 	UPROPERTY(Config) float MaxStepHeight = 40.f;
 	UPROPERTY(Config) float InteractRangeCm = 250.f;
 
-	UPROPERTY(Config) float MouseSensitivityDegPerCount = .10f;
-	UPROPERTY(Config) float PadLookDegS = 150.f;
+	UPROPERTY(Config) float MouseSensitivityDegPerCount = ZankaDefaults::MouseSensitivityDegPerCount;
+	UPROPERTY(Config) float PadLookDegS = ZankaDefaults::PadLookDegS;
 	UPROPERTY(Config) float PadDeadZone = .15f;
 	UPROPERTY(Config) float PadExpo = 1.6f;
-	UPROPERTY(Config) bool bInvertY = false;
+	UPROPERTY(Config) bool bInvertY = ZankaDefaults::bInvertY;
 	UPROPERTY(Config) float PitchMinDeg = -65.f;
 	UPROPERTY(Config) float PitchMaxDeg = 50.f;
-	UPROPERTY(Config) bool bCameraAutoRecenter = false;
+	UPROPERTY(Config) bool bCameraAutoRecenter = ZankaDefaults::bCameraAutoRecenter;
 	UPROPERTY(Config) float RecenterDelayS = 1.5f;
 	UPROPERTY(Config) float RecenterRateDegS = 45.f;
-	UPROPERTY(Config, meta=(ClampMin="60", ClampMax="110")) float HorizontalFovDeg = 80.f;
+	UPROPERTY(Config, meta=(ClampMin="60", ClampMax="110")) float HorizontalFovDeg = ZankaDefaults::HorizontalFovDeg;
 	UPROPERTY(Config) float CameraDistanceCm = 320.f;
 	UPROPERTY(Config) FVector CameraShoulderOffsetCm = FVector(0, 35, 55);
 	UPROPERTY(Config) float CameraLagSpeed = 14.f;
@@ -60,4 +74,8 @@ public:
 	UPROPERTY(Config) FVector FallbackStartCm = FVector(0, 0, 200);
 	UPROPERTY(Config) float FallLimitCm = 1500.f;
 	UPROPERTY(Config) float WorldHalfExtentCm = 50000.f;
+
+	// 画質。段 0=標準（歩いて遊ぶ）、1=高（静止画の撮影用・重い）。予算は標準の段の描画の画素数（％、100 で約 93 万画素＝1080p の 67%。既定の 125 は 1080p で約 75%）。
+	UPROPERTY(Config) int32 QualityTier = ZankaDefaults::QualityTier;
+	UPROPERTY(Config) float RenderBudgetPercent = ZankaDefaults::RenderBudgetPercent;
 };

@@ -46,15 +46,11 @@ AZankaNpc::AZankaNpc()
 	Locomotion = CreateDefaultSubobject<UZankaLocomotionComponent>(TEXT("Locomotion"));
 }
 
-AZankaNpc* AZankaNpc::Place(UWorld* World, const FZankaStoryData& Script, const FString& Id, FVector LookAt)
+static bool FindZankaNpcFloor(UWorld* World, FVector Site, FVector& Center)
 {
-	const FVector Site = Script.Feet.FindChecked(Id);
 	const FVector Lift(0, 0, 350);
 	const FCollisionShape Shape = FCollisionShape::MakeCapsule(30.f, ZankaBody::HalfHeight);
-	FVector Center = FVector::ZeroVector;
-	// On resume the hero can be standing on a cast member's mark. Try
-	// nearby floor points before asking the engine to spawn a blocking pawn.
-	bool bFound = false;
+	// 再開時や救出時には、先に着いた人物が足場をふさいでいることがある。
 	for (int32 I = 0; I <= 16; ++I)
 	{
 		FVector Foot = Site;
@@ -68,10 +64,25 @@ AZankaNpc* AZankaNpc::Place(UWorld* World, const FZankaStoryData& Script, const 
 			FCollisionObjectQueryParams(ECC_WorldStatic)) || Hit.ImpactNormal.Z < .6) continue;
 		Center = Hit.ImpactPoint + FVector(0, 0, ZankaBody::HalfHeight + 20.);
 		if (World->OverlapBlockingTestByChannel(Center, FQuat::Identity, ECC_Pawn, Shape)) continue;
-		bFound = true;
-		break;
+		return true;
 	}
-	if (!bFound) return nullptr;
+	return false;
+}
+
+bool AZankaNpc::Rescue(FVector Site, FVector Hero)
+{
+	FVector Center;
+	if (!FindZankaNpcFloor(GetWorld(), Site, Center) && !FindZankaNpcFloor(GetWorld(), Hero, Center)) return false;
+	if (!SetActorLocation(Center, false, nullptr, ETeleportType::TeleportPhysics)) return false;
+	GetCharacterMovement()->StopMovementImmediately();
+	Stalled = Sidestep = 0.f;
+	return true;
+}
+
+AZankaNpc* AZankaNpc::Place(UWorld* World, const FZankaStoryData& Script, const FString& Id, FVector LookAt)
+{
+	FVector Center;
+	if (!FindZankaNpcFloor(World, Script.Feet.FindChecked(Id), Center)) return nullptr;
 	FActorSpawnParameters Params;
 	Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AdjustIfPossibleButDontSpawnIfColliding;
 	AZankaNpc* Npc = World->SpawnActor<AZankaNpc>(Center, FRotator(0, (LookAt - Center).Rotation().Yaw, 0), Params);
@@ -122,7 +133,8 @@ void AZankaNpc::Guide(const FVector2D* Target, FVector LookAt, float Seconds)
 		Stalled = Speed < 10. ? Stalled + Seconds : 0.f;
 		if (Stalled > .45f)
 		{
-			Side = FVector(-Direction.Y, Direction.X, 0);
+			Side = FVector(-Direction.Y, Direction.X, 0) * (bReverseSide ? -1. : 1.);
+			bReverseSide = !bReverseSide;
 			Sidestep = .4f;
 			Stalled = 0;
 		}

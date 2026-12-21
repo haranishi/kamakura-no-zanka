@@ -3,6 +3,7 @@
 #include "Zanka.h"
 #include "ZankaCharacter.h"
 #include "ZankaNpc.h"
+#include "ZankaSafeReturnComponent.h"
 #include "ZankaUi.h"
 #include "ZankaWalkBot.h"
 #include "CollisionQueryParams.h"
@@ -10,6 +11,7 @@
 #include "Engine/GameInstance.h"
 #include "Engine/HitResult.h"
 #include "Engine/World.h"
+#include "GameFramework/CharacterMovementComponent.h"
 #include "GameFramework/Controller.h"
 #include "Kismet/GameplayStatics.h"
 #include "HAL/IConsoleManager.h"
@@ -56,10 +58,32 @@ void AZankaStoryDirector::InteractPressed()
 	if (Stage == EStage::Play && !Ui->IsPauseOpen() && !Ui->IsBannerOpen()) bPressed = true;
 }
 
+void AZankaStoryDirector::ReturnedToSafe()
+{
+	Flow.ResetTrail();
+}
+
+void AZankaStoryDirector::BindHero(AZankaCharacter* Player)
+{
+	if (Hero)
+	{
+		Hero->OnInteractPressed.RemoveDynamic(this, &AZankaStoryDirector::InteractPressed);
+		if (Hero->SafeReturn)
+			Hero->SafeReturn->OnReturnedToSafe.RemoveDynamic(this, &AZankaStoryDirector::ReturnedToSafe);
+	}
+	Hero = Player;
+	bPressed = false;
+	Flow.ResetTrail();
+	if (!Hero) return;
+	Hero->OnInteractPressed.AddUniqueDynamic(this, &AZankaStoryDirector::InteractPressed);
+	if (Hero->SafeReturn)
+		Hero->SafeReturn->OnReturnedToSafe.AddUniqueDynamic(this, &AZankaStoryDirector::ReturnedToSafe);
+}
+
 void AZankaStoryDirector::InitializeStory()
 {
 	auto* Player = Cast<AZankaCharacter>(UGameplayStatics::GetPlayerPawn(this, 0));
-	if (!Player || !GetGameInstance()) return;
+	if (!IsValid(Player) || !GetGameInstance()) return;
 	// The existing unattended walking route has no player to dismiss a banner.
 	if ((AZankaWalkBot::IsDriving(Player) && !AZankaWalkBot::IsStoryDriving(Player))
 		|| FString(FCommandLine::Get()).Contains(TEXT("zanka.walkbot.start")))
@@ -74,10 +98,9 @@ void AZankaStoryDirector::InitializeStory()
 		SetActorTickEnabled(false);
 		return;
 	}
-	Hero = Player;
+	BindHero(Player);
 	StartLocation = Hero->GetActorLocation();
 	StartYaw = Hero->GetActorRotation().Yaw;
-	Lock(true);
 	EZankaLoad Status = FZankaSave::Read(Story, Checkpoint);
 	if (Status == EZankaLoad::Ready && Story.DoneAt(Checkpoint.Beat) == 0
 		&& FVector::Dist(Checkpoint.Hero, StartLocation) > 150.) Status = EZankaLoad::Invalid;
@@ -94,7 +117,6 @@ void AZankaStoryDirector::InitializeStory()
 void AZankaStoryDirector::ShowMenu(bool bEnd)
 {
 	Stage = bEnd ? EStage::End : EStage::Menu;
-	Lock(true);
 	TArray<FZankaUiButton> Buttons;
 	const TWeakObjectPtr<AZankaStoryDirector> Weak(this);
 	auto Add = [&Buttons, Weak](const TCHAR* Label, EStage Choice)
@@ -115,7 +137,10 @@ void AZankaStoryDirector::ShowMenu(bool bEnd)
 		Add(TEXT("つづきから"), EStage::Resume);
 		Add(TEXT("はじめから"), EStage::Restart);
 	}
-	Ui->ShowBanner(FText::FromString(bEnd ? FString(TEXT("序幕　おわり")) : Story.Title), FText::GetEmpty(), Buttons);
+	const bool bShown = Ui->ShowBanner(FText::FromString(bEnd ? FString(TEXT("序幕　おわり")) : Story.Title),
+		FText::GetEmpty(), Buttons);
+	Lock(bShown);
+	if (!bShown) return;
 	UiShot(bEnd ? TEXT("end") : TEXT("menu"));
 }
 
@@ -143,8 +168,9 @@ bool AZankaStoryDirector::PlaceHero(FVector Location, double Yaw)
 			Controller->Possess(Hero.Get());
 			return false;
 		}
-		Hero->Destroy();
-		Hero = Replacement;
+		AZankaCharacter* Previous = Hero.Get();
+		BindHero(Replacement);
+		Previous->Destroy();
 	}
 	else Hero->SetActorRotation(Facing);
 	Controller->SetControlRotation(Facing);
@@ -153,7 +179,6 @@ bool AZankaStoryDirector::PlaceHero(FVector Location, double Yaw)
 
 void AZankaStoryDirector::Start(bool bResume)
 {
-	Hero->OnInteractPressed.RemoveDynamic(this, &AZankaStoryDirector::InteractPressed);
 	const bool bRestart = Stage == EStage::Restart;
 	if (bResume && !PlaceHero(Checkpoint.Hero, Checkpoint.Yaw))
 	{
@@ -173,7 +198,6 @@ void AZankaStoryDirector::Start(bool bResume)
 		Checkpoint = FZankaSave();
 	}
 	Flow.Begin(Story, bResume ? Story.DoneAt(Checkpoint.Beat) : 0, Checkpoint.Played);
-	Hero->OnInteractPressed.AddUniqueDynamic(this, &AZankaStoryDirector::InteractPressed);
 	bPressed = false;
 	Stage = EStage::Play;
 }
@@ -191,13 +215,24 @@ void AZankaStoryDirector::UpdatePeople(const FZankaStoryFrame& Frame, float Seco
 	{
 		auto& Person = People.FindOrAdd(Id);
 		if (!Person) Person = AZankaNpc::Place(GetWorld(), Story, Id, Here);
-		if (Person) Person->Guide(Frame.FollowTargets.Find(Id), Here, Seconds);
+		if (!Person) continue;
+		if (const FVector* Site = Frame.RescueTargets.Find(Id))
+		{
+			const double Distance = FVector::Dist2D(Person->GetActorLocation(), Here);
+			if (Person->Rescue(*Site, Here))
+			{
+				Flow.ConfirmRescue(Id);
+				UE_LOG(LogZanka, Display, TEXT("ZANKA_STORY_RESCUE who=%s dist=%.0f"), *Id, Distance);
+				continue;
+			}
+		}
+		Person->Guide(Frame.FollowTargets.Find(Id), Here, Seconds);
 	}
 }
 
 void AZankaStoryDirector::Present(const FZankaStoryFrame& Frame)
 {
-	Lock(Frame.Dialogue != nullptr || Frame.bCompleted);
+	if (!Frame.bCompleted) Lock(Frame.Dialogue != nullptr);
 	auto Speaker = [this](const FZankaStoryLine& L) { return FText::FromString(Story.Cast.FindChecked(L.Who)); };
 	if (OnScreen != Frame.Dialogue)
 	{
@@ -253,8 +288,19 @@ void AZankaStoryDirector::Save(const FZankaStoryFrame& Frame)
 void AZankaStoryDirector::Tick(float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds);
-	if (Stage == EStage::Init) InitializeStory();
-	if (!IsValid(Hero.Get()) || !Ui || Ui->IsPauseOpen()) return;
+	const bool bInitializing = Stage == EStage::Init;
+	if (bInitializing) InitializeStory();
+	if (Stage == EStage::Init || !Ui) return;
+	if (!IsValid(Hero.Get()))
+	{
+		auto* Player = Cast<AZankaCharacter>(UGameplayStatics::GetPlayerPawn(this, 0));
+		if (!IsValid(Player)) return;
+		BindHero(Player);
+		Lock(OnScreen != nullptr || Ui->IsBannerOpen());
+	}
+	if (Ui->IsPauseOpen()) return;
+	if (!bInitializing && (Stage == EStage::Menu || Stage == EStage::End) && !Ui->IsBannerOpen())
+		ShowMenu(Stage == EStage::End);
 	if (Stage == EStage::Closed)
 	{
 		Lock(false);
@@ -282,7 +328,9 @@ void AZankaStoryDirector::Tick(float DeltaSeconds)
 		UE_LOG(LogZanka, Display, TEXT("ZANKA_STORY_STATE hero@(%.0f,%.0f) v=%.0f%s"), Hero->GetActorLocation().X, Hero->GetActorLocation().Y,
 			Hero->GetVelocity().Size2D(), *Who);
 	}
-	const auto Frame = Flow.Step(FVector2D(Hero->GetActorLocation()), Positions, bPressed, DeltaSeconds);
+	const FVector Location = Hero->GetActorLocation();
+	const auto Frame = Flow.Step(FVector2D(Location), Positions, bPressed, DeltaSeconds,
+		Hero->GetCharacterMovement()->IsMovingOnGround(), Location.Z);
 	bPressed = false;
 	UpdatePeople(Frame, DeltaSeconds);
 	Save(Frame);
@@ -291,19 +339,10 @@ void AZankaStoryDirector::Tick(float DeltaSeconds)
 
 void AZankaStoryDirector::EndPlay(const EEndPlayReason::Type Reason)
 {
-	if (IsValid(Hero.Get()))
-	{
-		Hero->OnInteractPressed.RemoveDynamic(this, &AZankaStoryDirector::InteractPressed);
-		Lock(false);
-	}
+	if (IsValid(Hero.Get())) Lock(false);
+	BindHero(nullptr);
 	for (const auto& Pair : People)
 		if (IsValid(Pair.Value.Get())) Pair.Value->Destroy();
-	if (IsValid(Ui.Get()))
-	{
-		Ui->HideDialogue();
-		Ui->HideBanner();
-		Ui->SetPrompt(FText::GetEmpty());
-		Ui->SetObjective(FText::GetEmpty());
-	}
+	if (IsValid(Ui.Get())) Ui->ResetForWorldEnd();
 	Super::EndPlay(Reason);
 }

@@ -38,6 +38,8 @@ private:
 	float LogClock = 0.f;
 
 	UFUNCTION() void InteractPressed();
+	UFUNCTION() void ReturnedToSafe();
+	void BindHero(AZankaCharacter* Player);
 	void InitializeStory();
 	void Start(bool bResume);
 	bool PlaceHero(FVector Location, double Yaw);

@@ -62,48 +62,115 @@ void FZankaStoryFlow::TickBanter(float Seconds, FZankaStoryFrame& Frame)
 	Frame.CaptionSeconds = Remaining;
 }
 
-// 二人はカメラ（主人公の約 3.2m 後ろ）より後ろを歩く。近すぎるとカメラと重なる。
-static constexpr double FollowGapCm = 420.;
-static constexpr double FollowStepCm = 130.;
-
-void FZankaStoryFlow::Follow(FVector2D Hero, const TMap<FString, FVector2D>& Positions, FZankaStoryFrame& Frame)
+void FZankaStoryFlow::ResetTrail()
 {
-	if (Trail.IsEmpty()) Trail.Add(Hero);
-	while (FVector2D::Distance(Trail.Last(), Hero) >= 100.)
-		Trail.Add(Trail.Last() + (Hero - Trail.Last()).GetSafeNormal() * 100.);
+	Trail.Reset();
+	Followers.Reset();
+}
 
-	// Each cursor advances only when its own capsule reaches the next bend.
-	const double Length = (Trail.Num() - 1) * 100. + FVector2D::Distance(Trail.Last(), Hero);
-	int32 Trim = Trail.Num() - 1;
+bool FZankaStoryFlow::FFollower::NeedsRescue(double Distance, double Gap, bool bAdvanced, bool bWaiting,
+	double Moved, float Seconds)
+{
+	// 横避けの往復で停滞時間をリセットしない。「二人を待つ」間は主人公が静止しても救出する。
+	if (bAdvanced || Gap + 5. < Best || (!bWaiting && Gap <= 15.))
+	{
+		Best = Gap;
+		Travel = 0.;
+		Stalled = 0.f;
+	}
+	else
+	{
+		if (Best == 0.) Best = Gap;
+		Travel += Moved;
+		Stalled += Seconds;
+	}
+	return Distance > RescueDistanceCm || (Stalled >= StallSeconds && (Travel >= StallTravelCm || bWaiting));
+}
+
+void FZankaStoryFlow::ConfirmRescue(const FString& Id)
+{
+	FFollower& State = Followers.FindChecked(Id);
+	if (State.RescueCursor == INDEX_NONE) return;
+	const int32 Next = State.RescueCursor;
+	State = FFollower();
+	State.Cursor = Next;
+	State.bRescued = true;
+}
+
+void FZankaStoryFlow::Follow(FVector Hero, const TMap<FString, FVector2D>& Positions, float Seconds,
+	bool bNear, FZankaStoryFrame& Frame)
+{
+	constexpr double Spacing = 100.;
+	if (!Trail.IsEmpty() && FVector::Dist(LastGround, Hero) > TrailJumpCm) ResetTrail();
+	if (Trail.IsEmpty())
+	{
+		Trail.Add(Hero);
+		LastGround = Hero;
+	}
+	const double Travel = FVector::Dist2D(LastGround, Hero);
+	LastGround = Hero;
+	while (FVector::Dist2D(Trail.Last(), Hero) >= Spacing)
+	{
+		const FVector Delta = Hero - Trail.Last();
+		Trail.Add(Trail.Last() + Delta * (Spacing / Delta.Size2D()));
+	}
+
+	// 二人が追いついた後にも、救出先の足場を残しておく。
+	const double Length = (Trail.Num() - 1) * Spacing + FVector::Dist2D(Trail.Last(), Hero);
+	int32 Trim = FMath::Max(0, int32((Length - RescueGapCm - Spacing) / Spacing));
 	int32 Rank = 0;
 	for (int32 I = 0; I < Done; ++I)
 	{
 		for (const FString& Id : Data->Stops[I].Joins)
 		{
 			const FVector2D* Here = Positions.Find(Id);
-			const double Limit = FMath::Max(0., Length - (FollowGapCm + FollowStepCm * Rank++));
-			int32& Cursor = Cursors.FindOrAdd(Id, INDEX_NONE);
-			while (Here && Cursor + 1 < Trail.Num() && (Cursor + 1) * 100. <= Limit
-				&& FVector2D::Distance(*Here, Trail[Cursor + 1]) <= 35.) ++Cursor;
-			Trim = FMath::Min(Trim, FMath::Max(0, Cursor));
-			FVector2D Target = Trail[0];
+			const double Limit = FMath::Max(0., Length - (FollowGapCm + FollowStepCm * Rank));
+			FFollower& State = Followers.FindOrAdd(Id);
+			State.RescueCursor = INDEX_NONE;
+			int32& Cursor = State.Cursor;
+			const int32 Before = Cursor;
+			while (Here && Cursor + 1 < Trail.Num() && (Cursor + 1) * Spacing <= Limit
+				&& FVector2D::Distance(*Here, FVector2D(Trail[Cursor + 1])) <= ReachCm) ++Cursor;
+			FVector2D Target(Trail[0]);
 			if (Cursor >= 0 && Cursor + 1 < Trail.Num())
-				Target = Trail[Cursor] + (Trail[Cursor + 1] - Trail[Cursor])
-					* FMath::Clamp(Limit / 100. - Cursor, 0., 1.);
+				Target = FVector2D(Trail[Cursor]) + FVector2D(Trail[Cursor + 1] - Trail[Cursor])
+					* FMath::Clamp(Limit / Spacing - Cursor, 0., 1.);
 			if (Here && Limit == 0.) Target = *Here;
 			Frame.FollowTargets.Add(Id, Target);
-			if (!Here || FVector2D::Distance(*Here, Hero) > 1500.) Frame.bWait = true;
+			if (!Here) Frame.bWait = true;
+			else
+			{
+				const double Distance = FVector2D::Distance(*Here, FVector2D(Hero));
+				const bool bWaiting = bNear ? FVector2D::Distance(*Here, Data->Stops.Last().Center) > GateDistanceCm
+					: Distance > WaitDistanceCm;
+				if (bWaiting) Frame.bWait = true;
+				if (State.NeedsRescue(Distance, FVector2D::Distance(*Here, Target), Cursor != Before, bWaiting, Travel, Seconds))
+				{
+					// 峠の縁で同じ障害物に再度阻まれたら、主人公の足場の周囲を探す。
+					const bool bAtHero = bNear && bWaiting && State.bRescued;
+					const int32 Index = FMath::Max(0, int32((Length - RescueGapCm) / Spacing) - Rank);
+					Frame.RescueTargets.Add(Id, bAtHero ? Hero : Trail[Index]);
+					// 床が見つからなければ進めず、次のコマでも救出を試みる。
+					State.RescueCursor = bAtHero ? int32(Limit / Spacing) : Index;
+				}
+			}
+			Trim = FMath::Min(Trim, FMath::Max(0, Cursor));
+			++Rank;
 		}
 	}
 	if (Trim > 0)
 	{
 		Trail.RemoveAt(0, Trim, EAllowShrinking::No);
-		for (auto& Entry : Cursors) Entry.Value -= Trim;
+		for (auto& Entry : Followers)
+		{
+			Entry.Value.Cursor -= Trim;
+			if (Entry.Value.RescueCursor != INDEX_NONE) Entry.Value.RescueCursor -= Trim;
+		}
 	}
 }
 
 FZankaStoryFrame FZankaStoryFlow::Step(FVector2D Hero, const TMap<FString, FVector2D>& Positions,
-	bool bPressed, float Seconds)
+	bool bPressed, float Seconds, bool bGrounded, double HeroZ)
 {
 	FZankaStoryFrame Frame;
 	if (!Data) return Frame;
@@ -142,17 +209,9 @@ FZankaStoryFrame FZankaStoryFlow::Step(FVector2D Hero, const TMap<FString, FVect
 	const bool bNear = FVector2D::Distance(Hero, Stop.Center) <= Stop.Radius;
 	if (bExit)
 	{
-		Follow(Hero, Positions, Frame);
-		if (bNear)
-		{
-			// At the gate only the two distances to the gate matter.
-			Frame.bWait = Frame.FollowTargets.Num() != 2;
-			for (const auto& Entry : Frame.FollowTargets)
-			{
-				const FVector2D* Here = Positions.Find(Entry.Key);
-				if (!Here || FVector2D::Distance(*Here, Stop.Center) > 1000.) Frame.bWait = true;
-			}
-		}
+		if (bGrounded) Follow(FVector(Hero.X, Hero.Y, HeroZ), Positions, Seconds, bNear, Frame);
+		else Frame.bWait = true;
+		if (bNear && Frame.FollowTargets.Num() != 2) Frame.bWait = true;
 	}
 	if (Line == INDEX_NONE && bNear && !Frame.bWait && bPressed) Line = 0;
 	if (Line != INDEX_NONE)

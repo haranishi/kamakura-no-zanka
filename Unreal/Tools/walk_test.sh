@@ -14,6 +14,8 @@ log="$ZK_EVIDENCE/tests/walk_${label}.log"; mkdir -p "${log:h}"; : > "$log"
 id="walk_${label}_$$"
 # 画面の前面を奪わないよう open -g で起動し、ログは -ABSLOG で受ける。止めるのは、この id の付いた自分のプロセスだけ。
 prof="zanka.at 6 csvprofile start,zanka.at $((secs-4)) csvprofile stop,zanka.at 16 ProfileGPU"
+# ZK_NOPROF=1: 測定のための記録（CSV と GPU の内訳）を切る。記録そのものがフレーム時間に足す分（VSM の統計など）を確かめるため。
+[[ "${ZK_NOPROF:-0}" == "1" ]] && prof="zanka.at 1 stat none"
 shots="zanka.shot.at 8 ${label}_a,zanka.shot.at 20 ${label}_b,zanka.shot.at 32 ${label}_c,zanka.shot.at 44 ${label}_d"
 open -g -n -a "$ZK_EDITOR_APP" --args "$ZK_PROJECT" /Game/Zanka/Maps/Kamakura_Escape -game -windowed "-ResX=${res%x*}" "-ResY=${res#*x}" -ForceRes \
   -NoSplash -nosound -DisablePython "-WalkTestId=$id" "-ABSLOG=$log" \

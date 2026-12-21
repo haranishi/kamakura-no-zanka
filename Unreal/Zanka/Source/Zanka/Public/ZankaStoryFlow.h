@@ -18,14 +18,30 @@ struct FZankaStoryFrame
 	bool bSaveBanter = false;
 	TArray<FString> Visible;
 	TMap<FString, FVector2D> FollowTargets;
+	TMap<FString, FVector> RescueTargets;
 };
 
 class ZANKA_API FZankaStoryFlow
 {
 public:
+	// 二人がカメラ（主人公の約 3.2 m 後方）に重ならない間隔。
+	static constexpr double FollowGapCm = 420.;
+	static constexpr double FollowStepCm = 130.;
+	static constexpr double ReachCm = 70.;
+	static constexpr double TrailJumpCm = 1000.;
+	static constexpr double WaitDistanceCm = 1500.;
+	static constexpr double RescueDistanceCm = 2500.;
+	static constexpr float StallSeconds = 6.f;
+	static constexpr double StallTravelCm = 500.;
+	static constexpr double RescueGapCm = 800.;
+	static constexpr double GateDistanceCm = 1000.;
+
 	// The caller keeps the immutable script alive for the duration of play.
 	void Begin(const FZankaStoryData& Script, int32 AlreadyDone = 0, const TArray<int32>& Played = {});
-	FZankaStoryFrame Step(FVector2D Hero, const TMap<FString, FVector2D>& Positions, bool bPressed, float Seconds);
+	FZankaStoryFrame Step(FVector2D Hero, const TMap<FString, FVector2D>& Positions, bool bPressed, float Seconds,
+		bool bGrounded = true, double HeroZ = 0.);
+	void ResetTrail();
+	void ConfirmRescue(const FString& Id);
 	const TArray<int32>& PlayedBanter() const { return PlayedIndices; }
 
 private:
@@ -43,7 +59,19 @@ private:
 	float Remaining = 0;
 	void TickBanter(float Seconds, FZankaStoryFrame& Frame);
 
-	TArray<FVector2D> Trail;
-	TMap<FString, int32> Cursors;
-	void Follow(FVector2D Hero, const TMap<FString, FVector2D>& Positions, FZankaStoryFrame& Frame);
+	struct FFollower
+	{
+		int32 Cursor = INDEX_NONE;
+		int32 RescueCursor = INDEX_NONE;
+		double Best = 0.;
+		double Travel = 0.;
+		float Stalled = 0.f;
+		bool bRescued = false;
+
+		bool NeedsRescue(double Distance, double Gap, bool bAdvanced, bool bWaiting, double Moved, float Seconds);
+	};
+	TArray<FVector> Trail;
+	FVector LastGround = FVector::ZeroVector;
+	TMap<FString, FFollower> Followers;
+	void Follow(FVector Hero, const TMap<FString, FVector2D>& Positions, float Seconds, bool bNear, FZankaStoryFrame& Frame);
 };

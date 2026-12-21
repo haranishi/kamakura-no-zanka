@@ -31,10 +31,10 @@ struct UZankaUi::FImpl
 	TSharedPtr<SBox> PauseSlot;
 	TSharedPtr<SWidget> Banner;
 	TSharedPtr<SWidget> Pause;
+	TSharedPtr<SWidget> PauseFocus;
 	TSharedPtr<SVerticalBox> ToastColumn;
 	TArray<TSharedPtr<SZankaTimedPanel>> Toasts;
 	TArray<FZankaUiButton> Choices;
-	uint64 BannerId = 0;
 
 	static FImpl* Get(UZankaUi& Ui)
 	{
@@ -42,6 +42,15 @@ struct UZankaUi::FImpl
 			return nullptr;
 		UGameViewportClient* Client = Ui.GetGameInstance()->GetGameViewportClient();
 		if (!Client || !Client->Viewport) return nullptr;
+		if (Ui.Impl && Ui.Impl->Viewport.Get() != Client)
+		{
+			// 会話や幕は変化した時しか送られないので、表示中の内容と残り時間を引き継ぐ。
+			Ui.Impl->Detach();
+			Ui.Impl = MakeShared<FImpl>(MoveTemp(*Ui.Impl));
+			Ui.Impl->Attach(Client);
+			if (APlayerController* PC = Ui.Impl->InputOwner.Get())
+				Ui.Impl->Focus(PC, Ui.Impl->Pause ? Ui.Impl->PauseFocus : Ui.Impl->Banner);
+		}
 		if (!Ui.Impl)
 		{
 			Ui.Impl = MakeShared<FImpl>();
@@ -50,10 +59,23 @@ struct UZankaUi::FImpl
 		return Ui.Impl.Get();
 	}
 
+	void Detach()
+	{
+		if (UGameViewportClient* Client = Viewport.Get())
+			Client->RemoveViewportWidgetContent(Root.ToSharedRef());
+		Viewport.Reset();
+	}
+
 	void Attach(UGameViewportClient* Client)
 	{
-		using namespace ZankaWidgets;
 		Viewport = Client;
+		if (!Root) BuildRoot();
+		Client->AddViewportWidgetContent(Root.ToSharedRef(), 100);
+	}
+
+	void BuildRoot()
+	{
+		using namespace ZankaWidgets;
 		Objective = Label(FText::GetEmpty(), 20);
 		Objective->SetWrapTextAt(640.f);
 		Objective->SetVisibility(EVisibility::Collapsed);
@@ -90,7 +112,6 @@ struct UZankaUi::FImpl
 			+ SOverlay::Slot()[SAssignNew(BannerSlot, SBox).Visibility(EVisibility::SelfHitTestInvisible)]
 			+ SOverlay::Slot()[SAssignNew(PauseSlot, SBox).Visibility(EVisibility::SelfHitTestInvisible)]
 			+ SOverlay::Slot()[Notices];
-		Client->AddViewportWidgetContent(Root.ToSharedRef(), 100);
 	}
 
 	void Focus(APlayerController* PC, TSharedPtr<SWidget> Target)
@@ -108,9 +129,11 @@ struct UZankaUi::FImpl
 		PC->SetInputMode(Mode);
 	}
 
-	void RestoreInput()
+	void RestoreInput(APlayerController* Fallback = nullptr)
 	{
-		if (APlayerController* PC = InputOwner.Get())
+		APlayerController* PC = InputOwner.Get();
+		if (!PC) PC = Fallback;
+		if (PC)
 		{
 			PC->FlushPressedKeys();
 			PC->SetShowMouseCursor(bPreviousCursor);
@@ -125,6 +148,7 @@ void UZankaUi::ShowDialogue(const FText& Speaker, const FText& Body, bool bLast)
 	using namespace ZankaWidgets;
 	FImpl* View = FImpl::Get(*this);
 	if (!View) return;
+	View->Caption->SetVisibility(EVisibility::Collapsed);
 	View->Dialogue->SetContent(Panel(
 		SNew(SBox).WidthOverride(984.f)
 		[
@@ -182,33 +206,34 @@ void UZankaUi::SetPrompt(const FText& Text)
 	}
 }
 
-void UZankaUi::ShowBanner(const FText& Title, const FText& Body, const TArray<FZankaUiButton>& Buttons)
+bool UZankaUi::ShowBanner(const FText& Title, const FText& Body, const TArray<FZankaUiButton>& Buttons)
 {
-	if (Buttons.IsEmpty()) return;
+	if (Buttons.IsEmpty()) return false;
 	FImpl* View = FImpl::Get(*this);
-	if (!View) return;
+	if (!View) return false;
 	APlayerController* PC = GetGameInstance()->GetFirstLocalPlayerController();
-	if (!PC) return;
+	if (!IsValid(PC)) return false;
 
-	const uint64 Id = ++View->BannerId;
+	const uint64 Id = ++BannerId;
 	View->Choices = Buttons;
 	View->Banner = ZankaWidgets::MakeBanner(Title, Body, Buttons,
 		[Owner = TWeakObjectPtr<UZankaUi>(this), Id](int32 Index)
 		{
-			if (!Owner.IsValid() || !Owner->Impl || Owner->Impl->BannerId != Id) return;
+			if (!Owner.IsValid() || !Owner->Impl || Owner->BannerId != Id) return;
 			// 呼び出し中に次の幕を開いた場合、その幕を閉じない。
 			auto Callback = MoveTemp(Owner->Impl->Choices[Index].Callback);
 			if (Callback) Callback();
-			if (Owner.IsValid() && Owner->Impl && Owner->Impl->BannerId == Id) Owner->HideBanner();
+			if (Owner.IsValid() && Owner->Impl && Owner->BannerId == Id) Owner->HideBanner();
 		});
 	View->BannerSlot->SetContent(View->Banner.ToSharedRef());
 	if (!View->Pause) View->Focus(PC, View->Banner);
+	return true;
 }
 
 void UZankaUi::HideBanner()
 {
 	if (!IsBannerOpen()) return;
-	++Impl->BannerId;
+	++BannerId;
 	Impl->Choices.Reset();
 	Impl->BannerSlot->SetContent(SNullWidget::NullWidget);
 	Impl->Banner.Reset();
@@ -230,10 +255,10 @@ void UZankaUi::ShowPause()
 	const AZankaCharacter* Hero = Cast<AZankaCharacter>(PC->GetPawn());
 	if (Hero && Hero->bInputLocked) return;
 	if (!UGameplayStatics::SetGamePaused(PC, true)) return;
-	TSharedPtr<SWidget> InitialFocus;
-	View->Pause = ZankaWidgets::MakePause(*this, InitialFocus);
+	View->Caption->SetPaused(true);
+	View->Pause = ZankaWidgets::MakePause(*this, View->PauseFocus);
 	View->PauseSlot->SetContent(View->Pause.ToSharedRef());
-	View->Focus(PC, InitialFocus);
+	View->Focus(PC, View->PauseFocus);
 }
 
 void UZankaUi::HidePause()
@@ -241,6 +266,8 @@ void UZankaUi::HidePause()
 	if (!IsPauseOpen()) return;
 	Impl->PauseSlot->SetContent(SNullWidget::NullWidget);
 	Impl->Pause.Reset();
+	Impl->PauseFocus.Reset();
+	Impl->Caption->SetPaused(false);
 	UZankaSettings::Get()->SaveToDisk();
 	APlayerController* PC = Impl->InputOwner.Get();
 	if (PC) UGameplayStatics::SetGamePaused(PC, false);
@@ -276,17 +303,30 @@ void UZankaUi::ShowToast(const FText& Text, float Seconds)
 	}
 }
 
+void UZankaUi::RefreshViewport()
+{
+	if (Impl && Impl->Viewport.Get() != GetGameInstance()->GetGameViewportClient())
+		FImpl::Get(*this);
+}
+
+void UZankaUi::ResetForWorldEnd(APlayerController* EndingController)
+{
+	if (!Impl) return;
+	if (IsPauseOpen())
+	{
+		UZankaSettings::Get()->SaveToDisk();
+		APlayerController* PC = Impl->InputOwner.Get();
+		if (!PC) PC = EndingController;
+		if (PC) PC->SetPause(false);
+	}
+	if (IsPauseOpen() || IsBannerOpen()) Impl->RestoreInput(EndingController);
+	++BannerId;
+	Impl->Detach();
+	Impl.Reset();
+}
+
 void UZankaUi::Deinitialize()
 {
-	if (Impl)
-	{
-		HideBanner();
-		HidePause();
-		if (UGameViewportClient* Client = Impl->Viewport.Get())
-		{
-			Client->RemoveViewportWidgetContent(Impl->Root.ToSharedRef());
-		}
-		Impl.Reset();
-	}
+	ResetForWorldEnd();
 	Super::Deinitialize();
 }

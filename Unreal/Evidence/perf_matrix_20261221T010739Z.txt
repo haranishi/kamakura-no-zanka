@@ -1,0 +1,2 @@
+候補                回    fps   p50ms   p95ms   GPUms   fps の幅
+nanite1           2   33.0    26.5    37.2    25.6   32.7〜33.3

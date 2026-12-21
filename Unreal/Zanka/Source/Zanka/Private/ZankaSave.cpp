@@ -59,15 +59,20 @@ static bool Decode(const FString& Json, const FZankaStoryData& Data, FZankaSave&
 }
 }
 
+bool FZankaSave::Decode(const FString& Json, const FZankaStoryData& Data, FZankaSave& Out)
+{
+	FZankaSave Save;
+	if (!ZankaCheckpoint::Decode(Json, Data, Save)) return false;
+	Out = MoveTemp(Save);
+	return true;
+}
+
 EZankaLoad FZankaSave::Read(const FZankaStoryData& Data, FZankaSave& Out)
 {
 	const FString Path = ZankaCheckpoint::Path();
 	if (!FPaths::FileExists(Path)) return EZankaLoad::Missing;
 	FString Json;
-	FZankaSave Save;
-	if (!FFileHelper::LoadFileToString(Json, *Path)
-		|| !ZankaCheckpoint::Decode(Json, Data, Save)) return EZankaLoad::Invalid;
-	Out = MoveTemp(Save);
+	if (!FFileHelper::LoadFileToString(Json, *Path) || !Decode(Json, Data, Out)) return EZankaLoad::Invalid;
 	return EZankaLoad::Ready;
 }
 

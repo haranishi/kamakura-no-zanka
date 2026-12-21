@@ -4,12 +4,13 @@
 #include "Ui/ZankaWidgets.h"
 #include "ZankaCharacter.h"
 #include "ZankaPlayerController.h"
+#include "ZankaQuality.h"
 #include "ZankaSettings.h"
 #include "ZankaUi.h"
 #include "Engine/GameInstance.h"
+#include "Engine/World.h"
 #include "GameFramework/PlayerController.h"
 #include "InputCoreTypes.h"
-#include "UObject/UObjectGlobals.h"
 #include "Widgets/Input/SCheckBox.h"
 #include "Widgets/Input/SSlider.h"
 #include "Widgets/SBoxPanel.h"
@@ -38,6 +39,7 @@ namespace ZankaWidgets
 		AZankaCharacter* Hero = PC ? Cast<AZankaCharacter>(PC->GetPawn()) : nullptr;
 		// Apply は操作中のキャラクターのコントローラーへ ApplyPitchLimits も呼ぶ。
 		UZankaSettings::Get()->Apply(Hero);
+		ZankaQuality::UpdateRenderScale();
 		if (!Hero)
 		{
 			if (auto* Controller = Cast<AZankaPlayerController>(PC)) Controller->ApplyPitchLimits();
@@ -55,7 +57,7 @@ namespace ZankaWidgets
 			[
 				SNew(SSlider).RequiresControllerLock(false)
 				.SliderBarColor(Edge()).SliderHandleColor(Paper())
-				.StepSize(1.f / ((Spec.Range.High - Spec.Range.Low) * Spec.Range.UnitsPerOne))
+				.StepSize(Spec.Range.PadStep())
 				.Value_Lambda([Spec] { return Spec.Range.ToSlider(UZankaSettings::Get()->*Spec.Field); })
 				.OnValueChanged_Lambda([Spec, Owner](float Position)
 				{
@@ -84,19 +86,18 @@ namespace ZankaWidgets
 	TSharedRef<SWidget> MakePause(UZankaUi& Ui, TSharedPtr<SWidget>& InitialFocus)
 	{
 		const TWeakObjectPtr<UZankaUi> Owner(&Ui);
-		// Get() の書込先も CDO。最初の編集前に対象プロパティだけを値で控える。
-		const UZankaSettings* Defaults = GetDefault<UZankaSettings>();
 		static const FSliderSpec Sliders[] = {
-			{TEXT("マウス感度"), &UZankaSettings::MouseSensitivityDegPerCount, FZankaUiMath::Mouse, Defaults->MouseSensitivityDegPerCount},
-			{TEXT("パッドの視点速さ"), &UZankaSettings::PadLookDegS, FZankaUiMath::Pad, Defaults->PadLookDegS},
-			{TEXT("視野角"), &UZankaSettings::HorizontalFovDeg, FZankaUiMath::Fov, Defaults->HorizontalFovDeg},
-			{TEXT("加速"), &UZankaSettings::AccelCmS2, FZankaUiMath::Accel, Defaults->AccelCmS2},
-			{TEXT("減速"), &UZankaSettings::BrakeCmS2, FZankaUiMath::Brake, Defaults->BrakeCmS2},
-			{TEXT("旋回の速さ"), &UZankaSettings::TurnRateDegS, FZankaUiMath::Turn, Defaults->TurnRateDegS}
+			{TEXT("マウス感度"), &UZankaSettings::MouseSensitivityDegPerCount, FZankaUiMath::Mouse, ZankaDefaults::MouseSensitivityDegPerCount},
+			{TEXT("パッドの視点速さ"), &UZankaSettings::PadLookDegS, FZankaUiMath::Pad, ZankaDefaults::PadLookDegS},
+			{TEXT("視野角"), &UZankaSettings::HorizontalFovDeg, FZankaUiMath::Fov, ZankaDefaults::HorizontalFovDeg},
+			{TEXT("加速"), &UZankaSettings::AccelCmS2, FZankaUiMath::Accel, ZankaDefaults::AccelCmS2},
+			{TEXT("減速"), &UZankaSettings::BrakeCmS2, FZankaUiMath::Brake, ZankaDefaults::BrakeCmS2},
+			{TEXT("旋回の速さ"), &UZankaSettings::TurnRateDegS, FZankaUiMath::Turn, ZankaDefaults::TurnRateDegS},
+			{TEXT("描画の解像度（％）"), &UZankaSettings::RenderBudgetPercent, FZankaUiMath::Budget, ZankaDefaults::RenderBudgetPercent}
 		};
 		static const FCheckSpec Checks[] = {
-			{TEXT("視点の上下反転"), &UZankaSettings::bInvertY, Defaults->bInvertY},
-			{TEXT("視点の自動戻し"), &UZankaSettings::bCameraAutoRecenter, Defaults->bCameraAutoRecenter}
+			{TEXT("視点の上下反転"), &UZankaSettings::bInvertY, ZankaDefaults::bInvertY},
+			{TEXT("視点の自動戻し"), &UZankaSettings::bCameraAutoRecenter, ZankaDefaults::bCameraAutoRecenter}
 		};
 
 		TSharedRef<SVerticalBox> Rows = SNew(SVerticalBox);
@@ -126,6 +127,21 @@ namespace ZankaWidgets
 			];
 		}
 
+		// 画質の段（標準／高）。高は静止画向けで重い。切り替えると、その場で段の設定を当て直す。
+		Rows->AddSlot().AutoHeight().HAlign(HAlign_Left).Padding(0.f, 6.f)
+		[
+			SNew(SCheckBox)
+			.IsChecked_Lambda([] { return UZankaSettings::Get()->QualityTier == 1 ? ECheckBoxState::Checked : ECheckBoxState::Unchecked; })
+			.OnCheckStateChanged_Lambda([Owner](ECheckBoxState State)
+			{
+				UZankaSettings::Get()->QualityTier = State == ECheckBoxState::Checked ? 1 : 0;
+				if (Owner.IsValid()) ZankaQuality::Apply(Owner->GetGameInstance()->GetWorld());
+			})
+			[
+				SNew(SBox).Padding(FMargin(12.f, 0.f))[Label(FText::FromString(TEXT("高画質（静止画向け・重い）")), 20)]
+			]
+		];
+
 		TSharedRef<SButton> Resume = SNew(SButton).ButtonColorAndOpacity(Edge())
 			.HAlign(HAlign_Center).ContentPadding(FMargin(20.f, 10.f))
 			.OnClicked_Lambda([Owner]
@@ -147,7 +163,9 @@ namespace ZankaWidgets
 					UZankaSettings* Settings = UZankaSettings::Get();
 					for (const FSliderSpec& Spec : Sliders) Settings->*Spec.Field = Spec.Initial;
 					for (const FCheckSpec& Spec : Checks) Settings->*Spec.Field = Spec.Initial;
+					Settings->QualityTier = ZankaDefaults::QualityTier;
 					ApplySettings(Owner);
+					if (Owner.IsValid()) ZankaQuality::Apply(Owner->GetGameInstance()->GetWorld());
 					return FReply::Handled();
 				})
 				[Label(FText::FromString(TEXT("初期値に戻す")), 20)]

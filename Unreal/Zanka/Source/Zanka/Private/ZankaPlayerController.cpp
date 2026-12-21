@@ -51,6 +51,10 @@ void AZankaPlayerController::BeginPlay()
 
 void AZankaPlayerController::EndPlay(const EEndPlayReason::Type Reason)
 {
+	if (UGameInstance* Instance = GetGameInstance())
+	{
+		if (UZankaUi* Ui = Instance->GetSubsystem<UZankaUi>()) Ui->ResetForWorldEnd(this);
+	}
 	if (Actions && GetLocalPlayer())
 	{
 		if (auto* Subsystem = ULocalPlayer::GetSubsystem<UEnhancedInputLocalPlayerSubsystem>(GetLocalPlayer()))
@@ -90,6 +94,7 @@ void AZankaPlayerController::PostProcessInput(const float DeltaTime, const bool 
 	AZankaCharacter* Hero = Cast<AZankaCharacter>(GetPawn());
 	if (!Hero) return;
 	UZankaUi* Ui = GetGameInstance()->GetSubsystem<UZankaUi>();
+	if (Ui) Ui->RefreshViewport();
 	if (bPause && Ui && !Ui->IsBannerOpen())
 	{
 		// UIOnly 中の Esc / Start は Slate で消費し、ここにはゲーム側の押下だけが届く。
@@ -110,7 +115,7 @@ void AZankaPlayerController::PostProcessInput(const float DeltaTime, const bool 
 	bBlockMove = (bLocked || bBlockMove) && !Move.IsNearlyZero();
 	bBlockRun = (bLocked || bBlockRun) && bRun;
 	const FVector2D RightStick(GetInputAnalogKeyState(EKeys::Gamepad_RightX), GetInputAnalogKeyState(EKeys::Gamepad_RightY));
-	bBlockLook = (bLocked || bBlockLook) && (!Look.IsNearlyZero() || RightStick.SizeSquared() > FMath::Square(S.PadDeadZone));
+	bBlockLook = (bLocked || bBlockLook) && RightStick.SizeSquared() > FMath::Square(S.PadDeadZone);
 	if (bLocked)
 	{
 		NoLookTime = 0.f;

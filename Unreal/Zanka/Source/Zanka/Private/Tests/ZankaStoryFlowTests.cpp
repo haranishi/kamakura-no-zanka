@@ -2,6 +2,7 @@
 
 #if WITH_DEV_AUTOMATION_TESTS
 #include "Misc/AutomationTest.h"
+#include "ZankaSave.h"
 
 namespace ZankaFlowTests
 {
@@ -236,8 +237,114 @@ bool FZankaStoryLag::RunTest(const FString& Parameters)
 	}
 	const auto* A = People.Find(TEXT("a"));
 	const auto* B = People.Find(TEXT("b"));
-	TestTrue(TEXT("Staggered at 2.1 m and 3 m"), A && B && A->Equals(FVector2D(2790, 0), .1)
-		&& B->Equals(FVector2D(2700, 0), .1));
+	const double First = 3000. - FZankaStoryFlow::FollowGapCm;
+	TestTrue(TEXT("二人の追従間隔"), A && B && A->Equals(FVector2D(First, 0), .1)
+		&& B->Equals(FVector2D(First - FZankaStoryFlow::FollowStepCm, 0), .1));
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FZankaStoryRescue, "Zanka.Story.Rescue",
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
+bool FZankaStoryRescue::RunTest(const FString& Parameters)
+{
+	const auto D = ZankaFlowTests::Script();
+	FZankaStoryFlow F;
+	F.Begin(D, 2);
+	const FVector2D P(0, 0);
+	auto People = ZankaFlowTests::Pair(P, P);
+	F.Step(P, People, false, 0);
+	const FVector2D H(FZankaStoryFlow::TrailJumpCm, 0);
+	People[TEXT("a")] = H - FVector2D(FZankaStoryFlow::RescueDistanceCm, 0);
+	TestTrue(TEXT("距離の境界は救出しない"), F.Step(H, People, false, 0).RescueTargets.IsEmpty());
+	People[TEXT("a")].X -= 1.;
+	const auto Far = F.Step(H, People, false, 0);
+	const auto* Site = Far.RescueTargets.Find(TEXT("a"));
+	TestTrue(TEXT("離れた一人だけを道の後方へ"), Site && Far.RescueTargets.Num() == 1
+		&& FVector2D(*Site).Equals(H - FVector2D(FZankaStoryFlow::RescueGapCm, 0), .1));
+	if (!Site) return false;
+	TestTrue(TEXT("配置失敗なら再試行"), F.Step(H, People, false, 0).RescueTargets.Contains(TEXT("a")));
+	F.ConfirmRescue(TEXT("a"));
+	People[TEXT("a")] = FVector2D(*Site);
+	const auto After = F.Step(H, People, false, 0);
+	TestTrue(TEXT("救出後に元の道を逆走しない"), After.RescueTargets.IsEmpty()
+		&& After.FollowTargets.FindChecked(TEXT("a")).X > Site->X);
+
+	F.Begin(D, 2);
+	People = ZankaFlowTests::Pair(P, P);
+	F.Step(P, People, false, 0);
+	const FVector2D Moved(FZankaStoryFlow::StallTravelCm, 0);
+	TestTrue(TEXT("停滞の期限前"), F.Step(Moved, People, false, FZankaStoryFlow::StallSeconds - .5f).RescueTargets.IsEmpty());
+	TestTrue(TEXT("移動量と時間が閾値に到達"), F.Step(Moved, People, false, .5f).RescueTargets.Contains(TEXT("a")));
+	F.Begin(D, 2);
+	F.Step(P, People, false, 0);
+	TestTrue(TEXT("待機は停滞に含めない"), F.Step(P, People, false, FZankaStoryFlow::StallSeconds).RescueTargets.IsEmpty());
+	F.Step(H, People, false, 0);
+	People[TEXT("a")].X = 20.;
+	TestFalse(TEXT("目標へ進んだ人は救出しない"),
+		F.Step(H, People, false, FZankaStoryFlow::StallSeconds).RescueTargets.Contains(TEXT("a")));
+
+	F.Begin(D, 2);
+	const FVector2D Gate = D.Stops.Last().Center;
+	People = ZankaFlowTests::Pair(Gate, Gate - FVector2D(FZankaStoryFlow::GateDistanceCm + 1., 0));
+	F.Step(Gate, People, false, 0);
+	const auto Waiting = F.Step(Gate, People, true, FZankaStoryFlow::StallSeconds);
+	TestTrue(TEXT("出口で静止しても救出し、到着までは越えられない"),
+		Waiting.RescueTargets.Contains(TEXT("b")) && Waiting.bWait && !Waiting.Dialogue);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FZankaStoryTrailReset, "Zanka.Story.TrailReset",
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
+bool FZankaStoryTrailReset::RunTest(const FString& Parameters)
+{
+	const auto D = ZankaFlowTests::Script();
+	FZankaStoryFlow F;
+	F.Begin(D, 2);
+	const FVector2D P(0, 0);
+	const auto People = ZankaFlowTests::Pair(P, P);
+	F.Step(P, People, false, 0);
+	const auto Fall = F.Step(FVector2D(0, 700), People, false, 1.f, false);
+	TestTrue(TEXT("落下中は記録も救出もしない"), Fall.FollowTargets.IsEmpty() && Fall.RescueTargets.IsEmpty());
+	const FVector2D Land(700, 0);
+	const auto Ground = F.Step(Land, People, false, 0);
+	const auto* Target = Ground.FollowTargets.Find(TEXT("a"));
+	TestTrue(TEXT("落下中の曲がり角を追わない"), Target && Target->X > 0. && Target->Y == 0.);
+	const auto Jump = F.Step(Land + FVector2D(FZankaStoryFlow::TrailJumpCm + 1., 0), People, false, 0);
+	TestTrue(TEXT("飛び先を起点にする"), Jump.FollowTargets.FindChecked(TEXT("a")).Equals(P, .1));
+	F.Begin(D, 2);
+	F.Step(P, People, false, 0);
+	F.ResetTrail();
+	const auto Safe = F.Step(Land, People, false, 0);
+	TestTrue(TEXT("安全復帰時も道を作り直す"), Safe.FollowTargets.FindChecked(TEXT("a")).Equals(P, .1));
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FZankaSaveDecode, "Zanka.Save.Decode",
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
+bool FZankaSaveDecode::RunTest(const FString& Parameters)
+{
+	const auto D = ZankaFlowTests::Script();
+	FZankaSave Out;
+	auto Decode = [&D, &Out](int32 Version, const TCHAR* Hero, const TCHAR* Played, int32 Done = 2)
+	{
+		const FString Json = FString::Printf(
+			TEXT("{\"version\":%d,\"updated_utc\":\"2026-12-21T00:00:00Z\",\"beat\":\"%s\",\"hero\":[%s],\"banter_played\":[%s]}"),
+			Version, *D.Beat(Done), Hero, Played);
+		return FZankaSave::Decode(Json, D, Out);
+	};
+	const TCHAR* Valid = TEXT("4000,0,120,-90");
+	TestTrue(TEXT("正常な節目"), Decode(1, Valid, TEXT("0,1")) && Out.Beat == D.Beat(2)
+		&& Out.Hero.Equals(FVector(4000, 0, 120), .1) && Out.Yaw == -90.
+		&& Out.Played.Num() == 2 && Out.Played[0] == 0 && Out.Played[1] == 1);
+	TestFalse(TEXT("版違い"), Decode(2, Valid, TEXT("")));
+	TestFalse(TEXT("非数"), Decode(1, TEXT("4000,0,NaN,0"), TEXT("")));
+	TestFalse(TEXT("高さが範囲外"), Decode(1, TEXT("4000,0,50001,0"), TEXT("")));
+	TestFalse(TEXT("角度が範囲外"), Decode(1, TEXT("4000,0,0,-361"), TEXT("")));
+	TestFalse(TEXT("節目から遠すぎる"), Decode(1, TEXT("5000,0,0,0"), TEXT("")));
+	for (const TCHAR* Invalid : {TEXT("-1"), TEXT("2"), TEXT("0.5"), TEXT("0,0")})
+		TestFalse(TEXT("掛け合いの添字が不正"), Decode(1, Valid, Invalid));
+	TestFalse(TEXT("未解放の掛け合い"), Decode(1, TEXT("0,0,0,0"), TEXT("0"), 1));
+	TestTrue(TEXT("失敗時も直前の正常な記録を保つ"), Out.Beat == D.Beat(2) && Out.Played.Num() == 2);
 	return true;
 }
 #endif

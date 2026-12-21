@@ -9,6 +9,8 @@
 #include "Subsystems/GameInstanceSubsystem.h"
 #include "ZankaUi.generated.h"
 
+class APlayerController;
+
 /** 幕（バナー）に並べるボタン。押すと Callback を呼び、幕を閉じる。 */
 struct FZankaUiButton
 {
@@ -36,7 +38,7 @@ public:
 	void SetPrompt(const FText& Text);
 
 	/** 画面全体を覆う幕（序幕の区切り・保存の失敗・つづきの選び）。ボタンは 1 つ以上。 */
-	void ShowBanner(const FText& Title, const FText& Body, const TArray<FZankaUiButton>& Buttons);
+	bool ShowBanner(const FText& Title, const FText& Body, const TArray<FZankaUiButton>& Buttons);
 	void HideBanner();
 	bool IsBannerOpen() const;
 
@@ -48,10 +50,13 @@ public:
 	/** 数秒で消える知らせ（「保存できませんでした」など）。 */
 	void ShowToast(const FText& Text, float Seconds);
 
+	void RefreshViewport();
+	void ResetForWorldEnd(APlayerController* EndingController = nullptr);
 	virtual void Deinitialize() override;
 
 private:
 	// Slate の実体は ZankaUi.cpp の中に閉じる（このヘッダに Slate を出さない）。
 	struct FImpl;
 	TSharedPtr<FImpl> Impl;
+	uint64 BannerId = 0;
 };
