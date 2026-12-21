@@ -15,25 +15,25 @@ bool FZankaLeanTarget::RunTest(const FString& Parameters)
 	TestEqual(TEXT("向きが変わらなければ捻らない"), Still.TwistDeg, 0.f);
 
 	const FZankaLean Walk = FZankaLeanMath::Target(150.f, 0.f, 0.f, T);
-	const FZankaLean Run = FZankaLeanMath::Target(380.f, 0.f, 0.f, T);
+	const FZankaLean Run = FZankaLeanMath::Target(T.RunSpeedCm, 0.f, 0.f, T);
 	TestTrue(TEXT("速いほど前へ傾く"), Run.PitchDeg > Walk.PitchDeg && Walk.PitchDeg > 0.f);
 	TestEqual(TEXT("全速の前傾"), Run.PitchDeg, T.SpeedLeanDeg);
 
-	const FZankaLean Speeding = FZankaLeanMath::Target(380.f, 650.f, 0.f, T);
-	const FZankaLean Slowing = FZankaLeanMath::Target(380.f, -650.f, 0.f, T);
+	const FZankaLean Speeding = FZankaLeanMath::Target(T.RunSpeedCm, 650.f, 0.f, T);
+	const FZankaLean Slowing = FZankaLeanMath::Target(T.RunSpeedCm, -650.f, 0.f, T);
 	TestTrue(TEXT("加速で更に前へ"), Speeding.PitchDeg > Run.PitchDeg);
 	TestTrue(TEXT("減速で後ろへ戻る"), Slowing.PitchDeg < Run.PitchDeg);
 	TestTrue(TEXT("加減速の傾きは上限で止まる"),
-		FMath::IsNearlyEqual(FZankaLeanMath::Target(380.f, 99999.f, 0.f, T).PitchDeg, Speeding.PitchDeg, .001f));
+		FMath::IsNearlyEqual(FZankaLeanMath::Target(T.RunSpeedCm, 99999.f, 0.f, T).PitchDeg, Speeding.PitchDeg, .001f));
 	// ほぼ静止のときは、加減速の細かな揺れで傾かない。
 	TestEqual(TEXT("静止間際の揺れは傾けない"), FZankaLeanMath::Target(0.f, -650.f, 0.f, T).PitchDeg, 0.f);
 
-	const FZankaLean Right = FZankaLeanMath::Target(380.f, 0.f, 200.f, T);
-	const FZankaLean Left = FZankaLeanMath::Target(380.f, 0.f, -200.f, T);
+	const FZankaLean Right = FZankaLeanMath::Target(T.RunSpeedCm, 0.f, 200.f, T);
+	const FZankaLean Left = FZankaLeanMath::Target(T.RunSpeedCm, 0.f, -200.f, T);
 	TestTrue(TEXT("右へ曲がると右へ傾く"), Right.RollDeg > 1.f);
 	TestTrue(TEXT("左へ曲がると左へ傾く"), Left.RollDeg < -1.f);
 	TestTrue(TEXT("左右の傾きは対称"), FMath::IsNearlyEqual(Right.RollDeg, -Left.RollDeg, .001f));
-	TestTrue(TEXT("傾きは上限を超えない"), FMath::Abs(FZankaLeanMath::Target(380.f, 0.f, 720.f, T).RollDeg) <= T.BankDeg + .001f);
+	TestTrue(TEXT("傾きは上限を超えない"), FMath::Abs(FZankaLeanMath::Target(T.RunSpeedCm, 0.f, 720.f, T).RollDeg) <= T.BankDeg + .001f);
 	const FZankaLean SlowTurn = FZankaLeanMath::Target(150.f, 0.f, 200.f, T);
 	TestTrue(TEXT("歩きの向き替えは走りより傾けない"), SlowTurn.RollDeg < Right.RollDeg);
 

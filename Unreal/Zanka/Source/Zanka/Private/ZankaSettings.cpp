@@ -10,12 +10,75 @@
 #include "Engine/World.h"
 #include "EngineUtils.h"
 #include "HAL/IConsoleManager.h"
+#include "Materials/MaterialInterface.h"
+#include "Misc/ConfigCacheIni.h"
 #include "Misc/PackageName.h"
 #include "UObject/UnrealType.h"
 
 UZankaSettings* UZankaSettings::Get()
 {
-	return GetMutableDefault<UZankaSettings>();
+	UZankaSettings* Settings = GetMutableDefault<UZankaSettings>();
+	if (Settings->Body.IsNone())
+	{
+		FString Name;
+		GConfig->GetString(TEXT("Zanka.Body"), TEXT("Body"), Name, GGameIni);
+		if (!Settings->SelectBody(FName(*Name))) Settings->SelectBody(TEXT("manny"));
+	}
+	return Settings;
+}
+
+bool UZankaSettings::SelectBody(FName Name)
+{
+	if (Name != TEXT("manny") && Name != TEXT("hero")) return false;
+	const TCHAR* Section = Name == TEXT("manny") ? TEXT("Zanka.Body.manny") : TEXT("Zanka.Body.hero");
+	const auto Path = [Section](const TCHAR* Key)
+	{
+		FString Value;
+		GConfig->GetString(Section, Key, Value, GGameIni);
+		return Value.IsEmpty() ? FSoftObjectPath() : FSoftObjectPath(Value);
+	};
+	const auto Number = [Section](const TCHAR* Key, float Fallback, bool bAllowZero = false)
+	{
+		FString Text;
+		if (!GConfig->GetString(Section, Key, Text, GGameIni)) return Fallback;
+		float Value = 0.f;
+		if (LexTryParseString(Value, *Text) && FMath::IsFinite(Value) && (Value > 0.f || (bAllowZero && Value == 0.f)))
+			return Value;
+		UE_LOG(LogZanka, Error, TEXT("[%s] %s が不正なため、既定値 %g に戻します"), Section, Key, Fallback);
+		return Fallback;
+	};
+	const auto OptionalNumber = [Section](const TCHAR* Key, float Fallback)
+	{
+		float Value;
+		return GConfig->GetFloat(Section, Key, Value, GGameIni) && FMath::IsFinite(Value) ? Value : Fallback;
+	};
+	Body = Name;
+	DefaultBodyMesh = TSoftObjectPtr<USkeletalMesh>(Path(TEXT("DefaultBodyMesh")));
+	BodyMaterial = TSoftObjectPtr<UMaterialInterface>(Path(TEXT("BodyMaterial")));
+	BodyScale = OptionalNumber(TEXT("BodyScale"), 1.f);
+	BodyYawOffsetDeg = OptionalNumber(TEXT("BodyYawOffsetDeg"), 0.f);
+	LocomotionBlendSpace = TSoftObjectPtr<UBlendSpace>(Path(TEXT("LocomotionBlendSpace")));
+	CrouchIdle = TSoftObjectPtr<UAnimSequence>(Path(TEXT("CrouchIdle")));
+	CrouchWalk = TSoftObjectPtr<UAnimSequence>(Path(TEXT("CrouchWalk")));
+	CrouchPlayRate = Number(TEXT("CrouchPlayRate"), 0.f, true);
+	WalkStrideScale = Number(TEXT("WalkStrideScale"), 1.f);
+	RunStrideScale = Number(TEXT("RunStrideScale"), 1.f);
+	FootPlantSpeedCmS = Number(TEXT("FootPlantSpeedCmS"), 25.f);
+	RollDodge = TSoftObjectPtr<UAnimSequence>(Path(TEXT("RollDodge")));
+	RollPlayRate = OptionalNumber(TEXT("RollPlayRate"), 1.f);
+	RollTravelS = OptionalNumber(TEXT("RollTravelS"), 0.f);
+	SwordGuard = TSoftObjectPtr<UAnimSequence>(Path(TEXT("SwordGuard")));
+	SwordCutA = TSoftObjectPtr<UAnimSequence>(Path(TEXT("SwordCutA")));
+	SwordCutB = TSoftObjectPtr<UAnimSequence>(Path(TEXT("SwordCutB")));
+	bKatanaRightHand = false;
+	KatanaHandOffsetCm = FVector::ZeroVector;
+	KatanaHandRotation = FRotator::ZeroRotator;
+	SayaMouthCm = FVector(12, -17, 100);
+	GConfig->GetBool(Section, TEXT("bKatanaRightHand"), bKatanaRightHand, GGameIni);
+	GConfig->GetVector(Section, TEXT("KatanaHandOffsetCm"), KatanaHandOffsetCm, GGameIni);
+	GConfig->GetRotator(Section, TEXT("KatanaHandRotation"), KatanaHandRotation, GGameIni);
+	GConfig->GetVector(Section, TEXT("SayaMouthCm"), SayaMouthCm, GGameIni);
+	return true;
 }
 
 bool UZankaSettings::MigrateSavedValues()
@@ -38,6 +101,7 @@ bool UZankaSettings::MigrateSavedValues()
 		// 版 3: 既定の画質を「標準」から「なめらか」へ。保存されていた「標準」だけ移す（「高」を選んでいた場合はそのまま）。
 		if (QualityTier == 0) QualityTier = ZankaDefaults::QualityTier;
 	}
+	if (Version < 4) Move(RunSpeedCm, 380.f, ZankaDefaults::RunSpeedCm);
 	Version = ZankaDefaults::SettingsVersion;
 	return true;
 }
@@ -75,6 +139,7 @@ void UZankaSettings::Apply(AZankaCharacter* Character)
 	FootIkMaxTiltDeg = FMath::Clamp(FootIkMaxTiltDeg, 0.f, 60.f);
 	FootIkPelvisInterpSpeed = FMath::Clamp(FootIkPelvisInterpSpeed, 0.f, 100.f);
 	CapsuleHalfHeightCm = FMath::Max(CapsuleHalfHeightCm, 34.f);
+	BodyScale = FMath::Max(BodyScale, .01f);
 	FallLimitCm = FMath::Max(FallLimitCm, 1.f);
 	WorldHalfExtentCm = FMath::Max(WorldHalfExtentCm, 1.f);
 	CameraProbeRadiusCm = FMath::Max(CameraProbeRadiusCm, 1.f);
@@ -97,7 +162,7 @@ namespace ZankaConfig
 {
 	static bool SetValue(UZankaSettings* Settings, FProperty* Property, const FString& Value)
 	{
-		if (!Property || !Property->HasAnyPropertyFlags(CPF_Config)) return false;
+		if (!Property || !Property->HasAnyPropertyFlags(CPF_Config | CPF_Transient)) return false;
 		if (auto* Number = CastField<FFloatProperty>(Property))
 		{
 			float Parsed = 0.f;
@@ -144,13 +209,18 @@ namespace ZankaConfig
 			Settings->LocomotionBlendSpace = TSoftObjectPtr<UBlendSpace>(Path);
 			return true;
 		}
+		if (Property->GetFName() == TEXT("BodyMaterial"))
+		{
+			Settings->BodyMaterial = TSoftObjectPtr<UMaterialInterface>(Path);
+			return true;
+		}
 		if (Property->GetFName() == TEXT("KatanaMesh"))
 		{
 			Settings->KatanaMesh = TSoftObjectPtr<UStaticMesh>(Path);
 			return true;
 		}
 		const FName Key = Property->GetFName();
-		if (Key == TEXT("CrouchWalk") || Key == TEXT("RollDodge") || Key == TEXT("SwordGuard")
+		if (Key == TEXT("CrouchIdle") || Key == TEXT("CrouchWalk") || Key == TEXT("RollDodge") || Key == TEXT("SwordGuard")
 			|| Key == TEXT("SwordCutA") || Key == TEXT("SwordCutB"))
 		{
 			*Property->ContainerPtrToValuePtr<TSoftObjectPtr<UAnimSequence>>(Settings) = TSoftObjectPtr<UAnimSequence>(Path);
@@ -176,9 +246,10 @@ namespace ZankaConfig
 	static void Dump()
 	{
 		UZankaSettings* Settings = UZankaSettings::Get();
+		UE_LOG(LogZanka, Display, TEXT("Body = %s"), *Settings->Body.ToString());
 		for (TFieldIterator<FProperty> It(Settings->GetClass()); It; ++It)
 		{
-			if (!It->HasAnyPropertyFlags(CPF_Config)) continue;
+			if (!It->HasAnyPropertyFlags(CPF_Config | CPF_Transient)) continue;
 			FString Value;
 			It->ExportTextItem_Direct(Value, It->ContainerPtrToValuePtr<void>(Settings), nullptr, Settings, PPF_None, nullptr);
 			UE_LOG(LogZanka, Display, TEXT("%s = %s"), *It->GetName(), *Value);

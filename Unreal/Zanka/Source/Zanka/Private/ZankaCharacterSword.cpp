@@ -2,7 +2,9 @@
 
 #include "Zanka.h"
 #include "ZankaAnimInstance.h"
+#include "ZankaCombatComponent.h"
 #include "ZankaSettings.h"
+#include "ZankaSkeleton.h"
 #include "Animation/AnimSequence.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Components/StaticMeshComponent.h"
@@ -11,37 +13,55 @@
 #include "GameFramework/CharacterMovementComponent.h"
 #include "GameFramework/RootMotionSource.h"
 #include "Math/RotationMatrix.h"
+#include "ReferenceSkeleton.h"
 
 void AZankaCharacter::LoadSword()
 {
 	const UZankaSettings& S = *UZankaSettings::Get();
 	USkeletalMesh* Body = GetMesh()->GetSkeletalMeshAsset();
+	BodyRig = FZankaSkeleton::Find(GetMesh());
 	auto Load = [Body](const TSoftObjectPtr<UAnimSequence>& Path) -> UAnimSequence*
 	{
-		UAnimSequence* Clip = Body ? Path.LoadSynchronous() : nullptr;
+		UAnimSequence* Clip = Body && !Path.IsNull() ? Path.LoadSynchronous() : nullptr;
 		return Clip && Clip->GetSkeleton() == Body->GetSkeleton() ? Clip : nullptr;
 	};
-	GuardClip = Load(S.SwordGuard);
-	CutAClip = Load(S.SwordCutA);
-	CutBClip = Load(S.SwordCutB);
+	const bool bLegacyCuts = BodyRig && !BodyRig->IsManny();
+	GuardClip = bLegacyCuts ? Load(S.SwordGuard) : nullptr;
+	CutAClip = bLegacyCuts ? Load(S.SwordCutA) : nullptr;
+	CutBClip = bLegacyCuts ? Load(S.SwordCutB) : nullptr;
 	Katana->SetStaticMesh(S.KatanaMesh.LoadSynchronous());
 	Saya->SetStaticMesh(S.SayaMesh.IsNull() ? nullptr : S.SayaMesh.LoadSynchronous());
 	bSayaRestHips = false;
-	if (Body)
+	if (Body && BodyRig)
 	{
 		const FReferenceSkeleton& Ref = Body->GetRefSkeleton();
-		const int32 Hips = Ref.FindBoneIndex(TEXT("Hips"));
-		if (Hips != INDEX_NONE && Ref.GetParentIndex(Hips) == INDEX_NONE)
+		const int32 Hips = Ref.FindBoneIndex(BodyRig->Hips);
+		if (Hips != INDEX_NONE)
 		{
+			// 現在の腰と同じメッシュ基準で比べるため、安静時も根まで含める。
 			SayaRestHips = Ref.GetRefBonePose()[Hips];
+			for (int32 Parent = Ref.GetParentIndex(Hips); Parent != INDEX_NONE; Parent = Ref.GetParentIndex(Parent))
+				SayaRestHips = SayaRestHips * Ref.GetRefBonePose()[Parent];
 			bSayaRestHips = true;
 		}
 	}
 	if (auto* Anim = Cast<UZankaAnimInstance>(GetMesh()->GetAnimInstance())) Anim->SetGuardClip(GuardClip);
 }
 
+bool AZankaCharacter::IsCutting() const
+{
+	return Sword.Cutting() || Combat->Attacking();
+}
+
 void AZankaCharacter::HandleAttackPressed()
 {
+	if (Combat->Enabled())
+	{
+		Combat->Attack(TEXT("Sword_Regular_A"), SwordInput);
+		return;
+	}
+	// 旧体の斬りが無いときは、押しても屈みを解除しない。
+	if (!CutAClip || !CutBClip) return;
 	UCharacterMovementComponent* Move = GetCharacterMovement();
 	if (!ZankaSword::CanAttack(IsInputLocked(), Move->IsMovingOnGround(), IsRolling(), true)) return;
 	if (bIsCrouched) Move->UnCrouch(false);
@@ -82,6 +102,13 @@ void AZankaCharacter::StartCut()
 
 void AZankaCharacter::PrepareSwordInput(const FVector& Move, bool bAttack, bool bRoll, float Dt)
 {
+	if (Combat->Enabled())
+	{
+		SwordInput = Move;
+		if (bAttack && !bRoll) OnAttackPressed.Broadcast();
+		return;
+	}
+	if (!CutAClip || !CutBClip) return;
 	// コントローラーで視点を確定したあと、CharacterMovement がこのコマの速度を読む前に更新する。
 	SwordInput = Move;
 	if (Sword.MustCancel(IsInputLocked(), GetCharacterMovement()->IsMovingOnGround()))
@@ -118,6 +145,7 @@ void AZankaCharacter::StopSwordTravel()
 
 void AZankaCharacter::CancelSword()
 {
+	Combat->CancelInput();
 	if (Sword.Cutting())
 	{
 		StopSwordTravel();
@@ -125,6 +153,7 @@ void AZankaCharacter::CancelSword()
 	}
 	Sword.Cancel();
 	PendingContact = INDEX_NONE;
+	if (Combat->Busy()) return;
 	// 中断（前転・会話・休止・離地）では刀をすぐ鞘へ戻す。手から鞘へ 0.4 秒かけて飛ばすと、前転中や休止の再開直後に空中を動いて見える。
 	KatanaBlend = 0.f;
 	UpdateKatana();
@@ -132,6 +161,11 @@ void AZankaCharacter::CancelSword()
 
 void AZankaCharacter::AdvanceSword(float Dt)
 {
+	if (Combat->Enabled())
+	{
+		if (bInputLocked || !GetCharacterMovement()->IsMovingOnGround()) Combat->CancelInput();
+		return;
+	}
 	if (Sword.MustCancel(IsInputLocked(), GetCharacterMovement()->IsMovingOnGround()))
 	{
 		CancelSword();
@@ -158,13 +192,48 @@ FTransform AZankaCharacter::SayaWorld() const
 	// 体の座標系の前（X）は、メッシュの向きの補正（BodyYawOffsetDeg）の逆。傾きの層と同じ約束で口の位置と向きを回す。
 	const FQuat Frame(FVector::ZAxisVector, FMath::DegreesToRadians(-Body->GetRelativeRotation().Yaw));
 	const FTransform Desired(Frame * FRotationMatrix::MakeFromYZ(-Blade, Spine).ToQuat(), Frame.RotateVector(S.SayaMouthCm));
-	const FTransform HipsNow = bSayaRestHips ? Body->GetSocketTransform(TEXT("Hips"), RTS_Component) : SayaRestHips;
-	return Desired * SayaRestHips.Inverse() * HipsNow * Body->GetComponentTransform();
+	const FTransform HipsNow = Body->GetSocketTransform(BodyRig->Hips, RTS_Component);
+	FTransform Pose = Desired * SayaRestHips.Inverse() * HipsNow * Body->GetComponentTransform();
+	// 腰までの位置だけを体に合わせ、鞘と刀の長さを保つ。
+	Pose.SetScale3D(FVector::OneVector);
+	return Pose;
 }
 
 bool AZankaCharacter::HasSaya() const
 {
-	return Saya && Saya->GetStaticMesh() && bSayaRestHips;
+	return Saya && Saya->GetStaticMesh() && BodyRig && bSayaRestHips;
+}
+
+bool AZankaCharacter::GetKatanaGrip(FTransform& Pose) const
+{
+	const auto& S = *UZankaSettings::Get();
+	const USkeletalMeshComponent* Body = GetMesh();
+	if (!BodyRig || Body->GetBoneIndex(BodyRig->Hands[1]) == INDEX_NONE) return false;
+	if (S.bKatanaRightHand)
+	{
+		// 手の世界行列に体の縮尺が入っているので、位置にだけ一度掛ける。
+		const FTransform Hand = Body->GetSocketTransform(BodyRig->Hands[1], RTS_World);
+		Pose = FTransform(Hand.GetRotation() * S.KatanaHandRotation.Quaternion(), Hand.TransformPosition(S.KatanaHandOffsetCm));
+		return true;
+	}
+	if (Body->GetBoneIndex(BodyRig->Hands[0]) == INDEX_NONE || Body->GetBoneIndex(BodyRig->Forearms[0]) == INDEX_NONE
+		|| Body->GetBoneIndex(BodyRig->Forearms[1]) == INDEX_NONE) return false;
+	auto Palm = [Body, &S](FName Hand, FName Arm)
+	{
+		const FVector Wrist = Body->GetSocketLocation(Hand);
+		return Wrist + (Wrist - Body->GetSocketLocation(Arm)).GetSafeNormal() * S.KatanaPalmForwardCm;
+	};
+	const FVector Left = Palm(BodyRig->Hands[0], BodyRig->Forearms[0]);
+	const FVector Right = Palm(BodyRig->Hands[1], BodyRig->Forearms[1]);
+	const FVector Dir = (Right - Left).GetSafeNormal();
+	if (Dir.IsNearlyZero()) return false;
+	const FVector Origin = Left - Dir * S.KatanaKashiraBackCm;
+	const double T = FMath::Clamp((FMath::Abs(Dir.Z) - .6) / .25, 0., 1.);
+	const FVector Reference = FMath::Lerp(FVector::UpVector, -GetActorForwardVector(), T).GetSafeNormal();
+	FVector Spine = FVector::VectorPlaneProject(Reference, Dir).GetSafeNormal();
+	if (Spine.IsNearlyZero()) Spine = FVector::VectorPlaneProject(FVector::UpVector, Dir).GetSafeNormal();
+	Pose = FTransform(FRotationMatrix::MakeFromYZ(-Dir, Spine).ToQuat(), Origin);
+	return true;
 }
 
 void AZankaCharacter::UpdateKatana()
@@ -172,8 +241,7 @@ void AZankaCharacter::UpdateKatana()
 	const int32 Contact = PendingContact;
 	PendingContact = INDEX_NONE;
 	const auto& S = *UZankaSettings::Get();
-	USkeletalMeshComponent* Body = GetMesh();
-	const bool bDrawn = Sword.Cutting() || Sword.Guarding() || Contact != INDEX_NONE;
+	const bool bDrawn = Combat->Drawn() || Sword.Cutting() || Sword.Guarding() || Contact != INDEX_NONE;
 	const bool bHasSaya = HasSaya();
 	// 鞘が無いときは従来どおり、構えの間だけ手に出す。
 	if (bHasSaya)
@@ -217,26 +285,13 @@ void AZankaCharacter::UpdateKatana()
 		}
 		return;
 	}
-	auto Palm = [Body, &S](FName Hand, FName Arm)
-	{
-		const FVector Wrist = Body->GetSocketLocation(Hand);
-		return Wrist + (Wrist - Body->GetSocketLocation(Arm)).GetSafeNormal() * S.KatanaPalmForwardCm;
-	};
-	const FVector Left = Palm(TEXT("LeftHand"), TEXT("LeftForeArm"));
-	const FVector Right = Palm(TEXT("RightHand"), TEXT("RightForeArm"));
-	const FVector Dir = (Right - Left).GetSafeNormal();
-	if (Dir.IsNearlyZero())
+	FTransform Pose;
+	if (!GetKatanaGrip(Pose))
 	{
 		Katana->SetVisibility(false);
-		UE_LOG(LogZanka, Warning, TEXT("ZANKA_SWORD 両手から刀の向きを求められません"));
+		UE_LOG(LogZanka, Warning, TEXT("ZANKA_SWORD 手から刀の向きを求められません"));
 		return;
 	}
-	const FVector Origin = Left - Dir * S.KatanaKashiraBackCm;
-	const double T = FMath::Clamp((FMath::Abs(Dir.Z) - .6) / .25, 0., 1.);
-	const FVector Reference = FMath::Lerp(FVector::UpVector, -GetActorForwardVector(), T).GetSafeNormal();
-	FVector Spine = FVector::VectorPlaneProject(Reference, Dir).GetSafeNormal();
-	if (Spine.IsNearlyZero()) Spine = FVector::VectorPlaneProject(FVector::UpVector, Dir).GetSafeNormal();
-	const FTransform Pose(FRotationMatrix::MakeFromYZ(-Dir, Spine).ToQuat(), Origin);
 	FTransform Shown = Pose;
 	if (KatanaBlend < 1.f && bHasSaya)
 	{
@@ -251,8 +306,7 @@ void AZankaCharacter::UpdateKatana()
 	if (Contact == INDEX_NONE) return;
 
 	// katana_manifest.json の露出長は約70cm、切先の反りは約6cm。UE では刀身が -Y。
-	const FVector Root = Pose.TransformPosition(FVector(0., -30., 0.));
-	const FVector Tip = Pose.TransformPosition(FVector(0., -100., 6.));
+	const auto [Root, Tip] = ZankaCombat::FBlade::FromGrip(Pose);
 	UE_LOG(LogZanka, Display, TEXT("ZANKA_SWORD contact cut=%s t=%.2f root=%s tip=%s forward=%s"),
 		Contact ? TEXT("B") : TEXT("A"), ZankaSword::Clip(Contact).ContactTime(),
 		*Root.ToString(), *Tip.ToString(), *CutForward.ToString());

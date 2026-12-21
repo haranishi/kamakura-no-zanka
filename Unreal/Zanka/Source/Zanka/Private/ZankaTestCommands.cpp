@@ -11,6 +11,8 @@
 //   zanka.cam <ピッチ度> [ヨー度]   カメラの向きを直接置く（試験用。ピッチは 0 が水平、負が見下ろし。横から動きを見るときに使う）
 #include "Zanka.h"
 #include "ZankaCharacter.h"
+#include "ZankaSettings.h"
+#include "ZankaSkeleton.h"
 #include "ZankaUi.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "GameFramework/PlayerController.h"
@@ -214,6 +216,22 @@ static FAutoConsoleCommandWithWorldAndArgs ZankaCam(TEXT("zanka.cam"), TEXT("<pi
 static FAutoConsoleCommandWithWorldAndArgs ZankaWhere(TEXT("zanka.where"), TEXT("log the hero's position, speed, view yaw and stance (tests)"),
 	FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>&, UWorld* World) { LogWhere(World); }));
 
+#if !UE_BUILD_SHIPPING
+static FAutoConsoleCommandWithWorldAndArgs ZankaChangeBody(TEXT("zanka.body"), TEXT("<manny|hero> 主人公の体と動きの組を一時的に切り替える"),
+	FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
+	{
+		UZankaSettings* Settings = UZankaSettings::Get();
+		if (Args.Num() != 1 || !Settings->SelectBody(FName(*Args[0])))
+		{
+			UE_LOG(LogZanka, Warning, TEXT("zanka.body <manny|hero>"));
+			return;
+		}
+		auto* Hero = World ? Cast<AZankaCharacter>(UGameplayStatics::GetPlayerPawn(World, 0)) : nullptr;
+		Settings->Apply(Hero);
+		UE_LOG(LogZanka, Display, TEXT("ZANKA_BODY %s scale=%.3f"), *Settings->Body.ToString(), Settings->BodyScale);
+	}));
+#endif
+
 static FAutoConsoleCommandWithWorldAndArgs ZankaRec(TEXT("zanka.rec"),
 	TEXT("<seconds> <name> [everyNthFrame=1] [ui=0] save screenshots every N frames into Saved/Evidence/rec_<name>/ (tests)"),
 	FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
@@ -245,11 +263,17 @@ static FAutoConsoleCommandWithWorldAndArgs ZankaRec(TEXT("zanka.rec"),
 			if (const ACharacter* Hero = Cast<ACharacter>(UGameplayStatics::GetPlayerPawn(WeakWorld.Get(), 0)))
 			{
 				const USkeletalMeshComponent* Body = Hero->GetMesh();
-				const auto Bone = [Body](const TCHAR* Name) { return Body->GetBoneLocation(Name, EBoneSpaces::ComponentSpace); };
-				const auto World3 = [Body](const TCHAR* Name) { return Body->GetBoneLocation(Name, EBoneSpaces::WorldSpace); };
+				const FZankaSkeleton* Rig = FZankaSkeleton::Find(Body);
+				if (!Rig)
+				{
+					UE_LOG(LogZanka, Warning, TEXT("ZANKA_REC 主人公の骨格を判別できません"));
+					return false;
+				}
+				const auto Bone = [Body](FName Name) { return Body->GetBoneLocation(Name, EBoneSpaces::ComponentSpace); };
+				const auto World3 = [Body](FName Name) { return Body->GetBoneLocation(Name, EBoneSpaces::WorldSpace); };
 				const FVector P = Hero->GetActorLocation(), V = Hero->GetVelocity();
-				const FVector H = Bone(TEXT("Hips")), Hd = Bone(TEXT("Head")), LH = Bone(TEXT("LeftHand")), RH = Bone(TEXT("RightHand"));
-				const FVector LF = World3(TEXT("LeftFoot")), RF = World3(TEXT("RightFoot"));
+				const FVector H = Bone(Rig->Hips), Hd = Bone(Rig->Head()), LH = Bone(Rig->Hands[0]), RH = Bone(Rig->Hands[1]);
+				const FVector LF = World3(Rig->Legs[0][2]), RF = World3(Rig->Legs[1][2]);
 				UE_LOG(LogZanka, Display, TEXT("ZANKA_REC_TRACE t=%.4f dt=%.4f cap=%d p=%.2f,%.2f,%.2f v=%.1f,%.1f,%.1f yaw=%.2f hips=%.2f,%.2f,%.2f head=%.2f,%.2f,%.2f lh=%.2f,%.2f,%.2f rh=%.2f,%.2f,%.2f lf=%.2f,%.2f,%.2f rf=%.2f,%.2f,%.2f mv=%.0f,%.0f,%.2f,%.0f"),
 					Rec->Clock, Dt, int32(Rec->Tick % Every == 0), P.X, P.Y, P.Z, V.X, V.Y, V.Z, Hero->GetActorRotation().Yaw,
 					H.X, H.Y, H.Z, Hd.X, Hd.Y, Hd.Z, LH.X, LH.Y, LH.Z, RH.X, RH.Y, RH.Z, LF.X, LF.Y, LF.Z, RF.X, RF.Y, RF.Z,

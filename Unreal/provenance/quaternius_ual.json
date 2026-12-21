@@ -1,0 +1,25 @@
+{
+  "schema": "zanka-quaternius-ual/1",
+  "retrieved": "2026-12-21T16:35:25Z",
+  "license": "CC0-1.0",
+  "license_file_sha256": "6d01f55c6e4c49a2c9963e147e561945ae2c83958c8ca667d90a6bffdbfac061",
+  "note": "配布元の無料版（Standard）。同梱の License.txt は CC0 1.0 Universal。元のファイルは Git に入れない（Unreal/Assets/ThirdParty/）。",
+  "packs": [
+    {
+      "id": "UAL1",
+      "name": "Universal Animation Library [Standard]",
+      "page": "https://quaternius.itch.io/universal-animation-library",
+      "archive": "UAL1_Standard.zip",
+      "archive_sha256": "cc73fc4e495b82958207316596317a3f40b9fa38065bde1027937452da537724",
+      "clips": 43
+    },
+    {
+      "id": "UAL2",
+      "name": "Universal Animation Library 2 [Standard]",
+      "page": "https://quaternius.itch.io/universal-animation-library-2",
+      "archive": "UAL2_Standard.zip",
+      "archive_sha256": "4008ea208a604773a2b2177d965f0f5d3195498b5bf838c3f5785d68e95f2a68",
+      "clips": 43
+    }
+  ]
+}

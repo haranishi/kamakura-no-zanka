@@ -3,6 +3,7 @@
 #include "Zanka.h"
 #include "ZankaCharacter.h"
 #include "ZankaNpc.h"
+#include "ZankaSkeleton.h"
 #include "CollisionQueryParams.h"
 #include "CollisionShape.h"
 #include "Components/CapsuleComponent.h"
@@ -73,24 +74,23 @@ static double WallDepth(const ACharacter& Person, const FZankaAuditCapsule& Body
 
 static void Record(FZankaAuditTrack& Track, const ACharacter& Person, int32 FrameNumber)
 {
-	static const FName Left(TEXT("LeftFoot"));
-	static const FName Right(TEXT("RightFoot"));
 	const UCapsuleComponent* Capsule = Person.GetCapsuleComponent();
 	Track.Body = {Capsule->GetComponentLocation(), Capsule->GetScaledCapsuleRadius(), Capsule->GetScaledCapsuleHalfHeight()};
 	FZankaAuditSample& Sample = Track.Samples.AddDefaulted_GetRef();
 	Sample.Frame = FrameNumber;
 	Sample.SpeedCmS = Person.GetVelocity().Size();
 	const USkeletalMeshComponent* Mesh = Person.GetMesh();
-	const bool bBones = Mesh && Mesh->GetBoneIndex(Left) != INDEX_NONE && Mesh->GetBoneIndex(Right) != INDEX_NONE;
+	const FZankaSkeleton* Rig = FZankaSkeleton::Find(Mesh);
+	const bool bBones = Rig && Mesh->GetBoneIndex(Rig->Legs[0][2]) != INDEX_NONE && Mesh->GetBoneIndex(Rig->Legs[1][2]) != INDEX_NONE;
 	Sample.Where = Capsule->GetComponentLocation();
 	double SlopeRight = 0.;
-	Sample.bFeetMeasured = bBones && FootHeight(Person, Left, Sample.LeftCm, Sample.GroundLeft, Sample.SlopeDeg)
-		&& FootHeight(Person, Right, Sample.RightCm, Sample.GroundRight, SlopeRight);
+	Sample.bFeetMeasured = bBones && FootHeight(Person, Rig->Legs[0][2], Sample.LeftCm, Sample.GroundLeft, Sample.SlopeDeg)
+		&& FootHeight(Person, Rig->Legs[1][2], Sample.RightCm, Sample.GroundRight, SlopeRight);
 	Sample.SlopeDeg = FMath::Max(Sample.SlopeDeg, SlopeRight);
 	if (!Sample.bFeetMeasured && !Track.bReportedFeet)
 	{
 		UE_LOG(LogZanka, Warning, TEXT("ZANKA_AUDIT_FEET %s frame=%d 足を測れません。%s"),
-			*Track.Name, FrameNumber, bBones ? TEXT("足首から床までの距離が不明です") : TEXT("LeftFoot または RightFoot がありません"));
+			*Track.Name, FrameNumber, bBones ? TEXT("足首から床までの距離が不明です") : TEXT("左右の足首の骨が揃っていません"));
 		Track.bReportedFeet = true;
 	}
 	Sample.WallCm = WallDepth(Person, Track.Body);

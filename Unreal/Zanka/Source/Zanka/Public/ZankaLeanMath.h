@@ -1,12 +1,13 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "ZankaMotionMath.h"
 
 // 走り・加減速・曲がりで体を傾ける量の計算。骨や評価の仕組みには依存しない数式だけ。
 // 角度の符号: Pitch は前へ倒す向きが正、Roll は右へ倒す向きが正、Twist/Lead は右を向く向きが正（UE の Yaw と同じ）。
 struct ZANKA_API FZankaLeanTuning
 {
-	float RunSpeedCm = 380.f;
+	float RunSpeedCm = ZankaDefaults::RunSpeedCm;
 	// 全速で前へ傾ける量。動きの素材がもともと持つ傾きに足す分。
 	float SpeedLeanDeg = 11.f;
 	// この加速（cm/s²）で、加速なら前へ・減速なら後ろへ傾ける量が最大になる。

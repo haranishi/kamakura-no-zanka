@@ -351,6 +351,11 @@
       "id": "rock_wall_03",
       "kind": "texture",
       "role": "石垣 不規則な石（V2）"
+    },
+    {
+      "id": "rough_linen",
+      "kind": "texture",
+      "role": "人物の布 麻の平織り（標準の体の小袖と袴）"
     }
   ]
 }

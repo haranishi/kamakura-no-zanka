@@ -7,6 +7,7 @@
 #include "ZankaMotionProbe.generated.h"
 
 class AZankaCharacter;
+struct FZankaSkeleton;
 
 UCLASS()
 class UZankaMotionDriver : public UActorComponent
@@ -32,9 +33,21 @@ public:
 
 private:
 	void Finish(const FString& Error = FString());
+	void DriveRoot(AZankaCharacter& Hero);
+	void MeasureRoot(const AZankaCharacter& Hero);
+	int32 RootFrame = INDEX_NONE;
+	FVector RootStart = FVector::ZeroVector;
+	double DashCm = 0.;
+	double SideCm = 0.;
+	double HitDriftCm = 0.;
+	double RollErrorCm = 0.;
 
 	UPROPERTY() TObjectPtr<UZankaMotionDriver> Driver;
 	TWeakObjectPtr<AZankaCharacter> Target;
+	const FZankaSkeleton* Rig = nullptr;
+	double MaxRootOffsetCm = 0.;
+	bool bHandGrip = false;
+	bool bSheathed = false;
 	FTransform OriginalTransform = FTransform::Identity;
 	bool bSafeReturnEnabled = false;
 	FString Label;

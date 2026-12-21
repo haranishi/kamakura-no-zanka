@@ -133,8 +133,11 @@ bool FZankaRunThreshold::RunTest(const FString& Parameters)
 	FZankaGaitTuning Tuning;
 	Tuning.bStick = true;
 	TestEqual(TEXT("Below threshold"), FZankaMotionMath::GaitSpeed(.8f, false, false, Tuning), 120.f);
-	TestEqual(TEXT("At threshold"), FZankaMotionMath::GaitSpeed(.9f, false, false, Tuning), 342.f);
-	TestEqual(TEXT("Run pressed"), FZankaMotionMath::GaitSpeed(.5f, true, false, Tuning), 190.f);
+	TestEqual(TEXT("At threshold"), FZankaMotionMath::GaitSpeed(.9f, false, false, Tuning), 450.f);
+	TestEqual(TEXT("Run pressed"), FZankaMotionMath::GaitSpeed(.5f, true, false, Tuning), 250.f);
+	Tuning.RunSpeedCm = 380.f;
+	TestEqual(TEXT("旧速度の設定も使える"), FZankaMotionMath::GaitSpeed(.9f, false, false, Tuning), 342.f);
+	TestEqual(TEXT("旧速度での半押し"), FZankaMotionMath::GaitSpeed(.5f, true, false, Tuning), 190.f);
 	return true;
 }
 
@@ -155,7 +158,7 @@ bool FZankaKeyboard::RunTest(const FString& Parameters)
 {
 	const FZankaGaitTuning Tuning;
 	TestEqual(TEXT("Diagonal walk"), FZankaMotionMath::GaitSpeed(1.414f, false, false, Tuning), 150.f);
-	TestEqual(TEXT("Shift"), FZankaMotionMath::GaitSpeed(1, true, false, Tuning), 380.f);
+	TestEqual(TEXT("Shift"), FZankaMotionMath::GaitSpeed(1, true, false, Tuning), 500.f);
 	TestEqual(TEXT("Released"), FZankaMotionMath::GaitSpeed(0, true, false, Tuning), 0.f);
 	return true;
 }

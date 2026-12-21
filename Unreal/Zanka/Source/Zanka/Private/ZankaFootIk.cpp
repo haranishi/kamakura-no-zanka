@@ -64,29 +64,79 @@ FQuat GroundTilt(const FVector& Normal, double MaxDegrees)
 	return FQuat(Axis, FMath::Min(Angle, FMath::DegreesToRadians(MaxDegrees)));
 }
 
-void FPlant::Step(double SpeedCmS, double LiftCm, double PlantSpeedCmS, double Dt,
-	const FVector& GroundedAnkle, bool bCanLock)
+void FLowWindow::Push(double HeightCm, double Dt)
 {
-	if (!FMath::IsFinite(Dt) || Dt <= 0. || !FMath::IsFinite(SpeedCmS) || SpeedCmS < 0.
-		|| !FMath::IsFinite(LiftCm) || !FMath::IsFinite(PlantSpeedCmS) || GroundedAnkle.ContainsNaN()) return;
-	if (bLocked) ReleaseOffset = Anchor - GroundedAnkle;
-	if (!bCanLock || SpeedCmS > 60. || LiftCm > 6.) bLocked = false;
-	else if (!bLocked && Weight <= 0. && SpeedCmS < PlantSpeedCmS && LiftCm <= 3.)
+	if (!FMath::IsFinite(HeightCm) || !FMath::IsFinite(Dt) || Dt <= 0.) return;
+	constexpr double BinSeconds = .1;
+	if (Current == INDEX_NONE || Dt >= Count * BinSeconds)
 	{
-		Anchor = GroundedAnkle;
-		ReleaseOffset = FVector::ZeroVector;
+		for (double& Low : Lows) Low = TNumericLimits<double>::Max();
+		Current = 0;
+		Elapsed = 0.;
+	}
+	else
+	{
+		Elapsed += Dt;
+		// 30 Hz と 120 Hz で端数の丸めが違っても、同じ時刻に次の升へ進める。
+		while (Elapsed + 1.e-9 >= BinSeconds)
+		{
+			Elapsed -= BinSeconds;
+			Current = (Current + 1) % Count;
+			Lows[Current] = TNumericLimits<double>::Max();
+		}
+	}
+	Lows[Current] = FMath::Min(Lows[Current], HeightCm);
+}
+
+double FLowWindow::Min() const
+{
+	if (Current == INDEX_NONE) return 0.;
+	double Lowest = Lows[Current];
+	for (double Low : Lows) Lowest = FMath::Min(Lowest, Low);
+	return Lowest;
+}
+
+void FPlant::Step(const FSupport& Foot, double PlantSpeedCmS, double Dt, bool bCanLock)
+{
+	if (!FMath::IsFinite(Dt) || Dt <= 0. || !FMath::IsFinite(PlantSpeedCmS) || PlantSpeedCmS < 0.
+		|| Foot.Ankle.ContainsNaN() || Foot.Ball.ContainsNaN()
+		|| !FMath::IsFinite(Foot.AnkleSpeedCmS) || Foot.AnkleSpeedCmS < 0.
+		|| !FMath::IsFinite(Foot.BallSpeedCmS) || Foot.BallSpeedCmS < 0.
+		|| !FMath::IsFinite(Foot.AnkleLiftCm) || !FMath::IsFinite(Foot.BallLiftCm)) return;
+
+	const bool bBall = Foot.AnkleLiftCm > 2.;
+	const FVector& Support = bBall ? Foot.Ball : Foot.Ankle;
+	const FVector2D Point(Support.X, Support.Y);
+	if (bLocked)
+	{
+		// かかととつま先が交代する瞬間に足が跳ねないよう、直前のずれを引き継ぐ。
+		if (bOnBall != bBall)
+		{
+			Anchor = Point + ReleaseOffset;
+			bOnBall = bBall;
+		}
+		else ReleaseOffset = Anchor - Point;
+	}
+	// つま先で支える足は、踏み込みで軸足が回ると 3〜5 cm 浮いて見える。離すのは速さで決まるので、高さの上限は広く取る。
+	const bool bGone = bBall ? Foot.BallLiftCm > 6. || Foot.BallSpeedCmS > 140. : Foot.AnkleSpeedCmS > 60.;
+	const bool bNear = (Foot.AnkleSpeedCmS < PlantSpeedCmS && Foot.AnkleLiftCm <= 3.)
+		|| (Foot.BallSpeedCmS < 60. && Foot.BallLiftCm <= 1.5);
+	if (!bCanLock || bGone) bLocked = false;
+	else if (!bLocked && Weight <= 0. && bNear)
+	{
+		Anchor = Point;
+		ReleaseOffset = FVector2D::ZeroVector;
+		bOnBall = bBall;
 		bLocked = true;
 	}
 	Weight = bLocked ? 1. : FMath::Max(0., Weight - Dt / BlendSeconds);
 }
 
-FVector FPlant::Target(const FVector& GroundedAnkle) const
+FVector2D FPlant::Offset() const
 {
-	if (bLocked) return Anchor;
-	if (Weight <= 0.) return GroundedAnkle;
+	if (bLocked) return ReleaseOffset;
 	// 解除時点のずれだけを戻す。走り出す足を古い着地点へ引き戻さない。
-	const double Blend = Weight * Weight * (3. - 2. * Weight);
-	return GroundedAnkle + ReleaseOffset * Blend;
+	return ReleaseOffset * (Weight * Weight * (3. - 2. * Weight));
 }
 
 struct FPreparedLeg
@@ -105,11 +155,13 @@ static bool ValidTransform(const FTransform& Transform)
 static bool PrepareLeg(const FInput& Input, const FGround& Floor, const FTransform& HipsWorld,
 	const FLeg& Local, FFootState& Foot, FPreparedLeg& Leg, bool& bJumped)
 {
-	if (!ValidTransform(Local.Upper) || !ValidTransform(Local.Lower) || !ValidTransform(Local.Foot)) return false;
+	if (!ValidTransform(Local.Upper) || !ValidTransform(Local.Lower) || !ValidTransform(Local.Foot)
+		|| (Local.bBall && !ValidTransform(Local.Ball))) return false;
 	Leg.World.Upper = Local.Upper * HipsWorld;
 	Leg.World.Lower = Local.Lower * Leg.World.Upper;
 	Leg.World.Foot = Local.Foot * Leg.World.Lower;
 	const FVector Raw = Leg.World.Foot.GetLocation();
+	const FVector Ball = Local.bBall ? (Local.Ball * Leg.World.Foot).GetLocation() : Raw;
 	const FVector Knee = Leg.World.Lower.GetLocation();
 	Leg.LengthCm = FVector::Distance(Leg.World.Upper.GetLocation(), Knee) + FVector::Distance(Knee, Raw);
 	if (!FMath::IsFinite(Leg.LengthCm) || Leg.LengthCm <= ReachMarginCm) return false;
@@ -122,11 +174,19 @@ static bool PrepareLeg(const FInput& Input, const FGround& Floor, const FTransfo
 	}
 	const double Dt = Input.DeltaSeconds;
 	const double Speed = Foot.bSampled ? FVector::Dist2D(Raw, Foot.PreviousRawWorld) / Dt : 0.;
-	const FVector AnkleCS = Input.ComponentToWorld.InverseTransformPosition(Raw);
-	const double Height = AnkleCS.Z * Input.ComponentToWorld.GetScale3D().Z;
-	if (!FMath::IsFinite(Speed) || !FMath::IsFinite(Height)) return false;
-	// 最低点は動作からだけ求める。低い姿勢のあとも古い最低点に縛られないよう毎秒 1 cm 戻す。
-	Foot.LowZ = Foot.bSampled ? FMath::Min(Height, Foot.LowZ + Dt) : Height;
+	const double BallSpeed = Foot.bSampled && Local.bBall ? FVector::Dist2D(Ball, Foot.PreviousBallWorld) / Dt : Speed;
+	const double Scale = Input.ComponentToWorld.GetScale3D().Z;
+	const double Height = Input.ComponentToWorld.InverseTransformPosition(Raw).Z * Scale;
+	const double BallHeight = Local.bBall ? Input.ComponentToWorld.InverseTransformPosition(Ball).Z * Scale : Height;
+	if (!FMath::IsFinite(Speed) || !FMath::IsFinite(BallSpeed)
+		|| !FMath::IsFinite(Height) || !FMath::IsFinite(BallHeight)) return false;
+	if (Input.bPoseBlend)
+	{
+		Foot.AnkleLow.Reset();
+		Foot.BallLow.Reset();
+	}
+	Foot.AnkleLow.Push(Height, Dt);
+	Foot.BallLow.Push(BallHeight, Dt);
 
 	if (Floor.bHit && (Floor.Point.ContainsNaN() || Floor.Normal.ContainsNaN())) return false;
 	const FVector Normal = Floor.bHit ? Floor.Normal.GetSafeNormal() : FVector::UpVector;
@@ -146,12 +206,21 @@ static bool PrepareLeg(const FInput& Input, const FGround& Floor, const FTransfo
 	// 同じ鉛直距離でも坂では足裏が沈む。足首の元の高さを面に垂直な距離として保つ。
 	FVector Grounded = Raw;
 	Grounded.Z += Foot.FloorDeltaCm + Height * (1. / Foot.FloorNormal.Z - 1.);
-	const double Lift = (Height - Foot.LowZ) * Foot.FloorNormal.Z;
-	Foot.Plant.Step(Speed, Lift, Input.PlantSpeedCmS, Dt, Grounded, Foot.bSampled && bGround && Input.bLock);
-	Leg.Target = Foot.Plant.Target(Grounded);
-	const FVector Shift(Raw.X - Leg.Target.X, Raw.Y - Leg.Target.Y, 0.);
-	Leg.FloorDeltaCm = (Foot.FloorDeltaCm + FVector::DotProduct(Shift, Foot.FloorNormal) / Foot.FloorNormal.Z) * Foot.FloorWeight;
+	const double Lift = (Height - Foot.AnkleLow.Min()) * Foot.FloorNormal.Z;
+	const double BallLift = Local.bBall ? (BallHeight - Foot.BallLow.Min()) * Foot.FloorNormal.Z : Lift;
+	if (!FMath::IsFinite(Lift) || !FMath::IsFinite(BallLift)) return false;
+	Foot.RawSpeedCmS = Speed;
+	Foot.LiftCm = Lift;
+	Foot.BallLiftCm = BallLift;
+	const FSupport Support{Raw, Ball, Speed, BallSpeed, Lift, BallLift};
+	Foot.Plant.Step(Support, Input.PlantSpeedCmS, Dt, Foot.bSampled && bGround && Input.bLock);
+	const FVector2D Offset = Foot.Plant.Offset();
+	const FVector Shift(-Offset.X, -Offset.Y, 0.);
+	const double Dz = FVector::DotProduct(Shift, Foot.FloorNormal) / Foot.FloorNormal.Z;
+	Leg.Target = Grounded + FVector(Offset.X, Offset.Y, Dz);
+	Leg.FloorDeltaCm = (Foot.FloorDeltaCm + Dz) * Foot.FloorWeight;
 	Foot.PreviousRawWorld = Raw;
+	Foot.PreviousBallWorld = Ball;
 	Foot.bSampled = true;
 
 	// 接地と振り出しの境目や地面の継ぎ目で足首の角度が跳ねないようにする。
@@ -183,7 +252,7 @@ static bool SolveLeg(const FPreparedLeg& Leg, const FQuat& HipsRotation, const F
 	const FVector Knee = Leg.World.Lower.GetLocation() - Drop;
 	const FVector Raw = Leg.World.Foot.GetLocation();
 	const FVector Ankle = Raw - Drop;
-	if (Foot.Plant.bLocked && FVector::Distance(Hip, Foot.Plant.Anchor) > Leg.LengthCm - ReachMarginCm + UE_DOUBLE_SMALL_NUMBER)
+	if (Foot.Plant.bLocked && FVector::Distance(Hip, Leg.Target) > Leg.LengthCm - ReachMarginCm + UE_DOUBLE_SMALL_NUMBER)
 	{
 		Foot.Plant.bLocked = false;
 	}

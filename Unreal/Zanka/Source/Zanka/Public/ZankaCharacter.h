@@ -12,8 +12,10 @@ class UCameraComponent;
 class UStaticMeshComponent;
 struct FRootMotionSource_ConstantForce;
 class USpringArmComponent;
+class UZankaCombatComponent;
 class UZankaLocomotionComponent;
 class UZankaSafeReturnComponent;
+struct FZankaSkeleton;
 
 DECLARE_DYNAMIC_MULTICAST_DELEGATE(FZankaRollPressed);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE(FZankaAttackPressed);
@@ -36,6 +38,7 @@ public:
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Zanka") TObjectPtr<UCameraComponent> FollowCamera;
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Zanka") TObjectPtr<UZankaLocomotionComponent> Locomotion;
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Zanka") TObjectPtr<UZankaSafeReturnComponent> SafeReturn;
+	UPROPERTY(VisibleAnywhere, Category="Zanka") TObjectPtr<UZankaCombatComponent> Combat;
 	UPROPERTY(BlueprintReadWrite, Category="Zanka") bool bInputLocked = false;
 	UPROPERTY(BlueprintAssignable, Category="Zanka") FZankaRollPressed OnRollPressed;
 	UPROPERTY(BlueprintAssignable, Category="Zanka") FZankaAttackPressed OnAttackPressed;
@@ -52,12 +55,13 @@ public:
 	bool IsInputLocked() const;
 	bool IsRolling() const { return Roll.IsRolling(); }
 
-	bool IsCutting() const { return Sword.Cutting(); }
+	bool IsCutting() const;
 	bool WantsGuardPose() const { return Sword.UseGuardPose(); }
 	int32 CurrentCut() const { return Sword.Cut; }
 	void PrepareSwordInput(const FVector& Move, bool bAttack, bool bRoll, float Dt);
 	void CancelSword();
 	void UpdateKatana();
+	bool GetKatanaGrip(FTransform& Pose) const;
 
 protected:
 	virtual void BeginPlay() override;
@@ -65,6 +69,8 @@ protected:
 
 private:
 	friend class AZankaWalkBot;
+	friend class UZankaCombatComponent;
+	float RollSeconds = 0.f;
 	TWeakObjectPtr<AZankaWalkBot> WalkBot;
 	void FitBody();
 	UFUNCTION() void HandleRollPressed();
@@ -79,6 +85,7 @@ private:
 	// 刀の位置: 0＝鞘の中、1＝手の中。抜く・納めるあいだの途中の値。
 	float KatanaBlend = 0.f;
 	uint64 KatanaBlendFrame = 0;
+	const FZankaSkeleton* BodyRig = nullptr;
 	FTransform SayaRestHips = FTransform::Identity;
 	bool bSayaRestHips = false;
 	FTransform SayaWorld() const;

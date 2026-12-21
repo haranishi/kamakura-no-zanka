@@ -2,6 +2,7 @@
 
 #include "Zanka.h"
 #include "ZankaCharacter.h"
+#include "ZankaCombatComponent.h"
 #include "ZankaInputSetup.h"
 #include "ZankaMotionMath.h"
 #include "ZankaSettings.h"
@@ -33,6 +34,10 @@ void AZankaPlayerController::SetupInputComponent()
 	Enhanced->BindActionValue(Actions->Crouch);
 	Enhanced->BindActionValue(Actions->Roll);
 	Enhanced->BindActionValue(Actions->Attack);
+	Enhanced->BindActionValue(Actions->Thrust);
+	Enhanced->BindActionValue(Actions->Heavy);
+	Enhanced->BindActionValue(Actions->Guard);
+	Enhanced->BindActionValue(Actions->LockOn);
 	Enhanced->BindActionValue(Actions->Interact);
 	Enhanced->BindActionValue(Actions->Pause);
 }
@@ -91,6 +96,10 @@ void AZankaPlayerController::PostProcessInput(const float DeltaTime, const bool 
 	const bool bPause = Pressed(Actions->Pause, bPauseDown);
 	const bool bCrouch = Pressed(Actions->Crouch, bCrouchDown);
 	const bool bAttack = Pressed(Actions->Attack, bAttackDown);
+	const bool bThrust = Pressed(Actions->Thrust, bThrustDown);
+	const bool bHeavy = Pressed(Actions->Heavy, bHeavyDown);
+	const bool bLockOn = Pressed(Actions->LockOn, bLockOnDown);
+	const bool bGuard = Enhanced->GetBoundActionValue(Actions->Guard).Get<bool>();
 	const bool bRoll = Pressed(Actions->Roll, bRollDown);
 	const bool bInteract = Pressed(Actions->Interact, bInteractDown);
 	AZankaCharacter* Hero = Cast<AZankaCharacter>(GetPawn());
@@ -117,6 +126,7 @@ void AZankaPlayerController::PostProcessInput(const float DeltaTime, const bool 
 	const bool bLocked = bGamePaused || bPause || bUiOpen || Hero->IsInputLocked();
 	bBlockMove = (bLocked || bBlockMove) && !Move.IsNearlyZero();
 	bBlockRun = (bLocked || bBlockRun) && bRun;
+	bBlockGuard = (bLocked || bBlockGuard) && bGuard;
 	const FVector2D RightStick(GetInputAnalogKeyState(EKeys::Gamepad_RightX), GetInputAnalogKeyState(EKeys::Gamepad_RightY));
 	bBlockLook = (bLocked || bBlockLook) && RightStick.SizeSquared() > FMath::Square(S.PadDeadZone);
 	if (bLocked)
@@ -132,7 +142,8 @@ void AZankaPlayerController::PostProcessInput(const float DeltaTime, const bool 
 		Hero->StopInput(!Hero->GetCharacterMovement()->IsFalling());
 		return;
 	}
-	const bool bBot = AZankaWalkBot::IsDriving(Hero);
+	const bool bCombatBot = Hero->Combat->IsDriven();
+	const bool bBot = bCombatBot || AZankaWalkBot::IsDriving(Hero);
 	FRotator View = GetControlRotation();
 	if (!bBlockLook && !Look.IsNearlyZero())
 	{
@@ -149,11 +160,17 @@ void AZankaPlayerController::PostProcessInput(const float DeltaTime, const bool 
 			View.Yaw = FZankaMotionMath::TurnToward(View.Yaw, Hero->GetActorRotation().Yaw, S.RecenterRateDegS, DeltaTime);
 		}
 	}
+	Hero->Combat->UpdateView(View, bLockOn && !bBot, DeltaTime);
 	SetControlRotation(View);
-	if (Hero->IsRolling()) return;
+	if (Hero->IsRolling() || bCombatBot) return;
 	const FVector Direction = bBot || bBlockMove ? FVector::ZeroVector
 		: FRotator(0, View.Yaw, 0).RotateVector(FVector(Move.Y, Move.X, 0));
-	Hero->PrepareSwordInput(Direction, bAttack, bRoll, DeltaTime);
+	if (Hero->Combat->Enabled() && !bRoll)
+	{
+		Hero->Combat->Guard(bGuard && !bBlockGuard, Direction);
+		if (bThrust || bHeavy) Hero->Combat->Attack(bThrust ? TEXT("Sword_Dash") : TEXT("Sword_Attack"), Direction);
+	}
+	Hero->PrepareSwordInput(Direction, bAttack && !bThrust && !bHeavy, bRoll, DeltaTime);
 	if (!bBot && !Direction.IsNearlyZero())
 	{
 		const bool bKeyboard = IsInputKeyDown(EKeys::W) || IsInputKeyDown(EKeys::A) || IsInputKeyDown(EKeys::S)
@@ -167,7 +184,7 @@ void AZankaPlayerController::PostProcessInput(const float DeltaTime, const bool 
 	}
 	// 同じフレームの移動入力が確定してから、転がる向きを決める。
 	if (bRoll) Hero->OnRollPressed.Broadcast();
-	if (bCrouch && !Hero->IsRolling() && !Hero->IsCutting())
+	if (bCrouch && !Hero->IsRolling() && !Hero->IsCutting() && !Hero->Combat->Busy())
 	{
 		if (Hero->GetCharacterMovement()->bWantsToCrouch) Hero->UnCrouch();
 		else Hero->Crouch();

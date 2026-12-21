@@ -30,6 +30,60 @@ struct UZankaUi::FImpl
 	TSharedPtr<SOverlay> Root;
 	TSharedPtr<STextBlock> Objective;
 	TSharedPtr<STextBlock> Prompt;
+	struct FHealth
+	{
+		TSharedPtr<SBox> Row;
+		TSharedPtr<SBox> Fill;
+		TSharedPtr<STextBlock> Value;
+		int32 Current = -1;
+		int32 Limit = 0;
+
+		TSharedRef<SWidget> Build(const TCHAR* Name, FLinearColor Color)
+		{
+			using namespace ZankaWidgets;
+			Value = Label(FText::GetEmpty(), 15);
+			SAssignNew(Row, SBox).Visibility(EVisibility::Collapsed)
+			[
+				Panel(SNew(SVerticalBox)
+					+ SVerticalBox::Slot().AutoHeight()
+					[
+						SNew(SHorizontalBox)
+						+ SHorizontalBox::Slot().FillWidth(1.f)[Label(FText::FromString(Name), 15)]
+						+ SHorizontalBox::Slot().AutoWidth()[Value.ToSharedRef()]
+					]
+					+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 4.f, 0.f, 0.f)
+					[
+						SNew(SBox).WidthOverride(232.f).HeightOverride(7.f)
+						[
+							SNew(SBorder).BorderImage(FCoreStyle::Get().GetBrush(TEXT("WhiteBrush")))
+							.BorderBackgroundColor(Edge()).Padding(0.f).HAlign(HAlign_Left)
+							[
+								SAssignNew(Fill, SBox)
+								[
+									SNew(SBorder).BorderImage(FCoreStyle::Get().GetBrush(TEXT("WhiteBrush")))
+									.BorderBackgroundColor(Color).Padding(0.f)
+								]
+							]
+						]
+					], 264.f, FMargin(14.f, 9.f))
+			];
+			return Row.ToSharedRef();
+		}
+
+		void Update(int32 HP, int32 Max)
+		{
+			if (Current == HP && Limit == Max) return;
+			Current = HP;
+			Limit = Max;
+			const bool bVisible = HP >= 0 && Max > 0;
+			Row->SetVisibility(bVisible ? EVisibility::HitTestInvisible : EVisibility::Collapsed);
+			if (!bVisible) return;
+			Value->SetText(FText::FromString(FString::Printf(TEXT("%d / %d"), HP, Max)));
+			Fill->SetWidthOverride(232.f * FMath::Clamp(float(HP) / Max, 0.f, 1.f));
+		}
+	};
+	FHealth PlayerHealth;
+	FHealth EnemyHealth;
 	TSharedPtr<SZankaTimedPanel> Caption;
 	TSharedPtr<SBox> Dialogue;
 	TSharedPtr<SBox> BannerSlot;
@@ -122,6 +176,10 @@ struct UZankaUi::FImpl
 		// 下端から会話の実際の高さだけ字幕と促しを押し上げる。
 		TSharedRef<SWidget> Hud = Fit(
 			SNew(SOverlay)
+			+ SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Bottom).Padding(44.f, 32.f)
+			[PlayerHealth.Build(TEXT("体力"), Paper())]
+			+ SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Top).Padding(44.f, 32.f)
+			[EnemyHealth.Build(TEXT("敵"), Accent())]
 			+ SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Top).Padding(44.f, 32.f)
 			[
 				SNew(SBox).MaxDesiredWidth(640.f)[Objective.ToSharedRef()]
@@ -264,6 +322,15 @@ void UZankaUi::SetObjective(const FText& Text)
 	{
 		View->Objective->SetText(Text);
 		View->Objective->SetVisibility(Text.IsEmpty() ? EVisibility::Collapsed : EVisibility::HitTestInvisible);
+	}
+}
+
+void UZankaUi::SetHealth(int32 HeroHP, int32 HeroMax, int32 TargetHP, int32 TargetMax)
+{
+	if (FImpl* View = FImpl::Get(*this))
+	{
+		View->PlayerHealth.Update(HeroHP, HeroMax);
+		View->EnemyHealth.Update(TargetHP, TargetMax);
 	}
 }
 
