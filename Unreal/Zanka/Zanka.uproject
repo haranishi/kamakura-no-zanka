@@ -24,6 +24,7 @@
 		{ "Name": "PythonScriptPlugin", "Enabled": true },
 		{ "Name": "EditorScriptingUtilities", "Enabled": true },
 		{ "Name": "ModelContextProtocol", "Enabled": true },
-		{ "Name": "AllToolsets", "Enabled": true }
+		{ "Name": "AllToolsets", "Enabled": true },
+		{ "Name": "AndroidFileServer", "Enabled": false }
 	]
 }
