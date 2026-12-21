@@ -94,4 +94,56 @@ bool FZankaLeanSmooth::RunTest(const FString& Parameters)
 	TestEqual(TEXT("平滑時間 0 は即座"), FZankaLeanMath::SmoothDamp(3.f, 10.f, V, 0.f, Dt), 10.f);
 	return true;
 }
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FZankaFovKickTest, "Zanka.Lean.FovKick",
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
+bool FZankaFovKickTest::RunTest(const FString&)
+{
+	TestEqual(TEXT("止まっていれば広げない"), FZankaLeanMath::FovKick(0.f, 380.f, 5.f), 0.f);
+	TestEqual(TEXT("歩き（走りの 35%）以下は広げない"), FZankaLeanMath::FovKick(130.f, 380.f, 5.f), 0.f);
+	TestEqual(TEXT("走りの速さで最大"), FZankaLeanMath::FovKick(380.f, 380.f, 5.f), 5.f);
+	TestEqual(TEXT("走りより速くても最大を越えない"), FZankaLeanMath::FovKick(900.f, 380.f, 5.f), 5.f);
+	float Last = 0.f;
+	bool bMonotonic = true;
+	for (int32 I = 0; I <= 40; ++I)
+	{
+		const float Kick = FZankaLeanMath::FovKick(380.f * I / 40.f, 380.f, 5.f);
+		bMonotonic = bMonotonic && Kick >= Last - 1.0e-5f;
+		Last = Kick;
+	}
+	TestTrue(TEXT("速さに対して増えるだけ"), bMonotonic);
+	TestEqual(TEXT("設定が 0 なら無効"), FZankaLeanMath::FovKick(380.f, 380.f, 0.f), 0.f);
+	TestEqual(TEXT("負の設定は 0"), FZankaLeanMath::FovKick(380.f, 380.f, -3.f), 0.f);
+	TestEqual(TEXT("走りの速さが 0 でも有限"), FZankaLeanMath::FovKick(380.f, 0.f, 5.f), 0.f);
+	TestEqual(TEXT("数でない速さは 0"), FZankaLeanMath::FovKick(std::numeric_limits<float>::quiet_NaN(), 380.f, 5.f), 0.f);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FZankaBendLimitTest, "Zanka.Lean.BendLimit",
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
+bool FZankaBendLimitTest::RunTest(const FString&)
+{
+	TestEqual(TEXT("膝より十分浅ければ戻さない"), FZankaLeanMath::BendLimit(20.f, 32.f, .3f), 0.f);
+	TestEqual(TEXT("膝の手前でも戻さない（立ち姿・走りの前傾）"), FZankaLeanMath::BendLimit(24.f, 32.f, .3f), 0.f);
+	TestEqual(TEXT("膝から十分深ければ超えた分の 70% を戻す"), FZankaLeanMath::BendLimit(64.f, 32.f, .3f), (64.f - 32.f) * .7f, .0001f);
+	TestEqual(TEXT("圧縮 1 なら戻さない"), FZankaLeanMath::BendLimit(80.f, 32.f, 1.f), 0.f);
+	TestEqual(TEXT("圧縮 0 なら膝まで戻す"), FZankaLeanMath::BendLimit(80.f, 32.f, 0.f), 48.f, .0001f);
+	TestEqual(TEXT("膝が 0 なら無効"), FZankaLeanMath::BendLimit(80.f, 0.f, .3f), 0.f);
+	TestEqual(TEXT("後ろへ反る向きは戻さない"), FZankaLeanMath::BendLimit(-30.f, 32.f, .3f), 0.f);
+	TestEqual(TEXT("数でない値は 0"), FZankaLeanMath::BendLimit(std::numeric_limits<float>::quiet_NaN(), 32.f, .3f), 0.f);
+	float Last = 0.f;
+	float MaxStep = 0.f;
+	bool bMonotonic = true;
+	for (int32 I = 0; I <= 180; ++I)
+	{
+		const float Out = FZankaLeanMath::BendLimit(float(I), 32.f, .3f);
+		bMonotonic = bMonotonic && Out >= Last - 1.0e-5f;
+		MaxStep = FMath::Max(MaxStep, FMath::Abs(Out - Last));
+		Last = Out;
+	}
+	TestTrue(TEXT("深くなるほど戻す量は増えるだけ"), bMonotonic);
+	TestTrue(TEXT("1 度の変化で戻す量が飛ばない（傾きの上限 0.7 度以内）"), MaxStep <= .7f + 1.0e-4f);
+	return true;
+}
+
 #endif

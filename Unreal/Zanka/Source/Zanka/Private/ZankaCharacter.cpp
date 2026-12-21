@@ -3,6 +3,7 @@
 #include "Zanka.h"
 #include "ZankaAnimInstance.h"
 #include "ZankaInteractable.h"
+#include "ZankaLeanMath.h"
 #include "ZankaLocomotionComponent.h"
 #include "ZankaMotionMath.h"
 #include "ZankaSafeReturnComponent.h"
@@ -41,6 +42,12 @@ AZankaCharacter::AZankaCharacter()
 	Katana->SetGenerateOverlapEvents(false);
 	Katana->SetCastShadow(true);
 	Katana->SetVisibility(false);
+	Saya = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("Saya"));
+	Saya->SetupAttachment(GetRootComponent());
+	Saya->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	Saya->SetGenerateOverlapEvents(false);
+	Saya->SetCastShadow(true);
+	Saya->SetVisibility(false);
 
 	CameraBoom = CreateDefaultSubobject<USpringArmComponent>(TEXT("CameraBoom"));
 	CameraBoom->SetupAttachment(GetRootComponent());
@@ -305,6 +312,14 @@ void AZankaCharacter::Tick(float DeltaSeconds)
 	else if (Roll.Advance(DeltaSeconds)) EndRoll(false);
 	AdvanceSword(DeltaSeconds);
 	if (bInputLocked) StopInput(false);
+	if (IsLocallyControlled() && FollowCamera && DeltaSeconds > 0.f)
+	{
+		// 走るほど画角を少し広げる。止まる・斬る・会話の間は元へなめらかに戻る（急に変えると画面が揺れて見える）。
+		const UZankaSettings& S = *UZankaSettings::Get();
+		const float Goal = FZankaLeanMath::FovKick(GetVelocity().Size2D(), S.RunSpeedCm, S.RunFovKickDeg);
+		FovKickDeg = FZankaLeanMath::SmoothDamp(FovKickDeg, Goal, FovKickVelocity, .35f, DeltaSeconds);
+		FollowCamera->SetFieldOfView(S.HorizontalFovDeg + FovKickDeg);
+	}
 	if (IsLocallyControlled() && GEngine && CVarZankaHud.GetValueOnGameThread() != 0)
 	{
 		const double Distance = FVector::Distance(CameraBoom->GetComponentLocation(), FollowCamera->GetComponentLocation());

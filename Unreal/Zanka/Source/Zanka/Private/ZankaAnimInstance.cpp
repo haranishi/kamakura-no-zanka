@@ -100,24 +100,25 @@ bool ApplyZankaFeet(FPoseContext& Output, const ZankaFootIk::FInput& Input, Zank
 }
 
 // 背骨から首・頭へ、傾きを配る比率。首と頭は逆向きに戻して、頭を水平・正面寄りに保つ（目線は走っても揺れにくい）。
+// Limit は、前への折れを戻すときの配り方（背骨だけで戻し、首と頭は背骨についていく）。
 struct FZankaLeanBone
 {
 	const TCHAR* Name;
-	float Pitch, Roll, Twist, Lead;
+	float Pitch, Roll, Twist, Lead, Limit;
 };
 constexpr FZankaLeanBone ZankaLeanChain[] = {
-	{TEXT("Spine02"), .30f, .30f, .30f, 0.f},
-	{TEXT("Spine01"), .35f, .35f, .35f, 0.f},
-	{TEXT("Spine"), .35f, .35f, .35f, 0.f},
-	{TEXT("neck"), -.35f, -.45f, -.45f, .35f},
-	{TEXT("Head"), -.40f, -.45f, -.45f, .65f},
+	{TEXT("Spine02"), .30f, .30f, .30f, 0.f, .30f},
+	{TEXT("Spine01"), .35f, .35f, .35f, 0.f, .35f},
+	{TEXT("Spine"), .35f, .35f, .35f, 0.f, .35f},
+	{TEXT("neck"), -.35f, -.45f, -.45f, .35f, 0.f},
+	{TEXT("Head"), -.40f, -.45f, -.45f, .65f, 0.f},
 };
 
 // 体の座標系（X が前・Y が右・Z が上）で骨を回す。親の回転を挟んで局所の回転へ直し、子は動かさず親について行かせる。
 // 前へ倒す = Y 軸まわりの正、右へ倒す = X 軸まわりの負、右を向く = Z 軸まわりの正（UE の左手系）。
-bool ApplyZankaLean(FPoseContext& Output, const FZankaLean& Lean, float Weight, float AxisYawDeg)
+bool ApplyZankaLean(FPoseContext& Output, const FZankaLean& Lean, float Weight, float AxisYawDeg, float BendKneeDeg, float BendCompress)
 {
-	if (Weight <= 0.f || Output.Pose.GetNumBones() == 0) return false;
+	if ((Weight <= 0.f && BendKneeDeg <= 0.f) || Output.Pose.GetNumBones() == 0) return false;
 	const FBoneContainer& Bones = Output.Pose.GetBoneContainer();
 	const FCompactPoseBoneIndex Root = ZankaPoseIndex(Bones, ZankaHipsName);
 	if (Root.GetInt() != 0) return false;
@@ -138,12 +139,30 @@ bool ApplyZankaLean(FPoseContext& Output, const FZankaLean& Lean, float Weight, 
 	const FQuat Frame(FVector::ZAxisVector, FMath::DegreesToRadians(AxisYawDeg));
 	const FVector ForwardAxis = Frame.RotateVector(FVector::XAxisVector);
 	const FVector RightAxis = Frame.RotateVector(FVector::YAxisVector);
+	// 斬りのあとに背中が深く折れる（お辞儀のように見える）のを、深すぎる分だけ背骨で戻す。
+	// 腰から頭へのベクトルが真上から前へ何度倒れているかを、傾きを足す前の姿勢で測る。
+	float LimitRad = 0.f;
+	if (BendKneeDeg > 0.f)
+	{
+		FQuat Cs = FQuat(Output.Pose[Root].GetRotation());
+		FVector Pos = FVector(Output.Pose[Root].GetTranslation());
+		const FVector HipsPos = Pos;
+		for (int32 I = 0; I < Count; ++I)
+		{
+			const auto& Bone = Output.Pose[Indices[I]];
+			Pos += Cs.RotateVector(FVector(Bone.GetTranslation()));
+			Cs = Cs * FQuat(Bone.GetRotation());
+		}
+		const FVector Up = Pos - HipsPos;
+		const float BendDeg = FMath::RadiansToDegrees(FMath::Atan2(FVector::DotProduct(Up, ForwardAxis), Up.Z));
+		LimitRad = FMath::DegreesToRadians(FZankaLeanMath::BendLimit(BendDeg, BendKneeDeg, BendCompress));
+	}
 	for (int32 I = 0; I < Count; ++I)
 	{
 		const FZankaLeanBone& B = ZankaLeanChain[I];
 		const FQuat Delta = FQuat(FVector::ZAxisVector, W * (Lean.TwistDeg * B.Twist + Lean.LeadDeg * B.Lead))
 			* FQuat(ForwardAxis, -W * Lean.RollDeg * B.Roll)
-			* FQuat(RightAxis, W * Lean.PitchDeg * B.Pitch);
+			* FQuat(RightAxis, W * Lean.PitchDeg * B.Pitch - LimitRad * B.Limit);
 		auto& Bone = Output.Pose[Indices[I]];
 		const FQuat Local = FQuat(Bone.GetRotation());
 		FQuat NewLocal = ParentCs.Inverse() * Delta * ParentCs * Local;
@@ -179,7 +198,7 @@ struct FZankaAnimProxy final : FAnimInstanceProxy
 	{
 		Slot.Evaluate_AnyThread(Output);
 		// 走り・曲がりの傾きは、足の補正より前に上半身へ載せる（足の接地には関わらない）。
-		if (!bLockHorizontal) ApplyZankaLean(Output, Lean, LeanWeight, LeanAxisYawDeg);
+		if (!bLockHorizontal) ApplyZankaLean(Output, Lean, LeanWeight, LeanAxisYawDeg, BendKneeDeg, BendCompress);
 		// Roll_Dodge の親骨 Hips は約 360 cm 進む。カプセルと二重に進まないよう、
 		// 前転の回転と上下動だけを残す。通常の歩きや刀の動きには適用しない。
 		if (bLockHorizontal && Output.Pose.GetNumBones() > 0)
@@ -207,6 +226,8 @@ struct FZankaAnimProxy final : FAnimInstanceProxy
 	FZankaLean Lean;
 	float LeanWeight = 0.f;
 	float LeanAxisYawDeg = 0.f;
+	float BendKneeDeg = 0.f;
+	float BendCompress = .3f;
 	ZankaFootIk::FInput FootInput;
 	ZankaFootIk::FState FootState;
 };
@@ -301,6 +322,8 @@ void UZankaAnimInstance::NativeUpdateAnimation(float DeltaSeconds)
 		Proxy.LeanWeight = LeanWeight * FMath::Clamp(Settings.LeanScale, 0.f, 2.f);
 		// 体の座標系の「前」は、体を人物の向きに合わせる回転（BodyYawOffsetDeg）の逆。既定の 0 度なら +X。
 		Proxy.LeanAxisYawDeg = Mesh ? -Mesh->GetRelativeRotation().Yaw : 0.f;
+		Proxy.BendKneeDeg = Settings.BendLimitKneeDeg;
+		Proxy.BendCompress = Settings.BendLimitCompress;
 	}
 	Feet.DeltaSeconds = FMath::IsFinite(DeltaSeconds) && DeltaSeconds > 0.f ? DeltaSeconds : 0.;
 	// 前転中だけは開始コマから腰の水平固定を優先する。

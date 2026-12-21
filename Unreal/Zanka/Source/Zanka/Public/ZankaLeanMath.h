@@ -36,4 +36,9 @@ struct ZANKA_API FZankaLeanMath
 	static FZankaLean Target(float SpeedCm, float ForwardAccelCmS2, float YawRateDegS, const FZankaLeanTuning& T);
 	// 臨界減衰のなめらかな追従。目標を行き過ぎず、速度も連続する。SmoothTimeS が 0 以下なら目標へ即座に。
 	static float SmoothDamp(float Current, float Target, float& Velocity, float SmoothTimeS, float Dt);
+	// 体の前への折れ（腰から頭への向きと真上のなす角・度）が膝（KneeDeg）を越えたぶんのうち、背骨で戻す量（度）。
+	// 越えた分の (1 - Compress) を戻す。膝のまわり（±8 度）はなめらかにつなぐ。KneeDeg が 0 以下なら 0。
+	static float BendLimit(float BendDeg, float KneeDeg, float Compress);
+	// 走りで広げる画角の分（度）。歩き程度（走りの 35%）以下は 0、走りの速さで最大、その間は滑らかに増える。
+	static float FovKick(float SpeedCm, float RunSpeedCm, float MaxKickDeg);
 };

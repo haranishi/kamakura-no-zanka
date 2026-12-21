@@ -25,6 +25,18 @@ void AZankaCharacter::LoadSword()
 	CutAClip = Load(S.SwordCutA);
 	CutBClip = Load(S.SwordCutB);
 	Katana->SetStaticMesh(S.KatanaMesh.LoadSynchronous());
+	Saya->SetStaticMesh(S.SayaMesh.IsNull() ? nullptr : S.SayaMesh.LoadSynchronous());
+	bSayaRestHips = false;
+	if (Body)
+	{
+		const FReferenceSkeleton& Ref = Body->GetRefSkeleton();
+		const int32 Hips = Ref.FindBoneIndex(TEXT("Hips"));
+		if (Hips != INDEX_NONE && Ref.GetParentIndex(Hips) == INDEX_NONE)
+		{
+			SayaRestHips = Ref.GetRefBonePose()[Hips];
+			bSayaRestHips = true;
+		}
+	}
 	if (auto* Anim = Cast<UZankaAnimInstance>(GetMesh()->GetAnimInstance())) Anim->SetGuardClip(GuardClip);
 }
 
@@ -130,17 +142,66 @@ void AZankaCharacter::AdvanceSword(float Dt)
 	if (bIsCrouched || GetCharacterMovement()->bWantsToCrouch) Sword.GuardLeft = 0.;
 }
 
+// 鞘の世界での位置。口の位置と向きを、安静時の体の座標系で決め、腰の骨の動き（安静時からの差）だけを追わせる。
+FTransform AZankaCharacter::SayaWorld() const
+{
+	const UZankaSettings& S = *UZankaSettings::Get();
+	USkeletalMeshComponent* Body = GetMesh();
+	// 刀身は鞘の局所の -Y 向き（刀と同じ軸の約束）。口から鐺へ、後ろ・下・やや外（左）へ。
+	const float Down = FMath::DegreesToRadians(S.SayaDownDeg);
+	const float Out = FMath::DegreesToRadians(S.SayaOutDeg);
+	const FVector Blade(-FMath::Cos(Down) * FMath::Cos(Out), -FMath::Cos(Down) * FMath::Sin(Out), -FMath::Sin(Down));
+	// 峰（局所の +Z）は下向き。刃は上（刃を上にして差す）。
+	const FVector Spine = FVector::VectorPlaneProject(-FVector::UpVector, Blade).GetSafeNormal();
+	const FTransform Desired(FRotationMatrix::MakeFromYZ(-Blade, Spine).ToQuat(), S.SayaMouthCm);
+	const FTransform HipsNow = bSayaRestHips ? Body->GetSocketTransform(TEXT("Hips"), RTS_Component) : SayaRestHips;
+	return Desired * SayaRestHips.Inverse() * HipsNow * Body->GetComponentTransform();
+}
+
 void AZankaCharacter::UpdateKatana()
 {
 	const int32 Contact = PendingContact;
 	PendingContact = INDEX_NONE;
-	if (!Sword.Cutting() && !Sword.Guarding() && Contact == INDEX_NONE)
+	const auto& S = *UZankaSettings::Get();
+	USkeletalMeshComponent* Body = GetMesh();
+	const bool bDrawn = Sword.Cutting() || Sword.Guarding() || Contact != INDEX_NONE;
+	const bool bHasSaya = Saya && Saya->GetStaticMesh() && bSayaRestHips;
+	// 鞘が無いときは従来どおり、構えの間だけ手に出す。
+	if (bHasSaya)
 	{
-		Katana->SetVisibility(false);
+		const float Dt = GetWorld() ? GetWorld()->GetDeltaSeconds() : 0.f;
+		KatanaBlend = FMath::FInterpConstantTo(KatanaBlend, bDrawn ? 1.f : 0.f, Dt, 1.f / (bDrawn ? S.DrawS : S.SheatheS));
+	}
+	else
+	{
+		KatanaBlend = bDrawn ? 1.f : 0.f;
+	}
+	FTransform Sheathed = FTransform::Identity;
+	if (bHasSaya)
+	{
+		const FTransform SayaPose = SayaWorld();
+		Saya->SetWorldTransform(SayaPose);
+		Saya->SetVisibility(true);
+		// 刀は鞘の口に鍔が当たる位置まで納める（刀の座標では +Y が柄頭側。刀身は -Y）。
+		Sheathed = FTransform(FQuat::Identity, FVector(0., S.KatanaInSayaCm, 0.)) * SayaPose;
+	}
+	else if (Saya)
+	{
+		Saya->SetVisibility(false);
+	}
+	if (KatanaBlend <= 0.f)
+	{
+		if (bHasSaya)
+		{
+			Katana->SetWorldTransform(Sheathed);
+			Katana->SetVisibility(true);
+		}
+		else
+		{
+			Katana->SetVisibility(false);
+		}
 		return;
 	}
-	USkeletalMeshComponent* Body = GetMesh();
-	const auto& S = *UZankaSettings::Get();
 	auto Palm = [Body, &S](FName Hand, FName Arm)
 	{
 		const FVector Wrist = Body->GetSocketLocation(Hand);
@@ -161,8 +222,17 @@ void AZankaCharacter::UpdateKatana()
 	FVector Spine = FVector::VectorPlaneProject(Reference, Dir).GetSafeNormal();
 	if (Spine.IsNearlyZero()) Spine = FVector::VectorPlaneProject(FVector::UpVector, Dir).GetSafeNormal();
 	const FTransform Pose(FRotationMatrix::MakeFromYZ(-Dir, Spine).ToQuat(), Origin);
-	Katana->SetWorldTransform(Pose);
-	Katana->SetVisibility(Sword.Cutting() || Sword.Guarding());
+	FTransform Shown = Pose;
+	if (KatanaBlend < 1.f && bHasSaya)
+	{
+		// 抜くときは鞘の口から刀身が出てから手へ振る。位置は後半で急ぎ、向きは前半から回す。
+		const float Alpha = FMath::SmoothStep(0.f, 1.f, KatanaBlend);
+		const float Slide = FMath::Pow(Alpha, 1.5f);
+		Shown.SetLocation(FMath::Lerp(Sheathed.GetLocation(), Pose.GetLocation(), Slide));
+		Shown.SetRotation(FQuat::Slerp(Sheathed.GetRotation(), Pose.GetRotation(), Alpha).GetNormalized());
+	}
+	Katana->SetWorldTransform(Shown);
+	Katana->SetVisibility(true);
 	if (Contact == INDEX_NONE) return;
 
 	// katana_manifest.json の露出長は約70cm、切先の反りは約6cm。UE では刀身が -Y。

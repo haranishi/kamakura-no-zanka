@@ -22,11 +22,14 @@
 | 人物動作（CMU モーションキャプチャ） | 2 | CMU Mocap（7体×2種=14本） | ゲーム同梱可・単体転売不可 | いいえ | **必要（CMU謝辞）** | はい | 確認済み | `Unreal/provenance/characters_web_dist.json`, `NOTICE.md`, `Unreal/Evidence/tmp/import_characters_result.json` |
 | 人物動作（主人公の CMU 作り直し・2026-12-21） | 2 | CMU Mocap 07_07・02_03・09_08（歩き・ジョグ・走り・屈み歩き）と 02_07（刀の構え・斬り2種・受け）、待機の腕は 07_07 の一コマ。出所の試行番号を記録済み | ゲーム同梱可・単体転売不可 | いいえ | **必要（CMU謝辞）** | はい | 確認済み | `Unreal/provenance/motion/*.json`, `tools/blender/cmu_to_hero.py`, `tools/blender/cmu_sword_to_hero.py` |
 | 自作の小道具（Blender 手続き生成） | 1 | 刀 `SM_Katana`（外部素材なし） | 作者帰属（商用可） | いいえ | 不要 | はい | 確認済み | `Unreal/Assets/Authored/props/katana_manifest.json`, `Unreal/Studio/blender/katana.py` |
+| 自作の小道具（Blender 手続き生成） | 1 | 鞘 `SM_Saya`（外部素材なし） | 作者帰属（商用可） | いいえ | 不要 | はい | 確認済み | `Unreal/Assets/Authored/props/saya_manifest.json`, `Unreal/Studio/blender/saya.py` |
 | 人物動作（Web版由来・Meshy動作系） | 7 | Meshy 動作庫／Text to Motion | 不明（未確認） | 不明 | 不明 | 3 はい／4 不明 | **要確認** | `Unreal/provenance/characters_web_dist.json`, `NOTICE.md`, `tools/measure-clip-provenance.mjs` |
 | 人物3D（Meshy 1127由来） | 7 | Meshy API（2026-11-27） | 有料契約と記載・証跡外置 | **はい** | 不明 | 不明 | **要確認** | `Unreal/provenance/characters_meshy_1127.json`, `Unreal/Scripts/Blender/README.md` |
 | 人物動作（Meshy 1127由来） | 7 | 外部 `animate_v3`（出所未記録） | 不明 | 不明 | 不明 | 不明 | **要確認** | `Unreal/provenance/characters_meshy_1127.json`, `Unreal/Scripts/Blender/README.md` |
 | 地形・地図データ（外部 `KZ_WORLDS_DIR`） | 3 | 国土地理院の標高タイル（DEM5A・z15）を加工した高さ・色・8層マスク | 国土地理院コンテンツ利用規約（PDL1.0・商用可） | いいえ（手続き計算） | **必要**（出典と加工の明示） | はい | 確認済み（2026-12-21） | `Unreal/Generated/kamakura-escape/manifest.json`, `Unreal/Studio/README.md` |
 | UE 付属素材（`Engine/Content` 等） | 2 | UE 5.8 付属（基本形・雲・既定フォント） | 不明（AI未閲覧） | 不明 | 不明 | 不明 | **要確認** | `Unreal/Scripts/Editor/build_s1.py`, `build_fx.py`, `build_collision.py`, `Unreal/Zanka/Source/Zanka/Private/Ui/ZankaWidgets.h` |
+
+鞘 `SM_Saya` 追記後の集計は 19 グループ・148 件（確認済み 121 件、要確認 27 件）。
 
 ## 要確認 27 件の中身と確かめ方
 

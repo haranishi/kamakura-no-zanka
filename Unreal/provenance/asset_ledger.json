@@ -3082,6 +3082,31 @@
       "ai_generated": false,
       "shipped": true,
       "status": "confirmed"
+    },
+    {
+      "id": "prop_saya",
+      "group": "自作の小道具（Blender 手続き生成）",
+      "ue_path": "/Game/Zanka/Meshes/Props/SM_Saya",
+      "ue_content_patterns": [
+        "/Game/Zanka/Meshes/Props/SM_Saya",
+        "/Game/Zanka/Materials/Props/MI_Saya_*"
+      ],
+      "source": "Self-authored procedural Blender geometry (Unreal/Studio/blender/saya.py, Codex が寸法と意匠から作成。外部モデル・画像・生成 AI 画像は不使用。単色の材質のみ)",
+      "license": "Author-owned (original work)",
+      "evidence": [
+        "Unreal/Assets/Authored/props/saya_manifest.json",
+        "Unreal/Studio/blender/saya.py",
+        "Unreal/Scripts/Editor/import_saya.py",
+        "Unreal/Evidence/props/saya_side.png",
+        "Unreal/Evidence/props/saya_top.png",
+        "Unreal/Evidence/props/saya_fit.png"
+      ],
+      "notes": "左腰用の黒漆の鞘（全長 0.75 m・設計反り 1.5 cm・5,302 三角形・4 材質）。自作・商用可。SM_Katana の座標系と峰の円弧を使用。下げ緒なし。",
+      "attribution_required": false,
+      "commercial_ok": true,
+      "ai_generated": false,
+      "shipped": true,
+      "status": "confirmed"
     }
   ]
 }

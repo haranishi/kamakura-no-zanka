@@ -70,7 +70,22 @@ public:
 	UPROPERTY(Config) TSoftObjectPtr<UStaticMesh> KatanaMesh;
 	UPROPERTY(Config) float KatanaPalmForwardCm = 5.f;
 	UPROPERTY(Config) float KatanaKashiraBackCm = 3.f;
-	UPROPERTY(Config) float CombatLingerS = 2.5f;
+	// 斬り終えてから構えを保つ秒数。長いと固まって見える。
+	UPROPERTY(Config) float CombatLingerS = 1.6f;
+	// 背骨の前への折れ（腰から頭の向きと真上の角度）がこの角を越えたぶんを戻す。斬りのあとのお辞儀のような折れを抑える。0 で無効。
+	UPROPERTY(Config, meta=(ClampMin="0", ClampMax="90")) float BendLimitKneeDeg = 32.f;
+	// 越えた分のうち、戻さずに残す割合。
+	UPROPERTY(Config, meta=(ClampMin="0", ClampMax="1")) float BendLimitCompress = .3f;
+	// 腰に差す鞘。口の中心（体の座標系・安静時・cm。前 X・右 Y・上 Z）と、水平から下へ傾ける角・体の外（左）へ振る角。
+	UPROPERTY(Config) TSoftObjectPtr<UStaticMesh> SayaMesh;
+	UPROPERTY(Config) FVector SayaMouthCm = FVector(12.f, -17.f, 100.f);
+	UPROPERTY(Config) float SayaDownDeg = 27.f;
+	UPROPERTY(Config) float SayaOutDeg = 6.f;
+	// 刀を鞘に納めたとき、刀の原点（柄頭）を口の面から手前へずらす距離（cm）。
+	UPROPERTY(Config) float KatanaInSayaCm = 26.f;
+	// 抜く・納める秒数。
+	UPROPERTY(Config) float DrawS = .14f;
+	UPROPERTY(Config) float SheatheS = .4f;
 
 	UPROPERTY(Config) bool FootIk = true;
 	UPROPERTY(Config) bool FootLock = true;
@@ -117,6 +132,8 @@ public:
 	UPROPERTY(Config) float CameraDistanceCm = 320.f;
 	UPROPERTY(Config) FVector CameraShoulderOffsetCm = FVector(0, 35, 55);
 	UPROPERTY(Config) float CameraLagSpeed = 14.f;
+	// 走るほど画角を広げる量（度）。0 で無効。歩きでは小さく、走りで最大。速さの手応えを出す。
+	UPROPERTY(Config, meta=(ClampMin="0", ClampMax="15")) float RunFovKickDeg = 5.f;
 	UPROPERTY(Config) float CameraProbeRadiusCm = 14.f;
 
 	UPROPERTY(Config) FVector FallbackStartCm = FVector(0, 0, 200);

@@ -42,6 +42,11 @@ void UZankaSettings::Apply(AZankaCharacter* Character)
 	// 版が上がったら保存し、次の起動で同じ移しを繰り返さない。
 	if (MigrateSavedValues()) SaveToDisk();
 	HorizontalFovDeg = FMath::Clamp(HorizontalFovDeg, 60.f, 110.f);
+	RunFovKickDeg = FMath::Clamp(RunFovKickDeg, 0.f, 15.f);
+	BendLimitKneeDeg = FMath::Clamp(BendLimitKneeDeg, 0.f, 90.f);
+	BendLimitCompress = FMath::Clamp(BendLimitCompress, 0.f, 1.f);
+	DrawS = FMath::Max(DrawS, .04f);
+	SheatheS = FMath::Max(SheatheS, .04f);
 	PitchMinDeg = FMath::Clamp(PitchMinDeg, -89.f, 89.f);
 	PitchMaxDeg = FMath::Clamp(PitchMaxDeg, PitchMinDeg, 89.f);
 	RunStickThreshold = FMath::Clamp(RunStickThreshold, 0.f, 1.f);

@@ -50,3 +50,27 @@ float FZankaLeanMath::SmoothDamp(float Current, float Target, float& Velocity, f
 	}
 	return Result;
 }
+
+float FZankaLeanMath::FovKick(float SpeedCm, float RunSpeedCm, float MaxKickDeg)
+{
+	if (!(RunSpeedCm > 0.f) || !FMath::IsFinite(SpeedCm) || !FMath::IsFinite(MaxKickDeg)) return 0.f;
+	return FMath::Max(0.f, MaxKickDeg) * FMath::SmoothStep(.35f, 1.f, FMath::Max(0.f, SpeedCm) / RunSpeedCm);
+}
+
+float FZankaLeanMath::BendLimit(float BendDeg, float KneeDeg, float Compress)
+{
+	if (!FMath::IsFinite(BendDeg) || !FMath::IsFinite(KneeDeg) || !FMath::IsFinite(Compress) || KneeDeg <= 0.f) return 0.f;
+	constexpr float Width = 8.f;
+	const float Over = BendDeg - KneeDeg;
+	float Excess = 0.f;
+	if (Over >= Width)
+	{
+		Excess = Over;
+	}
+	else if (Over > -Width)
+	{
+		const float X = Over + Width;
+		Excess = X * X / (4.f * Width);
+	}
+	return Excess * (1.f - FMath::Clamp(Compress, 0.f, 1.f));
+}

@@ -41,6 +41,8 @@ public:
 	UPROPERTY(BlueprintAssignable, Category="Zanka") FZankaAttackPressed OnAttackPressed;
 	UPROPERTY(BlueprintAssignable, Category="Zanka") FZankaSwordContact OnSwordContact;
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Zanka") TObjectPtr<UStaticMeshComponent> Katana;
+	// 左腰の鞘。刀は納めているあいだここにあり、斬りの始まりで手へ抜き、構えが解けると納める。
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Zanka") TObjectPtr<UStaticMeshComponent> Saya;
 	UPROPERTY(BlueprintAssignable, Category="Zanka") FZankaInteractPressed OnInteractPressed;
 
 	void ApplyTuning();
@@ -74,6 +76,14 @@ private:
 	float YawVelDegS = 0.f;
 	// 体を進行方向へ向けている状態。入るときは速め、出るときは遅めの閾値にして、境目でちらつかせない。
 	bool bFacingVelocity = false;
+	// 刀の位置: 0＝鞘の中、1＝手の中。抜く・納めるあいだの途中の値。
+	float KatanaBlend = 0.f;
+	FTransform SayaRestHips = FTransform::Identity;
+	bool bSayaRestHips = false;
+	FTransform SayaWorld() const;
+	// 走りで広げた画角の分（度）と、その変化の速さ。
+	float FovKickDeg = 0.f;
+	float FovKickVelocity = 0.f;
 
 	UFUNCTION() void HandleAttackPressed();
 	void StartCut();
