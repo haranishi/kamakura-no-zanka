@@ -1543,7 +1543,7 @@
         "Unreal/Assets/Procedural/FX/T_SmokeLattice.tga"
       ],
       "status": "confirmed",
-      "notes": "M_Smoke 用の手続きノイズ格子（乱数シード 1333 で生成）。"
+      "notes": "M_Smoke と M_Flame が共有するノイズ格子。乱数シード 1333 から生成する。"
     },
     {
       "id": "authored_mat_landscape",
@@ -1605,16 +1605,18 @@
       "ue_path": "/Game/Zanka/Materials/M_Smoke",
       "ue_content_patterns": [
         "/Game/Zanka/Materials/M_Smoke",
-        "/Game/Zanka/Materials/FX/MI_Smoke_*"
+        "/Game/Zanka/Materials/FX/MI_Smoke_*",
+        "/Game/Zanka/Meshes/FX/SM_SmokeHull"
       ],
-      "source": "Self-authored procedural noise UE Material & 4 instances (Unreal/Scripts/Editor/build_fx.py)",
+      "source": "Original procedural volume shader, material instances and tapered mesh generated with Geometry Script",
       "license": "Author-owned (original work)",
       "attribution_required": false,
       "commercial_ok": true,
       "ai_generated": false,
       "shipped": true,
       "evidence": [
-        "Unreal/Scripts/Editor/build_fx.py"
+        "Unreal/Scripts/Editor/build_fx.py",
+        "Unreal/Scripts/Editor/smoke_volume.hlsl"
       ],
       "status": "confirmed"
     },
@@ -1623,9 +1625,10 @@
       "group": "自作材質・草設定・物語・検証資産",
       "ue_path": "/Game/Zanka/Materials/M_Flame",
       "ue_content_patterns": [
-        "/Game/Zanka/Materials/M_Flame"
+        "/Game/Zanka/Materials/M_Flame",
+        "/Game/Zanka/Meshes/FX/SM_FlameParticles_24"
       ],
-      "source": "Self-authored procedural noise UE Material (Unreal/Scripts/Editor/build_fx.py)",
+      "source": "Original procedural particle material and billboard mesh generated with Geometry Script",
       "license": "Author-owned (original work)",
       "attribution_required": false,
       "commercial_ok": true,
@@ -2560,7 +2563,6 @@
       "shipped": "unknown",
       "evidence": [
         "Unreal/Scripts/Editor/build_s1.py",
-        "Unreal/Scripts/Editor/build_fx.py",
         "Unreal/Scripts/Editor/build_collision.py",
         "Unreal/Evidence/tmp/audit_perf_content.json"
       ],

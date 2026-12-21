@@ -107,7 +107,7 @@
 - [ ] 5.3 人物を写実に寄せる。Meshy（Meshy 7・高精細）で作り、顔と服の見え方を並べて確かめる。MetaHuman は Mac での可否と権利を調べてから。
   _Depends: 2.5_ _Requirements: 1.3, 6.6_
 - [ ] 5.4 火と煙を粒子（Niagara）にする。
-  進み（2026-12-21）: 煙を Codex に委任中（連続した柱・柱ごとの個体差・夕日で透ける光）。炎は煙が合格してから。
+  2026-12-21 に煙と炎を再作成し、火元4か所と光源の値が変わらないことを確認した。UE 5.8.3 の Python から Niagara に発生器を追加する操作が見つからず、煙は体積を描く材質、炎は板状の粒子を採用した。3画角の比較と再読込の結果は `Unreal/Evidence/stills/smoke_compare.jpg` と `smoke_checks.json` に残した。
   _Depends: 2.5_ _Requirements: 1.1_
 - [ ] 5.5 Windows 向けの高品質段（ハードウェアレイトレーシング）を足す。Windows 機が要る。
   _Depends: 6.1_ _Requirements: 5.5_
