@@ -42,6 +42,7 @@
 - 草の Nanite は Content の設定で Git に入らない。作り直すときは `build_plants.py` が入れ直す（`build_grass.py` は切るので、流したら散布を流し直す）。Nanite を入れ直す回は、待ち 900 秒では終わらなかったので `Tools/ue_py.sh Scripts/Editor/build_plants.py 2400` のように長めに待つ。
 - **ボットは入力の経路を通らない。** 人の入力は `ZK_NOBOT=1 ZK_EXTRA_CMDS='zanka.at 5 zanka.keyseq E:0.15 wait:0.9 W:2 where:0' Tools/story_test.sh 名前 30` のように流す（キー名は UE の名前＝`SpaceBar`、軸は `Gamepad_LeftY=0.5:2`、同時押しは `zanka.at` を2本）。マウスは `zanka.look <x> <y> <フレーム数>`。結果は `ZANKA_WHERE`。起動して十数秒は準備で重く、歩く距離が短くなるので、測るのは語りが終わってから。
 - **エンジン側の入力設定（`DefaultInput.ini`）がゲーム側の設定に二重に掛かる。** マウス感度 0.07・パッドのデッドゾーン 0.25 の既定が残っていると、回りが 14 分の 1 になりパッドが鈍る。軸の感度は 1・デッドゾーンは 0 に揃え、平滑化と視野の補正も切ってある。
+- **窓を開かない試験（本人の作業中でも流せる・約 10 秒）**: `Tools/story_headless.sh <名前>`（序幕の通しをボットで。保存の節目・`ZANKA_STORY_COMPLETED`・`ZANKA_STORY_BOT_DONE` が出れば合格。`BOT_STUCK leg=0` は前からある無害な表示）、`Tools/motion_test.sh <名前>`（足の滑り・角度・止まった後の移動。`ZANKA_MOTION_METRIC`）、`Tools/run_tests.sh Zanka`（自動試験 41 件）。どれも `-nullrhi -benchmark -fps=60` の固定刻みで、実時間より速く進む。見た目と速さは窓つき（`motion_look.sh`・`story_test.sh`・`perf_matrix.sh`）で、`Tools/when_idle.sh 5 240 <命令>` に包んで、本人の手が空いてから流す。
 - 別の UE のセッションが同じプロジェクトを使うときは `Evidence/.ue_lock/` で順番待ちになる。手で消さない。
 
 ## 守ること
