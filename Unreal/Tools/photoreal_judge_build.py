@@ -2,7 +2,7 @@
 採点は photoreal_score.py。比べに使う実写は Evidence/tmp/photoreal_eval/real_raw（社内の評価だけ・再配布しない・出どころは SOURCES.md）。"""
 import json, random, sys, os, zlib
 from PIL import Image, ImageDraw, ImageFont
-BASE = '/Volumes/Projects-4TB/development/kamakura-ue/Unreal/Evidence'
+BASE = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'Evidence')
 REAL = BASE + '/tmp/photoreal_eval/real_raw/real_%02d.jpg'
 real_ids = [1, 2, 4, 5, 6, 7, 9, 11]
 prefix, tag = sys.argv[1], sys.argv[2]

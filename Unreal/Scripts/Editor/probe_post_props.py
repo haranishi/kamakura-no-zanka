@@ -27,5 +27,7 @@ if ppv:
             vals[n] = ['ERR', None]
     out['current'] = vals
 from pathlib import Path
-Path('/Volumes/Projects-4TB/development/kamakura-ue/Unreal/Evidence/tmp/post_props.json').write_text(json.dumps(out, ensure_ascii=False, indent=1))
+out_path = Path(unreal.Paths.project_dir()) / '..' / 'Evidence' / 'tmp' / 'post_props.json'
+out_path.parent.mkdir(parents=True, exist_ok=True)
+out_path.write_text(json.dumps(out, ensure_ascii=False, indent=1))
 print('ZANKA_PY_DONE', len(names))
