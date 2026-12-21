@@ -129,13 +129,6 @@ void AZankaPlayerController::PostProcessInput(const float DeltaTime, const bool 
 		Hero->StopInput(!Hero->GetCharacterMovement()->IsFalling());
 		return;
 	}
-	if (bRoll) Hero->OnRollPressed.Broadcast();
-	if (bCrouch)
-	{
-		if (Hero->GetCharacterMovement()->bWantsToCrouch) Hero->UnCrouch();
-		else Hero->Crouch();
-	}
-
 	const bool bBot = AZankaWalkBot::IsDriving(Hero);
 	FRotator View = GetControlRotation();
 	if (!bBlockLook && !Look.IsNearlyZero())
@@ -147,21 +140,31 @@ void AZankaPlayerController::PostProcessInput(const float DeltaTime, const bool 
 	else
 	{
 		NoLookTime += DeltaTime;
-		if (S.bCameraAutoRecenter && !bBot && !bBlockMove && Move.Y > .1 && FMath::Abs(Move.X) < .1 && NoLookTime >= S.RecenterDelayS)
+		if (S.bCameraAutoRecenter && !bBot && !Hero->IsRolling() && !bBlockMove && Move.Y > .1 &&
+			FMath::Abs(Move.X) < .1 && NoLookTime >= S.RecenterDelayS)
 		{
 			View.Yaw = FZankaMotionMath::TurnToward(View.Yaw, Hero->GetActorRotation().Yaw, S.RecenterRateDegS, DeltaTime);
 		}
 	}
 	SetControlRotation(View);
-	if (bBot) return;
-	if (bBlockMove || Move.IsNearlyZero())
+	if (Hero->IsRolling()) return;
+	if (!bBot && !bBlockMove && !Move.IsNearlyZero())
+	{
+		const bool bKeyboard = IsInputKeyDown(EKeys::W) || IsInputKeyDown(EKeys::A) || IsInputKeyDown(EKeys::S)
+			|| IsInputKeyDown(EKeys::D) || IsInputKeyDown(EKeys::Up) || IsInputKeyDown(EKeys::Down)
+			|| IsInputKeyDown(EKeys::Left) || IsInputKeyDown(EKeys::Right);
+		const FVector Direction = FRotator(0, View.Yaw, 0).RotateVector(FVector(Move.Y, Move.X, 0));
+		Hero->MoveInDirection(Direction, bKeyboard ? 1.f : FMath::Min(1.0, Move.Size()), bRun && !bBlockRun, !bKeyboard, DeltaTime);
+	}
+	else if (!bBot)
 	{
 		Hero->StopInput(false);
-		return;
 	}
-	const bool bKeyboard = IsInputKeyDown(EKeys::W) || IsInputKeyDown(EKeys::A) || IsInputKeyDown(EKeys::S)
-		|| IsInputKeyDown(EKeys::D) || IsInputKeyDown(EKeys::Up) || IsInputKeyDown(EKeys::Down)
-		|| IsInputKeyDown(EKeys::Left) || IsInputKeyDown(EKeys::Right);
-	const FVector Direction = FRotator(0, View.Yaw, 0).RotateVector(FVector(Move.Y, Move.X, 0));
-	Hero->MoveInDirection(Direction, bKeyboard ? 1.f : FMath::Min(1.0, Move.Size()), bRun && !bBlockRun, !bKeyboard, DeltaTime);
+	// 同じフレームの移動入力が確定してから、転がる向きを決める。
+	if (bRoll) Hero->OnRollPressed.Broadcast();
+	if (bCrouch && !Hero->IsRolling())
+	{
+		if (Hero->GetCharacterMovement()->bWantsToCrouch) Hero->UnCrouch();
+		else Hero->Crouch();
+	}
 }

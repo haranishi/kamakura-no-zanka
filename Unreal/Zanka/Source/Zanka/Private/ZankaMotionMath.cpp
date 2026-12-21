@@ -1,5 +1,64 @@
 #include "ZankaMotionMath.h"
 
+EZankaRollDecision FZankaRollState::Check(bool bLocked, bool bGrounded, bool bHeadroom) const
+{
+	if (bLocked) return EZankaRollDecision::Locked;
+	if (IsRolling()) return EZankaRollDecision::Rolling;
+	if (Cooldown > 0.f) return EZankaRollDecision::Cooldown;
+	if (!bGrounded) return EZankaRollDecision::Airborne;
+	if (!bHeadroom) return EZankaRollDecision::NoHeadroom;
+	return EZankaRollDecision::Ready;
+}
+
+void FZankaRollState::Start(float Duration)
+{
+	Remaining = FMath::IsFinite(Duration) ? FMath::Max(0.f, Duration) : 0.f;
+}
+
+bool FZankaRollState::Advance(float Dt)
+{
+	const float Step = FMath::IsFinite(Dt) ? FMath::Max(0.f, Dt) : 0.f;
+	if (!IsRolling())
+	{
+		Cooldown = FMath::Max(0.f, Cooldown - Step);
+		return false;
+	}
+	Remaining -= Step;
+	if (Remaining > UE_KINDA_SMALL_NUMBER) return false;
+	const float Extra = FMath::Max(0.f, -Remaining);
+	Finish();
+	Cooldown = FMath::Max(0.f, Cooldown - Extra);
+	return true;
+}
+
+void FZankaRollState::Finish()
+{
+	Remaining = 0.f;
+	// 元の動きだけで 1.83 秒あるため、連打を防ぐ待ち時間は終了から数える。
+	Cooldown = .4f;
+}
+
+float FZankaMotionMath::StepCrouch(float Alpha, bool bCrouched, float Dt)
+{
+	constexpr float TransitionSeconds = .25f;
+	const float Step = FMath::Max(0.f, Dt) / TransitionSeconds;
+	return FMath::Clamp(Alpha + (bCrouched ? Step : -Step), 0.f, 1.f);
+}
+
+float FZankaMotionMath::CrouchRate(float SpeedCm, float CrouchSpeedCm, float FullRate)
+{
+	if (CrouchSpeedCm <= 0.f) return 0.f;
+	// hero.json の Cautious_Crouch_Walk_Forward.avgSpeed は 1.7062 m/s。
+	const float Rate = FullRate > 0.f ? FullRate : CrouchSpeedCm / 170.62f;
+	return Rate * FMath::Clamp(SpeedCm / CrouchSpeedCm, 0.f, 1.f);
+}
+
+float FZankaMotionMath::StrideScale(float SpeedCm, float WalkSpeedCm, float RunSpeedCm, float WalkScale, float RunScale)
+{
+	if (!(RunSpeedCm > WalkSpeedCm)) return WalkScale;
+	return FMath::Lerp(WalkScale, RunScale, FMath::Clamp((SpeedCm - WalkSpeedCm) / (RunSpeedCm - WalkSpeedCm), 0.f, 1.f));
+}
+
 float FZankaMotionMath::ApproachSpeed(float Current, float Target, float Accel, float Decel, float Dt)
 {
 	const float Step = FMath::Max(0.f, Target > Current ? Accel : Decel) * FMath::Max(0.f, Dt);

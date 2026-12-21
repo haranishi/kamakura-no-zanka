@@ -1,11 +1,13 @@
 #include "ZankaCharacter.h"
 
 #include "Zanka.h"
+#include "ZankaAnimInstance.h"
 #include "ZankaInteractable.h"
 #include "ZankaLocomotionComponent.h"
 #include "ZankaMotionMath.h"
 #include "ZankaSafeReturnComponent.h"
 #include "ZankaSettings.h"
+#include "Animation/AnimSequence.h"
 #include "Camera/CameraComponent.h"
 #include "CollisionQueryParams.h"
 #include "CollisionShape.h"
@@ -16,6 +18,7 @@
 #include "Engine/SkeletalMesh.h"
 #include "Engine/World.h"
 #include "GameFramework/CharacterMovementComponent.h"
+#include "GameFramework/RootMotionSource.h"
 #include "GameFramework/SpringArmComponent.h"
 #include "HAL/IConsoleManager.h"
 #include "Kismet/GameplayStatics.h"
@@ -27,6 +30,7 @@ AZankaCharacter::AZankaCharacter()
 	PrimaryActorTick.bCanEverTick = true;
 	bUseControllerRotationYaw = false;
 	GetCapsuleComponent()->InitCapsuleSize(34.f, 90.f);
+	GetMesh()->VisibilityBasedAnimTickOption = EVisibilityBasedAnimTickOption::AlwaysTickPoseAndRefreshBones;
 	GetCharacterMovement()->bOrientRotationToMovement = false;
 	GetCharacterMovement()->GetNavAgentPropertiesRef().bCanCrouch = true;
 
@@ -46,6 +50,8 @@ AZankaCharacter::AZankaCharacter()
 void AZankaCharacter::BeginPlay()
 {
 	Super::BeginPlay();
+	OnRollPressed.AddDynamic(this, &AZankaCharacter::HandleRollPressed);
+	AddTickPrerequisiteComponent(GetCharacterMovement());
 	Locomotion->AddTickPrerequisiteComponent(GetCharacterMovement());
 	GetMesh()->AddTickPrerequisiteComponent(Locomotion);
 	UZankaSettings::Get()->Apply(this);
@@ -85,6 +91,8 @@ void AZankaCharacter::ApplyTuning()
 	}
 	FitBody();
 	Locomotion->Refresh();
+	RollClip = Body ? S.RollDodge.LoadSynchronous() : nullptr;
+	if (RollClip && RollClip->GetSkeleton() != Body->GetSkeleton()) RollClip = nullptr;
 }
 
 void AZankaCharacter::FitBody()
@@ -134,6 +142,8 @@ void AZankaCharacter::StopInput(bool bImmediate)
 {
 	bRunning = false;
 	ConsumeMovementInputVector();
+	// 休止や画面が開いただけでは転がりを打ち切らない（再開後に続ける）。物語の入力停止だけが打ち切る。
+	if (bImmediate && IsRolling() && bInputLocked) EndRoll(true);
 	GetCharacterMovement()->BrakingDecelerationWalking = UZankaSettings::Get()->BrakeCmS2;
 	if (bImmediate)
 	{
@@ -143,6 +153,7 @@ void AZankaCharacter::StopInput(bool bImmediate)
 
 void AZankaCharacter::MoveInDirection(const FVector& Direction, float Amount, bool bRun, bool bStick, float Dt)
 {
+	if (IsRolling()) return;
 	if (IsInputLocked() || Amount <= 0.f || Direction.IsNearlyZero())
 	{
 		StopInput(false);
@@ -169,6 +180,53 @@ void AZankaCharacter::MoveInDirection(const FVector& Direction, float Amount, bo
 	const float Yaw = FZankaMotionMath::TurnToward(GetActorRotation().Yaw, Unit.Rotation().Yaw, Rate, Dt);
 	SetActorRotation(FRotator(0, Yaw, 0));
 	AddMovementInput(Unit, 1.f);
+}
+
+void AZankaCharacter::HandleRollPressed()
+{
+	UCharacterMovementComponent* Movement = GetCharacterMovement();
+	const float Distance = UZankaSettings::Get()->RollDistanceCm;
+	UZankaAnimInstance* Anim = Cast<UZankaAnimInstance>(GetMesh()->GetAnimInstance());
+	if (!Anim || !RollClip || Distance <= 0.f ||
+		Roll.Check(IsInputLocked(), Movement->IsMovingOnGround(), true) != EZankaRollDecision::Ready) return;
+
+	// 通常の屈み解除と同じ天井・床判定を使う。失敗時は次のフレームでも屈みを保つ。
+	if (bIsCrouched) Movement->UnCrouch(false);
+	if (Roll.Check(IsInputLocked(), Movement->IsMovingOnGround(), !bIsCrouched) != EZankaRollDecision::Ready) return;
+	UnCrouch();
+	const float Duration = Anim->PlayAction(RollClip, .1f, .15f, FMath::Clamp(UZankaSettings::Get()->RollPlayRate, .25f, 4.f), true);
+	if (Duration <= 0.f) return;
+
+	FVector Direction = GetPendingMovementInputVector().GetSafeNormal2D();
+	if (Direction.IsNearlyZero()) Direction = GetActorForwardVector().GetSafeNormal2D();
+	StopInput(true);
+	SetActorRotation(Direction.Rotation());
+	// 歩行と同じ床・段差・壁の処理を通す。水平移動の担当は CharacterMovement だけ。
+	TSharedPtr<FRootMotionSource_ConstantForce> Source = MakeShared<FRootMotionSource_ConstantForce>();
+	Source->InstanceName = TEXT("ZankaRoll");
+	Source->AccumulateMode = ERootMotionAccumulateMode::Override;
+	Source->Priority = 500;
+	// 転がり中に足場を外れても、落下の速度は転がりで上書きしない。
+	Source->Settings.SetFlag(ERootMotionSourceSettingsFlags::IgnoreZAccumulate);
+	Source->Force = Direction * (Distance / Duration);
+	Source->Duration = Duration;
+	Source->FinishVelocityParams.Mode = ERootMotionFinishVelocityMode::SetVelocity;
+	Source->FinishVelocityParams.SetVelocity = FVector::ZeroVector;
+	RollSourceId = Movement->ApplyRootMotionSource(Source);
+	Roll.Start(Duration);
+}
+
+void AZankaCharacter::EndRoll(bool bInterrupted)
+{
+	UCharacterMovementComponent* Movement = GetCharacterMovement();
+	Movement->RemoveRootMotionSourceByID(RollSourceId);
+	// 空中で打ち切られたときは、横の勢いを残す（その場で垂直に落ちない）。
+	if (Movement->IsMovingOnGround()) Movement->Velocity.X = Movement->Velocity.Y = 0.;
+	if (bInterrupted)
+	{
+		Roll.Finish();
+		if (auto* Anim = Cast<UZankaAnimInstance>(GetMesh()->GetAnimInstance())) Anim->StopAction(.15f);
+	}
 }
 
 void AZankaCharacter::Interact()
@@ -201,6 +259,8 @@ void AZankaCharacter::Interact()
 void AZankaCharacter::Tick(float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds);
+	if (IsRolling() && (bInputLocked || !GetCharacterMovement()->IsMovingOnGround())) EndRoll(true);
+	else if (Roll.Advance(DeltaSeconds)) EndRoll(false);
 	if (bInputLocked) StopInput(false);
 	if (IsLocallyControlled() && GEngine && CVarZankaHud.GetValueOnGameThread() != 0)
 	{

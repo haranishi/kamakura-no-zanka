@@ -3,6 +3,7 @@
 #include "Zanka.h"
 #include "ZankaCharacter.h"
 #include "ZankaPlayerController.h"
+#include "Animation/AnimSequence.h"
 #include "Animation/BlendSpace.h"
 #include "Engine/SkeletalMesh.h"
 #include "Engine/World.h"
@@ -93,6 +94,12 @@ namespace ZankaConfig
 		if (Property->GetFName() == TEXT("LocomotionBlendSpace"))
 		{
 			Settings->LocomotionBlendSpace = TSoftObjectPtr<UBlendSpace>(Path);
+			return true;
+		}
+		if (Property->GetFName() == TEXT("CrouchWalk") || Property->GetFName() == TEXT("RollDodge"))
+		{
+			auto& Clip = Property->GetFName() == TEXT("CrouchWalk") ? Settings->CrouchWalk : Settings->RollDodge;
+			Clip = TSoftObjectPtr<UAnimSequence>(Path);
 			return true;
 		}
 		return false;

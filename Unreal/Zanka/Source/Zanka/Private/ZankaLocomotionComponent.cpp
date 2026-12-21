@@ -1,10 +1,14 @@
 #include "ZankaLocomotionComponent.h"
 
 #include "Zanka.h"
+#include "ZankaAnimInstance.h"
+#include "ZankaMotionMath.h"
+#include "ZankaNpc.h"
 #include "ZankaSettings.h"
-#include "Animation/AnimSingleNodeInstance.h"
+#include "Animation/AnimSequence.h"
 #include "Animation/BlendSpace.h"
 #include "Components/SkeletalMeshComponent.h"
+#include "Engine/SkeletalMesh.h"
 #include "GameFramework/Character.h"
 #include "HAL/IConsoleManager.h"
 #include "Kismet/GameplayStatics.h"
@@ -19,50 +23,65 @@ UZankaLocomotionComponent::UZankaLocomotionComponent()
 
 void UZankaLocomotionComponent::Refresh()
 {
-	ApplyBlendSpace(UZankaSettings::Get()->LocomotionBlendSpace.LoadSynchronous());
+	const UZankaSettings& S = *UZankaSettings::Get();
+	UBlendSpace* Blend = S.LocomotionBlendSpace.LoadSynchronous();
+	CrouchWalk = Blend ? S.CrouchWalk.LoadSynchronous() : nullptr;
+	if (CrouchWalk && CrouchWalk->GetSkeleton() != Blend->GetSkeleton()) CrouchWalk = nullptr;
+	ApplyBlendSpace(Blend);
 }
 
 void UZankaLocomotionComponent::ApplyBlendSpace(UBlendSpace* Blend)
 {
 	USkeletalMeshComponent* Mesh = CastChecked<ACharacter>(GetOwner())->GetMesh();
-	if (!Blend || !Mesh->GetSkeletalMeshAsset())
+	if (!Blend || !Mesh->GetSkeletalMeshAsset() || Blend->GetSkeleton() != Mesh->GetSkeletalMeshAsset()->GetSkeleton())
 	{
-		if (ActiveBlend) Mesh->SetAnimation(nullptr);
+		if (ActiveBlend) Mesh->SetAnimInstanceClass(nullptr);
 		ActiveBlend = nullptr;
+		CrouchWalk = nullptr;
+		CrouchWeight = 0.f;
 		SetComponentTickEnabled(false);
 		if (!bWarned)
 		{
-			UE_LOG(LogZanka, Warning, TEXT("Locomotion disabled: missing body or LocomotionBlendSpace"));
+			UE_LOG(LogZanka, Warning, TEXT("体に合う歩行用ブレンドスペースがありません"));
 			bWarned = true;
 		}
 		return;
 	}
-	if (ActiveBlend != Blend || !Mesh->GetSingleNodeInstance() || Mesh->GetSingleNodeInstance()->GetCurrentAsset() != Blend)
+	if (!Cast<UZankaAnimInstance>(Mesh->GetAnimInstance()))
 	{
-		ActiveBlend = Blend;
-		Mesh->SetAnimationMode(EAnimationMode::AnimationSingleNode);
-		Mesh->SetAnimation(Blend);
-		Mesh->Play(true);
+		Mesh->SetAnimInstanceClass(UZankaAnimInstance::StaticClass());
 	}
-	Mesh->SetPlayRate(UZankaSettings::Get()->PlayRateScale);
-	SetComponentTickEnabled(true);
+	ActiveBlend = Blend;
+	UZankaAnimInstance* Instance = Cast<UZankaAnimInstance>(Mesh->GetAnimInstance());
+	if (Instance) Instance->Configure(Blend, CrouchWalk);
+	SetComponentTickEnabled(Instance != nullptr);
 }
 
 void UZankaLocomotionComponent::TickComponent(float Dt, ELevelTick TickType, FActorComponentTickFunction* TickFunction)
 {
 	Super::TickComponent(Dt, TickType, TickFunction);
-	USkeletalMeshComponent* Mesh = CastChecked<ACharacter>(GetOwner())->GetMesh();
-	if (UAnimSingleNodeInstance* Instance = Mesh->GetSingleNodeInstance())
+	const ACharacter* Character = CastChecked<ACharacter>(GetOwner());
+	USkeletalMeshComponent* Mesh = Character->GetMesh();
+	if (UZankaAnimInstance* Instance = Cast<UZankaAnimInstance>(Mesh->GetAnimInstance()))
 	{
-		Instance->SetBlendSpacePosition(FVector(GetOwner()->GetVelocity().Size2D(), 0, 0));
+		const UZankaSettings& S = *UZankaSettings::Get();
+		const float Speed = Character->GetVelocity().Size2D();
+		CrouchWeight = CrouchWalk ? FZankaMotionMath::StepCrouch(CrouchWeight, Character->bIsCrouched, Dt) : 0.f;
+		CrouchRate = FZankaMotionMath::CrouchRate(Speed, S.CrouchSpeedCm, S.CrouchPlayRate);
+		// 歩幅の補正は主人公の動きで測った値。ほかの人物には掛けない。
+		const float Stride = Cast<AZankaNpc>(GetOwner()) ? 1.f
+			: FZankaMotionMath::StrideScale(Speed, S.WalkSpeedCm, S.RunSpeedCm, S.WalkStrideScale, S.RunStrideScale);
+		const float Rate = S.PlayRateScale * Stride;
+		Instance->SetGait(Speed, Rate, FMath::SmoothStep(0.f, 1.f, CrouchWeight), CrouchRate);
 		DebugElapsed += Dt;
 		if (DebugElapsed >= 1.f && CVarZankaAnimDebug.GetValueOnGameThread() != 0)
 		{
 			DebugElapsed = 0.f;
-			const UAnimationAsset* Asset = Instance->GetCurrentAsset();
+			const UAnimationAsset* Asset = CrouchWeight > .5f
+				? static_cast<UAnimationAsset*>(CrouchWalk.Get()) : ActiveBlend.Get();
 			UE_LOG(LogZanka, Display, TEXT("ZANKA_ANIM mode=%d asset=%s speed=%.1f time=%.3f playing=%d leftFootZ=%.2f leftHandX=%.2f"),
 				int32(Mesh->GetAnimationMode()), Asset ? *Asset->GetName() : TEXT("none"), GetOwner()->GetVelocity().Size2D(),
-				Instance->GetCurrentTime(), Instance->IsPlaying() ? 1 : 0,
+				Instance->GaitTime(), (CrouchWeight > .5f ? CrouchRate : S.PlayRateScale) > 0.f ? 1 : 0,
 				Mesh->GetBoneLocation(TEXT("LeftFoot"), EBoneSpaces::ComponentSpace).Z,
 				Mesh->GetBoneLocation(TEXT("LeftHand"), EBoneSpaces::ComponentSpace).X);
 		}

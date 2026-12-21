@@ -6,6 +6,7 @@
 #include "ZankaSettings.generated.h"
 
 class AZankaCharacter;
+class UAnimSequence;
 class USkeletalMesh;
 class UBlendSpace;
 
@@ -39,6 +40,15 @@ public:
 	UPROPERTY(Config) float CrouchedHalfHeight = 55.f;
 	UPROPERTY(Config) TSoftObjectPtr<UBlendSpace> LocomotionBlendSpace;
 	UPROPERTY(Config) float PlayRateScale = 1.f;
+	// 歩き・走りの速さでの再生倍率の補正（足の滑りの実測から決める。1 なら補正なし）。
+	UPROPERTY(Config) float WalkStrideScale = 1.f;
+	UPROPERTY(Config) float RunStrideScale = 1.f;
+	UPROPERTY(Config) TSoftObjectPtr<UAnimSequence> CrouchWalk;
+	UPROPERTY(Config) float CrouchPlayRate = 0.f;
+	UPROPERTY(Config) TSoftObjectPtr<UAnimSequence> RollDodge;
+	UPROPERTY(Config) float RollDistanceCm = 320.f;
+	// 転がりの動きの再生倍率。元の動きは約 1.9 秒で、等倍だと歩く速さの這いになる（2026-12-21 実測）。
+	UPROPERTY(Config) float RollPlayRate = 1.8f;
 
 	UPROPERTY(Config) float WalkSpeedCm = 150.f;
 	UPROPERTY(Config) float RunSpeedCm = 380.f;

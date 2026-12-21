@@ -27,6 +27,19 @@ bool FZankaStopping::RunTest(const FString& Parameters)
 	return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FZankaStrideScale, "Zanka.MotionMath.StrideScale",
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
+bool FZankaStrideScale::RunTest(const FString& Parameters)
+{
+	TestEqual(TEXT("歩きの速さでは歩きの補正"), FZankaMotionMath::StrideScale(150, 150, 380, .9f, 1.1f), .9f);
+	TestEqual(TEXT("走りの速さでは走りの補正"), FZankaMotionMath::StrideScale(380, 150, 380, .9f, 1.1f), 1.1f);
+	TestEqual(TEXT("間は直線でつなぐ"), FZankaMotionMath::StrideScale(265, 150, 380, .9f, 1.1f), 1.f, .0001f);
+	TestEqual(TEXT("歩きより遅くても歩きの補正"), FZankaMotionMath::StrideScale(0, 150, 380, .9f, 1.1f), .9f);
+	TestEqual(TEXT("走りより速くても走りの補正"), FZankaMotionMath::StrideScale(900, 150, 380, .9f, 1.1f), 1.1f);
+	TestEqual(TEXT("範囲が逆なら歩きの補正のまま"), FZankaMotionMath::StrideScale(300, 380, 150, .9f, 1.1f), .9f);
+	return true;
+}
+
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FZankaTurn, "Zanka.MotionMath.ShortestTurn",
 	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
 bool FZankaTurn::RunTest(const FString& Parameters)

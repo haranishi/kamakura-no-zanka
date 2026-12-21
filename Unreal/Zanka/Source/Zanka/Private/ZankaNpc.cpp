@@ -37,6 +37,7 @@ AZankaNpc::AZankaNpc()
 	GetCapsuleComponent()->SetCollisionResponseToChannel(ECC_Camera, ECR_Ignore);
 	GetMesh()->SetRelativeLocationAndRotation(FVector(0, 0, -ZankaBody::HalfHeight), FRotator::ZeroRotator);
 	GetMesh()->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	GetMesh()->VisibilityBasedAnimTickOption = EVisibilityBasedAnimTickOption::AlwaysTickPoseAndRefreshBones;
 	auto* Move = GetCharacterMovement();
 	Move->bRunPhysicsWithNoController = true;
 	Move->bOrientRotationToMovement = true;

@@ -2,9 +2,11 @@
 
 #include "CoreMinimal.h"
 #include "GameFramework/Character.h"
+#include "ZankaMotionMath.h"
 #include "ZankaCharacter.generated.h"
 
 class AZankaWalkBot;
+class UAnimSequence;
 class UCameraComponent;
 class USpringArmComponent;
 class UZankaLocomotionComponent;
@@ -38,6 +40,7 @@ public:
 	void StopInput(bool bImmediate);
 	void Interact();
 	bool IsInputLocked() const;
+	bool IsRolling() const { return Roll.IsRolling(); }
 
 protected:
 	virtual void BeginPlay() override;
@@ -46,5 +49,10 @@ private:
 	friend class AZankaWalkBot;
 	TWeakObjectPtr<AZankaWalkBot> WalkBot;
 	void FitBody();
+	UFUNCTION() void HandleRollPressed();
+	void EndRoll(bool bInterrupted);
+	UPROPERTY(Transient) TObjectPtr<UAnimSequence> RollClip;
+	FZankaRollState Roll;
+	uint16 RollSourceId = 0;
 	bool bRunning = false;
 };

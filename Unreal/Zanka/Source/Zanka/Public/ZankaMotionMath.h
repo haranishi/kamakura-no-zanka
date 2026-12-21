@@ -2,6 +2,24 @@
 
 #include "CoreMinimal.h"
 
+enum class EZankaRollDecision : uint8
+{
+	Ready, Locked, Rolling, Cooldown, Airborne, NoHeadroom
+};
+
+struct ZANKA_API FZankaRollState
+{
+	EZankaRollDecision Check(bool bLocked, bool bGrounded, bool bHeadroom) const;
+	bool IsRolling() const { return Remaining > 0.f; }
+	void Start(float Duration);
+	bool Advance(float Dt);
+	void Finish();
+
+private:
+	float Remaining = 0.f;
+	float Cooldown = 0.f;
+};
+
 struct ZANKA_API FZankaGaitTuning
 {
 	float WalkSpeedCm = 150.f;
@@ -13,6 +31,11 @@ struct ZANKA_API FZankaGaitTuning
 
 struct ZANKA_API FZankaMotionMath
 {
+	static float StepCrouch(float Alpha, bool bCrouched, float Dt);
+	static float CrouchRate(float SpeedCm, float CrouchSpeedCm, float FullRate);
+	// 立ち歩き・走りの足の滑りを抑える再生倍率の補正。歩きの速さでは WalkScale、走りの速さでは RunScale、間は直線でつなぐ。
+	// 実測（zanka.motion.measure の recommended_*_stride_scale）の値を設定に入れる。範囲が逆なら WalkScale のまま。
+	static float StrideScale(float SpeedCm, float WalkSpeedCm, float RunSpeedCm, float WalkScale, float RunScale);
 	static float ApproachSpeed(float Current, float Target, float Accel, float Decel, float Dt);
 	static float TurnToward(float CurrentYawDeg, float TargetYawDeg, float MaxRateDegS, float Dt);
 	static float StickResponse(float Raw, float DeadZone, float Expo);
