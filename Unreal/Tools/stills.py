@@ -1,6 +1,7 @@
 """固定カメラの静止画を撮る（Web版と同じ位置・向き・縦画角、16:9 に切り抜く）。
 
-使い方: python3 -I Tools/stills.py <出力の接頭辞> <カメラid>...   例: stills.py s1a walk stragglers
+使い方: python3 Tools/stills.py <出力の接頭辞> <カメラid>... [--mcp]   例: stills.py s1a walk stragglers
+既定は、命令箱（Evidence/inbox）経由の HighResShot で撮る＝ファイルだけで動く。--mcp なら旧方式（MCP の CaptureViewport）。
 カメラは Generated/kamakura-escape/scene.json の cameras。UE の Yaw = bearing、Pitch = -pitch、
 水平画角は 16:9 で縦画角が合うように 2·atan(tan(vfov/2)·16/9)。撮った画像は縦を切り抜いて 16:9 にする。
 """
@@ -8,6 +9,7 @@ import json
 import math
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -24,15 +26,29 @@ def run(*args):
 
 
 def main():
-    prefix, ids = sys.argv[1], sys.argv[2:]
+    prefix, ids = sys.argv[1], [a for a in sys.argv[2:] if not a.startswith('--')]
     for cid in ids:
         c = cams[cid]
         hfov = math.degrees(2 * math.atan(math.tan(math.radians(c['fov']) / 2) * 16 / 9))
-        (ROOT/'Evidence'/'params.json').write_text(json.dumps({'fov_h': round(hfov, 3)}))
-        run('python3', '-I', 'Tools/ue_run.py', 'Scripts/Editor/set_fov.py')
         out = ROOT/'Evidence'/'stills'/('%s_%s_raw.png' % (prefix, cid))
-        run('python3', '-I', 'Tools/shot.py', str(out), str(c['north'] * 100), str(c['east'] * 100), str(c['height'] * 100),
-            str(-c['pitch']), str(c['bearing']), '0')
+        loc = [c['north'] * 100, c['east'] * 100, c['height'] * 100]
+        rot = [-c['pitch'], c['bearing'], 0.0]
+        if '--mcp' in sys.argv:
+            # 旧方式: MCP（localhost）で撮る。委任先の sandbox からは使えない。
+            (ROOT/'Evidence'/'params.json').write_text(json.dumps({'fov_h': round(hfov, 3)}))
+            run('python3', '-I', 'Tools/ue_run.py', 'Scripts/Editor/set_fov.py')
+            run('python3', '-I', 'Tools/shot.py', str(out), *map(str, loc), str(rot[0]), str(rot[1]), '0')
+        else:
+            # 既定: ファイルだけで撮る（命令箱 → HighResShot）。MCP も localhost も画面操作も使わない。
+            (ROOT/'Evidence'/'params.json').write_text(json.dumps({'loc': loc, 'rot': rot, 'fov_h': round(hfov, 3), 'out': str(out), 'mult': 1}))
+            run('python3', '-I', 'Tools/ue_run.py', 'Scripts/Editor/shot_hr.py')
+            for _ in range(240):      # 撮影は次のフレーム。最長60秒待つ
+                if out.exists() and out.stat().st_size > 100000:
+                    time.sleep(0.5)    # 書き込みの完了を待つ
+                    break
+                time.sleep(0.25)
+            else:
+                raise TimeoutError('still not written: %s' % out)
         # 16:9 に縦を切り抜く（水平画角を保つ）
         from PIL import Image
         im = Image.open(out).convert('RGB')

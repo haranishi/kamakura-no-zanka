@@ -24,6 +24,7 @@ Evidence/kit_previews/*.png
 Evidence/tmp/
 Evidence/tests/
 Evidence/params.json
+Evidence/inbox/
 # エディタの同時実行を1つにするロック（実行中だけ存在する）
 Evidence/.ue_lock/
 # 私有の世界データから作る試験用の点・保存の見本（座標を含む）
