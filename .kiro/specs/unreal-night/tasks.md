@@ -106,6 +106,8 @@
   進み（2026-12-21）: Poly Haven（CC0）の候補 17 点を選定し、公式 API で実在と種別を確認した（地面 5・草 3・木と石 4・建物 4・空 1）。草 3 点はスキャン由来か未確認の仮候補。UE の法線は DirectX 形式なので `nor_dx` を使う。取り込みは煙の作業が終わってエディタが空いてから。
   2026-12-21 に土の層を `rocky_trail` に替え、8層の境目を素材の凹凸に合わせた。初回の `ground1` では足元が濡れて見えたため、土の粗さを上げた。採用版は `Unreal/Evidence/stills/ground2_*.png`。比較元は同じ5画角の `smoke_final2_*.png`。
   地形の親材質の画素シェーダーは変更前が187命令、変更後が182命令。再生成後も182命令だった。台帳の孤立は0件で、既存の要確認27件が残る。検査結果は `Unreal/Evidence/stills/ground_checks.json` に記録した。
+  植生（2026-12-21）を `ground2` と `veg1` の5画角で比較。峠の草に群れと空きができ、仏殿の石段を抜けていた葉が消えた。自動草だけ止めた `vegdiag_isolate` で原因を切り分け、地形材質は維持して草の材質にも土台の除外範囲を渡した。`vegdiag_test` は株ごとの色差を強調した診断用。
+  再現時は `Tools/scatter_plants.py` の後に `build_foliage_tint.py` → `build_plants.py` → `save_level.py`。CC0の5種を追加し、散布は57,940本から61,533本。再生成の配置・シード一致、未保存0件。詳細は `Unreal/Evidence/stills/veg1_checks.json`。性能は未測定。
   _Depends: 5.1_ _Requirements: 1.5, 6.2, 6.5_
 - [ ] 5.3 人物を写実に寄せる。Meshy（Meshy 7・高精細）で作り、顔と服の見え方を並べて確かめる。MetaHuman は Mac での可否と権利を調べてから。
   _Depends: 2.5_ _Requirements: 1.3, 6.6_

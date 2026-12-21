@@ -1485,6 +1485,26 @@
       "notes": "座標検証用メッシュ。現行レベル未配置（パッケージから除外推奨）。"
     },
     {
+      "id": "proc_T_PlantClearance",
+      "group": "自作手続きテクスチャ（植生の除外範囲）",
+      "ue_path": "/Game/Zanka/Textures/T_PlantClearance",
+      "ue_content_patterns": [
+        "/Game/Zanka/Textures/T_PlantClearance"
+      ],
+      "source": "Self-authored building and stair footprint mask (Unreal/Tools/scatter_plants.py)",
+      "license": "Author-owned (original work)",
+      "attribution_required": false,
+      "commercial_ok": true,
+      "ai_generated": false,
+      "shipped": true,
+      "evidence": [
+        "Unreal/Tools/scatter_plants.py",
+        "Unreal/Assets/Procedural/T_PlantClearance.png",
+        "Unreal/Scripts/Editor/build_foliage_tint.py"
+      ],
+      "status": "confirmed"
+    },
+    {
       "id": "proc_T_Sea_N",
       "group": "自作手続きテクスチャ（波法線・煙ノイズ）",
       "ue_path": "/Game/Zanka/Textures/T_Sea_N",
@@ -2688,10 +2708,11 @@
     },
     {
       "id": "ph_model_grass_bermuda_01",
-      "group": "Poly Haven 植物・岩3D（未配置・未取込）",
-      "ue_path": "/Game/Zanka/Meshes/PH/grass_bermuda_01/SM_grass_bermuda_01",
+      "group": "Poly Haven 植物3D（レベル配置済）",
+      "ue_path": "/Game/Zanka/Meshes/PH/grass_bermuda_01_split/SM_grass_bermuda_01_d",
       "ue_content_patterns": [
         "/Game/Zanka/Meshes/PH/grass_bermuda_01/*",
+        "/Game/Zanka/Meshes/PH/grass_bermuda_01_split/*",
         "/Game/Zanka/Textures/PH/grass_bermuda_01/*",
         "/Game/Zanka/Materials/MI/MI_grass_bermuda_01_*"
       ],
@@ -2700,20 +2721,22 @@
       "attribution_required": false,
       "commercial_ok": true,
       "ai_generated": false,
-      "shipped": false,
+      "shipped": true,
       "evidence": [
         "Unreal/provenance/polyhaven_ledger.json",
-        "Unreal/Assets/polyhaven_manifest.json"
+        "Unreal/Assets/polyhaven_manifest.json",
+        "Unreal/Tools/scatter_plants.py",
+        "Unreal/Scripts/Editor/build_plants.py"
       ],
-      "status": "confirmed",
-      "notes": "2026-12-21 取得済み・UE へは未取込（V2 の候補。取り込んで配置したら shipped と ue_path を更新する）。"
+      "status": "confirmed"
     },
     {
       "id": "ph_model_weed_plant_02",
-      "group": "Poly Haven 植物・岩3D（未配置・未取込）",
-      "ue_path": "/Game/Zanka/Meshes/PH/weed_plant_02/SM_weed_plant_02",
+      "group": "Poly Haven 植物3D（レベル配置済）",
+      "ue_path": "/Game/Zanka/Meshes/PH/weed_plant_02_split/SM_weed_plant_02_a",
       "ue_content_patterns": [
         "/Game/Zanka/Meshes/PH/weed_plant_02/*",
+        "/Game/Zanka/Meshes/PH/weed_plant_02_split/*",
         "/Game/Zanka/Textures/PH/weed_plant_02/*",
         "/Game/Zanka/Materials/MI/MI_weed_plant_02_*"
       ],
@@ -2722,20 +2745,22 @@
       "attribution_required": false,
       "commercial_ok": true,
       "ai_generated": false,
-      "shipped": false,
+      "shipped": true,
       "evidence": [
         "Unreal/provenance/polyhaven_ledger.json",
-        "Unreal/Assets/polyhaven_manifest.json"
+        "Unreal/Assets/polyhaven_manifest.json",
+        "Unreal/Tools/scatter_plants.py",
+        "Unreal/Scripts/Editor/build_plants.py"
       ],
-      "status": "confirmed",
-      "notes": "2026-12-21 取得済み・UE へは未取込（V2 の候補。取り込んで配置したら shipped と ue_path を更新する）。"
+      "status": "confirmed"
     },
     {
       "id": "ph_model_nettle_plant",
-      "group": "Poly Haven 植物・岩3D（未配置・未取込）",
-      "ue_path": "/Game/Zanka/Meshes/PH/nettle_plant/SM_nettle_plant",
+      "group": "Poly Haven 植物3D（レベル配置済）",
+      "ue_path": "/Game/Zanka/Meshes/PH/nettle_plant_split/SM_nettle_plant_a",
       "ue_content_patterns": [
         "/Game/Zanka/Meshes/PH/nettle_plant/*",
+        "/Game/Zanka/Meshes/PH/nettle_plant_split/*",
         "/Game/Zanka/Textures/PH/nettle_plant/*",
         "/Game/Zanka/Materials/MI/MI_nettle_plant_*"
       ],
@@ -2744,13 +2769,14 @@
       "attribution_required": false,
       "commercial_ok": true,
       "ai_generated": false,
-      "shipped": false,
+      "shipped": true,
       "evidence": [
         "Unreal/provenance/polyhaven_ledger.json",
-        "Unreal/Assets/polyhaven_manifest.json"
+        "Unreal/Assets/polyhaven_manifest.json",
+        "Unreal/Tools/scatter_plants.py",
+        "Unreal/Scripts/Editor/build_plants.py"
       ],
-      "status": "confirmed",
-      "notes": "2026-12-21 取得済み・UE へは未取込（V2 の候補。取り込んで配置したら shipped と ue_path を更新する）。"
+      "status": "confirmed"
     },
     {
       "id": "ph_tex_japanese_hackberry_bark",
@@ -2774,10 +2800,11 @@
     },
     {
       "id": "ph_model_dry_branches_medium_01",
-      "group": "Poly Haven 植物・岩3D（未配置・未取込）",
-      "ue_path": "/Game/Zanka/Meshes/PH/dry_branches_medium_01/SM_dry_branches_medium_01",
+      "group": "Poly Haven 植物3D（レベル配置済）",
+      "ue_path": "/Game/Zanka/Meshes/PH/dry_branches_medium_01_split/SM_dry_branches_medium_01_a",
       "ue_content_patterns": [
         "/Game/Zanka/Meshes/PH/dry_branches_medium_01/*",
+        "/Game/Zanka/Meshes/PH/dry_branches_medium_01_split/*",
         "/Game/Zanka/Textures/PH/dry_branches_medium_01/*",
         "/Game/Zanka/Materials/MI/MI_dry_branches_medium_01_*"
       ],
@@ -2786,17 +2813,18 @@
       "attribution_required": false,
       "commercial_ok": true,
       "ai_generated": false,
-      "shipped": false,
+      "shipped": true,
       "evidence": [
         "Unreal/provenance/polyhaven_ledger.json",
-        "Unreal/Assets/polyhaven_manifest.json"
+        "Unreal/Assets/polyhaven_manifest.json",
+        "Unreal/Tools/scatter_plants.py",
+        "Unreal/Scripts/Editor/build_plants.py"
       ],
-      "status": "confirmed",
-      "notes": "2026-12-21 取得済み・UE へは未取込（V2 の候補。取り込んで配置したら shipped と ue_path を更新する）。"
+      "status": "confirmed"
     },
     {
       "id": "ph_model_tree_stump_02",
-      "group": "Poly Haven 植物・岩3D（未配置・未取込）",
+      "group": "Poly Haven 植物3D（レベル配置済）",
       "ue_path": "/Game/Zanka/Meshes/PH/tree_stump_02/SM_tree_stump_02",
       "ue_content_patterns": [
         "/Game/Zanka/Meshes/PH/tree_stump_02/*",
@@ -2808,13 +2836,14 @@
       "attribution_required": false,
       "commercial_ok": true,
       "ai_generated": false,
-      "shipped": false,
+      "shipped": true,
       "evidence": [
         "Unreal/provenance/polyhaven_ledger.json",
-        "Unreal/Assets/polyhaven_manifest.json"
+        "Unreal/Assets/polyhaven_manifest.json",
+        "Unreal/Tools/scatter_plants.py",
+        "Unreal/Scripts/Editor/build_plants.py"
       ],
-      "status": "confirmed",
-      "notes": "2026-12-21 取得済み・UE へは未取込（V2 の候補。取り込んで配置したら shipped と ue_path を更新する）。"
+      "status": "confirmed"
     },
     {
       "id": "ph_model_rock_face_02",
