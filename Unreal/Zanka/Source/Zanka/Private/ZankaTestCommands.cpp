@@ -6,6 +6,7 @@
 //   zanka.keyseq <キー:秒> ...   キーを順に押して離す。キー名は UE の名前（W・LeftShift・Escape・E…）。「wait:秒」は待ち、「where:0」は位置の記録、「軸名=値:秒」はスティックなどの軸（例 Gamepad_LeftY=0.5:2）。実時間で進む（休止中も動く）
 //   zanka.look <dx> <dy> <フレーム数>   マウスの動き（カウント）をフレームごとに流す
 //   zanka.where            主人公の位置・速さ・向き・しゃがみを ZANKA_WHERE として記録する
+//   zanka.cam <ピッチ度> [ヨー度]   カメラの向きを直接置く（試験用。ピッチは 0 が水平、負が見下ろし。横から動きを見るときに使う）
 #include "Zanka.h"
 #include "ZankaCharacter.h"
 #include "ZankaUi.h"
@@ -184,6 +185,17 @@ static FAutoConsoleCommandWithWorldAndArgs ZankaLook(TEXT("zanka.look"), TEXT("<
 			PC->InputKey(Y);
 			return --(*Frames) > 0;
 		}), 0.f);
+	}));
+
+static FAutoConsoleCommandWithWorldAndArgs ZankaCam(TEXT("zanka.cam"), TEXT("<pitchDeg> [yawDeg] set the camera control rotation (tests)"),
+	FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
+	{
+		APlayerController* PC = FirstController(World);
+		if (!PC || Args.Num() < 1) return;
+		FRotator View = PC->GetControlRotation();
+		View.Pitch = FCString::Atof(*Args[0]);
+		if (Args.Num() > 1) View.Yaw = FCString::Atof(*Args[1]);
+		PC->SetControlRotation(View);
 	}));
 
 static FAutoConsoleCommandWithWorldAndArgs ZankaWhere(TEXT("zanka.where"), TEXT("log the hero's position, speed, view yaw and stance (tests)"),

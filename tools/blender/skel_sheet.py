@@ -14,7 +14,7 @@ import bpy, sys, os, json, math
 from mathutils import Vector
 
 argv = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
-opts = {'--frames': 8, '--view': 'side', '--w': 420, '--h': 560, '--sword': 'none', '--travel': 0}
+opts = {'--frames': 8, '--view': 'side', '--w': 420, '--h': 560, '--sword': 'none', '--travel': 0, '--floor': 1}
 pos = []
 i = 0
 while i < len(argv):
@@ -26,6 +26,9 @@ OUT, CLIPS = pos[0], pos[1:]
 os.makedirs(OUT, exist_ok=True)
 NF, VIEW, W, H, SWORD = int(opts['--frames']), opts['--view'], int(opts['--w']), int(opts['--h']), opts['--sword']
 
+# --factory-startup には既定の立方体（2 m）・光・カメラがあり、立方体が体の下半身を隠す。先に全部消す。
+for o_ in list(bpy.data.objects):
+    bpy.data.objects.remove(o_, do_unlink=True)
 scene = bpy.context.scene
 scene.render.engine = 'BLENDER_WORKBENCH'
 scene.display.shading.light = 'FLAT'
@@ -75,6 +78,7 @@ cam = bpy.data.objects.new('c', cam_data); scene.collection.objects.link(cam); s
 # 床の線
 bpy.ops.mesh.primitive_plane_add(size=20, location=(0, 0, -0.002))
 floor = bpy.context.object; floor.data.materials.append(MAT['F']); floor.scale = (1, 0.002, 1); floor.rotation_euler = (0, 0, 0)
+floor.hide_render = not int(opts['--floor'])
 
 
 def import_clip(path):
@@ -130,7 +134,8 @@ for ci, path in enumerate(CLIPS):
     lh = next((x for x in names if x.lower() in ('lefthand', 'l_hand', 'hand_l', 'hand.l')), None)
     rh = next((x for x in names if x.lower() in ('righthand', 'r_hand', 'hand_r', 'hand.r')), None)
     # 外形（自動で範囲）
-    zs = [p[1].z for fr_ in allpos for p in fr_.values()] + [p[0].z for fr_ in allpos for p in fr_.values()]
+    # 枠は骨の頭だけで決める（先端のない骨の尻尾が遠くへ伸びる素材があり、体が小さく端へ寄って写るため）。
+    zs = [p[0].z for fr_ in allpos for p in fr_.values()]
     xs = [p[0].x for fr_ in allpos for p in fr_.values()]; ys = [p[0].y for fr_ in allpos for p in fr_.values()]
     # 刀の目印の先端の道筋（速さ）
     def blade_ends(fr_):
@@ -140,6 +145,7 @@ for ci, path in enumerate(CLIPS):
         d = (up - lo); d = d.normalized() if d.length > 1e-4 else Vector((0, -1, 0))
         return lo - d * 0.10, up + d * 0.78
     info = {'frames': n, 'fps': fps, 'seconds': round((n - 1) / fps, 3),
+            'head_extent_m': {'x': [round(min(xs), 2), round(max(xs), 2)], 'y': [round(min(ys), 2), round(max(ys), 2)], 'z': [round(min(zs), 2), round(max(zs), 2)]},
             'hips_z_range_m': [round(min(p[hips][0].z for p in allpos), 3), round(max(p[hips][0].z for p in allpos), 3)],
             'hips_travel_m': round((allpos[-1][hips][0] - allpos[0][hips][0]).xy.length, 3)}
     if SWORD != 'none' and lh and rh:
@@ -148,6 +154,10 @@ for ci, path in enumerate(CLIPS):
         info['blade_tip_speed_max_m_s'] = round(max(sp), 2); info['blade_tip_speed_max_frame'] = 1 + sp.index(max(sp))
         info['hands_apart_m'] = [round(min((p[lh][0] - p[rh][0]).length for p in allpos), 3),
                                  round(max((p[lh][0] - p[rh][0]).length for p in allpos), 3)]
+    if SWORD != 'none' and lh and rh:  # 刀の目印も枠に入れる
+        for p_ in allpos:
+            for q_ in blade_ends(p_):
+                xs.append(q_.x); ys.append(q_.y); zs.append(q_.z)
     # カメラ
     cx = (max(xs) + min(xs)) / 2; cy = (max(ys) + min(ys)) / 2
     ext = max(max(zs) - min(zs), max(xs) - min(xs), max(ys) - min(ys)) + 0.8
