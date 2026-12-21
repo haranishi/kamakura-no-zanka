@@ -20,7 +20,7 @@ id="story_${label}_$$"
 shots=""; for t in ${(s:,:)times}; do shots+=",zanka.shot.at $t ${label}_${t}"; done
 botcmd="zanka.at 3 zanka.walkbot.story${legargs}"; [[ "${ZK_NOBOT:-0}" == "1" ]] && botcmd="zanka.hud ${ZK_HUD:-1}"
 fixed=(); [[ -n "${ZK_FIXED_FPS:-}" ]] && fixed=(-benchmark "-fps=${ZK_FIXED_FPS}")
-open -g -n -a "$ZK_EDITOR_APP" --args "$ZK_PROJECT" "${ZK_MAP:-/Game/Zanka/Maps/Kamakura_Escape}" -game -windowed "-ResX=${res%x*}" "-ResY=${res#*x}" -ForceRes \
+zk_open_app "$ZK_PROJECT" "${ZK_MAP:-/Game/Zanka/Maps/Kamakura_Escape}" -game -windowed "-ResX=${res%x*}" "-ResY=${res#*x}" -ForceRes \
   -NoSplash -nosound -DisablePython "${fixed[@]}" "-WalkTestId=$id" "-ABSLOG=$log" \
   "-ExecCmds=zanka.hud 1,zanka.story.log 1,${auto}${ZK_EXTRA_CMDS:+$ZK_EXTRA_CMDS,}${botcmd}${shots}"
 sleep 3
