@@ -3,10 +3,12 @@
 ## いまの状態
 
 - 2026-12-13 に準備まで進めて止め、12-19 に「見た目を先に」と再開、12-20 に操作性とモーションの強化も含めて着手を指示された。
-- 作業ツリー: `~/Projects/kamakura-ue`（外付け SSD の `/Volumes/Projects-4TB/development/kamakura-ue`）、枝 `feat/ue-zanka`（Web 版の main `4206d96` から）。
-- UE プロジェクトは `Unreal/Zanka/`。ビルドは `Unreal/Tools/build.sh Editor`、エディタは `Tools/launch_editor.sh`、Python の実行は `Tools/ue_run.py`（画面のあるエディタ）。静止画は `Tools/stills.py`。
-- S1（見た目）は固定画角4つが撮れる状態。地形・空・海・木 1.3 万本・家 169 軒・浄智寺・火と煙・草を置いてある。人物と粒子の火は未着手。
-- Web 版との並べ画と採点は `Unreal/Evidence/stills/compare_web_vs_ue_fin.png`（Git には入れず Drive へ納品）。
+- 作業ツリー: `~/Projects/kamakura-ue`（外付け SSD の `/Volumes/Projects-4TB/development/kamakura-ue`）、枝 `feat/ue-zanka`。ローカルのコミットのみで、push していない。
+- UE プロジェクトは `Unreal/Zanka/`。ビルドは `Unreal/Tools/build.sh Editor`、自動試験は `Tools/run_tests.sh Zanka`（26 件が通る）、性能は `Tools/perf_matrix.sh`、序幕の通し試験は `Tools/story_test.sh`、遊ぶのは `Tools/play.sh`。
+- S1（見た目）は固定画角4つが撮れる状態。S2（操作・動き・序幕）は、峠の年寄り→浄智寺前の二人→峠へ戻る→終幕を、ボットが最後まで通せる（`ZANKA_STORY_COMPLETED`）。保存と再開・休止画面の設定・会話・字幕・目的も動く。
+- 歩く視点の性能は標準の段で約 33.6fps（1080p の窓・M4 Pro）。詳細は design.md「画質の段と性能」。
+- 会話では、カメラが相手を主人公の陰に隠さない二人の構図へ寄る（2026-12-21）。
+- 人が操作した手応え（キーボード・マウス・パッド）は未確認。人物は仮の体（Meshy の既存7体）で、粒子の火は未着手。
 
 ## 本人の回答（2026-12-21）
 
@@ -17,7 +19,7 @@
 
 ## 次にやること
 
-3.1（C++ のキャラクター・入力・カメラ）と、人物の仮の体（Meshy の既存7体）の取り込みを並行で。そのあと歩く視点の性能を測る。Windows 機の有無は本人へ確認中（6.1）。
+転がり・しゃがみの動きの絵、足の滑りの測定（3.2）、NPC の接地の測定（3.3）、会話の台詞の枠が足元にかかる点の調整。そのあと「写真と見分けがつかない」へ向けた V2（実写の草木・地面の素材、人物、粒子の火と煙、フィルムの質感）。Windows 機の有無は本人へ確認中（6.1）。出荷前の掃除として、`DefaultEngine.ini` の自動生成の `SecurityToken` ブロックと `AndroidFileServer` プラグインを外し、履歴からも消す。
 
 ## 落とし穴（コードを消すと失われる知識）
 
@@ -27,6 +29,9 @@
 - エディタの再起動後は、視野角が 90° に戻り、レベルが開かず、リアルタイム表示が切れる。`stills.py` と `load_level.py` が戻す。
 - Landscape Grass は、このエディタでは草の層に生えなかった（22/64 の草マップが完成しない）。静止画は HISM の散布で代用。ゲーム実行（PIE・パッケージ）で要確認。
 - Codex の委任先からは UBT・エディタ・localhost を動かせない。UE の操作は親が行う。
+- **性能の測定は 1080p の窓でないと無効。** 窓が小さく立ち上がると見かけだけ速い（900×506 で 48fps と出た）。`perf_matrix.sh` が解像度を検査して外す。ほかの重い作業が同時に動くと ±10% ぶれるので、測る間は止める。
+- 草の Nanite は Content の設定で Git に入らない。作り直すときは `build_plants.py` が入れ直す（`build_grass.py` は切るので、流したら散布を流し直す）。Nanite を入れ直す回は、待ち 900 秒では終わらなかったので `Tools/ue_py.sh Scripts/Editor/build_plants.py 2400` のように長めに待つ。
+- 別の UE のセッションが同じプロジェクトを使うときは `Evidence/.ue_lock/` で順番待ちになる。手で消さない。
 
 ## 守ること
 

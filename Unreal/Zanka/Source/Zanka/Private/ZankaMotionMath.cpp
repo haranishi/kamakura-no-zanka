@@ -30,3 +30,15 @@ float FZankaMotionMath::GaitSpeed(float Magnitude, bool bRun, bool bCrouch, cons
 	const bool bRunning = bRun || (Tuning.bStick && Amount >= Tuning.RunStickThreshold);
 	return Amount * (bCrouch ? Tuning.CrouchSpeedCm : (bRunning ? Tuning.RunSpeedCm : Tuning.WalkSpeedCm));
 }
+
+float FZankaMotionMath::ConversationYaw(const FVector2D& Hero, const FVector2D& Focus, float CurrentYawDeg, float OffsetDeg)
+{
+	const FVector2D Delta = Focus - Hero;
+	if (Delta.SizeSquared() < FMath::Square(50.f)) return CurrentYawDeg;
+	const float Toward = FMath::RadiansToDegrees(FMath::Atan2(Delta.Y, Delta.X));
+	const float Plus = FRotator::NormalizeAxis(Toward + OffsetDeg);
+	const float Minus = FRotator::NormalizeAxis(Toward - OffsetDeg);
+	const float ToPlus = FMath::Abs(FRotator::NormalizeAxis(Plus - CurrentYawDeg));
+	const float ToMinus = FMath::Abs(FRotator::NormalizeAxis(Minus - CurrentYawDeg));
+	return ToPlus <= ToMinus ? Plus : Minus;
+}

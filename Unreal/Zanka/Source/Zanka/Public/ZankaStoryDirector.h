@@ -36,6 +36,9 @@ private:
 	EStage Stage = EStage::Init;
 	bool bPressed = false;
 	float LogClock = 0.f;
+	// 会話中のカメラ。近くの相手を主人公の陰に隠さない二人の構図へ、向きをなめらかに寄せる。
+	bool bFrameConversation = false;
+	float ConversationYaw = 0.f;
 
 	UFUNCTION() void InteractPressed();
 	UFUNCTION() void ReturnedToSafe();
@@ -48,4 +51,6 @@ private:
 	void UpdatePeople(const FZankaStoryFrame& Frame, float Seconds);
 	void Present(const FZankaStoryFrame& Frame);
 	void Save(const FZankaStoryFrame& Frame);
+	void AimConversationCamera();
+	void FrameConversation(float DeltaSeconds);
 };

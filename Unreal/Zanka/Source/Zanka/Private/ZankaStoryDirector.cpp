@@ -2,6 +2,7 @@
 
 #include "Zanka.h"
 #include "ZankaCharacter.h"
+#include "ZankaMotionMath.h"
 #include "ZankaNpc.h"
 #include "ZankaSafeReturnComponent.h"
 #include "ZankaUi.h"
@@ -13,6 +14,7 @@
 #include "Engine/World.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "GameFramework/Controller.h"
+#include "GameFramework/PlayerController.h"
 #include "Kismet/GameplayStatics.h"
 #include "HAL/IConsoleManager.h"
 #include "Misc/CommandLine.h"
@@ -236,14 +238,20 @@ void AZankaStoryDirector::Present(const FZankaStoryFrame& Frame)
 	auto Speaker = [this](const FZankaStoryLine& L) { return FText::FromString(Story.Cast.FindChecked(L.Who)); };
 	if (OnScreen != Frame.Dialogue)
 	{
+		const bool bStarted = OnScreen == nullptr;
 		OnScreen = Frame.Dialogue;
 		if (OnScreen)
 		{
 			UE_LOG(LogZanka, Display, TEXT("ZANKA_STORY line %s: %s"), *Speaker(*OnScreen).ToString(), *OnScreen->Text);
 			Ui->ShowDialogue(Speaker(*OnScreen), FText::FromString(OnScreen->Text), Frame.bLast);
+			if (bStarted) AimConversationCamera();
 			UiShot(TEXT("line"));
 		}
-		else Ui->HideDialogue();
+		else
+		{
+			Ui->HideDialogue();
+			bFrameConversation = false;
+		}
 	}
 	if (Frame.Caption)
 	{
@@ -268,6 +276,35 @@ void AZankaStoryDirector::Present(const FZankaStoryFrame& Frame)
 		UE_LOG(LogZanka, Display, TEXT("ZANKA_STORY_COMPLETED"));
 		ShowMenu(true);
 	}
+}
+
+void AZankaStoryDirector::AimConversationCamera()
+{
+	// 近く（10m 以内）にいる人の中心を相手とみなす。語りだけで近くに誰もいなければ、カメラは動かさない。
+	const FVector2D HeroPos(Hero->GetActorLocation());
+	FVector2D Sum = FVector2D::ZeroVector;
+	int32 Count = 0;
+	for (const auto& Pair : People)
+	{
+		if (!IsValid(Pair.Value.Get())) continue;
+		const FVector2D Place(Pair.Value->GetActorLocation());
+		if (FVector2D::Distance(Place, HeroPos) > 1000.) continue;
+		Sum += Place;
+		++Count;
+	}
+	const APlayerController* Controller = UGameplayStatics::GetPlayerController(this, 0);
+	bFrameConversation = Count > 0 && Controller;
+	if (!bFrameConversation) return;
+	ConversationYaw = FZankaMotionMath::ConversationYaw(HeroPos, Sum / Count, Controller->GetControlRotation().Yaw, 35.f);
+	UE_LOG(LogZanka, Display, TEXT("ZANKA_STORY camera two-shot yaw=%.0f people=%d"), ConversationYaw, Count);
+}
+
+void AZankaStoryDirector::FrameConversation(float DeltaSeconds)
+{
+	APlayerController* Controller = UGameplayStatics::GetPlayerController(this, 0);
+	if (!Controller) return;
+	const FRotator Target(-8., ConversationYaw, 0.);
+	Controller->SetControlRotation(FMath::RInterpTo(Controller->GetControlRotation(), Target, DeltaSeconds, 2.5f));
 }
 
 void AZankaStoryDirector::Save(const FZankaStoryFrame& Frame)
@@ -335,6 +372,7 @@ void AZankaStoryDirector::Tick(float DeltaSeconds)
 	UpdatePeople(Frame, DeltaSeconds);
 	Save(Frame);
 	Present(Frame);
+	if (bFrameConversation) FrameConversation(DeltaSeconds);
 }
 
 void AZankaStoryDirector::EndPlay(const EEndPlayReason::Type Reason)

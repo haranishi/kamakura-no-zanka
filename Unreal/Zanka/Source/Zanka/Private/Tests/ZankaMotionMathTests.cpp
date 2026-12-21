@@ -80,4 +80,27 @@ bool FZankaKeyboard::RunTest(const FString& Parameters)
 	TestEqual(TEXT("Released"), FZankaMotionMath::GaitSpeed(0, true, false, Tuning), 0.f);
 	return true;
 }
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FZankaConversationYaw, "Zanka.MotionMath.ConversationYaw",
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
+bool FZankaConversationYaw::RunTest(const FString& Parameters)
+{
+	const FVector2D Hero(0, 0);
+	// 相手が真北（方位 0°）。今の向きに近い側へずらす。
+	TestEqual(TEXT("Near +offset side"), FZankaMotionMath::ConversationYaw(Hero, FVector2D(300, 0), 10.f, 35.f), 35.f);
+	TestEqual(TEXT("Near -offset side"), FZankaMotionMath::ConversationYaw(Hero, FVector2D(300, 0), -20.f, 35.f), -35.f);
+	// 方位 170° の相手を、180° の向きから見る。+35° は -155°（折り返す）で、25° の差。
+	TestEqual(TEXT("Wraps around 180"), FZankaMotionMath::ConversationYaw(Hero, FVector2D(-296.1f, 52.2f), 180.f, 35.f), -155.f, .5f);
+	// 二人がほぼ同じ位置なら、向きを変えない。
+	TestEqual(TEXT("Keeps yaw when overlapping"), FZankaMotionMath::ConversationYaw(Hero, FVector2D(10, 10), 77.f, 35.f), 77.f);
+	// ずらした向きから見ても、相手は主人公の真後ろに隠れない（視線の横ずれが人の太さ 35cm より大きい）。
+	const float Yaw = FZankaMotionMath::ConversationYaw(Hero, FVector2D(150, 0), 0.f, 35.f);
+	const float Arm = 350.f;
+	const FVector2D Forward(FMath::Cos(FMath::DegreesToRadians(Yaw)), FMath::Sin(FMath::DegreesToRadians(Yaw)));
+	const FVector2D Camera = -Forward * Arm;
+	const FVector2D Sight = (FVector2D(150, 0) - Camera).GetSafeNormal();
+	const float Lateral = FMath::Abs(FVector2D::CrossProduct(Sight, Hero - Camera));
+	TestTrue(TEXT("Focus is not hidden by the hero"), Lateral > 35.f);
+	return true;
+}
+
 #endif

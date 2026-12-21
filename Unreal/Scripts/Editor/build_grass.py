@@ -1,6 +1,8 @@
 """Landscape Grass の種類（LGT_Grass・LGT_Forest）を作る。地形の材質が層の重みに応じて草や羊歯を撒く。
 Poly Haven（CC0）の grass_medium_01/02・fern_02・shrub_04 を使う。何度でも作り直せる。
-草はカード状なので Nanite を切る（遠くで消えるため）。"""
+草はカード状なので Nanite を切る（遠くで消えるため）。
+注意: 歩く視点の草は build_plants.py の HISM 散布で、そちらは Nanite を入れる（Nanite のほうが速い）。この Landscape Grass は静止画の補助で、
+同じメッシュを共有するので、これを流したあとは build_plants.py を流し直して Nanite を入れ直すこと。"""
 import json
 import os
 import unreal
