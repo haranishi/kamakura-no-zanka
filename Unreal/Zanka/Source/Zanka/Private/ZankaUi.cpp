@@ -325,6 +325,11 @@ void UZankaUi::SetObjective(const FText& Text)
 	}
 }
 
+void UZankaUi::HideCaption()
+{
+	if (Impl) Impl->Caption->SetVisibility(EVisibility::Collapsed);
+}
+
 void UZankaUi::SetHealth(int32 HeroHP, int32 HeroMax, int32 TargetHP, int32 TargetMax)
 {
 	if (FImpl* View = FImpl::Get(*this))

@@ -1,9 +1,12 @@
 import { STOPS } from '../../dist/valley/campaign-story.js';
 import { OPENING } from '../../dist/valley/opening-data.js';
 import { nearestFree, rayClip } from '../../dist/valley/collision.js';
+import { overlookConfig, overlookPose } from '../../dist/valley/kamakura-fly.js';
+import { bearing } from './placement.mjs';
 
 const stop = STOPS[0];
 export const mapId = stop.map;
+export const mapIds = STOPS.filter(s => s.map).map(s => s.map);
 
 function resolveLines(lines) {
   return lines.map(line => {
@@ -63,12 +66,29 @@ function path(ground, roads, sites) {
   return route;
 }
 
+function overlook(meta) {
+  const view = overlookConfig(meta.overlook);
+  if ('east' in view) return view;
+  const pose = overlookPose(meta.places, view);
+  if (!pose) throw Error('meta.json: cannot resolve overlook');
+  return { east: pose.pos.x, north: -pose.pos.z, height: pose.pos.y, bearing: bearing(pose.yaw),
+    pitch: view.pitch, fov: pose.fov };
+}
+
 export function staging({ meta, roads }, ground, colliders) {
-  const story = readStop(meta), { spawn } = meta;
-  const sites = [{ id: 'spawn', en: [spawn.x, spawn.y], r: 1 }, ...story.points, story.exit]
-    .map(({ id, en: [east, north], r }) => ({ id, east, north, up: ground.heightAt(east, -north), radius_m: r }));
+  const { spawn } = meta;
+  const start = { id: 'spawn', east: spawn.x, north: spawn.y, up: ground.heightAt(spawn.x, -spawn.y), radius_m: 1 };
+  const cameras = [
+    { id: 'overlook', ...overlook(meta) },
+    { id: 'walk', east: start.east, north: start.north, height: start.up + 1.6,
+      bearing: spawn.yaw_deg_clockwise_from_north, pitch: 12, fov: 60 },
+  ];
+  if (meta.world !== mapId) return { story: null, sites: [start], route: [], cameras };
+  const story = readStop(meta);
+  const sites = [start, ...[...story.points, story.exit]
+    .map(({ id, en: [east, north], r }) => ({ id, east, north, up: ground.heightAt(east, -north), radius_m: r }))];
   const route = path(ground, roads, sites);
-  const [start, elder, temple] = sites;
+  const [, elder, temple] = sites;
   function portrait(site, offset, fov) {
     const point = story.points.find(p => p.id === site.id);
     // Match kamakura-story-view's standing radius and search distance. The
@@ -90,11 +110,6 @@ export function staging({ meta, roads }, ground, colliders) {
     return { id: site.id, east: site.east, north, height, bearing: offset > 0 ? 180 : 0,
       pitch: Math.atan2(height - site.up - .85, distance) * 180 / Math.PI, fov };
   }
-  const cameras = [
-    { id: 'overlook', ...meta.overlook },
-    { id: 'walk', east: start.east, north: start.north, height: start.up + 1.6,
-      bearing: spawn.yaw_deg_clockwise_from_north, pitch: 12, fov: 60 },
-    portrait(elder, 4, 50), portrait(temple, -7, 60),
-  ];
+  cameras.push(portrait(elder, 4, 50), portrait(temple, -7, 60));
   return { story, sites, route, cameras };
 }

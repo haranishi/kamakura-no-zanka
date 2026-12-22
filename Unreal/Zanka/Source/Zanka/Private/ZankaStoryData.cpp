@@ -131,6 +131,44 @@ static bool ReadStop(const FObject& Obj, FZankaStoryData& Data, bool bExit)
 	return true;
 }
 
+static bool Location(const FObject& Obj, FVector& Out)
+{
+	double E, N, H;
+	if (!Number(Obj, TEXT("east"), E) || !Number(Obj, TEXT("north"), N) || !Number(Obj, TEXT("up"), H)) return false;
+	Out = FVector(N, E, H) * 100.;
+	return true;
+}
+
+static bool Standing(const FObject& Obj, FTransform& Out)
+{
+	FVector Feet;
+	double Bearing;
+	if (!Location(Obj, Feet) || !Number(Obj, TEXT("bearing"), Bearing) || Bearing < 0. || Bearing >= 360.) return false;
+	Out = FTransform(FRotator(0., Bearing, 0.), Feet);
+	return true;
+}
+
+static bool ReadEncounter(const FObject& Obj, FZankaStoryData& Data)
+{
+	FZankaEncounter Fight;
+	const FObject* Point = nullptr;
+	const FArray* Foes = nullptr;
+	bool bHint = false;
+	if (!Text(Obj, TEXT("id"), Fight.Id) || Data.FindEncounter(Fight.Id)
+		|| !Text(Obj, TEXT("after"), Fight.After) || !Data.HasDone(Data.Stops.Num() - 1, Fight.After)
+		|| !Text(Obj, TEXT("objective"), Fight.Objective) || !Obj->TryGetBoolField(TEXT("hint"), bHint)
+		|| (bHint && !Text(Obj, TEXT("hint_text"), Fight.Hint))
+		|| !Obj->TryGetObjectField(TEXT("center"), Point) || !Location(*Point, Fight.Center)
+		|| !Number(Obj, TEXT("radius_m"), Fight.Radius) || Fight.Radius <= 0.
+		|| !Obj->TryGetObjectField(TEXT("retry"), Point) || !Standing(*Point, Fight.Retry)
+		|| !Obj->TryGetArrayField(TEXT("foes"), Foes) || Foes->IsEmpty()) return false;
+	Fight.Radius *= 100.;
+	for (const auto& Foe : *Foes)
+		if (!Standing(Object(Foe), Fight.Foes.AddDefaulted_GetRef())) return false;
+	Data.Encounters.Add(MoveTemp(Fight));
+	return true;
+}
+
 static bool Parse(const FObject& Root, FZankaStoryData& Data)
 {
 	const FObject* Story = nullptr;
@@ -148,10 +186,9 @@ static bool Parse(const FObject& Root, FZankaStoryData& Data)
 		{
 			const FObject P = Object(Person);
 			FString Id;
-			double E, N, H;
-			if (!Text(P, TEXT("id"), Id) || Data.Feet.Contains(Id) || !Number(P, TEXT("east"), E)
-				|| !Number(P, TEXT("north"), N) || !Number(P, TEXT("up"), H)) return false;
-			Data.Feet.Add(Id, FVector(N, E, H) * 100.);
+			FVector Feet;
+			if (!Text(P, TEXT("id"), Id) || Data.Feet.Contains(Id) || !Location(P, Feet)) return false;
+			Data.Feet.Add(Id, Feet);
 		}
 	}
 	if (!(*Story)->TryGetArrayField(TEXT("points"), Items) || Items->IsEmpty()) return false;
@@ -170,19 +207,19 @@ static bool Parse(const FObject& Root, FZankaStoryData& Data)
 			|| !Lines(Obj, TEXT("lines"), Data, B.Lines)) return false;
 		B.Delay = float(Delay);
 	}
+	if (Root->HasField(TEXT("encounters")))
+	{
+		if (!Root->TryGetArrayField(TEXT("encounters"), Items)) return false;
+		for (const auto& Item : *Items)
+			if (!ReadEncounter(Object(Item), Data)) return false;
+	}
 	return true;
 }
-}
 
-bool FZankaStoryData::Load(FZankaStoryData& Out)
+static bool Decode(const FString& Json, bool bScene, FZankaStoryData& Out)
 {
-	const FString File = FPaths::ProjectContentDir() / TEXT("Zanka/Data/story_prologue.json");
-	const bool bScene = !FPaths::FileExists(File);
-	const FString Path = bScene ? FPaths::ProjectDir() / TEXT("../Generated/kamakura-escape/scene.json") : File;
-	FString Json;
 	TSharedPtr<FJsonObject> Root;
-	if (!FFileHelper::LoadFileToString(Json, *Path)
-		|| !FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Json), Root) || !Root) return false;
+	if (!FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Json), Root) || !Root) return false;
 	FZankaStoryData Data;
 	if (bScene)
 	{
@@ -201,4 +238,24 @@ bool FZankaStoryData::Load(FZankaStoryData& Out)
 	if (!ZankaScript::Parse(Root, Data)) return false;
 	Out = MoveTemp(Data);
 	return true;
+}
+}
+
+bool FZankaStoryData::Load(FZankaStoryData& Out)
+{
+	const FString File = FPaths::ProjectContentDir() / TEXT("Zanka/Data/story_prologue.json");
+	const bool bScene = !FPaths::FileExists(File);
+	const FString Path = bScene ? FPaths::ProjectDir() / TEXT("../Generated/kamakura-escape/scene.json") : File;
+	FString Json;
+	return FFileHelper::LoadFileToString(Json, *Path) && ZankaScript::Decode(Json, bScene, Out);
+}
+
+bool FZankaStoryData::Decode(const FString& Json, FZankaStoryData& Out)
+{
+	return ZankaScript::Decode(Json, false, Out);
+}
+
+const FZankaEncounter* FZankaStoryData::FindEncounter(const FString& Id) const
+{
+	return Encounters.FindByPredicate([&Id](const FZankaEncounter& Fight) { return Fight.Id == Id; });
 }

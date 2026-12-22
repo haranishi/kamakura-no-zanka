@@ -3,6 +3,7 @@
 #if WITH_DEV_AUTOMATION_TESTS
 #include "Misc/AutomationTest.h"
 #include "ZankaSave.h"
+#include "ZankaWalkBot.h"
 #include <limits>
 
 namespace ZankaFlowTests
@@ -33,6 +34,24 @@ static FZankaStoryData Script()
 		D.Banter[I].Delay = 2.f + I * 8.f;
 		D.Banter[I].Lines.SetNum(2);
 		D.Banter[I].Lines[0].Pause = 1.f;
+	}
+	return D;
+}
+
+static FZankaStoryData WithEncounters()
+{
+	FZankaStoryData D = Script();
+	for (int32 I = 0; I < 2; ++I)
+	{
+		auto& Fight = D.Encounters.AddDefaulted_GetRef();
+		Fight.Id = I ? TEXT("return") : TEXT("descent");
+		Fight.After = D.Stops[I].Id;
+		Fight.Objective = TEXT("兵を退ける");
+		if (!I) Fight.Hint = TEXT("手引き");
+		Fight.Center = FVector(I * 4000. + 2000., 0., 0.);
+		Fight.Radius = 1400.;
+		Fight.Retry = FTransform(FRotator(0., -90., 0.), Fight.Center - FVector(1200., 0., 0.));
+		Fight.Foes.Init(FTransform::Identity, I + 1);
 	}
 	return D;
 }
@@ -310,13 +329,112 @@ bool FZankaStoryTrailReset::RunTest(const FString& Parameters)
 	const auto Ground = F.Step(Land, People, false, 0);
 	const auto* Target = Ground.FollowTargets.Find(TEXT("a"));
 	TestTrue(TEXT("落下中の曲がり角を追わない"), Target && Target->X > 0. && Target->Y == 0.);
-	const auto Jump = F.Step(Land + FVector2D(FZankaStoryFlow::TrailJumpCm + 1., 0), People, false, 0);
-	TestTrue(TEXT("飛び先を起点にする"), Jump.FollowTargets.FindChecked(TEXT("a")).Equals(P, .1));
+	const FVector2D Far = Land + FVector2D(FZankaStoryFlow::TrailJumpCm + 1., 0);
+	const auto Jump = F.Step(Far, People, false, 0);
+	TestTrue(TEXT("飛び先を起点にし、離れた二人はそこへ歩き出す"), Jump.FollowTargets.FindChecked(TEXT("a")).Equals(Far, .1));
 	F.Begin(D, 2);
 	F.Step(P, People, false, 0);
 	F.ResetTrail();
 	const auto Safe = F.Step(Land, People, false, 0);
-	TestTrue(TEXT("安全復帰時も道を作り直す"), Safe.FollowTargets.FindChecked(TEXT("a")).Equals(P, .1));
+	TestTrue(TEXT("安全復帰時も道を作り直す"), Safe.FollowTargets.FindChecked(TEXT("a")).Equals(Land, .1));
+	F.ResetTrail();
+	const auto Close = F.Step(FVector2D(FZankaStoryFlow::FollowGapCm, 0), People, false, 0);
+	TestTrue(TEXT("間合いの内なら立ち止まる"), Close.FollowTargets.FindChecked(TEXT("a")).Equals(P, .1));
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FZankaStoryEncounters, "Zanka.Story.Encounters",
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
+bool FZankaStoryEncounters::RunTest(const FString&)
+{
+	const auto D = ZankaFlowTests::WithEncounters();
+	const auto& Down = D.Encounters[0];
+	const auto Temple = D.Stops[1].Center;
+	FZankaStoryFlow F;
+	F.Begin(D);
+	TestTrue(TEXT("年寄りに会う前は始まらない"), F.Step(FVector2D(Down.Center), {}, false, 0).EncounterId.IsEmpty());
+	F.Begin(D, 1);
+	F.ConfirmEncounter(Down.Id);
+	const auto Waiting = F.Step(FVector2D(599., 0.), {}, true, 1.f);
+	TestTrue(TEXT("半径外では待機"), Waiting.EncounterId.IsEmpty() && Waiting.Objective == D.Stops[1].Label
+		&& F.ClearedEncounters().IsEmpty());
+	const auto Start = F.Step(FVector2D(600., 0.), {}, false, 0.f);
+	TestTrue(TEXT("境界で始まり初回の手引きと保存を出す"), Start.EncounterId == Down.Id && Start.bEncounterStarted
+		&& Start.SaveBeat == D.Beat(1) && Start.Objective == Down.Objective && Start.Prompt == Down.Hint);
+	F.ConfirmEncounter(D.Encounters[1].Id);
+	const auto Blocked = F.Step(Temple, {}, true, 10.f);
+	TestTrue(TEXT("別の戦いでは解放せず会話を止める"), !Blocked.Dialogue && Blocked.EncounterId == Down.Id
+		&& !Blocked.bEncounterStarted && Blocked.SaveBeat.IsEmpty());
+	F.RetryEncounter();
+	const auto Retry = F.Step(FVector2D(Down.Retry.GetLocation()), {}, false, 1.f);
+	TestTrue(TEXT("再挑戦では手引きを繰り返さない"), Retry.EncounterId == Down.Id && Retry.Prompt.IsEmpty());
+	F.ConfirmEncounter(Down.Id);
+	F.ConfirmEncounter(Down.Id);
+	const auto Cleared = F.ClearedEncounters();
+	TestTrue(TEXT("済みは一度だけ"), Cleared.Num() == 1 && Cleared.Contains(Down.Id));
+	TestTrue(TEXT("勝ったら会話を始められる"), F.Step(Temple, {}, true, 0).Dialogue != nullptr);
+	F.Begin(D, 1, F.PlayedBanter(), F.ClearedEncounters());
+	TestTrue(TEXT("再開時も済み"), F.Step(Temple, {}, true, 0).Dialogue != nullptr);
+	F.Begin(D, 1, {}, {}, Down.Id);
+	const auto Resume = F.Step(FVector2D(Down.Retry.GetLocation()), {}, false, 0);
+	TestTrue(TEXT("戦いの途中から再開"), Resume.bEncounterStarted && Resume.EncounterId == Down.Id && Resume.Prompt.IsEmpty());
+	F.Begin(D, 1);
+	TestTrue(TEXT("回り込む前"), F.Step(FVector2D(1900., 3000.), {}, false, 0).EncounterId.IsEmpty());
+	TestTrue(TEXT("半径外でも中心を通過"), F.Step(FVector2D(2100., 3000.), {}, false, 0).EncounterId == Down.Id);
+	const auto Old = ZankaFlowTests::Script();
+	F.Begin(Old, 1);
+	TestTrue(TEXT("戦いなしなら従来どおり"), F.Step(Temple, {}, true, 0).Dialogue != nullptr);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FZankaStoryFightWait, "Zanka.Story.EncounterWait",
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
+bool FZankaStoryFightWait::RunTest(const FString&)
+{
+	const auto D = ZankaFlowTests::WithEncounters();
+	const auto& Back = D.Encounters[1];
+	const auto Temple = D.Stops[1].Center;
+	const auto Gate = D.Stops.Last().Center;
+	const auto Pair = ZankaFlowTests::Pair(Temple, Temple);
+	const auto AtGate = ZankaFlowTests::Pair(Gate, Gate);
+	FZankaStoryFlow F;
+	F.Begin(D, 2, {}, {D.Encounters[0].Id});
+	const auto Before = F.Step(Temple, Pair, false, 1.f);
+	TestTrue(TEXT("戦いの前は歩く"), Before.FollowTargets.Num() == 2 && !Before.Caption);
+	const auto First = F.Step(FVector2D(Back.Center), Pair, false, 20.f);
+	const auto Still = F.Step(Gate, AtGate, true, 20.f);
+	TestTrue(TEXT("二人はその場に残り、追従も救出もしない"), First.EncounterId == Back.Id && First.Prompt.IsEmpty()
+		&& First.Visible == Before.Visible && First.FollowTargets.IsEmpty() && Still.FollowTargets.IsEmpty()
+		&& First.RescueTargets.IsEmpty() && Still.RescueTargets.IsEmpty());
+	TestTrue(TEXT("出口も掛け合いも止まる"), !Still.Dialogue && !Still.bCompleted
+		&& !First.Caption && !Still.Caption && F.PlayedBanter().IsEmpty());
+	F.ConfirmEncounter(Back.Id);
+	const auto After = F.Step(Temple, Pair, false, .5f);
+	TestTrue(TEXT("追従は再開し、遅延は残る"), After.FollowTargets.Num() == 2 && !After.Caption);
+	TestTrue(TEXT("残りの時間後に話す"), F.Step(Temple, Pair, false, .5f).Caption == &D.Banter[0].Lines[0]);
+	TestTrue(TEXT("撃破後は出口が開く"), F.Step(Gate, AtGate, true, 0).Dialogue != nullptr);
+
+	F.Begin(D, 2);
+	F.Step(Temple, Pair, false, 2.f);
+	F.Step(Temple, Pair, false, .25f);
+	const auto During = F.Step(FVector2D(Back.Center), Pair, false, 30.f);
+	TestTrue(TEXT("旧保存でも現在の区間だけが対象"), During.EncounterId == Back.Id && !During.Caption);
+	F.ConfirmEncounter(Back.Id);
+	const auto Resume = F.Step(Temple, Pair, false, 0.f);
+	TestTrue(TEXT("中断した字幕を残り時間だけ表示"), Resume.Caption == &D.Banter[0].Lines[0]
+		&& Resume.CaptionSeconds == .75f && !Resume.bSaveBanter);
+	TestTrue(TEXT("続きの行へ"), F.Step(Temple, Pair, false, .75f).Caption == &D.Banter[0].Lines[1]);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FZankaStoryWalkResume, "Zanka.Story.WalkResume",
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
+bool FZankaStoryWalkResume::RunTest(const FString&)
+{
+	const TArray<FVector2D> Route{FVector2D(0., 0.), FVector2D(500., 0.), FVector2D(1000., 0.),
+		FVector2D(1000., 500.), FVector2D(1000., 1000.)};
+	TestEqual(TEXT("道から外れても投影先の次の点"), AZankaWalkBot::ForwardIndex(Route, 1, FVector2D(850., 600.)), 4);
+	TestEqual(TEXT("通過済みの点に近くても逆走しない"), AZankaWalkBot::ForwardIndex(Route, 3, FVector2D(0., 0.)), 3);
 	return true;
 }
 
@@ -346,6 +464,80 @@ bool FZankaSaveDecode::RunTest(const FString& Parameters)
 		TestFalse(TEXT("掛け合いの添字が不正"), Decode(1, Valid, Invalid));
 	TestFalse(TEXT("未解放の掛け合い"), Decode(1, TEXT("0,0,0,0"), TEXT("0"), 1));
 	TestTrue(TEXT("失敗時も直前の正常な記録を保つ"), Out.Beat == D.Beat(2) && Out.Played.Num() == 2);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FZankaSaveEncounters, "Zanka.Save.Encounters",
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
+bool FZankaSaveEncounters::RunTest(const FString&)
+{
+	const auto D = ZankaFlowTests::WithEncounters();
+	const auto& Back = D.Encounters[1];
+	FZankaSave In, Out;
+	In.Beat = D.Beat(2);
+	In.Encounter = Back.Id;
+	In.Hero = Back.Retry.GetLocation();
+	In.Yaw = Back.Retry.Rotator().Yaw;
+	In.Played.Add(0);
+	In.Cleared.Add(D.Encounters[0].Id);
+	FString Json;
+	auto RoundTrip = [&]() { return In.Encode(Json) && FZankaSave::Decode(Json, D, Out); };
+	TestTrue(TEXT("開始時の保存と再開"), RoundTrip() && Out.Encounter == Back.Id && Out.Hero.Equals(In.Hero, .1)
+		&& Out.Cleared == In.Cleared && Out.Played == In.Played);
+	In.Cleared.Add(Back.Id);
+	TestTrue(TEXT("勝った直後の保存"), RoundTrip() && Out.Cleared == In.Cleared);
+	FZankaStoryFlow F;
+	F.Begin(D, D.DoneAt(Out.Beat), Out.Played, Out.Cleared, Out.Encounter);
+	TestTrue(TEXT("再開位置は半径内でも始まらない"), F.Step(FVector2D(Out.Hero), {}, false, 0).EncounterId.IsEmpty());
+	In.Hero.X += 100.;
+	TestFalse(TEXT("再開位置の改変は弾く"), RoundTrip());
+	In.Hero = Back.Retry.GetLocation();
+	In.Encounter = D.Encounters[0].Id;
+	TestFalse(TEXT("区間違いの再開は弾く"), RoundTrip());
+
+	auto Decode = [&D, &Out](const TCHAR* Extra)
+	{
+		const FString Old = FString::Printf(
+			TEXT("{\"version\":1,\"updated_utc\":\"2026-12-21T00:00:00Z\",\"beat\":\"%s\",\"hero\":[0,0,0,0],\"banter_played\":[]%s}"),
+			*D.Beat(1), Extra);
+		return FZankaSave::Decode(Old, D, Out);
+	};
+	TestTrue(TEXT("古い保存は空"), Decode(TEXT("")) && Out.Cleared.IsEmpty() && Out.Encounter.IsEmpty());
+	TestTrue(TEXT("配列でない値を無視"), Decode(TEXT(",\"encounters_cleared\":4")) && Out.Cleared.IsEmpty());
+	TestTrue(TEXT("未知・重複・型違い・未解放を無視"),
+		Decode(TEXT(",\"encounters_cleared\":[null,\"descent\",1,\"unknown\",\"return\",\"descent\"]"))
+		&& Out.Cleared.Num() == 1 && Out.Cleared.Contains(TEXT("descent")));
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FZankaStoryDataEncounters, "Zanka.Story.DataEncounters",
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
+bool FZankaStoryDataEncounters::RunTest(const FString&)
+{
+	const FString Base = TEXT(R"json({
+		"schema":"zanka-story/1","cast":{"a":"A","b":"B"},"models":{"a":"A","b":"B"},
+		"sites":[{"npcs":[{"id":"a","east":0,"north":0,"up":0},{"id":"b","east":1,"north":1,"up":1}]}],
+		"story":{"title":"T","arrival":[{"who":"a","text":"A"}],"banter":[],
+			"points":[{"id":"join","label":"J","en":[0,0],"r":5,"npcs":[{"id":"a"},{"id":"b"}],
+				"joins":["a","b"],"lines":[{"who":"a","text":"A"}]}],
+			"exit":{"id":"exit","after":["join"],"label":"E","en":[0,50],"r":5,"lines":[{"who":"b","text":"B"}]}}
+		)json");
+	const TCHAR* Extra = TEXT(R"json(,"encounters":[{"id":"gate","after":"join","objective":"O","hint":true,"hint_text":"H",
+		"center":{"east":1,"north":20,"up":3},"radius_m":14,"retry":{"east":1,"north":8,"up":2,"bearing":0},
+		"foes":[{"east":2,"north":29,"up":4,"bearing":180}]}])json");
+	FZankaStoryData Data;
+	auto Decode = [&Data, &Base](const TCHAR* Suffix)
+	{
+		return FZankaStoryData::Decode(Base + Suffix + TEXT("}"), Data);
+	};
+	if (!TestTrue(TEXT("戦いを読み込む"), Decode(Extra) && Data.Encounters.Num() == 1)) return false;
+	const auto& Fight = Data.Encounters[0];
+	TestTrue(TEXT("北・東・上の順でセンチへ"), Fight.Center.Equals(FVector(2000., 100., 300.), .1)
+		&& Fight.Radius == 1400. && Fight.Retry.GetLocation().Equals(FVector(800., 100., 200.), .1)
+		&& Fight.Foes.Num() == 1 && Fight.Foes[0].GetLocation().Equals(FVector(2900., 200., 400.), .1)
+		&& Fight.Foes[0].Rotator().Vector().X < -.99 && Fight.Hint == TEXT("H"));
+	TestFalse(TEXT("壊れた定義を読み飛ばさない"), Decode(TEXT(",\"encounters\":[{}]")));
+	TestTrue(TEXT("項目のない台本に戻せる"), Decode(TEXT("")) && Data.Encounters.IsEmpty());
 	return true;
 }
 

@@ -1,17 +1,33 @@
 #!/bin/zsh
 # 序幕の通しを画面なしで流す（窓を開かないので、本人の作業中でも流せる）。試験用ボットが道を往復し、
 # 会話・道中の掛け合い・保存・結びまで進む。見た目と速さは測れない（それは窓つきの story_test.sh）。
-# 使い方: Tools/story_headless.sh <ラベル> [最大秒=600]（ZK_AUDIT=0 で人物の測定を省く）
-# 前の保存の記録を消してから始める。結果: ログ Evidence/tests/story_headless_<ラベル>.log の ZANKA_STORY 行。
+# 使い方: Tools/story_headless.sh <ラベル> [最大秒=600] [zanka.story.encounters 0]（ZK_AUDIT=0 で人物の測定を省く）
+# 前の保存の記録を消してから始める。ZK_KEEP_SAVE=1 なら消さずに「つづきから」で始める。
+# ZK_ARGS はエンジンへ渡す引数。負けてやり直す所を見るなら ZK_ARGS='-ini:Game:[Zanka.Combat]:PlayerHP=40'。
+# 結果: ログ Evidence/tests/story_headless_<ラベル>.log の ZANKA_STORY 行。
 set -u
 label="${1:?ラベル}"; maxsec="${2:-600}"
+extra="${ZK_EXTRA_CMDS:-}"
+if (( $# > 2 )); then extra+="${extra:+,}${*:3}"; fi
+encounters=1
+for cmd in "${(@s:,:)extra}"; do
+  if [[ "$cmd" =~ '^[[:space:]]*zanka\.story\.encounters[[:space:]]+([01])[[:space:]]*$' ]]; then
+    encounters="${match[1]}"
+  fi
+done
 if [[ -z "$label" || "$label" == *[^[:alnum:]_.-]* ]]; then print -u2 "ラベルは英数字・_・-・. だけ"; exit 2; fi
 source "${0:A:h}/ue_env.sh" || exit 1
 source "${0:A:h}/_lock.sh" || exit 1
 zk_lock "story_headless.sh" || exit 5
 zk_assert_no_editor || exit 3
 log="$ZK_EVIDENCE/tests/story_headless_${label}.log"; mkdir -p "${log:h}" || exit 1; : > "$log"
-save="$ZK_PROJECT:h/Saved/SaveGames/zanka_prologue.json"; mkdir -p "${save:h}"; rm -f "$save"
+save="$ZK_PROJECT:h/Saved/SaveGames/zanka_prologue.json"; mkdir -p "${save:h}"
+if [[ "${ZK_KEEP_SAVE:-0}" == 1 ]]; then
+  [[ -s "$save" ]] || { print -u2 "保存の記録がありません"; exit 2; }
+  extra+="${extra:+,}zanka.story.auto 1"
+else
+  rm -f "$save"
+fi
 legargs=""; for l in ${(s:,:)${ZK_LEGS:-down,back}}; do legargs+=" $ZK_UNREAL_DIR/Generated/kamakura-escape/route_${l}_cm.json"; done
 auditcmd=""
 if [[ "${ZK_AUDIT:-1}" != 0 ]]; then auditcmd="zanka.audit.start ${label},"; fi
@@ -27,7 +43,7 @@ cleanup() {
 trap cleanup EXIT
 trap 'exit 130' INT TERM HUP
 "$ZK_EDITOR" "$ZK_PROJECT" /Game/Zanka/Maps/Kamakura_Escape -game -nullrhi -nosplash -nosound -unattended -NoSettingsDialog -DisablePython \
-  -benchmark -fps=60 "-ABSLOG=$log" "-ExecCmds=${auditcmd}zanka.story.log 1,zanka.at 3 zanka.walkbot.story${legargs}" &
+  -benchmark -fps=60 ${=ZK_ARGS:-} "-ABSLOG=$log" "-ExecCmds=${auditcmd}zanka.story.log 1,${extra:+$extra,}zanka.at 3 zanka.walkbot.story${legargs}" &
 pid=$!
 elapsed=0
 while kill -0 "$pid" 2>/dev/null; do
@@ -63,3 +79,11 @@ for p in d["persons"]:
 fi
 grep -E "ZANKA_STORY|Fatal|appError|LogZanka: (Error|Warning)" "$log" | sed -e 's/^\[[^]]*\]\[[^]]*\]//' | cut -c1-240 | head -80
 grep -q "ZANKA_STORY_BOT_DONE" "$log" || exit 1
+if (( encounters )); then
+  # 保存から始めたときは、通過済みの戦いは出ない。
+  ids=(descent return); [[ "${ZK_KEEP_SAVE:-0}" == 1 ]] && ids=()
+  for id in $ids; do
+    grep -q "ZANKA_STORY_ENCOUNTER id=$id state=cleared " "$log" || { print -u2 "未撃破 $id"; exit 1; }
+  done
+  grep -q "ZANKA_STORY_COMPLETED" "$log" || { print -u2 "序幕が完了していません"; exit 1; }
+fi

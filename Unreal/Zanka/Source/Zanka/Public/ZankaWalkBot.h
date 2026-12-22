@@ -18,6 +18,9 @@ public:
 	static void Stop(UWorld* World);
 	static bool IsDriving(const AZankaCharacter* Hero);
 	static bool IsStoryDriving(const AZankaCharacter* Hero);
+	static void TransferStory(AZankaCharacter& Previous, AZankaCharacter& Replacement);
+	static void SetFighting(AZankaCharacter& Hero, bool bFighting);
+	static int32 ForwardIndex(const TArray<FVector2D>& Route, int32 Next, FVector2D Here);
 	AZankaWalkBot();
 	virtual void Tick(float DeltaSeconds) override;
 	virtual void EndPlay(const EEndPlayReason::Type Reason) override;

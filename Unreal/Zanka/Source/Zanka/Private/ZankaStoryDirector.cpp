@@ -3,6 +3,7 @@
 #include "Ui/ZankaUiMath.h"
 #include "Zanka.h"
 #include "ZankaCharacter.h"
+#include "ZankaCombatComponent.h"
 #include "ZankaMotionMath.h"
 #include "ZankaNpc.h"
 #include "ZankaSafeReturnComponent.h"
@@ -38,6 +39,9 @@ static TAutoConsoleVariable<int32> CVarStoryShots(TEXT("zanka.story.shots"), 0,
 static TAutoConsoleVariable<int32> CVarStoryLog(TEXT("zanka.story.log"), 0,
 	TEXT("1 = log hero/NPC positions every 5 seconds (tests only)"), ECVF_Default);
 
+static TAutoConsoleVariable<int32> CVarStoryEncounters(TEXT("zanka.story.encounters"), 1,
+	TEXT("0 = 序幕の戦いを省く"), ECVF_Default);
+
 static void UiShot(const TCHAR* Kind)
 {
 	static int32 Count = 0;
@@ -51,6 +55,7 @@ static void UiShot(const TCHAR* Kind)
 AZankaStoryDirector::AZankaStoryDirector()
 {
 	PrimaryActorTick.bCanEverTick = true;
+	PrimaryActorTick.TickGroup = TG_PrePhysics;
 }
 
 void AZankaStoryDirector::Lock(bool bLocked)
@@ -73,8 +78,9 @@ void AZankaStoryDirector::ReturnedToSafe()
 void AZankaStoryDirector::BindHero(AZankaCharacter* Player)
 {
 	ResetConversationCamera();
-	if (Hero)
+	if (IsValid(Hero.Get()))
 	{
+		Hero->GetCharacterMovement()->RemoveTickPrerequisiteActor(this);
 		Hero->OnInteractPressed.RemoveDynamic(this, &AZankaStoryDirector::InteractPressed);
 		if (Hero->SafeReturn)
 			Hero->SafeReturn->OnReturnedToSafe.RemoveDynamic(this, &AZankaStoryDirector::ReturnedToSafe);
@@ -83,6 +89,8 @@ void AZankaStoryDirector::BindHero(AZankaCharacter* Player)
 	bPressed = false;
 	Flow.ResetTrail();
 	if (!Hero) return;
+	if (auto* PC = Hero->GetController()) AddTickPrerequisiteActor(PC);
+	Hero->GetCharacterMovement()->AddTickPrerequisiteActor(this);
 	Hero->OnInteractPressed.AddUniqueDynamic(this, &AZankaStoryDirector::InteractPressed);
 	if (Hero->SafeReturn)
 		Hero->SafeReturn->OnReturnedToSafe.AddUniqueDynamic(this, &AZankaStoryDirector::ReturnedToSafe);
@@ -182,19 +190,20 @@ void AZankaStoryDirector::ShowMenu(bool bEnd)
 	UiShot(bEnd ? TEXT("end") : TEXT("menu"));
 }
 
-bool AZankaStoryDirector::PlaceHero(FVector Location, double Yaw)
+bool AZankaStoryDirector::PlaceHero(FVector Location, double Yaw, bool bAtFeet)
 {
 	AController* Controller = Hero->GetController();
 	if (!Controller) return false;
 	const FRotator Facing(0, Yaw, 0);
-	if (FVector::Dist2D(Location, Hero->GetActorLocation()) > 100.)
+	if (bAtFeet || FVector::Dist2D(Location, Hero->GetActorLocation()) > 100.)
 	{
 		// A fresh pawn starts SafeReturn's floor history at the checkpoint.
 		// Teleporting the old one downhill would immediately trigger fall recovery.
 		FHitResult Hit;
-		if (!GetWorld()->LineTraceSingleByObjectType(Hit, Location + FVector(0, 0, 50),
-			Location - FVector(0, 0, 300), FCollisionObjectQueryParams(ECC_WorldStatic))) return false;
-		Location.Z = Hit.ImpactPoint.Z + Hero->GetCapsuleComponent()->GetScaledCapsuleHalfHeight() + 5.;
+		if (!GetWorld()->LineTraceSingleByObjectType(Hit, Location + FVector(0, 0, bAtFeet ? 350 : 50),
+			Location - FVector(0, 0, bAtFeet ? 1050 : 300), FCollisionObjectQueryParams(ECC_WorldStatic))) return false;
+		// 出し直す主人公は立っている。屈んだまま終えた体の高さで置くと、地面に埋まる。
+		Location.Z = Hit.ImpactPoint.Z + UZankaSettings::Get()->CapsuleHalfHeightCm + 5.;
 		FActorSpawnParameters Params;
 		Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AdjustIfPossibleButDontSpawnIfColliding;
 		AZankaCharacter* Replacement = GetWorld()->SpawnActor<AZankaCharacter>(Location, Facing, Params);
@@ -207,6 +216,7 @@ bool AZankaStoryDirector::PlaceHero(FVector Location, double Yaw)
 			return false;
 		}
 		AZankaCharacter* Previous = Hero.Get();
+		AZankaWalkBot::TransferStory(*Previous, *Replacement);
 		BindHero(Replacement);
 		Previous->Destroy();
 	}
@@ -218,7 +228,7 @@ bool AZankaStoryDirector::PlaceHero(FVector Location, double Yaw)
 void AZankaStoryDirector::Start(bool bResume)
 {
 	const bool bRestart = Stage == EStage::Restart;
-	if (bResume && !PlaceHero(Checkpoint.Hero, Checkpoint.Yaw))
+	if (bResume && !PlaceHero(Checkpoint.Hero, Checkpoint.Yaw, !Checkpoint.Encounter.IsEmpty()))
 	{
 		Ui->ShowToast(FText::FromString(TEXT("保存の記録を読めませんでした。最初から始めます")), 5.f);
 		bResume = false;
@@ -235,9 +245,110 @@ void AZankaStoryDirector::Start(bool bResume)
 			Ui->ShowToast(FText::FromString(TEXT("保存の記録を消せませんでした")), 4.f);
 		Checkpoint = FZankaSave();
 	}
-	Flow.Begin(Story, bResume ? Story.DoneAt(Checkpoint.Beat) : 0, Checkpoint.Played);
+	const int32 Done = bResume ? Story.DoneAt(Checkpoint.Beat) : 0;
+	Flow.Begin(Story, Done, Checkpoint.Played, Checkpoint.Cleared, Checkpoint.Encounter);
+	if (Done > 0 && !Checkpoint.Encounter.IsEmpty())
+	{
+		// 帰路で再開した二人を寺に置き去りにしない。
+		const auto& Joins = Story.Stops[Done - 1].Joins;
+		const FVector Here = Hero->GetActorLocation();
+		for (int32 I = 0; I < Joins.Num(); ++I)
+		{
+			AZankaNpc* Person = AZankaNpc::Place(GetWorld(), Story, Joins[I], Here);
+			if (!Person) continue;
+			const double Gap = FZankaStoryFlow::FollowGapCm + I * FZankaStoryFlow::FollowStepCm;
+			Person->Rescue(Here - Hero->GetActorForwardVector() * Gap, Here);
+			People.Add(Joins[I], Person);
+		}
+	}
+	bLoggedBodySkip = false;
 	bPressed = false;
 	Stage = EStage::Play;
+}
+
+void AZankaStoryDirector::ClearFallen(bool bAll)
+{
+	for (int32 I = Fallen.Num() - 1; I >= 0; --I)
+	{
+		if (AZankaFoe* Foe = Fallen[I].Get())
+		{
+			if (!bAll && FVector::Dist2D(Hero->GetActorLocation(), Foe->GetActorLocation()) < 6000.) continue;
+			Foe->Destroy();
+		}
+		Fallen.RemoveAtSwap(I);
+	}
+}
+
+bool AZankaStoryDirector::TickEncounter(const FZankaEncounter& Fight, bool bStarted, float Seconds)
+{
+	auto LogState = [this, &Fight](const TCHAR* State)
+	{
+		UE_LOG(LogZanka, Display, TEXT("ZANKA_STORY_ENCOUNTER id=%s state=%s foes=%d hp=%d"),
+			*Fight.Id, State, Fight.Foes.Num(), Hero->Combat->HP());
+	};
+	const bool bCanFight = Hero->Combat->Enabled();
+	if (!bCanFight || CVarStoryEncounters.GetValueOnGameThread() == 0)
+	{
+		Squad.Destroy();
+		if (Hero->Combat->Down()) Hero->Combat->ResetFight();
+		if (bCanFight || !bLoggedBodySkip) LogState(TEXT("skipped"));
+		if (!bCanFight) bLoggedBodySkip = true;
+		return true;
+	}
+	if (bStarted)
+	{
+		Ui->HideCaption();
+		DownS = SpawnWait = 0.f;
+		bRetry = false;
+	}
+	AZankaWalkBot::SetFighting(*Hero, true);
+	Squad.UpdateHud(*Ui, *Hero);
+	if (SpawnWait > 0.f && (SpawnWait -= Seconds) > 0.f) return false;
+	Squad.CountDown(&Fallen);
+	if (Hero->Combat->Down())
+	{
+		// 相打ちも全員そろえてやり直す。
+		DownS += Seconds;
+		if (!Hero->Combat->DownPoseFinished() || DownS < UZankaCombatSettings::Get().RespawnS) return false;
+		Squad.Destroy();
+		if (!PlaceHero(Fight.Retry.GetLocation(), Fight.Retry.Rotator().Yaw, true))
+		{
+			UE_LOG(LogZanka, Error, TEXT("戦いの再開位置に戻れません id=%s"), *Fight.Id);
+			SpawnWait = 1.f;
+			return false;
+		}
+		Hero->Combat->ResetFight();
+		AZankaWalkBot::SetFighting(*Hero, true);
+		Flow.RetryEncounter();
+		DownS = 0.f;
+		bRetry = true;
+	}
+	if (Squad.Cleared())
+	{
+		LogState(TEXT("cleared"));
+		Squad = {};
+		return true;
+	}
+	if (Squad.Members().IsEmpty())
+	{
+		if (!Squad.Spawn(*this, *Hero, Fight.Foes, Fight.Foes.Num(), true))
+		{
+			// 足場が一時的にふさがっても、撃破扱いにしない。
+			UE_LOG(LogZanka, Error, TEXT("道中の敵を揃えられません id=%s"), *Fight.Id);
+			SpawnWait = 1.f;
+			return false;
+		}
+		LogState(bRetry ? TEXT("retry") : TEXT("start"));
+	}
+	else if (!Squad.Think(*Hero, Seconds))
+	{
+		UE_LOG(LogZanka, Error, TEXT("撃破前に敵が消えました id=%s"), *Fight.Id);
+		Squad.Destroy();
+		bRetry = true;
+		return false;
+	}
+	if (Hero->Combat->IsDriven()) Squad.Drive(*Hero, Seconds);
+	return false;
 }
 
 void AZankaStoryDirector::UpdatePeople(const FZankaStoryFrame& Frame, float Seconds)
@@ -254,6 +365,7 @@ void AZankaStoryDirector::UpdatePeople(const FZankaStoryFrame& Frame, float Seco
 		auto& Person = People.FindOrAdd(Id);
 		if (!Person) Person = AZankaNpc::Place(GetWorld(), Story, Id, Here);
 		if (!Person) continue;
+		if (Frame.bEncounterStarted) Person->GetCharacterMovement()->StopMovementImmediately();
 		if (const FVector* Site = Frame.RescueTargets.Find(Id))
 		{
 			const double Distance = FVector::Dist2D(Person->GetActorLocation(), Here);
@@ -469,17 +581,20 @@ void AZankaStoryDirector::ResetConversationCamera()
 
 void AZankaStoryDirector::Save(const FZankaStoryFrame& Frame)
 {
-	if (Frame.SaveBeat.IsEmpty() && !Frame.bSaveBanter) return;
+	if (Frame.SaveBeat.IsEmpty() && !Frame.bSaveBanter && Checkpoint.Cleared == Flow.ClearedEncounters()) return;
 	// Banter updates keep the checkpoint transform, never a mid-route location.
 	if (!Frame.SaveBeat.IsEmpty())
 	{
 		Checkpoint.Beat = Frame.SaveBeat;
-		Checkpoint.Hero = Hero->GetActorLocation();
-		Checkpoint.Yaw = Hero->GetActorRotation().Yaw;
-		Checkpoint.bHasTalkStart = Frame.bHasTalkStart;
+		Checkpoint.Encounter = Frame.EncounterId;
+		const auto* Fight = Story.FindEncounter(Checkpoint.Encounter);
+		Checkpoint.Hero = Fight ? Fight->Retry.GetLocation() : Hero->GetActorLocation();
+		Checkpoint.Yaw = Fight ? Fight->Retry.Rotator().Yaw : Hero->GetActorRotation().Yaw;
+		Checkpoint.bHasTalkStart = !Fight && Frame.bHasTalkStart;
 		Checkpoint.TalkStart = Frame.TalkStart;
 	}
 	Checkpoint.Played = Flow.PlayedBanter();
+	Checkpoint.Cleared = Flow.ClearedEncounters();
 	UE_LOG(LogZanka, Display, TEXT("ZANKA_STORY save beat=%s"), *Checkpoint.Beat);
 	if (!Checkpoint.Write()) Ui->ShowToast(FText::FromString(TEXT("保存できませんでした")), 4.f);
 }
@@ -539,9 +654,21 @@ void AZankaStoryDirector::Tick(float DeltaSeconds)
 			Hero->GetVelocity().Size2D(), *Who);
 	}
 	const FVector Location = Hero->GetActorLocation();
-	const auto Frame = Flow.Step(FVector2D(Location), Positions, bPressed, DeltaSeconds,
+	auto Frame = Flow.Step(FVector2D(Location), Positions, bPressed, DeltaSeconds,
 		Hero->GetCharacterMovement()->IsMovingOnGround(), Location.Z);
 	bPressed = false;
+	if (const auto* Fight = Story.FindEncounter(Frame.EncounterId))
+	{
+		if (TickEncounter(*Fight, Frame.bEncounterStarted, DeltaSeconds))
+		{
+			Flow.ConfirmEncounter(Fight->Id);
+			AZankaWalkBot::SetFighting(*Hero, false);
+			Ui->SetHealth(-1, 0, -1, 0);
+			Frame = Flow.Step(FVector2D(Location), Positions, false, 0.f,
+				Hero->GetCharacterMovement()->IsMovingOnGround(), Location.Z);
+		}
+	}
+	ClearFallen(Frame.bCompleted);
 	UpdatePeople(Frame, DeltaSeconds);
 	Save(Frame);
 	Present(Frame);
@@ -552,6 +679,8 @@ void AZankaStoryDirector::Tick(float DeltaSeconds)
 void AZankaStoryDirector::EndPlay(const EEndPlayReason::Type Reason)
 {
 	ResetConversationCamera();
+	Squad.Destroy();
+	ClearFallen(true);
 	if (IsValid(Hero.Get())) Lock(false);
 	BindHero(nullptr);
 	for (const auto& Pair : People)

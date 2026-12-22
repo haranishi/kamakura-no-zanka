@@ -2,9 +2,14 @@
 
 #if WITH_DEV_AUTOMATION_TESTS
 #include "ZankaSettings.h"
+#include "ZankaSquad.h"
 #include "Animation/AnimSequence.h"
+#include "Components/StaticMeshComponent.h"
 #include "Engine/SkeletalMesh.h"
+#include "Engine/StaticMesh.h"
+#include "Engine/StaticMeshActor.h"
 #include "Misc/AutomationTest.h"
+#include "Tests/AutomationCommon.h"
 #include "UObject/UObjectGlobals.h"
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FZankaCombatChainTest, "Zanka.Combat.Chain",
@@ -177,6 +182,87 @@ bool FZankaCombatDamageTest::RunTest(const FString&)
 	TestEqual(TEXT("背中の傷"), HP, 10);
 	TestEqual(TEXT("残りを超える一撃で倒れる"), Hurt(HP, 20, false), 0);
 	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FZankaSquadTest, "Zanka.Combat.Squad",
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
+bool FZankaSquadTest::RunTest(const FString&)
+{
+	using namespace ZankaCombat;
+	const auto& S = UZankaCombatSettings::Get();
+	FZankaSquadState State;
+	State.Begin(2);
+	FBrain One, Two;
+	One.Start(S.Seed + 20);
+	Two.Start(S.Seed + 21);
+	TestTrue(TEXT("一人だけが攻める"),
+		One.Decide(1.f, 100.f, EState::Idle, State.Token, 0, S) == EPlan::Ready
+		&& Two.Decide(1.f, 100.f, EState::Idle, State.Token, 1, S) == EPlan::Circle);
+	TestTrue(TEXT("一人倒しても戦いは続く"), State.MarkDown(0) && !State.Cleared());
+	TestFalse(TEXT("同じ人は二度数えない"), State.MarkDown(0));
+	TestTrue(TEXT("倒れた人の札が次の一人に渡る"),
+		Two.Decide(.1f, 100.f, EState::Idle, State.Token, 1, S) == EPlan::Ready);
+	TestTrue(TEXT("全員倒れて初めて済み"), !State.Cleared() && State.MarkDown(1) && State.Cleared());
+	State.Begin(2);
+	TestTrue(TEXT("やり直しは二人に戻る"), State.MarkDown(1) && !State.Cleared() && State.MarkDown(0) && State.Cleared());
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FZankaSquadUnstickTest, "Zanka.Combat.Unstick",
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
+bool FZankaSquadUnstickTest::RunTest(const FString&)
+{
+	FTestWorldWrapper Scratch;
+	if (!TestTrue(TEXT("試しの世界"), Scratch.CreateTestWorld(EWorldType::Game))) return false;
+	UWorld* World = Scratch.GetTestWorld();
+	UStaticMesh* Cube = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cube.Cube"));
+	auto Block = [World, Cube](FVector Center, FVector Size)
+	{
+		auto* Box = World->SpawnActor<AStaticMeshActor>(Center, FRotator::ZeroRotator);
+		auto* Mesh = Box->GetStaticMeshComponent();
+		Mesh->SetMobility(EComponentMobility::Movable);
+		Mesh->SetStaticMesh(Cube);
+		Mesh->SetCollisionObjectType(ECC_WorldStatic);
+		Box->SetActorScale3D(Size / 100.);
+	};
+	Block(FVector(0, 0, -50), FVector(9000, 9000, 100));
+	Block(FVector(1500, 0, 1000), FVector(100, 6000, 2000));
+	Block(FVector(-2000, 0, 1000), FVector(1000, 1000, 2000));
+	Scratch.BeginPlayInTestWorld();
+	auto* Hero = World->SpawnActor<AZankaCharacter>(FVector(0, 0, 95), FRotator::ZeroRotator);
+	if (!TestNotNull(TEXT("主人公"), Hero)) return false;
+	auto Gap = [Hero](const AZankaFoe& Foe) { return FVector::Dist2D(Foe.GetActorLocation(), Hero->GetActorLocation()); };
+
+	FZankaSquad Squad;
+	const FRotator East(0, 90, 0);
+	if (!TestTrue(TEXT("ふさがった出現点でも出る"), Squad.Spawn(*Hero, *Hero, { FTransform(East, FVector(-2000, 0, 0)) }, 1, true))) return false;
+	TestTrue(TEXT("主人公の近くの空いた足場に出る"), Gap(*Squad.Members()[0]) < 850.);
+	Squad.Destroy();
+
+	// 壁の向こうの敵は、止まってから戻る。手前の敵は、歩いて寄るだけで飛ばない。
+	auto Chase = [&](FVector From, double& Leap)
+	{
+		Leap = 0.;
+		if (!Squad.Spawn(*Hero, *Hero, { FTransform(East, From) }, 1, true)) return -1.f;
+		AZankaFoe* Foe = Squad.Members()[0].Get();
+		float Clock = 0.f;
+		while (Clock < 20.f && Gap(*Foe) > 860.)
+		{
+			const FVector Before = Foe->GetActorLocation();
+			Squad.Think(*Hero, .05f);
+			Leap = FMath::Max(Leap, FVector::Dist2D(Before, Foe->GetActorLocation()));
+			Scratch.TickTestWorld(.05f);
+			Clock += .05f;
+		}
+		Squad.Destroy();
+		return Clock;
+	};
+	double Leap = 0.;
+	const float Near = Chase(FVector(0, 1300, 0), Leap);
+	TestTrue(TEXT("歩いて寄る"), Near > 0.f && Near < 20.f && Leap < 1.);
+	const float Behind = Chase(FVector(2400, 0, 0), Leap);
+	TestTrue(TEXT("壁の向こうから戻る"), Behind >= FZankaSquad::StuckSeconds && Behind < 20.f && Leap > 500.);
+	return !HasAnyErrors();
 }
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FZankaCombatFoesTest, "Zanka.Combat.Foes",

@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
 #include "ZankaSave.h"
+#include "ZankaSquad.h"
 #include "ZankaStoryFlow.h"
 #include "ZankaStoryDirector.generated.h"
 
@@ -27,6 +28,12 @@ private:
 	FZankaStoryData Story;
 	FZankaStoryFlow Flow;
 	FZankaSave Checkpoint;
+	FZankaSquad Squad;
+	TArray<TWeakObjectPtr<AZankaFoe>> Fallen;
+	float DownS = 0.f;
+	float SpawnWait = 0.f;
+	bool bRetry = false;
+	bool bLoggedBodySkip = false;
 	FVector StartLocation = FVector::ZeroVector;
 	double StartYaw = 0;
 	const FZankaStoryLine* OnScreen = nullptr;
@@ -56,7 +63,9 @@ private:
 	void TickWarmup(float DeltaSeconds);
 	void FinishWarmup();
 	void Start(bool bResume);
-	bool PlaceHero(FVector Location, double Yaw);
+	bool PlaceHero(FVector Location, double Yaw, bool bAtFeet = false);
+	bool TickEncounter(const FZankaEncounter& Fight, bool bStarted, float Seconds);
+	void ClearFallen(bool bAll);
 	void Lock(bool bLocked);
 	void ShowMenu(bool bEnd);
 	void UpdatePeople(const FZankaStoryFrame& Frame, float Seconds);

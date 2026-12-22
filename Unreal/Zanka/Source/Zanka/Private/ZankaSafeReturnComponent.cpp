@@ -72,6 +72,13 @@ void UZankaSafeReturnComponent::CheckPosition(float Dt)
 	}
 }
 
+void UZankaSafeReturnComponent::Restart()
+{
+	History.Reset();
+	SpawnLocation = GetOwner()->GetActorLocation();
+	SinceSample = .5f;
+}
+
 void UZankaSafeReturnComponent::TestFall()
 {
 	// KillZ に先に処理されないよう、同じ呼び出しで通常の判定を通す。

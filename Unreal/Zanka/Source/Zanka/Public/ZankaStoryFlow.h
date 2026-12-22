@@ -14,6 +14,8 @@ struct FZankaStoryFrame
 	bool bLast = false;
 	bool bWait = false;
 	bool bCompleted = false;
+	FString EncounterId;
+	bool bEncounterStarted = false;
 	FString SaveBeat;
 	bool bHasTalkStart = false;
 	FVector2D TalkStart = FVector2D::ZeroVector;
@@ -39,12 +41,16 @@ public:
 	static constexpr double GateDistanceCm = 1000.;
 
 	// The caller keeps the immutable script alive for the duration of play.
-	void Begin(const FZankaStoryData& Script, int32 AlreadyDone = 0, const TArray<int32>& Played = {});
+	void Begin(const FZankaStoryData& Script, int32 AlreadyDone = 0, TArray<int32> Played = {},
+		TArray<FString> Cleared = {}, const FString& RetryId = {});
 	FZankaStoryFrame Step(FVector2D Hero, const TMap<FString, FVector2D>& Positions, bool bPressed, float Seconds,
 		bool bGrounded = true, double HeroZ = 0.);
 	void ResetTrail();
 	void ConfirmRescue(const FString& Id);
 	const TArray<int32>& PlayedBanter() const { return PlayedIndices; }
+	void ConfirmEncounter(const FString& Id);
+	void RetryEncounter();
+	const TArray<FString>& ClearedEncounters() const { return ClearedIds; }
 
 private:
 	const FZankaStoryData* Data = nullptr;
@@ -54,6 +60,12 @@ private:
 	bool bArrival = false;
 	bool bFirst = true;
 	FVector2D TalkStart = FVector2D::ZeroVector;
+
+	TArray<FString> ClearedIds;
+	const FZankaEncounter* Active = nullptr;
+	FString SuppressHintId;
+	bool bResumeCaption = false;
+	const FZankaEncounter* PendingEncounter() const;
 
 	TArray<float> Waited;
 	TArray<int32> PlayedIndices;
