@@ -29,7 +29,7 @@ trap zk_motion_cleanup EXIT
 trap 'exit 130' INT TERM HUP
 
 "$ZK_EDITOR" "$ZK_PROJECT" "/Engine/Maps/Entry?game=/Script/Zanka.ZankaGameMode" \
-  -game -nullrhi -nosplash -nosound -unattended -NoSettingsDialog -DisablePython -benchmark -fps=60 \
+  -game -nullrhi -nosplash -nosound -unattended "${ZK_AWAKE[@]}" -NoSettingsDialog -DisablePython -benchmark -fps=60 \
   "-ABSLOG=$log" "-ExecCmds=zanka.motion.measure $label,zanka.at 30 quit" &
 pid=$!
 elapsed=0

@@ -43,7 +43,7 @@ cleanup() {
 }
 trap cleanup EXIT
 trap 'exit 130' INT TERM HUP
-"$ZK_EDITOR" "$ZK_PROJECT" /Game/Zanka/Maps/Kamakura_Escape -game -nullrhi -nosplash -nosound -unattended -NoSettingsDialog -DisablePython \
+"$ZK_EDITOR" "$ZK_PROJECT" /Game/Zanka/Maps/Kamakura_Escape -game -nullrhi -nosplash -nosound -unattended "${ZK_AWAKE[@]}" -NoSettingsDialog -DisablePython \
   -ZankaSave=zanka_test -benchmark -fps=60 ${=ZK_ARGS:-} "-ABSLOG=$log" "-ExecCmds=${auditcmd}zanka.story.log 1,${extra:+$extra,}zanka.at 3 zanka.walkbot.story${legargs}" &
 pid=$!
 elapsed=0

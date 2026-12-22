@@ -27,6 +27,9 @@ ZK_EDITOR_APP="$UE_ROOT/Engine/Binaries/Mac/UnrealEditor.app"
 ZK_EDITOR="$ZK_EDITOR_APP/Contents/MacOS/UnrealEditor"
 ZK_EDITOR_CMD="$UE_ROOT/Engine/Binaries/Mac/UnrealEditor-Cmd"
 ZK_BUILD="$UE_ROOT/Engine/Build/BatchFiles/Mac/Build.sh"
+# 窓の無いアプリは macOS が後回しにする（App Nap）。混んだ機械では毎秒 60 コマが 3 コマまで落ち、画面がロックされると起動の途中で止まったままになる。
+# 窓を出さない起動には、必ずこの引数を付ける（2026-12-22）。
+ZK_AWAKE=(-NSAppSleepDisabled YES)
 export UE_ROOT ZK_UNREAL_DIR ZK_PROJECT_DIR ZK_PROJECT ZK_EVIDENCE ZK_EDITOR_APP ZK_EDITOR ZK_EDITOR_CMD ZK_BUILD
 
 # 窓つきで起動する共通の入口。既定は open -g（前面を奪わない）。
@@ -35,11 +38,10 @@ export UE_ROOT ZK_UNREAL_DIR ZK_PROJECT_DIR ZK_PROJECT ZK_EVIDENCE ZK_EDITOR_APP
 # 押されるまで起動が読み込みの途中で止まる（2026-12-22 に 5.9 で実測。CPU 0%・ログ無し）。直の起動は、起動した端末の許可を引き継ぐ。
 # ZK_LAUNCH=offscreen は窓を作らずに描画する。本人が Mac を使っている間も、画を撮れる。速さは、ほかの作業の影響を受けるので測らない。
 # 窓が無くてもエンジンは起動時にカーソルを取りに行く（描画なしのときだけ取らない）ので、引数で切る。
-# 窓の無いアプリは macOS が後回しにする（App Nap）。混んだ機械では毎秒 60 コマが 3 コマまで落ちたので、これも引数で断る（2026-12-22）。
 zk_open_app() {
   case "${ZK_LAUNCH:-open}" in
     direct) "$ZK_EDITOR" "$@" > /dev/null 2>&1 &! ;;
-    offscreen) "$ZK_EDITOR" "$@" -RenderOffScreen -unattended -NSAppSleepDisabled YES -DefaultViewportMouseCaptureMode=NoCapture \
+    offscreen) "$ZK_EDITOR" "$@" -RenderOffScreen -unattended "${ZK_AWAKE[@]}" -DefaultViewportMouseCaptureMode=NoCapture \
       "-ini:Input:[/Script/Engine.InputSettings]:bCaptureMouseOnLaunch=False" > /dev/null 2>&1 &! ;;
     *) open -g -n -a "$ZK_EDITOR_APP" --args "$@" ;;
   esac

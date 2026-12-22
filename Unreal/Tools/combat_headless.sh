@@ -36,7 +36,7 @@ if [[ "$passive" == 0 ]]; then
   combat_args+=("-ExecCmds=zanka.at 0.25 zanka.combat.bot 1")
   goal='ZANKA_COMBAT_COMPLETED kills=6 player_hp=[1-9][0-9]*'
 fi
-"$ZK_EDITOR" "$ZK_PROJECT" /Game/Zanka/Maps/Combat_Arena -game -nullrhi -nosplash -nosound -unattended -NoSettingsDialog -DisablePython \
+"$ZK_EDITOR" "$ZK_PROJECT" /Game/Zanka/Maps/Combat_Arena -game -nullrhi -nosplash -nosound -unattended "${ZK_AWAKE[@]}" -NoSettingsDialog -DisablePython \
   -benchmark "-fps=$fps" "-ABSLOG=$log" "${combat_args[@]}" &
 pid=$!
 elapsed=0
