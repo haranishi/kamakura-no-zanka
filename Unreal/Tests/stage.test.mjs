@@ -140,6 +140,28 @@ test('river banks soak the land side of the ground masks, and only there', () =>
   assert.equal(unpack(plain.get('mask_wet.png'), 81)(39, 40), 0);
 });
 
+test('grass and forest under a bridge deck become soil, and nothing else moves', () => {
+  // 西半分は草、東半分は林、南端だけ水ぎわ。
+  const surface = Uint8Array.from({ length: 400 }, (_, i) => i >= 380 ? 1 : i % 20 < 10 ? 2 : 3);
+  const data = { ...fixture(Array(400).fill(0)), surface, ground: new Uint8Array(1200) };
+  const deck = { width_m: 4, deck_m: [[-6, -6, 0], [0, 0, 0], [6, 6, 0]] };
+  const read = (...args) => new Map([...groundImages(data, 81, ...args)].filter(([name]) => name.startsWith('mask_'))
+    .map(([name, image]) => [name.slice(5, -4), unpack(image, 81)]));
+  const before = read(), after = read([], [deck]);
+  let cleared = 0;
+  for (let row = 0; row < 81; row++) for (let col = 0; col < 81; col++) {
+    const e = (row - 40) / 2, n = (col - 40) / 2;
+    const along = Math.max(0, Math.abs(e + n) / Math.SQRT2 - 6 * Math.SQRT2), across = Math.max(0, Math.abs(e - n) / Math.SQRT2 - 2);
+    const plants = before.get('grass')(row, col) + before.get('forest')(row, col);
+    const under = Math.hypot(along, across) <= 1.1;
+    assert.equal(after.get('grass')(row, col) + after.get('forest')(row, col), under ? 0 : plants, `${e},${n}`);
+    assert.equal(after.get('soil')(row, col), under ? Math.min(255, plants) : 0);
+    for (const name of ['sand', 'wet', 'rock', 'gravel', 'riverbed']) assert.equal(after.get(name)(row, col), before.get(name)(row, col));
+    cleared += under;
+  }
+  assert.ok(cleared > 250);
+});
+
 test('rectangular source keeps its north and east extents for RGB, masks and height', () => {
   for (const [width, height] of [[3, 5], [5, 3]]) {
     const values = Array.from({ length: width * height }, (_, i) => i);

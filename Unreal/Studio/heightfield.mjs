@@ -113,16 +113,45 @@ function bankSoak(banks, { bounds_m: { west, south }, landscape: { spacing_east_
   return soak;
 }
 
-export function* groundImages(data, size, banks = []) {
+// 草は床の下にも生え、低い床では板を突き抜ける。葉の広がりと格子 1 つ分だけ外まで消す。
+const BLADE = .6;
+
+function underDecks(decks, { bounds_m: { west, south }, landscape: { spacing_east_m, spacing_north_m } }, size) {
+  const bare = new Map(), margin = BLADE + Math.max(spacing_east_m, spacing_north_m);
+  for (const { deck_m, width_m } of decks) {
+    const [[ae, an], [be, bn]] = [deck_m[0], deck_m.at(-1)];
+    const half = Math.hypot(be - ae, bn - an) / 2, reach = half + width_m / 2 + margin;
+    const [ue, un] = [(be - ae) / (2 * half), (bn - an) / (2 * half)], e0 = (ae + be) / 2, n0 = (an + bn) / 2;
+    const span = (v, origin, spacing) => [Math.max(0, Math.ceil((v - reach - origin) / spacing)),
+      Math.min(size - 1, Math.floor((v + reach - origin) / spacing))];
+    const [row0, row1] = span(e0, west, spacing_east_m), [col0, col1] = span(n0, south, spacing_north_m);
+    for (let row = row0; row <= row1; row++) for (let col = col0; col <= col1; col++) {
+      const e = west + row * spacing_east_m - e0, n = south + col * spacing_north_m - n0;
+      const along = Math.max(0, Math.abs(e*ue + n*un) - half), across = Math.max(0, Math.abs(e*un - n*ue) - width_m / 2);
+      if (Math.hypot(along, across) <= margin) bare.set(row * size + col, 0);
+    }
+  }
+  return bare;
+}
+
+export function* groundImages(data, size, banks = [], decks = []) {
   const { meta: { grid }, surface, ground } = data;
   if (surface.some(v => v >= surfaceClasses.length)) throw Error('surface_class_u8.bin: unknown code');
   const soak = banks.length ? bankSoak(banks, describeWorld(data, size), size) : null;
+  const bare = underDecks(decks, describeWorld(data, size), size);
   for (const { code, name, mask } of surfaceClasses) {
     const samples = surface.map(v => v === code ? 255 : 0);
     const plane = resample(samples, grid, size, 1);
     soak?.forEach((v, k) => {
       if (v) plane[k] = Math.round(plane[k] * (1 - v) + (name === 'wet' ? 255 * v : 0));
     });
+    // surfaceClasses では、草と林が土より先に来る。
+    for (const [k, moved] of bare) {
+      if (name === 'grass' || name === 'forest') {
+        bare.set(k, moved + plane[k]);
+        plane[k] = 0;
+      } else if (name === 'soil') plane[k] = Math.min(255, plane[k] + moved);
+    }
     yield [mask, png(size, plane)];
   }
   yield ['ground_color.png', png(1024, resample(ground, grid, 1024, 3), 3)];
