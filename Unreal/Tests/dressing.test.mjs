@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { isDeepStrictEqual } from 'node:util';
+import { createHash } from 'node:crypto';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { bridgeSites, deckHeight } from '../../dist/valley/kamakura-bridges.js';
@@ -109,24 +111,27 @@ test('prologue dressing covers all layers and matches Web ground, decks and popu
   assert.deepEqual(byKind(d.fields), { hamahirugao: 42, kikyo: 24, ominaeshi: 8, susuki: 31, yamayuri: 104 });
 });
 
-test('a fresh export reproduces the existing scene at its own raster size', {
+test('1009 prologue retains all original scene values and the eleven raster digests', {
   skip: real.skip || (!existsSync(reference) && 'private reference scene is absent'),
 }, async t => {
-  const before = readFileSync(reference);
-  const { size } = JSON.parse(before).world.landscape;
+  const before = JSON.parse(readFileSync(reference));
   const out = mkdtempSync(fileURLToPath(new URL('../Generated/dressing-test-', import.meta.url)));
   t.after(() => rmSync(out, { recursive: true, force: true }));
-  await exportScene({ worlds, map, out, size });
-  const after = readFileSync(join(out, 'scene.json'));
-  // The part before `dressing` is what the earlier stages placed from; it must not move when dressing is added.
-  const head = bytes => {
-    const end = bytes.lastIndexOf(',"dressing":');
-    return end > 0 ? bytes.subarray(0, end) : bytes.subarray(0, bytes.lastIndexOf('}'));
-  };
-  assert.ok(after.lastIndexOf(',"dressing":') > 0);
-  assert.ok(head(after).equals(head(before)));
-  // A reference that already carries dressing must come back byte for byte: the export has no hidden state.
-  if (before.lastIndexOf(',"dressing":') > 0) assert.ok(after.equals(before));
+  const { manifest } = await exportScene({ worlds, map, out, size: 1009 });
+  const after = JSON.parse(readFileSync(join(out, 'scene.json')));
+  for (const [a, b, keys] of [
+    [after, before, ['looks', 'sets', 'soldiers', 'horses', 'paddy']],
+    [after.atmosphere, before.atmosphere, ['preset', 'sun_azimuth_deg', 'sun_elevation_deg']],
+    [after.world.landscape, before.world.landscape, ['spacing_east_m', 'spacing_north_m']],
+  ]) {
+    for (const key of keys) if (!Object.hasOwn(b, key)) delete a[key];
+  }
+  // Keep private scene contents out of assertion diffs.
+  assert.ok(isDeepStrictEqual(after, before), 'prologue scene changed');
+  const names = Object.keys(manifest.outputs).filter(name => name !== 'scene.json');
+  assert.equal(names.length, 11);
+  const digest = file => createHash('sha256').update(readFileSync(file)).digest('hex');
+  for (const name of names) assert.equal(digest(join(out, name)), digest(new URL(name, reference)), name);
 });
 
 const slope = { heightAt: (x,z) => 4 + x * .02 - z * .01, cell: 2,
