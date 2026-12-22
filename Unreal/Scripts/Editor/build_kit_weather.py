@@ -2,6 +2,7 @@
 import hashlib
 import json
 from pathlib import Path
+import runpy
 import struct
 
 import unreal as u
@@ -204,3 +205,5 @@ for slot in ('timber', 'planks', 'roof_board', 'roof_tile', 'thatch', 'reed', 's
         raise RuntimeError(slot)
 RESULT = {name: mel.get_statistics(eal.load_asset(KIT + name)).to_dict()
           for name in ('M_Kit_Tiled', 'M_Kit_Const')}
+switch = runpy.run_path(str(ROOT/'Scripts/Editor/build_map_switch.py'))
+switch['install'](switch['KIT'])

@@ -1,5 +1,6 @@
 """Blender で作った建物キット（FBX）を取り込む。材質スロット名（thatch / plaster …）から Poly Haven の質感の MI を当てる。
-params.json: {"kit": ["SM_Test_Axis", ...]}（省略で manifest の全部）。結果は各メッシュの実寸(cm)とスロット。"""
+params.json: {"kit": ["SM_Test_Axis", ...]}（省略で manifest の全部）。結果は各メッシュの実寸(cm)とスロット。
+{"collision_only": true} なら、取り込み済みの寺社・跡・屋敷の門の当たりだけを付け直す。"""
 import json
 import os
 import runpy
@@ -30,6 +31,10 @@ CONST = {
     'metal': ((0.03, 0.03, 0.035), 0.5, 0.85, (0.0, 0.0, 0.0)),
     'rope': ((0.30, 0.22, 0.13), 0.9, 0.0, (0.0, 0.0, 0.0)),
 }
+# 取り込み時の当たりは外形を包む一つのかたまりで、門はくぐれず、石段は登れず、堂の跡には入れない。見えている形をそのまま当たりに使う。
+# 楼門だけは、くぐる幅と段を箱で作る（build_fill.py の gate_collision）。
+AS_SEEN = ('SM_Fill_Gate', 'SM_Fill_Torii', 'SM_Fill_Stairs', 'SM_Fill_Mai', 'SM_Fill_Hall', 'SM_Fill_GreatHall',
+           'SM_Fill_Burnt', 'SM_Jochiji_Sanmon', 'SM_Jochiji_Butsuden', 'SM_Gate_Yashiki', 'SM_Gate_Nagayamon')
 
 
 def mn(m, cls, x, y):
@@ -130,11 +135,33 @@ def build_materials():
         eal.save_loaded_asset(mi)
 
 
+def solid_as_seen(mesh):
+    body = mesh.get_editor_property('body_setup')
+    body.set_editor_property('collision_trace_flag', unreal.CollisionTraceFlag.CTF_USE_COMPLEX_AS_SIMPLE)
+    mesh.modify()
+
+
+def refresh_collision():
+    done = {}
+    for name in AS_SEEN:
+        mesh = eal.load_asset('%s/%s' % (MESH_DEST, name))
+        if mesh is None:
+            raise RuntimeError('部品が無い ' + name)
+        solid_as_seen(mesh)
+        if not eal.save_loaded_asset(mesh, only_if_is_dirty=False):
+            raise RuntimeError('当たりを保存できない ' + name)
+        # 当たりに使われるのは、Nanite の代わりの粗い形。もとの形との差が大きいと、見た目とずれる。
+        done[name] = {'collision_triangles': mesh.get_num_triangles(0), 'nanite_triangles': mesh.get_num_nanite_triangles()}
+    return done
+
+
 names = P.get('kit') or [m['name'] for m in manifest['models']]
+if P.get('collision_only'):
+    names = []
 if P.get('fill'):
     # 追加分だけを取り込むときは、既存の家や材質の参照を保つ。
     names = [name for name in names if name.startswith('SM_Fill_')]
-if P.get('materials', not P.get('fill')):
+if P.get('materials', not P.get('fill') and not P.get('collision_only')):
     build_materials()
     runpy.run_path(os.path.join(os.path.dirname(__file__), 'build_kit_weather.py'))
 result = {}
@@ -176,9 +203,13 @@ for name in names:
             materials[si].set_editor_property('material_interface', mi)
     # 5.9 は差し替えるたびに距離場を作り直すので、全スロットをまとめて渡す。
     mesh.set_editor_property('static_materials', materials)
+    if name in AS_SEEN:
+        solid_as_seen(mesh)
     eal.save_loaded_asset(mesh)
     b = mesh.get_bounds()
     result[name] = {'size_cm': [round(b.box_extent.x * 2), round(b.box_extent.y * 2), round(b.box_extent.z * 2)],
                     'origin_cm': [round(b.origin.x), round(b.origin.y), round(b.origin.z)], 'slots': slots}
+if P.get('collision_only'):
+    result = refresh_collision()
 eal.save_directory('/Game/Zanka/Materials/Kit', only_if_is_dirty=True, recursive=True)
 RESULT = {'kit': result, 'notes': notes}

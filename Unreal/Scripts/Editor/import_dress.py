@@ -2,14 +2,17 @@
 import hashlib
 import json
 from pathlib import Path
+import runpy
 import unreal as u
 
 ROOT = Path(u.Paths.project_dir()).resolve().parent
-SRC = ROOT/'Assets/Procedural/Dress'
+MAP = runpy.run_path(str(ROOT/'Scripts/Editor/zk_map.py'))['Map'](ROOT)
+SRC = MAP.procedural('Dress')
 BASE = '/Game/Zanka/'
-MESH, MAT, TEX = [BASE+x+'/Dress/' for x in ('Meshes','Materials','Textures')]
+MESH = MAP.meshes('Dress')
+MAT, TEX = [BASE+x+'/Dress/' for x in ('Materials','Textures')]
 KIT = BASE+'Materials/Kit/'
-P = json.loads((ROOT/'Evidence/params.json').read_text())
+P = MAP.params
 E = u.EditorAssetLibrary
 M = u.MaterialEditingLibrary
 tools = u.AssetToolsHelpers.get_asset_tools()
@@ -137,12 +140,34 @@ def animated(key,code):
     return save(m)
 
 
+def leaf():
+    """葉・茎・花。光を通さない材質だと、日を背にしたときに黒い影絵になる。"""
+    m = material('M_Dress_leaf')
+    M.delete_all_material_expressions(m)
+    m.set_editor_property('shading_model',u.MaterialShadingModel.MSM_TWO_SIDED_FOLIAGE)
+    prop = u.MaterialProperty
+    color = node(m,u.MaterialExpressionVectorParameter,-600,0,parameter_name='Color',
+                 default_value=u.LinearColor(.2,.3,.1,1))
+    through = node(m,u.MaterialExpressionMultiply,-300,160,const_b=.8)
+    wire(color,through,'A')
+    output(color,prop.MP_BASE_COLOR)
+    output(through,prop.MP_SUBSURFACE_COLOR)
+    for value,y,target in ((.75,320,prop.MP_ROUGHNESS),(.25,440,prop.MP_SPECULAR)):
+        output(node(m,u.MaterialExpressionConstant,-300,y,r=value),target)
+    for usage in (u.MaterialUsage.MATUSAGE_INSTANCED_STATIC_MESHES,u.MaterialUsage.MATUSAGE_NANITE):
+        if M.set_material_usage(m,usage) is None:
+            raise RuntimeError('材質の用途を設定できない leaf '+str(usage))
+    M.recompile_material(m)
+    save(m)
+
+
 def materials(dress):
     slots = {}
-    for key,rgb in dict(green=(.071,.166,.029),plume=(.59,.415,.20),violet=(.21,.125,.64),
+    leaf()
+    for key,rgb in dict(green=(.071,.166,.029),blade=(.15,.21,.05),dry=(.34,.27,.13),plume=(.58,.46,.30),violet=(.21,.125,.64),
                         gold=(.94,.63,.047),ivory=(.91,.836,.638),pink=(.826,.266,.419),
                         red=(.33,.032,.013),kelp=(.056,.095,.025)).items():
-        slots[key] = mi(key,KIT+'M_Kit_Const',rgb)
+        slots[key] = mi(key,KIT+'M_Kit_Const' if key in ('red','kelp') else MAT+'M_Dress_leaf',rgb)
     slots['window'] = mi('window',KIT+'MI_Kit_shoji',(.87,.57,.22),emission=(3.3,1.14,.255))
     for key,texture,tint in (('soil','farm_soil',(.78,.78,.71)),('grass','leafy_grass',(.77,.88,.61)),
                              ('wet','brown_mud_leaves_01',(.34,.32,.29)),('linen','rough_linen',(.92,.78,.58)),
@@ -169,7 +194,7 @@ float ripple = cos(13.*y+swirl) + .62*sin(31.*x+7.*y+swirl);
 float broken = sin(x*14.-2.*y) + .6*cos(34.*y+11.*x);
 return saturate(.62-.65*dot(p,p)+.30*ripple+.37*broken);
 """)
-    speeds = {r['speed_mps'] for r in dress['foam']}
+    speeds = {r['speed_mps'] for r in dress.get('foam', [])}
     if speeds:
         speed, = speeds
         foam = mi('foam',MAT+'M_Dress_foam')
@@ -178,6 +203,8 @@ return saturate(.62-.65*dot(p,p)+.30*ripple+.37*broken);
         slots['foam'] = save(foam)
     else:
         slots['foam'] = load(MAT+'M_Dress_foam')
+    # 昼の川の白波。夕方の川に合わせた色のままだと、日なたでは黒ずんで見える。
+    mi('foam_day',MAT+'M_Dress_foam',(.50,.54,.53))
     # 土手に植える株が自分自身の除外マスクで消えないようにする。
     tuft = mi('tuft',BASE+'Materials/MI/MI_grass_medium_02_grass_medium_02')
     M.set_material_instance_static_switch_parameter_value(tuft,'PlantClearance',False)
@@ -247,25 +274,39 @@ def import_mesh(meta, slots):
 
 def main():
     meta = json.loads((SRC/'models.json').read_text())
-    source = (ROOT/'Generated/kamakura-escape/scene.json').read_bytes()
+    source = (MAP.generated/'scene.json').read_bytes()
     if hashlib.sha256(source).hexdigest()!=meta['scene']:
         raise RuntimeError('地図の書き出しと FBX が違う')
+    if not MAP.prologue:
+        rows = meta['models']
+        if any(not r['name'].startswith('SM_Dress_Bridge') and
+               r['name'] not in ('SM_Dress_Banks','SM_Dress_Berms') for r in rows):
+            raise ValueError('地図別の小物に共通の部材が含まれます')
+        if P.get('bridges_only'):
+            rows = [r for r in rows if r['name'].startswith('SM_Dress_Bridge')]
+        keys = {key for r in rows for key in r['material_slots']}
+        slots = {key: load(MAT+'MI_Dress_'+key) for key in keys & {'soil','grass','wet'}}
+        meshes = {r['name']:import_mesh(r,slots) for r in rows}
+        return dict(meshes=meshes, triangles=sum(meshes.values()))
     if P.get('clearance_only'):
         clearance()
         return dict(clearance=2048)
     if P.get('materials_only'):
-        return dict(materials=sorted(materials(json.loads(source)['dressing'])))
+        return dict(materials=sorted(materials(json.loads(source).get('dressing') or {})))
     if P.get('bridges_only'):
         meshes = {r['name']:import_mesh(r,{}) for r in meta['models'] if r['name'].startswith('SM_Dress_Bridge')}
         return dict(meshes=meshes,triangles=sum(meshes.values()))
-    slots = materials(json.loads(source)['dressing'])
-    if P.get('banner_only'):
-        banner, = [r for r in meta['models'] if r['name']=='SM_Dress_Banner']
-        triangles = import_mesh(banner,slots)
-        return dict(meshes={banner['name']:triangles},triangles=triangles,materials=sorted(slots))
+    slots = materials(json.loads(source).get('dressing') or {})
+    if P.get('prop'):
+        # 1 つだけ作り直した小物（build_dress_meshes.py --prop と同じ名前）
+        row, = [r for r in meta['models'] if r['name']=='SM_Dress_'+P['prop']]
+        return dict(meshes={row['name']:import_mesh(row,slots)},materials=sorted(slots))
     meshes = {r['name']:import_mesh(r,slots) for r in meta['models']}
     clearance()
     return dict(meshes=meshes,triangles=sum(meshes.values()),clearance=2048)
 
 
 RESULT = main()
+if MAP.prologue:
+    switch = runpy.run_path(str(ROOT/'Scripts/Editor/build_map_switch.py'))
+    switch['install'](switch['FOLIAGE'])

@@ -1,5 +1,5 @@
 """序幕の小物。キットと同じ東・北・上の m。柵の基準長 4 m、参道の原点は地表。"""
-from math import cos, pi, sin, tau
+from math import cos, hypot, pi, sin, tau
 from mathutils import Vector
 from kit_lib import spread
 from map_dress import FENCE_HEIGHT, FLOWERS
@@ -160,16 +160,29 @@ def shore(k, kind):
 def flower(k, kind):
     # 花冠と穂を立体で作り、透明な板を使わずに群落を見せる。
     if kind=="susuki":
-        for i in range(14):
+        # 葉は細く、先で弓なりに垂れる。太くまっすぐだと、昼は葱の畑に見える。
+        for i in range(30):
             with k.frame(angle=i*2.4):
-                h = k.rng.uniform(.51,1.01)
-                k.rod("green",(0,0,-.05),(.14,0,h*.84),.025,.007,taper=.63)
-                k.rod("green",(.14,0,h*.84),(.32,0,h),.016,.007,taper=.12)
+                h, out = k.rng.uniform(.42,1.04), k.rng.uniform(.18,.62)
+                path = [(.035,-.05),(.035+.27*out,.5*h),(.62*out,.87*h),(.88*out,.96*h),(out,.96*h-.33*out)]
+                rings = []
+                for (x,z),(a,b),(c,d),w in zip(path,path[:1]+path,path[1:]+path[-1:],(.007,.009,.008,.0055,.0008)):
+                    s = .35*w/hypot(c-a,d-b)
+                    rings.append([(x,-w,z),(x+(d-b)*s,0,z-(c-a)*s),(x,w,z)])
+                k.loft("blade" if i%6 else "dry",rings)
         for x in (-.145,.038,.172):
-            h = k.rng.uniform(1.,1.34)
+            h = k.rng.uniform(1.12,1.42)
             k.rod("green",(0,0,-.04),(x,.05,h),.009,n=4)
-            for i in range(5):
-                k.rod("plume",(x,.05,h-.045+i*.038),(x+.11,.026*i,h+.164+i*.033),.034,n=5,taper=.13)
+            # 穂は軸の先の 12cm から出て、上の枝ほど立ち、先は風下へ垂れる。平行に並べると櫛に見える。
+            for i in range(13):
+                t = i/12
+                turn = i*2.4+x*9
+                z = h-.05+.12*t
+                out = (.105-.06*t)*k.rng.uniform(.8,1.2)
+                mid = (x+out*cos(turn)*.7+.02,.05+out*sin(turn)*.7,z+.10+.07*t)
+                tip = (mid[0]+out*cos(turn)*.5+.05,mid[1]+out*sin(turn)*.5,mid[2]+.055+.05*t-.03*(1-t))
+                k.rod("plume",(x,.05,z),mid,.011,n=3,taper=1.35)
+                k.rod("plume",mid,tip,.0145,n=3,taper=.12)
         return
     h = {"kikyo":.57, "yamayuri":.85, "hamahirugao":.134, "ominaeshi":.78}[kind]
     k.rod("green",(0,0,-.047),(.025,0,h),.011,n=5)
@@ -237,7 +250,7 @@ def bridge(k, row, deck, raised, origin):
             k.rod("timber",a+delta-direction*.026,b+delta+direction*.026,.26,.302)
     for rail in row["rails"]:
         for i,post in enumerate(rail["posts"]):
-            p = local(raised((post["east"],post["north"],post["pivot_up_m"])))
+            p = local(raised((post["east"],post["north"],post.get("pivot_up_m", post["up"]))))
             top = p+up*(post["height_m"]+.109)
             w = post["width_m"]
             k.rod("timber",p-up*.322,top,w,w)

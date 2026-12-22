@@ -2,32 +2,34 @@
 再構築順は import_models → import_split（切り株以外）→ build_foliage_tint → build_plants。
 """
 import json
-import os
+from pathlib import Path
+import runpy
 import zlib
 
 import unreal
 
-PROJ = os.path.normpath(os.path.join(unreal.Paths.project_dir(), '..'))
+ROOT = Path(unreal.Paths.project_dir()).resolve().parent
+zk = runpy.run_path(str(ROOT/'Scripts/Editor/zk_map.py'))
+MAP = zk['Map'](ROOT)
 eal = unreal.EditorAssetLibrary
 eas = unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
 les = unreal.get_editor_subsystem(unreal.LevelEditorSubsystem)
 sms = unreal.get_editor_subsystem(unreal.StaticMeshEditorSubsystem)
-with open(os.path.join(PROJ, 'Evidence', 'scatter_plants.json'), encoding='utf-8') as f:
-    variants = json.load(f)['variants']
+variants = json.loads(MAP.scatter_file('plants').read_text(encoding='utf-8'))['variants']
 TAG = 'Zanka:plants'
 PH = '/Game/Zanka/Meshes/PH/'
-if not 0 < sum(map(len, variants.values())) <= 63700:
+if not int(MAP.prologue) <= sum(map(len, variants.values())) <= 63700:
     raise ValueError('散布本数が範囲外')
-world = unreal.EditorLevelLibrary.get_editor_world()
-if world.get_path_name().split('.')[0] != '/Game/Zanka/Maps/Kamakura_Escape':
-    raise RuntimeError('Kamakura_Escape を開いてから実行する')
-land = next(a for a in eas.get_all_level_actors() if a.get_actor_label() == 'Landscape_Kamakura')
+world = MAP.placement_level()
+land = MAP.landscape()
 
 
 def ensure_nanite(path):
     mesh = eal.load_asset(path)
     if not isinstance(mesh, unreal.StaticMesh):
         raise RuntimeError('メッシュ無し ' + path)
+    if not MAP.prologue:
+        return mesh
     area = unreal.NaniteShapePreservation.PRESERVE_AREA
     ns = mesh.get_editor_property('nanite_settings')
     if not ns.get_editor_property('enabled') or ns.get_editor_property('shape_preservation') != area:
@@ -43,7 +45,7 @@ def ensure_nanite(path):
 
 # 未使用の分割片と取り込み元も含め、新規メッシュを同じ設定で保存。
 new_paths = set()
-for mid in ('weed_plant_02', 'nettle_plant', 'grass_bermuda_01', 'dry_branches_medium_01', 'tree_stump_02'):
+for mid in ('weed_plant_02', 'nettle_plant', 'grass_bermuda_01', 'dry_branches_medium_01', 'tree_stump_02') if MAP.prologue else ():
     new_paths.add(PH + mid + '/SM_' + mid)
     if mid != 'tree_stump_02':
         for path in eal.list_assets(PH + mid + '_split', recursive=False, include_folder=False):
@@ -58,7 +60,7 @@ for key, items in variants.items():
     mesh = meshes.get(path) or ensure_nanite(path)
     tfs = []
     for n_cm, e_cm, yaw, sc, roll, pitch in items:
-        z = unreal.ZankaLandscapeBuilder.sample_height_cm(land, n_cm, e_cm)
+        z = zk['sample_height_cm'](land, n_cm, e_cm)
         if z is None:
             raise RuntimeError('地表なし ' + key)
         k = sc if whole else 100. * sc
@@ -76,7 +78,7 @@ try:
         shadow = key.split(':')[0] in ('shrub_04', 'tree_stump_02')
         label = 'Plants_' + key.replace(':', '_')
         actor = unreal.ZankaSceneTools.spawn_instanced_mesh_actor(
-            world, mesh, tfs, label, TAG, 9000. if shadow else 7000., shadow)
+            world, mesh, tfs, label, TAG, (9000. if shadow else 7000.)*MAP.cull_scale, shadow)
         if not actor:
             raise RuntimeError('散布失敗 ' + key)
         created.append(actor)

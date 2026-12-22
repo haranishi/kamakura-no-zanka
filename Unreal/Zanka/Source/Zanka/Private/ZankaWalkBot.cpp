@@ -3,20 +3,25 @@
 #include "Zanka.h"
 #include "ZankaCharacter.h"
 #include "ZankaCombatComponent.h"
+#include "ZankaSafeReturnComponent.h"
 #include "ZankaStoryDirector.h"
+#include "Components/CapsuleComponent.h"
+#include "Components/StaticMeshComponent.h"
 #include "Dom/JsonObject.h"
 #include "Dom/JsonValue.h"
+#include "Engine/StaticMesh.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "HAL/IConsoleManager.h"
 #include "Kismet/GameplayStatics.h"
+#include "LandscapeProxy.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
 #include "Serialization/JsonReader.h"
 #include "Serialization/JsonSerializer.h"
 
-static bool ReadZankaRoute(FString Path, TArray<FVector2D>& OutPoints)
+static bool ReadZankaRoute(FString Path, TArray<FVector2D>& OutPoints, TSet<int32>* OutJumps = nullptr)
 {
 	FPaths::NormalizeFilename(Path);
 	if (FPaths::IsRelative(Path)) Path = FPaths::Combine(FPaths::ProjectDir(), Path);
@@ -34,6 +39,8 @@ static bool ReadZankaRoute(FString Path, TArray<FVector2D>& OutPoints)
 		if (!Entry.IsValid() || !Entry->TryGetObject(Point) || !Point->IsValid()
 			|| !(*Point)->TryGetNumberField(TEXT("x"), X) || !(*Point)->TryGetNumberField(TEXT("y"), Y)
 			|| !FMath::IsFinite(X) || !FMath::IsFinite(Y)) return false;
+		bool bJump = false;
+		if (OutJumps && (*Point)->TryGetBoolField(TEXT("jump"), bJump) && bJump) OutJumps->Add(OutPoints.Num());
 		OutPoints.Emplace(X, Y);
 	}
 	return true;
@@ -49,7 +56,8 @@ void AZankaWalkBot::Start(UWorld* World, const FString& Path, bool bRun)
 {
 	AZankaCharacter* Hero = Cast<AZankaCharacter>(UGameplayStatics::GetPlayerPawn(World, 0));
 	TArray<FVector2D> Route;
-	if (!Hero || !ReadZankaRoute(Path, Route))
+	TSet<int32> Gaps;
+	if (!Hero || !ReadZankaRoute(Path, Route, &Gaps))
 	{
 		UE_LOG(LogZanka, Warning, TEXT("WalkBot requires a player and a valid nonempty route"));
 		return;
@@ -60,6 +68,7 @@ void AZankaWalkBot::Start(UWorld* World, const FString& Path, bool bRun)
 		Bot->Target = Hero;
 		Hero->WalkBot = Bot;
 		Bot->Points = MoveTemp(Route);
+		Bot->Jumps = MoveTemp(Gaps);
 		Bot->bRunning = bRun;
 		Hero->GetCharacterMovement()->AddTickPrerequisiteActor(Bot);
 	}
@@ -119,6 +128,25 @@ void AZankaWalkBot::TransferStory(AZankaCharacter& Previous, AZankaCharacter& Re
 	Bot->Target = &Replacement;
 	Replacement.WalkBot = Bot;
 	Replacement.GetCharacterMovement()->AddTickPrerequisiteActor(Bot);
+}
+
+bool AZankaWalkBot::PutOnGround(AZankaCharacter& Hero, FVector2D Where)
+{
+	TArray<FHitResult> Hits;
+	Hero.GetWorld()->LineTraceMultiByObjectType(Hits, FVector(Where, 1000000.), FVector(Where, -1000000.),
+		FCollisionObjectQueryParams(ECC_WorldStatic), FCollisionQueryParams(SCENE_QUERY_STAT(ZankaPutOnGround), false, &Hero));
+	// 橋の上の点では、下の川ではなく床板に立たせる。
+	const FHitResult* Ground = Hits.FindByPredicate([](const FHitResult& Hit)
+	{
+		const auto* Part = Cast<UStaticMeshComponent>(Hit.GetComponent());
+		return Cast<ALandscapeProxy>(Hit.GetActor()) || (Part && Part->GetStaticMesh() && Part->GetStaticMesh()->GetName().StartsWith(TEXT("SM_Dress_Bridge")));
+	});
+	if (!Ground) return false;
+	const double Up = Hero.GetCapsuleComponent()->GetScaledCapsuleHalfHeight() + 20.;
+	Hero.StopInput(true);
+	Hero.SetActorLocation(Ground->ImpactPoint + FVector::UpVector * Up, false, nullptr, ETeleportType::TeleportPhysics);
+	Hero.SafeReturn->Restart();
+	return true;
 }
 
 int32 AZankaWalkBot::ForwardIndex(const TArray<FVector2D>& Route, int32 Next, FVector2D Here)
@@ -199,9 +227,26 @@ void AZankaWalkBot::Tick(float DeltaSeconds)
 	if (Hero->IsInputLocked()) return;
 	const FVector2D Here(Hero->GetActorLocation());
 	const int32 IndexBefore = Index;
+	if (Jumps.Remove(Index) > 0 && PutOnGround(*Hero, Points[Index])) return;
 	while (Points.IsValidIndex(Index) && (Points[Index] - Here).SizeSquared() <= 150. * 150.) ++Index;
 	// 物語の試験では、道の最後の点が建物の判定の中でも止まらないよう、10 秒進まなければその道は終わりとみなす。
-	const bool bStuck = bStory && Points.IsValidIndex(Index) && (StuckTimer = (Index != IndexBefore ? 0.f : StuckTimer + DeltaSeconds)) > 10.f;
+	const bool bStuck = Points.IsValidIndex(Index) && (StuckTimer = (Index != IndexBefore ? 0.f : StuckTimer + DeltaSeconds)) > (bStory ? 10.f : 4.f);
+	if (bStuck && !bStory)
+	{
+		++Blocked;
+		// 何に当たって進めないかも残す。段差は越えられるので、その高さだけ持ち上げて前へ押してみる。
+		const FVector From = Hero->GetActorLocation() + FVector::UpVector * Hero->GetCharacterMovement()->MaxStepHeight;
+		FHitResult Wall;
+		Hero->GetWorld()->SweepSingleByChannel(Wall, From, From + FVector(Points[Index] - Here, 0.).GetSafeNormal() * 60., FQuat::Identity, ECC_Pawn,
+			Hero->GetCapsuleComponent()->GetCollisionShape(-2.f), FCollisionQueryParams(SCENE_QUERY_STAT(ZankaWalkBotWall), false, Hero));
+		UE_LOG(LogZanka, Display, TEXT("ZANKA_WALKBOT_STUCK index=%d/%d at=(%.0f,%.0f,%.0f) to=(%.0f,%.0f) hit=%s slope=%.0f"), Index, Points.Num(),
+			Here.X, Here.Y, Hero->GetActorLocation().Z, Points[Index].X, Points[Index].Y,
+			Wall.GetActor() ? *Wall.GetActor()->GetActorNameOrLabel() : TEXT("なし"),
+			FMath::RadiansToDegrees(FMath::Acos(FMath::Clamp(Wall.ImpactNormal.Z, -1., 1.))));
+		StuckTimer = 0.f;
+		if (!PutOnGround(*Hero, Points[Index])) ++Index;
+		return;
+	}
 	if (bStuck && LegEndWait == 0.f) UE_LOG(LogZanka, Display, TEXT("ZANKA_STORY_BOT_STUCK leg=%d index=%d/%d"), Leg, Index, Points.Num());
 	if (!Points.IsValidIndex(Index) || bStuck)
 	{
@@ -231,7 +276,7 @@ void AZankaWalkBot::Tick(float DeltaSeconds)
 			return;
 		}
 		Destroy();
-		UE_LOG(LogZanka, Display, TEXT("ZANKA_WALKBOT_DONE"));
+		UE_LOG(LogZanka, Display, TEXT("ZANKA_WALKBOT_DONE points=%d stuck=%d"), Points.Num(), Blocked);
 		return;
 	}
 	const FVector Heading(Points[Index] - Here, 0);

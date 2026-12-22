@@ -14,8 +14,11 @@ class ZANKA_API AZankaPlayerController : public APlayerController
 public:
 	void ApplyPitchLimits();
 	virtual void PostProcessInput(const float DeltaTime, const bool bGamePaused) override;
+	/** 壁や柱に押されたカメラが、立っている人（中心と、縦の半分の高さ cm）の体の中に入ったか。 */
+	static bool IsInsideBody(const FVector& View, const FVector& Center, double HalfHeight);
 
 protected:
+	virtual void UpdateHiddenActors(const FVector& ViewLocation) override;
 	virtual void BeginPlay() override;
 	virtual void EndPlay(const EEndPlayReason::Type Reason) override;
 	virtual void SetupInputComponent() override;

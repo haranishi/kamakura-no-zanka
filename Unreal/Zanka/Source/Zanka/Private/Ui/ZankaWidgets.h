@@ -74,8 +74,10 @@ namespace ZankaWidgets
 				SNew(SBorder).BorderImage(FCoreStyle::Get().GetBrush(TEXT("WhiteBrush")))
 				.BorderBackgroundColor(Ink(176)).Padding(0.f)
 				[
+					// 行が増えて枠に入りきらないときは、下を切らずに全体を縮める。
 					Fit(SNew(SBox).HAlign(HAlign_Center).VAlign(VAlign_Center).Padding(32.f)
-						[Args._Content.Widget])
+						[SNew(SScaleBox).Stretch(EStretch::ScaleToFit).StretchDirection(EStretchDirection::DownOnly)
+							[Args._Content.Widget]])
 				]
 			];
 		}

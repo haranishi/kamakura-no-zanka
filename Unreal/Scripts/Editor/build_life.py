@@ -1,4 +1,4 @@
-"""build_life_meshes.py の後に、開いている序幕へ第3段を配置する。
+"""build_life_meshes.py の後に、地図へ第3段を配置する。
 ue_run.py --params '{"density":1,"drift_density":0.3}'。FBX 更新時は reimport、材質更新時は materials を true にする。
 """
 from collections import Counter
@@ -11,17 +11,15 @@ import unreal as u
 
 ROOT = Path(u.Paths.project_dir()).resolve().parent
 SOURCE = ROOT/'Assets/Procedural/Life'
-GEN = ROOT/'Generated/kamakura-escape'
-LEVEL = '/Game/Zanka/Maps/Kamakura_Escape'
+zk = runpy.run_path(str(ROOT/'Scripts/Editor/zk_map.py'))
+MAP = zk['Map'](ROOT)
 MESH = '/Game/Zanka/Meshes/Life/'
 TAG = 'Zanka:life_'
 EAL = u.EditorAssetLibrary
 EAS = u.get_editor_subsystem(u.EditorActorSubsystem)
 LES = u.get_editor_subsystem(u.LevelEditorSubsystem)
 HISM = u.HierarchicalInstancedStaticMeshComponent
-WORLD = u.get_editor_subsystem(u.UnrealEditorSubsystem).get_editor_world()
-if WORLD.get_path_name().split('.')[0] != LEVEL:
-    raise RuntimeError('序幕だけが対象。地図は切り替えない')
+WORLD = MAP.placement_level()
 life = runpy.run_path(str(ROOT/'Tools/map_life.py'))
 shaders = runpy.run_path(str(ROOT/'Scripts/Editor/life_materials.py'))
 
@@ -30,16 +28,19 @@ def read(path):
     return json.loads(path.read_text(encoding='utf8'))
 
 
-params = read(ROOT/'Evidence/params.json')
-scene = read(GEN/'scene.json')
+params = MAP.params
+scene = MAP.scene()
+selected = set(params.get('stages', life['TAGS']))
+if not selected or not selected.issubset(life['TAGS']):
+    raise ValueError(sorted(selected))
 meta = read(SOURCE/'life.json')
 kit = read(ROOT/'Assets/Authored/kit/kit_manifest.json')
-land, = [a for a in EAS.get_all_level_actors() if a.get_actor_label()=='Landscape_Kamakura']
+land = MAP.landscape()
 
 
 def ground(e,n):
     # 斜面の三角形上と、元の高さ画像の双線形補間では数 cm ずれる。
-    height = u.ZankaLandscapeBuilder.sample_height_cm(land,n*100.,e*100.)
+    height = zk['sample_height_cm'](land,n*100.,e*100.)
     if height is None:
         raise ValueError('地表なし '+str((e,n)))
     return height*.01
@@ -52,8 +53,13 @@ def vec(e,n,z):
 def load_mesh(key):
     name = 'SM_Life_'+key
     path = MESH+name
-    create = (params.get('reimport') or (params.get('poses_only') and key in meta['poses'])
-              or not EAL.does_asset_exist(path))
+    if not MAP.prologue and not EAL.does_asset_exist(path) and key.startswith('Cards_'):
+        # 序幕で未使用の枚数だけを既存 FBX から地図の側に取り込む。
+        path = MAP.meshes('Life')+name
+    # 共通の置き場に在る形は書き換えない。まだ無い形（昼だけで使う細かい体）は、どの地図からでも足す。
+    local = MAP.prologue or path.startswith(MAP.data+'/Meshes/') or not EAL.does_asset_exist(path)
+    create = local and (params.get('reimport') or (params.get('poses_only') and key in meta['poses'])
+                        or not EAL.does_asset_exist(path))
     if create:
         file = SOURCE/(name+'.fbx')
         if not file.is_file():
@@ -65,7 +71,7 @@ def load_mesh(key):
         sm.set_editor_properties(dict(combine_meshes=True,generate_lightmap_u_vs=False,
                                       auto_generate_collision=False,build_nanite=False))
         task = u.AssetImportTask()
-        task.filename,task.destination_path,task.destination_name = str(file),MESH.rstrip('/'),name
+        task.filename,task.destination_path,task.destination_name = str(file),path.rsplit('/',1)[0],name
         task.automated,task.replace_existing,task.save,task.options = True,True,False,opts
         u.AssetToolsHelpers.get_asset_tools().import_asset_tasks([task])
         if not task.get_editor_property('imported_object_paths'):
@@ -73,7 +79,7 @@ def load_mesh(key):
     obj = EAL.load_asset(path)
     if not obj or obj.get_num_triangles(0)<=0 or len(obj.static_materials)!=1:
         raise RuntimeError('メッシュかスロットが不正 '+name)
-    if obj.get_editor_property('nanite_settings').enabled:
+    if local and obj.get_editor_property('nanite_settings').enabled:
         ns = obj.get_editor_property('nanite_settings')
         ns.set_editor_property('enabled',False)
         u.get_editor_subsystem(u.StaticMeshEditorSubsystem).set_nanite_settings(obj,ns,True)
@@ -81,7 +87,7 @@ def load_mesh(key):
     # 小さな翼だけを囲むと、旋回の中心が画面から出た瞬間に鳥まで消える。
     extent = {'Kite':(6200,6200,215),'Crow':(1650,125,130),
               'Sparrow':(6,1,18),'Dragonfly':(245,105,65)}.get(key)
-    if extent:
+    if extent and local:
         for prop in ('negative_bounds_extension','positive_bounds_extension'):
             if obj.get_editor_property(prop) != u.Vector(*extent):
                 obj.set_editor_property(prop,u.Vector(*extent))
@@ -99,17 +105,24 @@ def load_mesh(key):
 
 def load_material(key):
     path = shaders['DEST']+'M_Life_'+key
-    if params.get('materials') or not EAL.does_asset_exist(path):
+    # 序幕で使わない材質は、昼の地図の側から作る。
+    if (MAP.prologue or key.endswith('Day')) and (params.get('materials') or not EAL.does_asset_exist(path)):
         mat = shaders['create'](key)
     else:
         mat = EAL.load_asset(path)
-    if not mat or u.MaterialEditingLibrary.get_statistics(mat).num_pixel_shader_instructions <= 0:
+    if not mat or (MAP.prologue and u.MaterialEditingLibrary.get_statistics(mat).num_pixel_shader_instructions <= 0):
         raise RuntimeError('材質のコンパイル失敗 '+key)
     return mat
 
 
+def casts_shadow(key):
+    # 夕闇では人の影が出ない。昼に影が無いと、足が地面から浮いて見える。
+    return not MAP.prologue and key in ('people','crowds')
+
+
 def bundle(created, key, mesh, material, cull, rows):
     label = 'Life_%s_%s_%d' % (key,mesh.get_name()[8:],cull)
+    cull *= MAP.cull_scale
     transforms = [u.Transform(location=vec(e,n,z),rotation=u.Rotator(yaw=yaw),scale=u.Vector(*scale))
                   for e,n,z,yaw,scale,data in rows]
     a = u.ZankaSceneTools.spawn_instanced_mesh_actor(WORLD,mesh,transforms,label,TAG+key,cull*100.,False)
@@ -121,7 +134,8 @@ def bundle(created, key, mesh, material, cull, rows):
     c.set_material(0,material)
     c.set_collision_enabled(u.CollisionEnabled.NO_COLLISION)
     c.set_cull_distances(int(cull*85),int(cull*100))
-    for prop in ('cast_shadow','affect_dynamic_indirect_lighting','affect_distance_field_lighting',
+    c.set_editor_property('cast_shadow',casts_shadow(key))
+    for prop in ('affect_dynamic_indirect_lighting','affect_distance_field_lighting',
                  'visible_in_real_time_sky_captures'):
         c.set_editor_property(prop,False)
     width = len(rows[0][-1])
@@ -149,8 +163,8 @@ def point_light(created,number,e,n,z,strength):
     a.set_actor_label('Life_Glow_'+str(number))
     c = a.get_component_by_class(u.PointLightComponent)
     c.set_editor_properties(dict(intensity=75.*strength,light_color=u.Color(r=255,g=94,b=28,a=255),
-        attenuation_radius=520.,source_radius=48.,cast_shadows=False,max_draw_distance=7500.,
-        max_distance_fade_range=1200.,indirect_lighting_intensity=0.,volumetric_scattering_intensity=0.))
+        attenuation_radius=520.,source_radius=48.,cast_shadows=False,max_draw_distance=7500.*MAP.cull_scale,
+        max_distance_fade_range=1200.*MAP.cull_scale,indirect_lighting_intensity=0.,volumetric_scattering_intensity=0.))
     if c.get_editor_property('cast_shadows'):
         raise RuntimeError('火の影が有効')
     for sprite in a.get_components_by_class(u.BillboardComponent):
@@ -159,22 +173,30 @@ def point_light(created,number,e,n,z,strength):
 
 def main():
     # FBX 読み込みで孤立点が消えると上下端が数 mm 変わる。実寸で子供の倍率を決める。
-    poses = {name:load_mesh(name) for name in meta['poses']}
+    raw = scene.get('dressing') or {}
+    scene['dressing'] = {k: raw.get(k) or [] for k in selected}
+    if 'crowds' in selected:
+        scene['dressing']['people'] = raw.get('people') or []
+    people = any(scene['dressing'].get(k) for k in ('people','crowds'))
+    poses = {name:load_mesh(name) for name in meta['poses']} if people or MAP.prologue else {}
     for name,mesh in poses.items():
         b = mesh.get_bounds()
         meta['poses'][name].update(height=b.box_extent.z*.02, bottom=(b.origin.z-b.box_extent.z)*.01)
     groups,lights,counts = life['plan'](scene,kit,meta,ground,float(params.get('density',1)),
                                        float(params.get('drift_density',.3)))
+    groups = {k:v for k,v in groups.items() if k[0] in selected}
+    counts = {k:v for k,v in counts.items() if k in selected}
     # 候補が範囲外でも虫の資産は作っておく。全資産が揃うまでは前の配置を外さない。
-    meshes = {key:poses.get(key) or load_mesh(key) for key in sorted({'Dragonfly'}|{k[1] for k in groups})}
-    mats = {key:load_material(key) for key in sorted({'Dragonfly'}|{k[2] for k in groups})}
-    tags = {TAG+key for key in life['TAGS']}
+    extra = {'Dragonfly'} if MAP.prologue else set()
+    meshes = {key:poses.get(key) or load_mesh(key) for key in sorted(extra|{k[1] for k in groups})}
+    mats = {key:load_material(key) for key in sorted(extra|{k[2] for k in groups})}
+    tags = {TAG+key for key in selected}
     old = [a for a in EAS.get_all_level_actors() if tags.intersection(map(str,a.tags))]
     triangles, bundles, masked = Counter(),Counter(),Counter()
     created = []
     failure = None
     modified = False
-    with u.ScopedEditorTransaction('序幕の火と町人、鳥と虫、落ち葉'):
+    with u.ScopedEditorTransaction(MAP.name+' の火と町人、鳥と虫、落ち葉'):
         try:
             for (key,name,kind,cull),rows in groups.items():
                 mesh = meshes[name]
@@ -199,7 +221,7 @@ def main():
         if failure:
             raise failure
         if not LES.save_current_level():
-            raise RuntimeError('序幕の保存失敗')
+            raise RuntimeError('保存失敗 '+MAP.level)
     except Exception:
         if modified:
             u.SystemLibrary.execute_console_command(WORLD,'TRANSACTION UNDO')
@@ -208,11 +230,11 @@ def main():
             if actor in live and not EAS.destroy_actor(actor):
                 u.log_error('第3段の新配置を外せない '+actor.get_actor_label())
         if any(actor not in live for actor in old):
-            u.log_error('第3段の復元に失敗。保存せず序幕を開き直してください')
+            u.log_error('第3段の復元に失敗。保存せず '+MAP.level+' を開き直してください')
         raise
     return dict(saved=True,previous=len(old),actors=actual,counts=counts,triangles=triangles,
                 embers_per_source=[life['count_at'](f['embers'],float(params.get('density',1)))
-                                    for f in scene['dressing']['fire_sources']],
+                                    for f in scene['dressing'].get('fire_sources', [])],
                 total_triangles=sum(triangles.values()),bundles=bundles,total_bundles=sum(bundles.values()),
                 masked_cards=masked,total_masked_cards=sum(masked.values()),additive_cards=0,
                 lights=len(lights),meshes=len(meshes),materials=len(mats))

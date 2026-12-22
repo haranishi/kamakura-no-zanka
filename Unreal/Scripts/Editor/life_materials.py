@@ -143,6 +143,11 @@ return float3(h*4.,0.,h*(11.+tip*sin(T*39.)));
 """
         tint = 'lerp(float3(.045,.026,.018),float3(.19,.12,.076),S)'
     g.out(g.world(g.custom(kind,code,**args)),PROP.MP_WORLD_POSITION_OFFSET)
+    if kind == 'SparrowDay':
+        # 夕闇用の羽の色は、昼の明るさでは黒い影絵になる。落ち葉と同じく日の光に合わせる。
+        g.out(g.custom('Sunlit plumage','return '+tint+'*Sun*(.16+.10*S);',S=rand,
+                       Sun=g.node('SkyAtmosphereLightIlluminance')),PROP.MP_EMISSIVE_COLOR)
+        return
     g.out(g.custom('Plumage','return '+tint+'*(.77+.42*S);',S=rand),PROP.MP_EMISSIVE_COLOR)
 
 
@@ -224,14 +229,32 @@ return float4(age,seed,angle,step(id+.5,Limit));
     g.mask(g.custom('Heat',FLAME_COLOR if flame else EMBER_COLOR,4,**color))
 
 
-def drift(g,common):
+# 昼は空を背に 1 枚ずつ見える。実物の大きさと先の尖った形にし、日の光に合わせて明るくする。
+DAY_SIZES = ('(tag<.5 ? .126 : (tag<1.5 ? .068 : .033))','(tag<.5 ? .062 : (tag<1.5 ? .034 : .033))')
+DAY_LEAF = """
+float2 p = 2.*UV-1.;
+float s = State.x;
+float width = (.52+.16*frac(s*7.3))*(1.-p.x*p.x)*(1.-.3*p.x);
+float edge = abs(p.y)/max(width,.001);
+float3 tint = lerp(float3(.13,.12,.03),float3(.42,.25,.06),s);
+tint *= .74+.26*smoothstep(0.,.14,edge);
+if (State.y>.5) {
+    edge = dot(p,p)+.29*p.x;
+    tint = lerp(float3(.62,.42,.38),float3(.80,.68,.62),s);
+}
+float turn = State.z+3.*T*(.68+.46*s);
+return float4(tint*Sun*(.05+.11*abs(sin(turn))),step(edge,1.));
+"""
+
+
+def drift(g,common,day=False):
     # 32×32×12 m。煙と同じ東風下へ。周期の端では面を点に縮めて折り返しを隠す。
     state = g.custom('Leaf, petal and firefly',CARD_SEED+"""
 float tag = step(Leaves,id)+step(Leaves+Petals,id);
 float live = step(id+.5,Leaves+Petals+Bugs);
 return float4(seed,tag,angle,live);
 """,4,Leaves=g.data(0),Petals=g.data(1),Bugs=g.data(2),**common)
-    offset = g.custom('Gusting east',"""
+    move = """
 float seed = State.x;
 float tag = State.y;
 float a = State.z;
@@ -251,8 +274,17 @@ float3 longAxis = float3(cos(phase),sin(phase),.67*sin(a+phase*.7));
 float3 shortAxis = float3(-sin(phase)*.64,cos(phase)*.64,.43*cos(a+phase));
 float3 corner = (longAxis*(UV.x-.5)+shortAxis*(UV.y-.5))*size;
 return 100.*(pos+corner/float3(32.,32.,12.))-P;
-""",State=state,T=common['T'],P=common['P'],UV=common['UV'])
+"""
+    if day:
+        if move.count(DAY_SIZES[0]) != 1:
+            raise RuntimeError('葉の大きさの式が変わっています')
+        move = move.replace(*DAY_SIZES)
+    offset = g.custom('Gusting east',move,State=state,T=common['T'],P=common['P'],UV=common['UV'])
     g.out(g.world(offset),PROP.MP_WORLD_POSITION_OFFSET)
+    if day:
+        g.mask(g.custom('Sunlit leaf',DAY_LEAF,4,State=g.varying(state),T=common['T'],UV=common['UV'],
+                        Sun=g.node('SkyAtmosphereLightIlluminance')))
+        return
     g.mask(g.custom('Autumn',"""
 float2 p = 2.*UV-1.;
 float edge = dot(p,p);
@@ -318,15 +350,15 @@ def create(kind):
         cloth(g,kind)
     else:
         rest, clock, rand = [g.node(n) for n in ('PreSkinnedPosition','Time','PerInstanceRandom')]
-        if kind in ('Kite','Crow','Sparrow'):
+        if kind in ('Kite','Crow','Sparrow','SparrowDay'):
             bird(g,kind,rest,clock,rand)
         elif kind == 'Dragonfly':
             dragonfly(g,rest,clock,rand)
         else:
             common = dict(P=rest,T=clock,S=rand,UV=g.node('TextureCoordinate'),
                           I=g.node('TextureCoordinate',coordinate_index=1))
-            if kind == 'Drift':
-                drift(g,common)
+            if kind in ('Drift','DriftDay'):
+                drift(g,common,kind=='DriftDay')
             elif kind in ('Flame','Ember'):
                 # インスタンス原点から視点へ。ActorPosition では束全体の原点になる。
                 pos = g.node('WorldPosition',world_position_shader_offset=

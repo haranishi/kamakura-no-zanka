@@ -1,5 +1,6 @@
 #include "ZankaLandscapeBuilder.h"
 
+#include "AssetCompilingManager.h"
 #include "AssetRegistry/AssetRegistryModule.h"
 #include "Editor.h"
 #include "Engine/World.h"
@@ -7,6 +8,8 @@
 #include "IImageWrapperModule.h"
 #include "ImageCore.h"
 #include "Landscape.h"
+#include "LandscapeComponent.h"
+#include "LandscapeDataAccess.h"
 #include "LandscapeEditTypes.h"
 #include "LandscapeHeightfieldCollisionComponent.h"
 #include "LandscapeLayerInfoObject.h"
@@ -16,6 +19,7 @@
 #include "Misc/PackageName.h"
 #include "Misc/Paths.h"
 #include "Modules/ModuleManager.h"
+#include "RenderingThread.h"
 #include "Subsystems/EditorAssetSubsystem.h"
 #include "UObject/Package.h"
 
@@ -255,6 +259,59 @@ bool UZankaLandscapeBuilder::SampleHeightCm(ALandscape* Landscape, double XCm, d
 	}
 	OutZCm = Height.GetValue();
 	return true;
+}
+
+bool UZankaLandscapeBuilder::RebuildGrassMaps(ALandscape* Landscape, int32& OutChecked, double& OutWorstCm)
+{
+	OutChecked = 0;
+	OutWorstCm = 0;
+	if (!IsValid(Landscape))
+	{
+		return false;
+	}
+	// 描画側の控えは、作られた瞬間の高さの絵の寸法で、区画の後半の読み位置を決める。
+	// 絵の準備が済む前に作られた控えで描くと、草の 3/4 が地形と関係のない高さに生える。
+	FAssetCompilingManager::Get().FinishAllCompilation();
+	for (ULandscapeComponent* Component : Landscape->LandscapeComponents)
+	{
+		Component->RecreateRenderState_Concurrent();
+		Component->GrassData = MakeShared<FLandscapeComponentGrassData>();
+	}
+	FlushRenderingCommands();
+	Landscape->BuildGrassMaps();
+
+	// 区画のふちでは当たりの側が隣の値を返すので避ける。63 は前半と後半の境目。
+	constexpr int32 Edge = 3, Step = 12;
+	for (ULandscapeComponent* Component : Landscape->LandscapeComponents)
+	{
+		const FLandscapeComponentGrassData& Data = *Component->GrassData;
+		const int32 Side = Component->ComponentSizeQuads + 1;
+		if (Data.NumElements == 0)
+		{
+			continue; // 草の生えない区画
+		}
+		if (Data.NumElements != Side * Side || Data.HeightWeightData.Num() < Data.NumElements * int32(sizeof(uint16)))
+		{
+			return false;
+		}
+		const uint16* Heights = reinterpret_cast<const uint16*>(Data.HeightWeightData.GetData());
+		for (int32 Y = Edge; Y < Side; Y += Step)
+		{
+			for (int32 X = Edge; X < Side; X += Step)
+			{
+				const FVector Point = Component->GetComponentTransform().TransformPosition(
+					FVector(X, Y, LandscapeDataAccess::GetLocalHeight(Heights[X + Y * Side])));
+				double Ground = 0;
+				if (SampleHeightCm(Landscape, Point.X, Point.Y, Ground))
+				{
+					OutWorstCm = FMath::Max(OutWorstCm, FMath::Abs(Point.Z - Ground));
+					++OutChecked;
+				}
+			}
+		}
+	}
+	Landscape->MarkPackageDirty();
+	return OutChecked > 0;
 }
 
 bool UZankaLandscapeBuilder::SaveLandscapeAssets(const FString& LayerInfoFolder)

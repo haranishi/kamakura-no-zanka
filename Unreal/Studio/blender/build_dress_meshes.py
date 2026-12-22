@@ -2,22 +2,24 @@
 import hashlib
 import json
 from pathlib import Path
-import struct
+import runpy
 import sys
 import bpy
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
-GEN = ROOT/"Generated/kamakura-escape"
-OUT = ROOT/"Assets/Procedural/Dress"
+args = sys.argv[sys.argv.index("--")+1:] if "--" in sys.argv else []
+MAP = runpy.run_path(str(ROOT/"Scripts/Editor/zk_map.py"))["command_map"](ROOT, args)
+GEN = MAP.generated
+OUT = MAP.procedural("Dress")
 sys.dont_write_bytecode = True
 sys.path[:0] = [str(HERE), str(ROOT/"Tools")]
 from build_kit import reset, SETTINGS
 from kit_lib import Kit, SWATCH
 from kit_check import measure
-from kit_dress import banner, bridge, props
-from map_dress import planting, bank_surface, berm_surface, bridge_profile
-from map_fill import elevation
+from kit_dress import bridge, props
+from map_dress import planting, bank_surface, berm_surface, bridge_profile, layers
+from map_fill import elevation, write_clearance
 
 
 def solid(key, build):
@@ -105,17 +107,8 @@ def export(pair, origin=(0,0,0), records=1, previous=None):
 def mask(scene):
     kit = json.loads((ROOT/"Assets/Authored/kit/kit_manifest.json").read_text())
     _,cut = planting(scene,kit)
-    values = bytearray([255])*(2048**2)
-    for i,j in cut.cells:
-        for y in range(max(-1024,i*16),min(1024,i*16+16)):
-            for x in range(max(-1024,j*16),min(1024,j*16+16)):
-                if cut.contains((y+.5)/2,(x+.5)/2,.25):
-                    values[(y+1024)*2048+x+1024] = 0
-    pixels = bytearray(3*len(values))
-    for i in range(3):
-        pixels[i::3] = values
-    header = struct.pack("<BBB9xHHBB",0,0,2,2048,2048,24,32)
-    (OUT/"T_DressClearance.tga").write_bytes(header+pixels)
+    write_clearance(OUT/"T_DressClearance.tga", cut, .25,
+                    None if MAP.prologue else scene["world"]["bounds_m"])
 
 
 def main():
@@ -123,23 +116,28 @@ def main():
     data = (GEN/"scene.json").read_bytes()
     signature = hashlib.sha256(data).hexdigest()
     out = OUT/"models.json"
-    partial = any(flag in sys.argv for flag in ("--bridges-only","--clearance-only","--banner-only"))
+    prop = args[args.index("--prop")+1] if "--prop" in args else None
+    partial = bool(prop) or any(flag in args for flag in ("--bridges-only","--clearance-only"))
+    if not MAP.prologue and prop:
+        raise ValueError("小物はどの地図でも同じ物を使います")
     if partial:
         previous = json.loads(out.read_text())
         if previous["scene"] != signature:
             raise ValueError("地図が違うため部分更新できない")
-    if "--banner-only" in sys.argv:
-        old, = [m for m in previous["models"] if m["name"]=="SM_Dress_Banner"]
-        old.update(export(solid("Banner",banner),previous=old))
+    if prop:
+        old, = [m for m in previous["models"] if m["name"]=="SM_Dress_"+prop]
+        old.update(export(solid(prop,dict(props())[prop]),previous=old))
         out.write_text(json.dumps(previous,indent=2)+"\n")
         return {old["name"]:old["triangles"]}
     scene = json.loads(data)
+    if scene["world"]["id"] != MAP.id:
+        raise ValueError("地図名が一致しません")
     if "--clearance-only" in sys.argv:
         mask(scene)
         return {"mask":2048}
     ground = elevation(GEN,scene["world"]["landscape"])
-    dress = scene["dressing"]
-    models = [] if partial else [export(solid(name,build)) for name,build in props()]
+    dress = layers(scene)
+    models = [] if partial or not MAP.prologue else [export(solid(name,build)) for name,build in props()]
     for i,row in enumerate(dress["bridges"]):
         path,raised = bridge_profile(row,ground)
         origin = (row["east"],row["north"],row["deck_up_m"])
@@ -156,7 +154,8 @@ def main():
             origin = [(min(c)+max(c))*.5 for c in zip(*pts)]
             pts = [tuple(x-y for x,y in zip(p,origin)) for p in pts]
             models.append(export(sheet(key,pts,faces,slots),origin,len(rows)))
-    models.append(export(sheet("Foam",[(-.5,-.5,0.),(.5,-.5,0.),(.5,.5,0.),(-.5,.5,0.)],
+    if MAP.prologue:
+        models.append(export(sheet("Foam",[(-.5,-.5,0.),(.5,-.5,0.),(.5,.5,0.),(-.5,.5,0.)],
                                [(0,1,2),(0,2,3)],["foam","foam"])))
     mask(scene)
     out.write_text(json.dumps(dict(scene=signature,models=models),indent=2)+"\n")

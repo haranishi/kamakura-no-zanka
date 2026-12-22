@@ -1,0 +1,17 @@
+{
+  "scope": "Stationary troops and mounts for UE campaign levels",
+  "generator": "Unreal/Studio/blender/build_troops_meshes.py",
+  "characters": {
+    "soldier": "characters_web_dist.json",
+    "archer": "characters_web_dist.json",
+    "naginata_hei": "characters_meshy_1127.json"
+  },
+  "horses": {
+    "source": "Private Meshy 1127 manifest supplied by the project owner. Models generated under a paid Meshy subscription.",
+    "uma_nidai": "animated.path (quaternius-horse)",
+    "uma_gunba": "animated.path (quaternius-horse)",
+    "kiba_musha": "use_file (static)"
+  },
+  "method": "Freeze existing motion frames and reduce geometry. Weapons, hats, straw capes and collision shapes are procedural. No external reference images or new model generation.",
+  "conditions": "Private use only for this task. Keep meshes, textures and previews out of Git. Existing character and animation terms still apply. Distribution rights were not assessed."
+}

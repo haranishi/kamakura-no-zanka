@@ -3,6 +3,7 @@
 #include "Zanka.h"
 #include "ZankaCombatComponent.h"
 #include "ZankaUi.h"
+#include "ZankaWorlds.h"
 #include "Engine/GameInstance.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
@@ -25,7 +26,13 @@ bool AZankaArena::IsArena(const UWorld* World)
 void AZankaArena::Travel(UWorld* World, bool bToArena)
 {
 	if (!World) return;
-	UGameplayStatics::OpenLevel(World, bToArena ? TEXT("/Game/Zanka/Maps/Combat_Arena") : TEXT("/Game/Zanka/Maps/Kamakura_Escape"));
+	if (bToArena) UGameplayStatics::OpenLevel(World, TEXT("/Game/Zanka/Maps/Combat_Arena"));
+	else ZankaWorlds::Travel(World, ZankaWorlds::Last());
+}
+
+FText AZankaArena::ReturnLabel()
+{
+	return FText::FromString(ZankaWorlds::Last() ? TEXT("来た地図へ戻る") : TEXT("序幕へ戻る"));
 }
 
 bool AZankaArena::FindStarts()
@@ -75,7 +82,7 @@ void AZankaArena::Complete()
 		const TWeakObjectPtr<UWorld> World(GetWorld());
 		TArray<FZankaUiButton> Choices;
 		Choices.Add(FZankaUiButton{FText::FromString(TEXT("もう一度")), [World] { AZankaArena::Travel(World.Get(), true); }});
-		Choices.Add(FZankaUiButton{FText::FromString(TEXT("序幕へ戻る")), [World] { AZankaArena::Travel(World.Get(), false); }});
+		Choices.Add(FZankaUiButton{ReturnLabel(), [World] { AZankaArena::Travel(World.Get(), false); }});
 		if (Ui->ShowBanner(FText::FromString(TEXT("稽古 おわり")), FText::GetEmpty(), Choices))
 		{
 			Hero->bInputLocked = true;

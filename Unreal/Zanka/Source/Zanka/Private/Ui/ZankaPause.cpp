@@ -9,6 +9,7 @@
 #include "ZankaQuality.h"
 #include "ZankaSettings.h"
 #include "ZankaUi.h"
+#include "ZankaWorlds.h"
 #include "Engine/GameInstance.h"
 #include "Engine/World.h"
 #include "GameFramework/PlayerController.h"
@@ -86,6 +87,41 @@ namespace ZankaWidgets
 			];
 	}
 
+	// 前後に送って選び、「ここへ行く」で移る。送るだけでは移らない（読み込みに時間がかかるため）。
+	static TSharedRef<SWidget> PlaceRow(TWeakObjectPtr<UZankaUi> Owner, const TArray<int32>& Places, int32 Here)
+	{
+		const TSharedRef<int32> At = MakeShared<int32>(FMath::Max(Places.Find(Here), 0));
+		const auto Step = [At, Count = Places.Num()](const TCHAR* Text, int32 By)
+		{
+			return SNew(SButton).ButtonColorAndOpacity(Ink(255)).ContentPadding(FMargin(14.f, 8.f))
+				.OnClicked_Lambda([At, Count, By] { *At = (*At + By + Count) % Count; return FReply::Handled(); })
+				[Label(FText::FromString(Text), 20)];
+		};
+		return SNew(SHorizontalBox)
+			+ SHorizontalBox::Slot().AutoWidth()[Step(TEXT("前の地図"), -1)]
+			+ SHorizontalBox::Slot().FillWidth(1.f).HAlign(HAlign_Center).VAlign(VAlign_Center)
+			[
+				SNew(STextBlock).Font(Font(20)).ColorAndOpacity(Paper())
+				.Text_Lambda([At, Places] { return FText::FromString(ZankaWorlds::All()[Places[*At]].Name); })
+			]
+			+ SHorizontalBox::Slot().AutoWidth()[Step(TEXT("次の地図"), 1)]
+			+ SHorizontalBox::Slot().AutoWidth().Padding(12.f, 0.f, 0.f, 0.f)
+			[
+				SNew(SButton).ButtonColorAndOpacity(Edge()).ContentPadding(FMargin(14.f, 8.f))
+				.IsEnabled_Lambda([At, Places, Here] { return Places[*At] != Here; })
+				.OnClicked_Lambda([At, Places, Owner]
+				{
+					if (Owner.IsValid())
+					{
+						Owner->HidePause();
+						ZankaWorlds::Travel(Owner->GetGameInstance()->GetWorld(), Places[*At]);
+					}
+					return FReply::Handled();
+				})
+				[Label(FText::FromString(TEXT("ここへ行く")), 20)]
+			];
+	}
+
 	TSharedRef<SWidget> MakePause(UZankaUi& Ui, TSharedPtr<SWidget>& InitialFocus)
 	{
 		const TWeakObjectPtr<UZankaUi> Owner(&Ui);
@@ -110,9 +146,10 @@ namespace ZankaWidgets
 		{
 			Rows->AddSlot().AutoHeight().Padding(0.f, 6.f)[SliderRow(Spec, Owner)];
 		}
+		TSharedRef<SHorizontalBox> Toggles = SNew(SHorizontalBox);
 		for (const FCheckSpec& Spec : Checks)
 		{
-			Rows->AddSlot().AutoHeight().HAlign(HAlign_Left).Padding(0.f, 6.f)
+			Toggles->AddSlot().FillWidth(1.f).HAlign(HAlign_Left)
 			[
 				SNew(SCheckBox)
 				.IsChecked_Lambda([Spec]
@@ -129,6 +166,7 @@ namespace ZankaWidgets
 				]
 			];
 		}
+		Rows->AddSlot().AutoHeight().Padding(0.f, 6.f)[Toggles];
 
 		// 画質の段（なめらか／標準／高）。押すたびに順に切り替え、その場で段の設定を当て直す。
 		// 番号は 0=標準・1=高（静止画向けで重い）・2=なめらか（毎秒 60 コマを目指す）。
@@ -168,11 +206,14 @@ namespace ZankaWidgets
 		InitialFocus = Resume;
 		UWorld* World = Ui.GetGameInstance()->GetWorld();
 		const bool bArena = AZankaArena::IsArena(World);
-		const bool bStory = World && World->GetMapName().EndsWith(TEXT("Kamakura_Escape"));
+		const int32 Here = World ? ZankaWorlds::Find(World->GetMapName()) : INDEX_NONE;
+		const TArray<int32> Places = ZankaWorlds::Installed();
+		if ((bArena || Here != INDEX_NONE) && Places.Num() > 1)
+			Rows->AddSlot().AutoHeight().Padding(0.f, 6.f)[PlaceRow(Owner, Places, Here)];
 		TSharedRef<SHorizontalBox> Buttons = SNew(SHorizontalBox);
 		Buttons->AddSlot().FillWidth(1.f).Padding(0.f, 0.f, 8.f, 0.f)[Resume];
 		const auto* Hero = Cast<AZankaCharacter>(UGameplayStatics::GetPlayerPawn(World, 0));
-		if (bArena || (bStory && Hero && Hero->Combat->Enabled()))
+		if (bArena || (Here != INDEX_NONE && Hero && Hero->Combat->Enabled()))
 		{
 			Buttons->AddSlot().FillWidth(1.f).Padding(8.f, 0.f)
 			[
@@ -186,7 +227,7 @@ namespace ZankaWidgets
 					}
 					return FReply::Handled();
 				})
-				[Label(FText::FromString(bArena ? TEXT("序幕へ戻る") : TEXT("稽古場へ")), 20)]
+				[Label(bArena ? AZankaArena::ReturnLabel() : FText::FromString(TEXT("稽古場へ")), 20)]
 			];
 		}
 		Buttons->AddSlot().FillWidth(1.f).Padding(8.f, 0.f, 0.f, 0.f)

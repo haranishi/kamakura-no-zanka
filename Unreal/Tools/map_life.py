@@ -1,4 +1,4 @@
-"""序幕第3段の配置計算。地図は東、北、標高の m。材質の変位はメッシュのローカル cm。"""
+"""第3段の配置計算。地図は東、北、標高の m。材質の変位はメッシュのローカル cm。"""
 from collections import Counter
 import math
 from pathlib import Path
@@ -20,8 +20,14 @@ POSES = {
 }
 # 街道の両脇で顔まで見える4人だけは、同じコマの細かいメッシュを使う。
 DETAIL = ('Walk','Child','Pack','PackStep')
+# 昼は顔も着物の皺も見える。道から外れて近寄れる所までは、立っている人も群れもみな細かい形にする。
+NEAR_M, DAY_NEAR_M = 10., 30.
 TAGS = ('fire_sources','burning_houses','people','crowds','kites','crows','flocks','dragonflies','drift')
 PARTICLES = ('leaf','petal','firefly')
+# 昼は空を背に 1 枚ずつ見えるので、夕暮れの 3 割まで減らす。
+DAY_DRIFT = .3
+# 夕闇で見えるように倍の大きさにしてある雀を、昼は翼を広げて 28cm の実物大に戻す
+DAY_SPARROW = .55
 # プレイヤーと案内役が並んで通る範囲。中心線だけを空けると袖や荷が道に突き出す。
 PASSAGE_M = 4.
 CROWD_GAP_M = 3.
@@ -60,10 +66,14 @@ def plan(scene, kit, meta, ground, density=1., drift_density=.3):
     """戻り値は束別の (東, 北, 高さ, yaw, 倍率, 追加値)、点光、配置・除外の内訳。"""
     if not (0 <= density <= 1 and 0 <= drift_density <= 1):
         raise ValueError('density と drift_density は 0〜1')
-    dressing, route = scene['dressing'], scene['route']
+    dressing = {k: (scene.get('dressing') or {}).get(k) or [] for k in TAGS}
+    day = not geo['night'](scene)
+    if day:
+        drift_density *= DAY_DRIFT
+    view = geo['ViewArea'](scene)
     groups, lights = {}, []
     counts = {k: Counter(input=len(dressing[k]), placed=0) for k in TAGS}
-    distance = lambda e,n: geo['route_distance']((e,n), route)
+    limit = RANGE_M if view.route else view.SPAWN
 
     def add(key, mesh, mat, e, n, z, yaw, scale, data, cull):
         groups.setdefault((key,mesh,mat,cull), []).append((e,n,z,yaw,scale,data))
@@ -121,13 +131,13 @@ def plan(scene, kit, meta, ground, density=1., drift_density=.3):
         counts[key]['embers'] += count
 
     def person(key,pose,e,n,yaw,scale,height=None):
-        dist = distance(e,n)
+        dist = view.distance((e,n))
         if dist <= 40:
             counts[key]['checked_40m'] += 1
-            if dist < PASSAGE_M:
+            if view.route and dist < PASSAGE_M:
                 counts[key]['passage'] += 1
                 return
-        close = key=='people' and dist <= 10 and pose in DETAIL
+        close = dist <= DAY_NEAR_M if day else key=='people' and dist <= NEAR_M and pose in DETAIL
         counts[key]['detailed'] += int(close)
         mesh = pose+'_Near' if close else pose
         body = meta['poses'][mesh]
@@ -172,9 +182,13 @@ def plan(scene, kit, meta, ground, density=1., drift_density=.3):
                                     ('flocks','Sparrow',.5,53,29)):
         for i,p in enumerate(dressing[key]):
             e,n = xy(p)
-            cull = near if distance(e,n) <= 80 else far
+            cull = near if view.near((e,n), RANGE_M) else far
             rng = Random('1333:'+key+str(i))
             scale = p['size_m']/span
+            mat = model
+            if day and model == 'Sparrow':
+                mat = 'SparrowDay'
+                scale *= DAY_SPARROW
             # 鳶は1群1羽。群れごとに四捨五入すると半減指定でも全羽が残る。
             if model == 'Kite':
                 total = int(keep(key,i))
@@ -196,14 +210,14 @@ def plan(scene, kit, meta, ground, density=1., drift_density=.3):
                 else:
                     a,c,z = e,n,p['flight_up_m']
                     data = (100*p['radius_m']/scale,)
-                add(key,model,model,a,c,z,yaw,(scale,)*3,data,cull)
+                add(key,model,mat,a,c,z,yaw,(scale,)*3,data,cull)
                 counts[key]['placed'] += 1
 
     key = 'dragonflies'
     for i,p in enumerate(dressing[key]):
         e,n = xy(p)
-        dist = distance(e,n)
-        if dist > RANGE_M:
+        dist = view.distance((e,n))
+        if dist > limit:
             counts[key]['outside'] += 1
         elif keep(key,i):
             add(key,'Dragonfly','Dragonfly',e,n,ground(e,n)+p['lift_m'],p['bearing'],
@@ -213,8 +227,8 @@ def plan(scene, kit, meta, ground, density=1., drift_density=.3):
     key = 'drift'
     for p in dressing[key]:
         e,n = xy(p)
-        dist = distance(e,n)
-        if dist > RANGE_M:
+        dist = view.distance((e,n))
+        if dist > limit:
             counts[key]['outside'] += 1
             for kind in PARTICLES:
                 counts[key][kind+'_outside'] += p[kind]
@@ -229,7 +243,7 @@ def plan(scene, kit, meta, ground, density=1., drift_density=.3):
             counts[key]['spare_cards'] += capacity-total
             size = (p['width_m'],p['width_m'],p['height_m'])
             z = ground(e,n)+p['bottom_m']+.5*size[2]
-            add(key,'Cards_'+str(capacity),'Drift',e,n,z,0,size,nums,56 if dist<=40 else 35)
+            add(key,'Cards_'+str(capacity),'DriftDay' if day else 'Drift',e,n,z,0,size,nums,56 if dist<=40 else 35)
             counts[key]['placed'] += 1
         else:
             counts[key]['density'] += 1

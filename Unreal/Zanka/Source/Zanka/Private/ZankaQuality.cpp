@@ -2,6 +2,7 @@
 
 #include "Zanka.h"
 #include "ZankaSettings.h"
+#include "ZankaWorlds.h"
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Components/DirectionalLightComponent.h"
 #include "Components/SkyLightComponent.h"
@@ -9,6 +10,7 @@
 #include "Containers/Ticker.h"
 #include "Engine/Engine.h"
 #include "Engine/GameViewportClient.h"
+#include "Engine/StaticMesh.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
 #include "HAL/IConsoleManager.h"
@@ -53,10 +55,13 @@ namespace
 		float CloudStopThreshold;
 		bool bSunCloudShadows;
 		bool bFreezeSkyCapture;
+		// 昼の地図で自動に生える草の量（grass.densityScale）。夕闇の序幕と同じ量だと、株の間の地面が見えて水玉模様になる。
+		// 起動の環境で決まる値（0.4〜1）には掛けない。掛けると、機械によって草の量が変わる。
+		float DayGrass;
 	};
-	constexpr FSceneTier StandardScene{0, 7000, 0.5f, 0.05f, false, true};
-	constexpr FSceneTier HighScene{0, 7000, 1.f, 0.005f, true, false};
-	constexpr FSceneTier SmoothScene{0, 7000, 0.25f, 0.05f, false, true};
+	constexpr FSceneTier StandardScene{0, 7000, 0.5f, 0.05f, false, true, 3.f};
+	constexpr FSceneTier HighScene{0, 7000, 1.f, 0.005f, true, false, 4.f};
+	constexpr FSceneTier SmoothScene{0, 7000, 0.25f, 0.05f, false, true, 2.5f};
 
 	// 空の撮り直しを止めるまでの秒数。起動直後の数秒で最初の撮影が終わるのを待つ。
 	constexpr float SkyFreezeDelaySeconds = 4.f;
@@ -108,6 +113,16 @@ namespace
 		}
 	}
 
+	// 草の量。値が変わると、エンジンが草を生やし直す。
+	void SetGrass(UWorld* World, float DayAmount)
+	{
+		static IConsoleVariable* Var = IConsoleManager::Get().FindConsoleVariable(TEXT("grass.densityScale"));
+		if (!World || !Var) return;
+		static const float Startup = Var->GetFloat();
+		const float Value = ZankaWorlds::Find(World->GetMapName()) > 0 ? DayAmount : Startup;
+		if (!FMath::IsNearlyEqual(Var->GetFloat(), Value)) Var->Set(Value, ECVF_SetByGameSetting);
+	}
+
 	// 空の光（SkyLight）の実時間の撮り直しを切る/入れる。時刻が固定の序幕では、一度撮れば足りる（毎フレームの撮り直しは数 ms かかる）。
 	void SetSkyRealtime(UWorld* World, bool bRealtime)
 	{
@@ -143,6 +158,7 @@ namespace
 	{
 		const FSceneTier& Scene = Tier == 1 ? HighScene : (Tier == 2 ? SmoothScene : StandardScene);
 		SetPlantCull(World, PlantTag, Scene.PlantCullStartCm, Scene.PlantCullEndCm);
+		SetGrass(World, Scene.DayGrass);
 		SetCloud(World, Scene.CloudViewScale, Scene.CloudStopThreshold);
 		SetSunCloudShadows(World, Scene.bSunCloudShadows);
 		SetSkyRealtime(World, true);
@@ -235,7 +251,7 @@ void ZankaQuality::LogState(UWorld* World)
 	FIntPoint Size(0, 0);
 	if (GEngine && GEngine->GameViewport && GEngine->GameViewport->Viewport) Size = GEngine->GameViewport->Viewport->GetSizeXY();
 	FString Line = FString::Printf(TEXT("ZANKA_QUALITY tier=%d budget=%.0f%% size=%dx%d"), S.QualityTier, S.RenderBudgetPercent, Size.X, Size.Y);
-	for (const TCHAR* Name : {TEXT("r.ScreenPercentage"), TEXT("r.Nanite.MaxPixelsPerEdge")})
+	for (const TCHAR* Name : {TEXT("r.ScreenPercentage"), TEXT("r.Nanite.MaxPixelsPerEdge"), TEXT("grass.densityScale")})
 	{
 		if (IConsoleVariable* Var = IConsoleManager::Get().FindConsoleVariable(Name)) Line += FString::Printf(TEXT(" %s=%g"), Name, Var->GetFloat());
 		else Line += FString::Printf(TEXT(" %s=MISSING"), Name);
@@ -288,6 +304,30 @@ static FAutoConsoleCommandWithWorldAndArgs ZankaQualityHide(TEXT("zanka.q.hide")
 		if (Args.Num() < 2) return;
 		const bool bHide = FCString::Atoi(*Args[1]) != 0;
 		ForEachTagged(World, *Args[0], [bHide](AActor& Actor) { Actor.SetActorHiddenInGame(bHide); });
+	}));
+
+static FAutoConsoleCommandWithWorldAndArgs ZankaQualityMesh(TEXT("zanka.q.mesh"), TEXT("<tag> <folder> swap instanced meshes for the ones of the same name in the folder (look and cost test)"),
+	FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
+	{
+		if (Args.Num() < 2) return;
+		int32 Swapped = 0;
+		ForEachTagged(World, *Args[0], [&Args, &Swapped](AActor& Actor)
+		{
+			TArray<UInstancedStaticMeshComponent*> Comps;
+			Actor.GetComponents<UInstancedStaticMeshComponent>(Comps);
+			for (UInstancedStaticMeshComponent* Comp : Comps)
+			{
+				const FString Name = GetNameSafe(Comp->GetStaticMesh());
+				UStaticMesh* Mesh = LoadObject<UStaticMesh>(nullptr, *FString::Printf(TEXT("%s/%s.%s"), *Args[1], *Name, *Name));
+				if (!Mesh) continue;
+				// 固定の部品は動作中に形を替えられない。
+				const EComponentMobility::Type Mobility = Comp->Mobility;
+				Comp->SetMobility(EComponentMobility::Movable);
+				if (Comp->SetStaticMesh(Mesh)) ++Swapped;
+				Comp->SetMobility(Mobility);
+			}
+		});
+		UE_LOG(LogZanka, Display, TEXT("ZANKA_MESH %s -> %s swapped=%d"), *Args[0], *Args[1], Swapped);
 	}));
 
 static FAutoConsoleCommandWithWorldAndArgs ZankaQualityShadow(TEXT("zanka.q.shadow"), TEXT("<tag> <0|1> cast shadow on/off for actors with the tag"),

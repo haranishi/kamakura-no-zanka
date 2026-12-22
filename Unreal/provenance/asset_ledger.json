@@ -1907,7 +1907,9 @@
         "/Game/Zanka/Characters/Materials/MI_villager_f",
         "/Game/Zanka/Meshes/Life/SM_Life_Talk",
         "/Game/Zanka/Materials/Life/M_Life_villager_f",
-        "/Game/Zanka/Meshes/Life/SM_Life_Hurry"
+        "/Game/Zanka/Meshes/Life/SM_Life_Hurry",
+        "/Game/Zanka/Meshes/Life/SM_Life_Talk_Near",
+        "/Game/Zanka/Meshes/Life/SM_Life_Hurry_Near"
       ],
       "source": "Meshy AI API (meshy-7 image-to-3d, Pro plan 2026-10-27; input ref via OpenAI ChatGPT)",
       "license": "Meshy Paid Plan (user-owned, commercial OK; published=0 verified 2026-10-27)",
@@ -1925,7 +1927,7 @@
         "Unreal/Scripts/Editor/life_materials.py"
       ],
       "status": "confirmed",
-      "notes": "序幕の逃げ遅れた女（woman）として登場。参考画像プロンプト未保存。 第3段の Talk（Stand_and_Chat）・Hurry（CMU_Jog）と服の材質に使用。"
+      "notes": "序幕の逃げ遅れた女（woman）として登場。参考画像プロンプト未保存。 第3段の Talk（Stand_and_Chat）・Hurry（CMU_Jog）と服の材質に使用。 2026-12-22: 昼の地図では、道の近くの人をみな細かい型（_Near）で置く。"
     },
     {
       "id": "char_web_villager_m",
@@ -1942,7 +1944,10 @@
         "/Game/Zanka/Meshes/Life/SM_Life_Sit",
         "/Game/Zanka/Meshes/Life/SM_Life_Walk",
         "/Game/Zanka/Meshes/Life/SM_Life_Run",
-        "/Game/Zanka/Meshes/Life/SM_Life_Walk_Near"
+        "/Game/Zanka/Meshes/Life/SM_Life_Walk_Near",
+        "/Game/Zanka/Meshes/Life/SM_Life_Watch_Near",
+        "/Game/Zanka/Meshes/Life/SM_Life_Sit_Near",
+        "/Game/Zanka/Meshes/Life/SM_Life_Run_Near"
       ],
       "source": "Meshy AI API (meshy-7 image-to-3d, Pro plan 2026-10-27; input ref via OpenAI ChatGPT)",
       "license": "Meshy Paid Plan (user-owned, commercial OK; published=0 verified 2026-10-27)",
@@ -1960,7 +1965,7 @@
         "Unreal/Scripts/Editor/life_materials.py"
       ],
       "status": "confirmed",
-      "notes": "序幕の峠の年寄り（elder）・荷を負った男（porter）として登場。参考画像プロンプト未保存。 第3段の Watch（Alert）・Sit（Sit_Cross_Legged_on_Floor）・Walk（Casual_Walk）・Run（CMU_Run）と服の材質に使用。"
+      "notes": "序幕の峠の年寄り（elder）・荷を負った男（porter）として登場。参考画像プロンプト未保存。 第3段の Watch（Alert）・Sit（Sit_Cross_Legged_on_Floor）・Walk（Casual_Walk）・Run（CMU_Run）と服の材質に使用。 2026-12-22: 昼の地図では、道の近くの人をみな細かい型（_Near）で置く。"
     },
     {
       "id": "char_web_child",
@@ -2003,7 +2008,11 @@
         "/Game/Zanka/Characters/soldier/SK_soldier_Skeleton",
         "/Game/Zanka/Characters/soldier/BS_soldier_Locomotion",
         "/Game/Zanka/Characters/soldier/Textures/*",
-        "/Game/Zanka/Characters/Materials/MI_soldier"
+        "/Game/Zanka/Characters/Materials/MI_soldier",
+        "/Game/Zanka/Meshes/Troops/SM_Troops_spear_*",
+        "/Game/Zanka/Meshes/Troops/SM_Troops_scout_*",
+        "/Game/Zanka/Textures/Troops/T_Troops_soldier_*",
+        "/Game/Zanka/Materials/Troops/MI_Troops_soldier"
       ],
       "source": "Meshy AI API (meshy-7 image-to-3d, Pro plan 2026-10-27; input ref via OpenAI ChatGPT)",
       "license": "Meshy Paid Plan (user-owned, commercial OK; published=0 verified 2026-10-27)",
@@ -2016,10 +2025,12 @@
         "provenance/meshy-v19.json",
         "NOTICE.md",
         "Unreal/Zanka/Content/Zanka/Data/story_prologue.json",
-        "Unreal/Zanka/Config/DefaultGame.ini"
+        "Unreal/Zanka/Config/DefaultGame.ini",
+        "Unreal/Studio/blender/build_troops_meshes.py",
+        "Unreal/Tools/map_troops.py"
       ],
       "status": "confirmed",
-      "notes": "標準の人型の骨へ付け直した体（outfit_soldier_on_manny）の元。形・質感・材質を、序幕と稽古場の敵に使う（2026-12-22）。元の骨つきの体（SK_soldier）は使っていない。"
+      "notes": "標準の人型の骨へ付け直した体（outfit_soldier_on_manny）の元。形・質感・材質を、序幕と稽古場の敵に使う（2026-12-22）。元の骨つきの体（SK_soldier）は使っていない。 2026-12-22: ほかの地図の兵（立つ・座る・膝をつく姿勢の写し）に使ったので、出荷に含まれる。"
     },
     {
       "id": "char_web_officer",
@@ -2056,22 +2067,27 @@
         "/Game/Zanka/Characters/archer/SK_archer_Skeleton",
         "/Game/Zanka/Characters/archer/BS_archer_Locomotion",
         "/Game/Zanka/Characters/archer/Textures/*",
-        "/Game/Zanka/Characters/Materials/MI_archer"
+        "/Game/Zanka/Characters/Materials/MI_archer",
+        "/Game/Zanka/Meshes/Troops/SM_Troops_archer_*",
+        "/Game/Zanka/Textures/Troops/T_Troops_archer_*",
+        "/Game/Zanka/Materials/Troops/MI_Troops_archer"
       ],
       "source": "Meshy AI API (meshy-7 multi-image-to-3d, Pro plan 2026-10-27; input ref via OpenAI ChatGPT + Meshy image-to-image)",
       "license": "Meshy Paid Plan (user-owned, commercial OK; published=0 verified 2026-10-27)",
       "attribution_required": false,
       "commercial_ok": true,
       "ai_generated": true,
-      "shipped": "unknown",
+      "shipped": true,
       "evidence": [
         "Unreal/provenance/characters_web_dist.json",
         "provenance/meshy-v19.json",
         "NOTICE.md",
-        "Unreal/Zanka/Content/Zanka/Data/story_prologue.json"
+        "Unreal/Zanka/Content/Zanka/Data/story_prologue.json",
+        "Unreal/Studio/blender/build_troops_meshes.py",
+        "Unreal/Tools/map_troops.py"
       ],
       "status": "needs_review",
-      "notes": "Content 取込済・序幕の配置 sites には未登場。出荷有無を確定要。"
+      "notes": "Content 取込済・序幕の配置 sites には未登場。出荷有無を確定要。 2026-12-22: ほかの地図の兵（立つ・座る・膝をつく姿勢の写し）に使ったので、出荷に含まれる。"
     },
     {
       "id": "anim_cmu_jog",
@@ -2079,7 +2095,8 @@
       "ue_path": "/Game/Zanka/Characters/*/Anims/A_*_CMU_Jog",
       "ue_content_patterns": [
         "/Game/Zanka/Characters/*/Anims/A_*_CMU_Jog",
-        "/Game/Zanka/Meshes/Life/SM_Life_Hurry"
+        "/Game/Zanka/Meshes/Life/SM_Life_Hurry",
+        "/Game/Zanka/Meshes/Life/SM_Life_Hurry_Near"
       ],
       "source": "Carnegie Mellon University Graphics Lab Motion Capture Database (mocap.cs.cmu.edu)",
       "license": "CMU Mocap Database terms (commercial game inclusion OK; no standalone resale; attribution required)",
@@ -2095,7 +2112,7 @@
         "Unreal/Tools/map_life.py"
       ],
       "status": "confirmed",
-      "notes": "BS_*_Locomotion で使用。出荷版のクレジット／README に CMU と NSF EIA-0196217 の謝辞を必ず入れること（元の subject/trial ID は未記録）。 char_web_villager_f の CMU_Jog の静止姿勢を SM_Life_Hurry に使用。"
+      "notes": "BS_*_Locomotion で使用。出荷版のクレジット／README に CMU と NSF EIA-0196217 の謝辞を必ず入れること（元の subject/trial ID は未記録）。 char_web_villager_f の CMU_Jog の静止姿勢を SM_Life_Hurry に使用。 2026-12-22: 昼の地図では、道の近くの人をみな細かい型（_Near）で置く。"
     },
     {
       "id": "anim_cmu_run",
@@ -2105,7 +2122,8 @@
         "/Game/Zanka/Characters/*/Anims/A_*_CMU_Run",
         "/Game/Zanka/Meshes/Life/SM_Life_Run",
         "/Game/Zanka/Meshes/Life/SM_Life_Child",
-        "/Game/Zanka/Meshes/Life/SM_Life_Child_Near"
+        "/Game/Zanka/Meshes/Life/SM_Life_Child_Near",
+        "/Game/Zanka/Meshes/Life/SM_Life_Run_Near"
       ],
       "source": "Carnegie Mellon University Graphics Lab Motion Capture Database (mocap.cs.cmu.edu)",
       "license": "CMU Mocap Database terms (commercial game inclusion OK; no standalone resale; attribution required)",
@@ -2121,7 +2139,7 @@
         "Unreal/Tools/map_life.py"
       ],
       "status": "confirmed",
-      "notes": "BS_*_Locomotion で使用。出荷版のクレジット／README に CMU と NSF EIA-0196217 の謝辞を必ず入れること（元の subject/trial ID は未記録）。 char_web_villager_m の CMU_Run の静止姿勢を SM_Life_Run に使用。 char_web_child の CMU_Run の静止姿勢を SM_Life_Child に使用。"
+      "notes": "BS_*_Locomotion で使用。出荷版のクレジット／README に CMU と NSF EIA-0196217 の謝辞を必ず入れること（元の subject/trial ID は未記録）。 char_web_villager_m の CMU_Run の静止姿勢を SM_Life_Run に使用。 char_web_child の CMU_Run の静止姿勢を SM_Life_Child に使用。 2026-12-22: 昼の地図では、道の近くの人をみな細かい型（_Near）で置く。"
     },
     {
       "id": "anim_web_meshy_hero",
@@ -2150,7 +2168,8 @@
       "ue_path": "/Game/Zanka/Characters/villager_f/Anims",
       "ue_content_patterns": [
         "/Game/Zanka/Characters/villager_f/Anims/A_villager_f_*",
-        "/Game/Zanka/Meshes/Life/SM_Life_Talk"
+        "/Game/Zanka/Meshes/Life/SM_Life_Talk",
+        "/Game/Zanka/Meshes/Life/SM_Life_Talk_Near"
       ],
       "source": "Meshy Motion Library / Meshy Text to Motion (retargeted from author's unpublished project; 22 non-CMU clips)",
       "license": "unknown",
@@ -2166,7 +2185,7 @@
         "Unreal/Tools/map_life.py"
       ],
       "status": "needs_review",
-      "notes": "Alert・Casual_Walk が BS_villager_f_Locomotion で使用。生成契約・AI 該当内訳が未記録。 char_web_villager_f の Stand_and_Chat の静止姿勢を SM_Life_Talk に使用。"
+      "notes": "Alert・Casual_Walk が BS_villager_f_Locomotion で使用。生成契約・AI 該当内訳が未記録。 char_web_villager_f の Stand_and_Chat の静止姿勢を SM_Life_Talk に使用。 2026-12-22: 昼の地図では、道の近くの人をみな細かい型（_Near）で置く。"
     },
     {
       "id": "anim_web_meshy_villager_m",
@@ -2177,7 +2196,9 @@
         "/Game/Zanka/Meshes/Life/SM_Life_Watch",
         "/Game/Zanka/Meshes/Life/SM_Life_Sit",
         "/Game/Zanka/Meshes/Life/SM_Life_Walk",
-        "/Game/Zanka/Meshes/Life/SM_Life_Walk_Near"
+        "/Game/Zanka/Meshes/Life/SM_Life_Walk_Near",
+        "/Game/Zanka/Meshes/Life/SM_Life_Watch_Near",
+        "/Game/Zanka/Meshes/Life/SM_Life_Sit_Near"
       ],
       "source": "Meshy Motion Library / Meshy Text to Motion (retargeted from author's unpublished project; 22 non-CMU clips)",
       "license": "unknown",
@@ -2193,7 +2214,7 @@
         "Unreal/Tools/map_life.py"
       ],
       "status": "needs_review",
-      "notes": "Alert・Casual_Walk が BS_villager_m_Locomotion で使用。生成契約・AI 該当内訳が未記録。 char_web_villager_m の Alert の静止姿勢を SM_Life_Watch に使用。 char_web_villager_m の Sit_Cross_Legged_on_Floor の静止姿勢を SM_Life_Sit に使用。 char_web_villager_m の Casual_Walk の静止姿勢を SM_Life_Walk に使用。"
+      "notes": "Alert・Casual_Walk が BS_villager_m_Locomotion で使用。生成契約・AI 該当内訳が未記録。 char_web_villager_m の Alert の静止姿勢を SM_Life_Watch に使用。 char_web_villager_m の Sit_Cross_Legged_on_Floor の静止姿勢を SM_Life_Sit に使用。 char_web_villager_m の Casual_Walk の静止姿勢を SM_Life_Walk に使用。 2026-12-22: 昼の地図では、道の近くの人をみな細かい型（_Near）で置く。"
     },
     {
       "id": "anim_web_meshy_child",
@@ -2357,20 +2378,25 @@
         "/Game/Zanka/Characters/naginata_hei/SK_naginata_hei",
         "/Game/Zanka/Characters/naginata_hei/SK_naginata_hei_Skeleton",
         "/Game/Zanka/Characters/naginata_hei/Textures/*",
-        "/Game/Zanka/Characters/Materials/MI_naginata_hei"
+        "/Game/Zanka/Characters/Materials/MI_naginata_hei",
+        "/Game/Zanka/Meshes/Troops/SM_Troops_guard_*",
+        "/Game/Zanka/Textures/Troops/T_Troops_naginata_hei_*",
+        "/Game/Zanka/Materials/Troops/MI_Troops_naginata_hei"
       ],
       "source": "Meshy AI API (meshy-7 t-pose, 2026-11-27, task_id=01a21a80-f660-7709-93df-c84288a490b7)",
       "license": "Meshy Paid Plan (2026-11-27; published=0 and input-image provenance unverified in repo)",
       "attribution_required": "unknown",
       "commercial_ok": "unknown",
       "ai_generated": true,
-      "shipped": "unknown",
+      "shipped": true,
       "evidence": [
         "Unreal/provenance/characters_meshy_1127.json",
-        "Unreal/Scripts/Blender/README.md"
+        "Unreal/Scripts/Blender/README.md",
+        "Unreal/Studio/blender/build_troops_meshes.py",
+        "Unreal/Tools/map_troops.py"
       ],
       "status": "needs_review",
-      "notes": "契約証跡・published=0・入力画像出所がリポジトリ外。序幕未登場。"
+      "notes": "契約証跡・published=0・入力画像出所がリポジトリ外。序幕未登場。 2026-12-22: ほかの地図の兵（立つ・座る・膝をつく姿勢の写し）に使ったので、出荷に含まれる。"
     },
     {
       "id": "char_1127_tabisou",
@@ -4011,7 +4037,8 @@
       "group": "自作材質・草設定・物語・検証資産",
       "ue_path": "/Game/Zanka/Materials/Dress/MI_Dress_foam",
       "ue_content_patterns": [
-        "/Game/Zanka/Materials/Dress/MI_Dress_foam"
+        "/Game/Zanka/Materials/Dress/MI_Dress_foam",
+        "/Game/Zanka/Materials/Dress/MI_Dress_foam_day"
       ],
       "source": "UE の自作材質。組み込み素材の追加なし。",
       "license": "Author-owned (original work)",
@@ -4337,6 +4364,27 @@
         "/Game/Zanka/Materials/Dress/M_Dress_foam"
       ],
       "source": "UE の自作材質。組み込み素材の追加なし。",
+      "license": "Author-owned (original work)",
+      "attribution_required": false,
+      "commercial_ok": true,
+      "ai_generated": false,
+      "shipped": true,
+      "evidence": [
+        "Unreal/Scripts/Editor/import_dress.py",
+        "Unreal/Scripts/Editor/build_dress.py"
+      ],
+      "status": "confirmed"
+    },
+    {
+      "id": "mat_dress_m_dress_leaf",
+      "group": "自作材質・草設定・物語・検証資産",
+      "ue_path": "/Game/Zanka/Materials/Dress/M_Dress_leaf",
+      "ue_content_patterns": [
+        "/Game/Zanka/Materials/Dress/M_Dress_leaf",
+        "/Game/Zanka/Materials/Dress/MI_Dress_blade",
+        "/Game/Zanka/Materials/Dress/MI_Dress_dry"
+      ],
+      "source": "光を通す葉・茎・花の材質と、ススキの葉の色。UE の自作材質。組み込み素材の追加なし。",
       "license": "Author-owned (original work)",
       "attribution_required": false,
       "commercial_ok": true,
@@ -5033,6 +5081,292 @@
         "Unreal/Scripts/Editor/build_life.py"
       ],
       "status": "confirmed"
+    },
+    {
+      "id": "terrain_campaign_maps",
+      "group": "地形・地図データ（外部KZ_WORLDS_DIR由来）",
+      "ue_path": "/Game/Zanka/Maps/Suwa",
+      "ue_content_patterns": [
+        "/Game/Zanka/Maps/Suwa",
+        "/Game/Zanka/Maps/Toge",
+        "/Game/Zanka/Maps/Onakage",
+        "/Game/Zanka/Maps/Kotesashi",
+        "/Game/Zanka/Maps/Fuchu",
+        "/Game/Zanka/Maps/Idesawa",
+        "/Game/Zanka/Maps/Kamakura_Return",
+        "/Game/Zanka/MapData/Suwa/Textures/*",
+        "/Game/Zanka/MapData/Suwa/Materials/*",
+        "/Game/Zanka/MapData/Suwa/Meshes/*",
+        "/Game/Zanka/MapData/Toge/Textures/*",
+        "/Game/Zanka/MapData/Toge/Materials/*",
+        "/Game/Zanka/MapData/Toge/Meshes/*",
+        "/Game/Zanka/MapData/Onakage/Textures/*",
+        "/Game/Zanka/MapData/Onakage/Materials/*",
+        "/Game/Zanka/MapData/Onakage/Meshes/*",
+        "/Game/Zanka/MapData/Kotesashi/Textures/*",
+        "/Game/Zanka/MapData/Kotesashi/Materials/*",
+        "/Game/Zanka/MapData/Kotesashi/Meshes/*",
+        "/Game/Zanka/MapData/Fuchu/Textures/*",
+        "/Game/Zanka/MapData/Fuchu/Materials/*",
+        "/Game/Zanka/MapData/Fuchu/Meshes/*",
+        "/Game/Zanka/MapData/Idesawa/Textures/*",
+        "/Game/Zanka/MapData/Idesawa/Materials/*",
+        "/Game/Zanka/MapData/Idesawa/Meshes/*",
+        "/Game/Zanka/MapData/Kamakura_Return/Textures/*",
+        "/Game/Zanka/MapData/Kamakura_Return/Materials/*",
+        "/Game/Zanka/MapData/Kamakura_Return/Meshes/*"
+      ],
+      "source": "terrain_kamakura_escape_map と同じ国土地理院 標高タイル DEM5A(z15) の加工済みデータから、地形・地面の色・川と湖・岸・岩壁・橋・地図の外の地面を作成。陣の小物・田・舞う葉の粒は Blender と UE の手続き生成で、通し版の配置の表を使う",
+      "license": "国土地理院コンテンツ利用規約（公共データ利用規約 PDL1.0）",
+      "attribution_required": true,
+      "commercial_ok": true,
+      "ai_generated": false,
+      "shipped": true,
+      "evidence": [
+        "Unreal/Tools/export_maps.sh",
+        "Unreal/Tools/build_map.sh",
+        "Unreal/Scripts/Editor/zk_map.py",
+        "Unreal/Scripts/Editor/map_hills.py",
+        "Unreal/Studio/blender/build_sets_meshes.py",
+        "Unreal/provenance/sets.json"
+      ],
+      "status": "confirmed",
+      "attribution_text": "地理院タイル（標高タイル（基盤地図情報数値標高モデル））を加工して作成",
+      "notes": "1 枚ごとの資産は同じ手順で作るので、1 件にまとめた。大仏・舟を写した分の契約確認は prop_1127_* に従う。"
+    },
+    {
+      "id": "terrain_campaign_boats",
+      "group": "大仏・舟（Meshy 1127由来）",
+      "ue_path": "/Game/Zanka/MapData/Suwa/Meshes/SM_kobune",
+      "ue_content_patterns": [
+        "/Game/Zanka/MapData/*/SM_kobune",
+        "/Game/Zanka/MapData/*/SM_hobune",
+        "/Game/Zanka/MapData/*/SM_Daibutsu*",
+        "/Game/Zanka/MapData/*/SM_daibutsu*"
+      ],
+      "source": "prop_1127_kobune・prop_1127_hobune・prop_1127_daibutsu の形を、地図ごとに置き直した写し",
+      "license": "Meshy Paid Plan (2026-11-27, evidence outside this repository)",
+      "attribution_required": "unknown",
+      "commercial_ok": "unknown",
+      "ai_generated": true,
+      "shipped": true,
+      "evidence": [
+        "Unreal/Studio/blender/build_fill_meshes.py",
+        "Unreal/Scripts/Editor/import_fill.py"
+      ],
+      "status": "needs_review",
+      "notes": "元の 3 件の確認が済めば、同時に決着する。"
+    },
+    {
+      "id": "mesh_sets_common",
+      "group": "陣の小物と田（Blender 手続き生成）",
+      "ue_path": "/Game/Zanka/Meshes/Sets",
+      "ue_content_patterns": [
+        "/Game/Zanka/Meshes/Sets/*"
+      ],
+      "source": "俵・丸太・稲の株。通し版の形の関数と、数式の葉から作成",
+      "license": "Author-owned (original work)",
+      "attribution_required": false,
+      "commercial_ok": true,
+      "ai_generated": false,
+      "shipped": true,
+      "evidence": [
+        "Unreal/Studio/sets-mesh.mjs",
+        "Unreal/Studio/blender/build_sets_meshes.py",
+        "Unreal/Scripts/Editor/import_sets.py",
+        "Unreal/provenance/sets.json"
+      ],
+      "status": "confirmed"
+    },
+    {
+      "id": "mat_sets",
+      "group": "陣の小物と田（Blender 手続き生成）",
+      "ue_path": "/Game/Zanka/Materials/Sets",
+      "ue_content_patterns": [
+        "/Game/Zanka/Materials/Sets/*"
+      ],
+      "source": "布・紙・稲・田の水・熾火と煙の材質。布の織り目は ph_tex_rough_linen",
+      "license": "Author-owned (original work)",
+      "attribution_required": false,
+      "commercial_ok": true,
+      "ai_generated": false,
+      "shipped": true,
+      "evidence": [
+        "Unreal/Scripts/Editor/import_sets.py",
+        "Unreal/provenance/sets.json"
+      ],
+      "status": "confirmed"
+    },
+    {
+      "id": "mesh_day_trees",
+      "group": "Poly Haven 植物3D（レベル配置済）",
+      "ue_path": "/Game/Zanka/Meshes/DayTrees",
+      "ue_content_patterns": [
+        "/Game/Zanka/Meshes/DayTrees/*"
+      ],
+      "source": "ph_model_fir_tree_01・ph_model_island_tree_01・ph_model_island_tree_02・ph_model_tree_small_02 の写し。遠くでも葉の面積を保つ設定だけを変えた",
+      "license": "CC0-1.0",
+      "attribution_required": false,
+      "commercial_ok": true,
+      "ai_generated": false,
+      "shipped": true,
+      "evidence": [
+        "Unreal/provenance/polyhaven_ledger.json",
+        "Unreal/Scripts/Editor/map_trees.py"
+      ],
+      "status": "confirmed"
+    },
+    {
+      "id": "tex_bermuda_cutout",
+      "group": "Poly Haven 植物3D（レベル配置済）",
+      "ue_path": "/Game/Zanka/Textures/Leaves",
+      "ue_content_patterns": [
+        "/Game/Zanka/Textures/Leaves/T_grass_bermuda_01_cut_*"
+      ],
+      "source": "ph_model_grass_bermuda_01 の葉の絵から背景を抜いた写し",
+      "license": "CC0-1.0",
+      "attribution_required": false,
+      "commercial_ok": true,
+      "ai_generated": false,
+      "shipped": true,
+      "evidence": [
+        "Unreal/provenance/polyhaven_ledger.json",
+        "Unreal/Tools/cut_leaves.py"
+      ],
+      "status": "confirmed",
+      "notes": "序幕の草にも使う。"
+    },
+    {
+      "id": "mat_map_switch",
+      "group": "自作材質・草設定・物語・検証資産",
+      "ue_path": "/Game/Zanka/Materials/MPC_ZankaMap",
+      "ue_content_patterns": [
+        "/Game/Zanka/Materials/MPC_ZankaMap",
+        "/Game/Zanka/Materials/M_Landscape_ZankaMap"
+      ],
+      "source": "地図ごとの値を持つ地面の材質と、序幕だけの仕掛けを切り替える共通の値。質感は序幕の地面と同じ Poly Haven の 8 層",
+      "license": "Author-owned (original work)",
+      "attribution_required": false,
+      "commercial_ok": true,
+      "ai_generated": false,
+      "shipped": true,
+      "evidence": [
+        "Unreal/Scripts/Editor/build_landscape_material.py",
+        "Unreal/Scripts/Editor/build_map_switch.py"
+      ],
+      "status": "confirmed"
+    },
+    {
+      "id": "mat_life_day",
+      "group": "自作材質・草設定・物語・検証資産",
+      "ue_path": "/Game/Zanka/Materials/Life/M_Life_SparrowDay",
+      "ue_content_patterns": [
+        "/Game/Zanka/Materials/Life/M_Life_SparrowDay",
+        "/Game/Zanka/Materials/Life/M_Life_DriftDay"
+      ],
+      "source": "昼の雀と舞う葉の材質",
+      "license": "Author-owned (original work)",
+      "attribution_required": false,
+      "commercial_ok": true,
+      "ai_generated": false,
+      "shipped": true,
+      "evidence": [
+        "Unreal/Scripts/Editor/life_materials.py"
+      ],
+      "status": "confirmed"
+    },
+    {
+      "id": "mat_troops",
+      "group": "兵と馬（置き物）",
+      "ue_path": "/Game/Zanka/Materials/Troops",
+      "ue_content_patterns": [
+        "/Game/Zanka/Materials/Troops/M_*"
+      ],
+      "source": "兵と馬に共通の親の材質",
+      "license": "Author-owned (original work)",
+      "attribution_required": false,
+      "commercial_ok": true,
+      "ai_generated": false,
+      "shipped": true,
+      "evidence": [
+        "Unreal/Scripts/Editor/import_troops.py"
+      ],
+      "status": "confirmed"
+    },
+    {
+      "id": "horse_1127_uma_nidai",
+      "group": "兵と馬（置き物）",
+      "ue_path": "/Game/Zanka/Meshes/Troops/SM_Troops_uma_nidai",
+      "ue_content_patterns": [
+        "/Game/Zanka/Meshes/Troops/SM_Troops_uma_nidai*",
+        "/Game/Zanka/Textures/Troops/T_Troops_uma_nidai_*",
+        "/Game/Zanka/Materials/Troops/MI_Troops_uma_nidai"
+      ],
+      "source": "Meshy AI API (meshy-7, 2026-11-27, task_id=01a21a78-ef86-77d6-993d-786dab10c821, design=antigravity)",
+      "license": "Meshy Paid Plan (2026-11-27, evidence outside this repository)",
+      "attribution_required": "unknown",
+      "commercial_ok": "unknown",
+      "ai_generated": true,
+      "shipped": true,
+      "evidence": [
+        "Unreal/provenance/troops.json",
+        "Unreal/Studio/blender/build_troops_meshes.py",
+        "Unreal/Scripts/Editor/import_troops.py",
+        "Unreal/Tools/map_troops.py"
+      ],
+      "status": "needs_review",
+      "glb_sha256": "fe4aca5d0d9ac182d16bdf8c40a19d91078ad0367b96857c2d6bef300711c72a",
+      "notes": "meshy-1127/manifest.json の uma_nidai（荷馬）。姿勢は同じフォルダの馬の動き（quaternius-horse と記録）の一コマ。出荷前に、生成時の契約・公開設定・入力画像と、動きの元の条件を確認する。"
+    },
+    {
+      "id": "horse_1127_uma_gunba",
+      "group": "兵と馬（置き物）",
+      "ue_path": "/Game/Zanka/Meshes/Troops/SM_Troops_uma_gunba",
+      "ue_content_patterns": [
+        "/Game/Zanka/Meshes/Troops/SM_Troops_uma_gunba*",
+        "/Game/Zanka/Textures/Troops/T_Troops_uma_gunba_*",
+        "/Game/Zanka/Materials/Troops/MI_Troops_uma_gunba"
+      ],
+      "source": "Meshy AI API (meshy-7, 2026-11-27, task_id=01a21a7d-dbd8-74d4-80dc-ca2e02e1bb15, design=antigravity)",
+      "license": "Meshy Paid Plan (2026-11-27, evidence outside this repository)",
+      "attribution_required": "unknown",
+      "commercial_ok": "unknown",
+      "ai_generated": true,
+      "shipped": true,
+      "evidence": [
+        "Unreal/provenance/troops.json",
+        "Unreal/Studio/blender/build_troops_meshes.py",
+        "Unreal/Scripts/Editor/import_troops.py",
+        "Unreal/Tools/map_troops.py"
+      ],
+      "status": "needs_review",
+      "glb_sha256": "6a58a631e2351af260096c2ab986cdcf7b3892b437e8f6377f1a0242e03ebd80",
+      "notes": "meshy-1127/manifest.json の uma_gunba（軍馬）。姿勢は同じフォルダの馬の動き（quaternius-horse と記録）の一コマ。出荷前に、生成時の契約・公開設定・入力画像と、動きの元の条件を確認する。"
+    },
+    {
+      "id": "horse_1127_kiba_musha",
+      "group": "兵と馬（置き物）",
+      "ue_path": "/Game/Zanka/Meshes/Troops/SM_Troops_kiba_musha",
+      "ue_content_patterns": [
+        "/Game/Zanka/Meshes/Troops/SM_Troops_kiba_musha*",
+        "/Game/Zanka/Textures/Troops/T_Troops_kiba_musha_*",
+        "/Game/Zanka/Materials/Troops/MI_Troops_kiba_musha"
+      ],
+      "source": "Meshy AI API (meshy-7, 2026-11-27, task_id=01a21a7d-e1fe-7599-8723-356ce7f64b64, design=antigravity)",
+      "license": "Meshy Paid Plan (2026-11-27, evidence outside this repository)",
+      "attribution_required": "unknown",
+      "commercial_ok": "unknown",
+      "ai_generated": true,
+      "shipped": true,
+      "evidence": [
+        "Unreal/provenance/troops.json",
+        "Unreal/Studio/blender/build_troops_meshes.py",
+        "Unreal/Scripts/Editor/import_troops.py",
+        "Unreal/Tools/map_troops.py"
+      ],
+      "status": "needs_review",
+      "glb_sha256": "9aa8e41eed9b4a516524f643958d8a00af10a8a3f08e444e7ae62d145779b370",
+      "notes": "meshy-1127/manifest.json の kiba_musha（騎馬武者）。出荷前に、生成時の契約・公開設定・入力画像と、動きの元の条件を確認する。"
     }
   ]
 }

@@ -1,19 +1,21 @@
 """第1段の追加資産を取り込む。共用の材質と海面は作り直さない。"""
-import json
 from pathlib import Path
+import runpy
 
 import unreal as u
 
 ROOT = Path(u.Paths.project_dir()).resolve().parent
-SOURCE = ROOT / 'Assets/Procedural/Fill'
+MAP = runpy.run_path(str(ROOT/'Scripts/Editor/zk_map.py'))['Map'](ROOT)
+SOURCE = MAP.procedural('Fill')
 DEST = '/Game/Zanka/'
-MESH, MAT, TEX = [DEST+key+'/Fill/' for key in ('Meshes', 'Materials', 'Textures')]
+MESH = MAP.meshes('Fill')
+MAT, TEX = [DEST+key+'/Fill/' for key in ('Materials', 'Textures')]
 KIT = DEST+'Materials/Kit/'
 eal = u.EditorAssetLibrary
 mel = u.MaterialEditingLibrary
 tools = u.AssetToolsHelpers.get_asset_tools()
 sme = u.get_editor_subsystem(u.StaticMeshEditorSubsystem)
-P = json.loads((ROOT/'Evidence/params.json').read_text(encoding='utf8'))
+P = MAP.params
 
 
 def load(path):
@@ -213,9 +215,9 @@ def mesh(name):
     sm.set_editor_property('combine_meshes', True)
     sm.set_editor_property('generate_lightmap_u_vs', False)
     sm.set_editor_property('auto_generate_collision', False)
-    solid = name != 'SM_Namerigawa'
+    solid = not name.startswith(('SM_Namerigawa', 'SM_River_'))
     sm.set_editor_property('build_nanite', solid)
-    obj = task(SOURCE/(name+'.fbx'), MESH, opts)
+    obj = task(SOURCE/(name+'.fbx'), MESH, opts, force=not MAP.prologue)
     ns = obj.get_editor_property('nanite_settings')
     if ns.enabled != solid:
         ns.set_editor_property('enabled', solid)
@@ -226,6 +228,12 @@ def mesh(name):
 
 
 def main():
+    if not MAP.prologue:
+        scene = MAP.scene()
+        geo = runpy.run_path(str(ROOT/'Tools/map_fill.py'))
+        names = [name for name,_ in geo['river_models'](scene, False)]
+        names.extend('SM_Crag_'+str(i) for i,_ in enumerate(geo['works_for'](scene)['crags']))
+        return {'meshes_cm': {name: mesh(name) for name in names}}
     if P.get('clearance_only'):
         return {'clearance': plant_clearance()}
     kit_materials()
@@ -243,3 +251,6 @@ def main():
 
 
 RESULT = main()
+if MAP.prologue:
+    switch = runpy.run_path(str(ROOT/'Scripts/Editor/build_map_switch.py'))
+    switch['install'](switch['FOLIAGE'])

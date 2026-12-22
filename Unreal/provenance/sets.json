@@ -1,0 +1,16 @@
+{
+  "scope": "UE landscape props, fences, rice seedlings and paddy surfaces",
+  "source": [
+    "dist/valley/kamakura-sets.js",
+    "dist/valley/kamakura-sets-kit.js",
+    "dist/valley/kamakura-paddy-water.js"
+  ],
+  "generators": [
+    "Unreal/Studio/sets-mesh.mjs",
+    "Unreal/Studio/export-sets.mjs",
+    "Unreal/Studio/blender/build_sets_meshes.py"
+  ],
+  "method": "Code-assisted procedural construction from the project's own Web geometry and private terrain. Seedlings use mathematical blade profiles. No external reference images or generative image/model services.",
+  "conditions": "Keep map exports and FBX files local. Existing Kit, Fill, FX and rough_linen assets retain their original terms. Engine BasicShapes/Cube is referenced only for invisible collision within Unreal Engine.",
+  "new_third_party_assets": []
+}

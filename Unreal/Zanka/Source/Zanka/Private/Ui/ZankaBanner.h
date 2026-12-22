@@ -75,9 +75,6 @@ namespace ZankaWidgets
 				else if (Direction < 0) *Selected = (*Selected + 1) % Count;
 				return FReply::Handled();
 			})
-			[
-				SNew(SScaleBox).Stretch(EStretch::ScaleToFit).StretchDirection(EStretchDirection::DownOnly)
-				[Panel(SNew(SBox).WidthOverride(760.f)[Rows], 856.f, FMargin(48.f, 30.f))]
-			];
+			[Panel(SNew(SBox).WidthOverride(760.f)[Rows], 856.f, FMargin(48.f, 30.f))];
 	}
 }

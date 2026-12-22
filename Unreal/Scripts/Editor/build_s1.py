@@ -1,17 +1,20 @@
-"""序幕「炎の夜」の見た目の確認用レベルを、書き出したデータから組み立てる（S1）。何度でも作り直せる。
+"""書き出した地図を段ごとに組み立てる。map の省略時は序幕。
 
 使い方（ue_run.py 経由）: Evidence/params.json の {"stages": ["level","landscape","sky","sea","hills"]} で段階を選ぶ。
 各段階は、自分が前に作った物（タグ Zanka:<段階>）を消してから作り直す。座標は scene.json の 東・北・上(m) を
 UE の X=北, Y=東, Z=上 (cm) へ換える。
 """
-import json
 import math
 import os
+from pathlib import Path
+import runpy
 import unreal
 
-PROJ = os.path.normpath(os.path.join(unreal.Paths.project_dir(), '..'))
-GEN = os.path.join(PROJ, 'Generated', 'kamakura-escape')
-LEVEL = '/Game/Zanka/Maps/Kamakura_Escape'
+ROOT = Path(unreal.Paths.project_dir()).resolve().parent
+zk = runpy.run_path(str(ROOT / 'Scripts/Editor/zk_map.py'))
+looks = runpy.run_path(str(ROOT / 'Scripts/Editor/map_looks.py'))
+MAP = zk['Map'](ROOT)
+GEN = MAP.generated
 les = unreal.get_editor_subsystem(unreal.LevelEditorSubsystem)
 eas = unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
 eal = unreal.EditorAssetLibrary
@@ -20,16 +23,13 @@ mel = unreal.MaterialEditingLibrary
 notes = []
 done = {}
 
-_pp = os.path.join(PROJ, 'Evidence', 'params.json')
-PARAMS = json.load(open(_pp, encoding='utf-8')) if os.path.exists(_pp) else {}
+PARAMS = MAP.params
 STAGES = PARAMS.get('stages', ['level', 'landscape', 'sky', 'sea', 'hills'])
-scene = json.load(open(os.path.join(GEN, 'scene.json'), encoding='utf-8'))
-world_info = scene['world']['landscape']
-
-
-def cm(east, north, up):
-    """東・北・上 (m) → UE の位置 (cm)。X=北, Y=東, Z=上。"""
-    return unreal.Vector(north * 100.0, east * 100.0, up * 100.0)
+if 'tune' in STAGES and not MAP.prologue:
+    raise ValueError('tune は序幕専用です')
+scene = MAP.scene()
+atm = scene['atmosphere']
+look = looks['look_for'](atm, PARAMS, MAP.prologue)
 
 
 def tag_of(stage):
@@ -68,24 +68,21 @@ def load(path):
 
 
 # ---------------------------------------------------------------- level
+world = MAP.open_level(create='level' in STAGES)
 if 'level' in STAGES:
-    if eal.does_asset_exist(LEVEL):
-        les.load_level(LEVEL)
-    else:
-        les.new_level(LEVEL)
-    done['level'] = LEVEL
-else:
-    les.load_level(LEVEL)
+    done['level'] = MAP.level
 
 # ---------------------------------------------------------------- landscape
 if 'landscape' in STAGES:
+    terrain = zk['Landscape'](scene['world'])
+    mat = load(MAP.landscape_material)
+    if not mat and not MAP.prologue:
+        raise RuntimeError('先に地面の材質を作ってください: ' + MAP.landscape_material)
     n_removed = 0
     for a in eas.get_all_level_actors():
         if a.get_class().get_name() == 'Landscape':
             eas.destroy_actor(a)
             n_removed += 1
-    N = world_info['size']
-    sp = world_info['spacing_m'] * 100.0
     layers = []
     for sc in scene['surface_classes']:
         li = unreal.ZankaLandscapeLayerInput()
@@ -93,62 +90,79 @@ if 'landscape' in STAGES:
         li.set_editor_property('mask_png_path', os.path.join(GEN, sc['mask']))
         li.set_editor_property('no_weight_blend', False)
         layers.append(li)
-    mat = load('/Game/Zanka/Materials/M_Landscape_Zanka')
-    world = unreal.EditorLevelLibrary.get_editor_world()
-    origin = world_info['origin_m']
     actor, err = unreal.ZankaLandscapeBuilder.import_landscape(
-        world, os.path.join(GEN, 'height_r16.raw'), N,
-        unreal.Vector(origin['north'] * 100.0, origin['east'] * 100.0, origin['up'] * 100.0),
-        unreal.Vector(sp, sp, 100.0), layers, mat, '/Game/Zanka/Landscape/LayerInfos')
+        world, os.path.join(GEN, 'height_r16.raw'), terrain.size,
+        unreal.Vector(*terrain.origin_cm), unreal.Vector(*terrain.scale_cm),
+        layers, mat, '/Game/Zanka/Landscape/LayerInfos')
     if actor is None:
-        notes.append('Landscape 失敗: ' + str(err))
-    else:
-        actor.set_actor_label('Landscape_Kamakura')
-        actor.tags = [tag_of('landscape')]
-        # 高さの確認: 峠の出発点
-        spawn_site = scene['sites'][0]
-        zs = {}
-        for sid in ('spawn', 'elder', 'stragglers', 'exit'):
-            site = next(x for x in scene['sites'] if x['id'] == sid)
+        raise RuntimeError('Landscape 失敗: ' + str(err))
+    actor.set_actor_label(MAP.landscape_label)
+    actor.tags = [tag_of('landscape')]
+    zs = {}
+    for group in ('sites', 'places'):
+        for i, site in enumerate(scene.get(group, [])):
+            sid = str(site.get('id', i))
+            if group == 'places':
+                sid = 'place:' + sid
             try:
-                r = unreal.ZankaLandscapeBuilder.sample_height_cm(actor, site['north'] * 100.0, site['east'] * 100.0)
-                z = r[-1] if isinstance(r, (tuple, list)) else r
-                zs[sid] = {'height_m': round(z / 100.0, 2), 'expected_m': round(site['up'], 2)}
-            except Exception as e:  # noqa
+                z = zk['sample_height_cm'](actor, site['north'] * 100., site['east'] * 100.)
+                zs[sid] = {'height_m': round(z / 100., 2) if z is not None else None,
+                           'expected_m': round(site['up'], 2)}
+            except Exception as e:
                 zs[sid] = str(e)[:120]
-        done['landscape'] = {'removed_old': n_removed, 'heights': zs, 'error': str(err)}
+    done['landscape'] = {'removed_old': n_removed, 'heights': zs, 'error': str(err)}
+
+# ---------------------------------------------------------------- grass
+if 'landscape' in STAGES or 'grass' in STAGES:
+    # 自動で生える草の高さは、レベルに保存した記録で決まる。地形を取り込んだ直後の記録は壊れていることがある。
+    # 作れなかったときは None が返る。
+    checked, worst = unreal.ZankaLandscapeBuilder.rebuild_grass_maps(MAP.landscape()) or (0, 0.)
+    done['grass'] = {'checked': checked, 'worst_cm': round(worst, 2)}
+    if not checked or worst > 2.:
+        raise RuntimeError('草の高さの記録が地形と合わない: %s' % done['grass'])
 
 # ---------------------------------------------------------------- sky
 if 'sky' in STAGES:
     clear_stage('sky')
-    atm = scene['atmosphere']
-    # Web 版の夕暮れ: 太陽の向き = 方位 250° を turn_deg だけ時計回りに回す（-68 → 182°＝ほぼ真南）、高さは数度。
-    sun_bearing = (250.0 + atm['sun']['turn_deg']) % 360.0
-    elev = PARAMS.get('sun_elevation_deg', 3.0)
+    sun_bearing = look['sun_azimuth_deg'] % 360.
+    elev = look['sun_elevation_deg']
     # 光の進む向き = 太陽の反対。UE の Yaw = 北から時計回り
     light_yaw = (sun_bearing + 180.0) % 360.0
     sun = spawn(unreal.DirectionalLight, 'sky', 'Sun', rot=(0, -elev, light_yaw))
     sc = sun.get_component_by_class(unreal.DirectionalLightComponent)
-    setp(sc, 'intensity', PARAMS.get('sun_intensity', 10.0))
+    setp(sc, 'intensity', look['sun_intensity'])
+    if not MAP.prologue:
+        setp(sc, 'forward_shading_priority', 1)
+    if not MAP.prologue and 'sun_color' in look:
+        r, g, b = look['sun_color']
+        setp(sc, 'light_color', unreal.Color(r=r, g=g, b=b, a=255))
     setp(sc, 'atmosphere_sun_light', True)
     setp(sc, 'cast_shadows', True)
     setp(sc, 'cast_cloud_shadows', True)
-    setp(sc, 'light_source_angle', PARAMS.get('sun_source_angle', 0.6))
-    fill = spawn(unreal.DirectionalLight, 'sky', 'Fill', rot=(0, -PARAMS.get('fill_pitch_deg', 38.0), sun_bearing))
+    setp(sc, 'light_source_angle', look['sun_source_angle'])
+    fill = spawn(unreal.DirectionalLight, 'sky', 'Fill', rot=(0, -look['fill_pitch_deg'], sun_bearing))
     fc_ = fill.get_component_by_class(unreal.DirectionalLightComponent)
-    setp(fc_, 'intensity', PARAMS.get('fill_intensity', 1.5))
-    setp(fc_, 'light_color', unreal.Color(r=140, g=120, b=200, a=255))
+    setp(fc_, 'intensity', look['fill_intensity'])
+    r, g, b = look['fill_color']
+    setp(fc_, 'light_color', unreal.Color(r=r, g=g, b=b, a=255))
     setp(fc_, 'cast_shadows', False)
     setp(fc_, 'atmosphere_sun_light', False)
-    spawn(unreal.SkyAtmosphere, 'sky', 'SkyAtmosphere')
+    air = spawn(unreal.SkyAtmosphere, 'sky', 'SkyAtmosphere')
+    if not MAP.prologue:
+        # 太陽の色は地面に届く光の色。空まで同じ色で照らすと、青に黄が混ざって緑がかる。
+        setp(air.get_component_by_class(unreal.SkyAtmosphereComponent), 'sky_and_aerial_perspective_luminance_factor',
+             unreal.LinearColor(*looks['white_sky'](look['sun_color']), 1.))
     sk = spawn(unreal.SkyLight, 'sky', 'SkyLight', loc=(0, 0, 20000))
     skc = sk.get_component_by_class(unreal.SkyLightComponent)
     setp(skc, 'real_time_capture', True)
-    setp(skc, 'intensity', PARAMS.get('skylight_intensity', 1.0))
+    setp(skc, 'intensity', look['skylight_intensity'])
     fog = spawn(unreal.ExponentialHeightFog, 'sky', 'Fog', loc=(0, 0, 0))
     fc = fog.get_component_by_class(unreal.ExponentialHeightFogComponent)
-    setp(fc, 'fog_density', PARAMS.get('fog_density', 0.012))
-    setp(fc, 'fog_height_falloff', PARAMS.get('fog_falloff', 0.15))
+    setp(fc, 'fog_density', look['fog_density'])
+    setp(fc, 'fog_height_falloff', look['fog_falloff'])
+    if not MAP.prologue and 'fog_color' in look:
+        rgb = [(channel / 255.) ** 2.2 for channel in look['fog_color']]
+        setp(fc, 'fog_inscattering_luminance', unreal.LinearColor(*rgb, 1.))
     setp(fc, 'enable_volumetric_fog', True)
     setp(fc, 'volumetric_fog_distance', 60000.0)
     cloud = spawn(unreal.VolumetricCloud, 'sky', 'Clouds')
@@ -162,16 +176,35 @@ if 'sky' in STAGES:
     st.set_editor_property('override_auto_exposure_method', True)
     st.set_editor_property('auto_exposure_method', unreal.AutoExposureMethod.AEM_MANUAL)
     st.set_editor_property('override_auto_exposure_bias', True)
-    st.set_editor_property('auto_exposure_bias', PARAMS.get('exposure_ev', 10.0))
+    st.set_editor_property('auto_exposure_bias', look['auto_exposure_bias'])
+    if 'shadow_contrast' in look:
+        st.set_editor_property('override_local_exposure_shadow_contrast_scale', True)
+        st.set_editor_property('local_exposure_shadow_contrast_scale', look['shadow_contrast'])
     ppv.set_editor_property('settings', st)
     done['sky'] = {'sun_bearing': sun_bearing, 'light_yaw': light_yaw, 'elevation': elev}
+    done['sky'].update({k: look[k] for k in ('sun_intensity', 'skylight_intensity', 'fog_density',
+                                             'exposure_ev', 'auto_exposure_bias')})
 
-# ---------------------------------------------------------------- sea
-# 海は「光らせるだけの材質」で描く（照明の計算に任せない）。波の傾きの和（解像できる波だけ）から、
-#  ① 空の映り込み（空の光の立体図を引く）② 低い夕日のきらめきの道（傾きがガウス分布のときの鏡面反射）③ 水の底の暗い色
-# を足す。遠くで画素より小さくなる波は消して、その分の傾きのばらつきを「きらめきの幅」へ回す（砂嵐のちらつきを出さない）。
-if 'sea' in STAGES:
-    clear_stage('sea')
+
+def local_material(shared, name):
+    # 共通の材質は値を外から変えられないので、編集するのは地図ごとの写しだけ。
+    path = MAP.data + '/Materials/' + name
+    if not eal.does_asset_exist(path) and not eal.duplicate_asset(shared, path):
+        raise RuntimeError('材質を複製できません: ' + path)
+    material = load(path)
+    if not material or material.get_path_name().split('.')[0] != path:
+        raise RuntimeError('地図の材質を開けません: ' + path)
+    return material
+
+
+def save_material(material):
+    mel.recompile_material(material)
+    if not eal.save_loaded_asset(material, only_if_is_dirty=False):
+        raise RuntimeError('材質を保存できません: ' + material.get_name())
+
+
+# 遠くの波がちらつかないよう、画素より小さな波はきらめきの幅に反映する。
+def sea_material():
     path = '/Game/Zanka/Materials/M_Sea'
     if eal.does_asset_exist(path):
         eal.delete_asset(path)
@@ -281,10 +314,22 @@ return col;
         ['Wv', 'ViewV', 'SunDir', 'SunCol', 'SkyCol'], unreal.CustomMaterialOutputType.CMOT_FLOAT3, -150, 200, 'sea color')
     link(wv, final, 'Wv'); link(cv, final, 'ViewV'); link(sdir, final, 'SunDir'); link(sill, final, 'SunCol'); link(sky, final, 'SkyCol')
     mel.connect_material_property(final, '', unreal.MaterialProperty.MP_EMISSIVE_COLOR)
-    mel.recompile_material(m)
-    eal.save_loaded_asset(m)
+    save_material(m)
+    return m
+
+
+if 'sea' in STAGES and atm.get('sea') is not None:
+    clear_stage('sea')
+    water = atm['sea']
+    if MAP.prologue:
+        m = sea_material()
+        if not m:
+            raise RuntimeError('海の材質を開けません')
+    else:
+        m = runpy.run_path(str(ROOT / 'Scripts/Editor/map_water.py'))['local_water'](
+            MAP, look, '/Game/Zanka/Materials/M_Sea', 'M_Lake' if water.get('calm') == 1 else 'M_Sea')
     plane = load('/Engine/BasicShapes/Plane.Plane')
-    sea = spawn(unreal.StaticMeshActor, 'sea', 'Sea', loc=(0, 0, 0))
+    sea = spawn(unreal.StaticMeshActor, 'sea', 'Sea', loc=(0, 0, looks['sea_height_cm'](water)))
     sea.static_mesh_component.set_static_mesh(plane)
     sea.set_actor_scale3d(unreal.Vector(PARAMS.get('sea_scale', 120000.0), PARAMS.get('sea_scale', 120000.0), 1.0))
     sea.static_mesh_component.set_material(0, m)
@@ -295,6 +340,9 @@ return col;
     # 空の光の取り込み（リアルタイム撮影）にも映さない。映すと光る海が「明るい足元」になり、丘の影の面まで照らす。
     setp(sea.static_mesh_component, 'visible_in_real_time_sky_captures', PARAMS.get('sea_in_sky_capture', False))
     done['sea'] = 'ok'
+elif 'sea' in STAGES:
+    clear_stage('sea')
+    done['sea'] = None
 
 # ---------------------------------------------------------------- trees
 TREE_SETS = {
@@ -317,16 +365,18 @@ def mesh_dims(mesh):
 
 if 'trees' in STAGES:
     clear_stage('trees')
-    import random
     meshes, dims = {}, {}
+    day = None if MAP.prologue else runpy.run_path(str(ROOT / 'Scripts/Editor/map_trees.py'))
+    ground = day and runpy.run_path(str(ROOT / 'Tools/map_fill.py'))['elevation'](GEN, scene['world']['landscape'])
+    find = day['day_tree'] if day else load
     for key, paths in TREE_SETS.items():
-        meshes[key] = [load(p) for p in paths]
+        meshes[key] = [find(p) for p in paths]
         dims[key] = [mesh_dims(m) if m else None for m in meshes[key]]
     buckets = {}
     limit = PARAMS.get('tree_limit', None)
     n_used = 0
     # 固定画角の目の前に幹や枝が来て画が潰れないよう、画角の周りは木を置かない（半径は params の camera_clear_m）。
-    clear_m = PARAMS.get('camera_clear_m', 4.5)
+    clear_m = PARAMS.get('camera_clear_m', 4.5 if MAP.prologue else 0.)
     cam_pts = [(c['east'], c['north']) for c in scene['cameras']] if clear_m > 0 else []
     n_cleared = 0
     for t in scene['trees']:
@@ -345,17 +395,20 @@ if 'trees' in STAGES:
             sxy = max(2.0 * t['crown_radius_m'] * 100.0 / w, 0.5 * sz)
         else:
             sxy = sz
+        up = t['up']
+        if day:
+            root = day['ROOTS'][meshes[key][i].get_name()] * t['height_m'] * sxy / sz
+            up = min(up, day['footing'](ground, t['east'], t['north'], root))
         pitch = math.degrees(t['lean_rad']) * 0.4
-        tr = unreal.Transform(location=unreal.Vector(t['north'] * 100.0, t['east'] * 100.0, t['up'] * 100.0 - 15.0),
+        tr = unreal.Transform(location=unreal.Vector(t['north'] * 100.0, t['east'] * 100.0, up * 100.0 - 15.0),
                               rotation=unreal.Rotator(roll=0.0, pitch=pitch, yaw=t['bearing']),
                               scale=unreal.Vector(sxy * fix, sxy * fix, sz * fix))
         buckets.setdefault((key, i), []).append(tr)
         n_used += 1
     comps = 0
-    world = unreal.EditorLevelLibrary.get_editor_world()
     for (key, i), trs in buckets.items():
         act = unreal.ZankaSceneTools.spawn_instanced_mesh_actor(world, meshes[key][i], trs, 'Trees_%s_%d' % (key, i),
-                                                                'Zanka:trees', PARAMS.get('tree_cull_cm', 0.0), True)
+                                                                'Zanka:trees', look['tree_cull_cm'] * MAP.cull_scale, True)
         if act is None:
             notes.append('木のアクター作成失敗 %s %d' % (key, i))
         else:
@@ -377,12 +430,11 @@ KIT_YAW = 90.0
 
 if 'houses' in STAGES:
     clear_stage('houses')
-    world = unreal.EditorLevelLibrary.get_editor_world()
     buckets, missing = {}, set()
     for h in scene['houses']:
         name = HOUSE_MESH.get(h['house_type'])
         if name is None:
-            missing.add(h['house_type'])
+            missing.add(str(h['house_type']))
             continue
         sc = h['scale']
         tr = unreal.Transform(location=unreal.Vector(h['north'] * 100.0, h['east'] * 100.0, h['up'] * 100.0),
@@ -474,7 +526,24 @@ if 'tune' in STAGES:
     done['tune'] = {k: PARAMS[k] for k in PARAMS if k != 'stages'}
 
 # ---------------------------------------------------------------- hills (horizon silhouettes)
-if 'hills' in STAGES:
+if 'hills' in STAGES and not MAP.prologue:
+    clear_stage('hills')
+    far = runpy.run_path(str(ROOT / 'Scripts/Editor/map_hills.py'))
+    # 山の高さは目の高さからの角度で決まっている。標高の高い地図で 0m に据えると、その分だけ沈む。
+    eye = zk['player_start'](scene)[0]['z']
+    water = looks['sea_height_cm'](atm['sea']) * .01 if atm.get('sea') else None
+    around, below = far['far_land'](MAP, scene, eye * .01, water)
+    material = far['far_material'](MAP, look)
+    for label, mesh in (('Horizon', around), ('Underside', below)):
+        comp = spawn(unreal.StaticMeshActor, 'hills', label, loc=(0, 0, eye)).static_mesh_component
+        comp.set_static_mesh(mesh)
+        comp.set_material(0, material)
+        comp.set_collision_enabled(unreal.CollisionEnabled.NO_COLLISION)
+        for name in ('cast_shadow', 'affect_dynamic_indirect_lighting', 'affect_distance_field_lighting',
+                     'visible_in_real_time_sky_captures'):
+            comp.set_editor_property(name, False)
+    done['hills'] = len(atm.get('horizon') or [])
+elif 'hills' in STAGES:
     clear_stage('hills')
     path = '/Game/Zanka/Materials/M_FarHill'
     if eal.does_asset_exist(path):
@@ -505,6 +574,13 @@ if 'hills' in STAGES:
         a.set_actor_scale3d(unreal.Vector(half_w * 0.5 / 50.0, half_w / 50.0, top / 50.0))
         count += 1
     done['hills'] = count
+elif 'hills' in STAGES:
+    clear_stage('hills')
+    done['hills'] = 0
 
-les.save_current_level()
+if notes and not MAP.prologue:
+    raise RuntimeError('組み立てに失敗した物があるので保存しない: ' + ' / '.join(notes))
+if not les.save_current_level():
+    raise RuntimeError('レベルを保存できません: ' + MAP.level)
 RESULT = {'stages': STAGES, 'done': done, 'notes': notes, 'actors': len(eas.get_all_level_actors())}
+print('ZANKA_PY_DONE')

@@ -10,7 +10,8 @@ ROOT = Path(__file__).resolve().parents[1]
 GEN = ROOT/'Generated/kamakura-escape'
 sys.path.insert(0,str(ROOT/'Tools'))
 from map_dress import (STAGES, Clearance, bank_surface, berm_surface, boat_pose, bridge_profile,
-                       field_points, mix, near_route, planting, prop_rotation, shore_point, span, surface_sample)
+                       field_points, mix, near_route, planting, prop_rotation, rapids, shore_point, span,
+                       surface_sample)
 from map_fill import Footprints, elevation, projection, river_mesh
 
 
@@ -130,6 +131,20 @@ class Dress(unittest.TestCase):
             self.assertTrue(abs(e-5)>1 or abs(n+5)>2)
         with self.assertRaises(ValueError):
             list(field_points(dict(row,count=1,radius_m=0),lambda x,y: True))
+
+    def test_rapids_break_up_and_follow_the_water(self):
+        river = dict(xy_m=[[0,0],[0,10],[0,20]],width_m=[20,20,20],water_elev_m=[3.,2.,1.9])
+        water = surface_sample(*river_mesh(river)[:2])
+        row = dict(east=0.,north=9.,up=0.,bearing=0.,width_m=16.,length_m=.18,slope=-.1,kind=2)
+        parts = rapids(row,water)
+        self.assertEqual(parts,rapids(row,water))
+        self.assertTrue(4 <= len(parts) <= 20)
+        for r in parts:
+            self.assertTrue(abs(r['east']) < 9.5 and abs(r['north']-9) < .8)
+            self.assertAlmostEqual(r['pivot_up_m'],water(r['east'],r['north']))
+            self.assertTrue(.5 <= r['length_m'] <= 1.3 and .8 <= r['width_m'] <= 2.1 and -.11 < r['slope'] < 0)
+        self.assertGreater(max(r['north'] for r in parts)-min(r['north'] for r in parts),.25)
+        self.assertEqual(rapids(dict(row,east=50.),water),[])
 
     def test_boat_pitch_roll_and_pivot(self):
         row = dict(east=2,north=3,up=8,pivot_up_m=8.1,bearing=90,

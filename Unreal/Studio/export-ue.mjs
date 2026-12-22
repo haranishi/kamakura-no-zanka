@@ -18,9 +18,15 @@ function jsonBytes(value) {
 }
 
 export async function exportScene({ worlds, map, out, size = 2017 }) {
-  const { scene, data, inputs } = await buildStage(worlds, map, size);
+  const { scene, data, inputs } = map === 'valley'
+    ? await (await import('./valley.mjs')).buildValley(size)
+    : await buildStage(worlds, map, size);
   const { raw, preview, clamped } = heightField(data, size, scene.world.landscape.origin_m.up);
   scene.world.landscape.clamped = clamped;
+  // 岸の湿りは地面の塗りに移す。薄い帯を地形に重ねると、格子の粗い地形が突き抜けて縁がぎざぎざになる。
+  // 序幕は帯を置いた状態で仕上げてあるので、そのまま残す。橋の下の草は、序幕では材質の側で消している。
+  const prologue = map === 'kamakura-escape', soaked = prologue ? [] : scene.dressing.wet_banks.splice(0);
+  const decks = prologue ? [] : scene.dressing.bridges;
   const sceneBytes = jsonBytes(scene);
   const outputs = {};
   mkdirSync(out, { recursive: true });
@@ -31,7 +37,7 @@ export async function exportScene({ worlds, map, out, size = 2017 }) {
   emit('scene.json', sceneBytes);
   emit('height_r16.raw', raw);
   emit('height_preview.png', png(size, preview));
-  for (const [name, image] of groundImages(data, size)) emit(name, image);
+  for (const [name, image] of groundImages(data, size, soaked, decks)) emit(name, image);
   const manifest = { schema: scene.schema, inputs, outputs };
   writeFileSync(join(out, 'manifest.json'), jsonBytes(manifest));
   return { manifest, clamped };
@@ -40,7 +46,8 @@ export async function exportScene({ worlds, map, out, size = 2017 }) {
 async function main() {
   const string = { type: 'string' };
   const { values } = parseArgs({ options: { worlds: string, map: string, out: string, size: string } });
-  for (const key of ['worlds', 'map', 'out']) if (!values[key]) throw Error('Missing --' + key);
+  for (const key of ['map', 'out']) if (!values[key]) throw Error('Missing --' + key);
+  if (values.map !== 'valley' && !values.worlds) throw Error('Missing --worlds');
   const size = Number(values.size ?? 2017);
   const { manifest, clamped } = await exportScene({ ...values, size });
   console.log(`${manifest.schema} ${values.map} ${size}x${size} clamped=${clamped} files=${Object.keys(manifest.outputs).length + 1}`);
