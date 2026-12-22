@@ -80,7 +80,7 @@ def main():
     note = '  通し版でも通れない所 %d（%s）' % (len(r['same']), '・'.join(sorted(set(r['same'])))) if r['same'] else ''
     print('%-16s %s  出発点とのずれ %.1fm  %s  引っかかり %d  落下 %d%s  （%s 秒）' % (
         name, '合格' if r['ok'] else '不合格', r['off'],
-        '道の終わりまで進んだ' if r['done'] else '時間切れ。道の終わりまで進んでいない', len(r['stuck']), len(r['falls']), note, took))
+        '道の終わりまで進んだ' if r['done'] else '道の終わりまで進んでいない', len(r['stuck']), len(r['falls']), note, took))
     for line in (r['stuck'] + r['falls'])[:8]:
         print('    ', line)
     sys.exit(not r['ok'])

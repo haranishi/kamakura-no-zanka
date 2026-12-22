@@ -18,10 +18,8 @@ POSES = {
     'Pack': ('nibakobi','Walk',.14),
     'PackStep': ('nibakobi','Walk',.64),
 }
-# 街道の両脇で顔まで見える4人だけは、同じコマの細かいメッシュを使う。
-DETAIL = ('Walk','Child','Pack','PackStep')
-# 昼は顔も着物の皺も見える。道から外れて近寄れる所までは、立っている人も群れもみな細かい形にする。
-NEAR_M, DAY_NEAR_M = 10., 30.
+# 遠目用の粗い形は、近くで見ると顔も着物も角ばる。道から近寄れる所の人は、同じコマの細かい形にする。
+DETAIL_M = 30.
 TAGS = ('fire_sources','burning_houses','people','crowds','kites','crows','flocks','dragonflies','drift')
 PARTICLES = ('leaf','petal','firefly')
 # 昼は空を背に 1 枚ずつ見えるので、夕暮れの 3 割まで減らす。
@@ -137,7 +135,7 @@ def plan(scene, kit, meta, ground, density=1., drift_density=.3):
             if view.route and dist < PASSAGE_M:
                 counts[key]['passage'] += 1
                 return
-        close = dist <= DAY_NEAR_M if day else key=='people' and dist <= NEAR_M and pose in DETAIL
+        close = min(dist,view.road((e,n))) <= DETAIL_M
         counts[key]['detailed'] += int(close)
         mesh = pose+'_Near' if close else pose
         body = meta['poses'][mesh]

@@ -2,8 +2,9 @@
 
 scene.json の route は [東, 北, 上, 幅] の m。UE は X=北、Y=東、Z=上の cm。
 出力（地図ごとの Generated 以下）:
-  route_roads_cm.json 経路のない地図。出発点から、道をぜんぶ歩き、門・鳥居・石段を一つずつ通る順。
+  route_roads_cm.json 出発点から、道をぜんぶ歩き、門・鳥居・石段を一つずつ通る順。
                       道が切れている所の先の点には "jump": true が付く。
+ 物語の道筋がある地図（序幕）だけ:
   route_down_cm.json  開始点（spawn の route_index）から終点（浄智寺前）まで。{"points":[{x,y,z}],"start_yaw_deg":…}
   route_back_cm.json  終点から、出口の印（峠のさらに先・route の 0 番）まで戻る向き。出口は出発点より先にある。
 """
@@ -200,9 +201,10 @@ def main():
     zk = runpy.run_path(str(ROOT / 'Scripts/Editor/zk_map.py'))
     selected = zk['Map'](ROOT) if 'unreal' in sys.modules else zk['command_map'](ROOT, sys.argv[1:])
     scene = selected.scene()
+    if scene.get('roads'):
+        write_tour(selected, scene)
     route = scene['route']
     if not route:
-        write_tour(selected, scene)
         return
     spawn_idx = next(s['route_index'] for s in scene['sites'] if s['id'] == 'spawn')
     down = [to_cm(p) for p in route[spawn_idx:]]

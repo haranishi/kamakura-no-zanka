@@ -141,10 +141,10 @@ class Batch(Workspace):
                          ['import_fill','build_fill','import_dress','build_dress','build_plants',
                           'build_clutter','build_life','build_fx','import_sets','build_sets',
                           'import_troops','build_troops','build_collision','build_fill',
-                          'build_dress','setup_play_level','probe_tags'])
+                          'build_dress','setup_play_level','probe_tags','build_s1'])
         self.assertEqual([s['params']['stages'] for s in steps[2:10]],
                          [[k] for k in 'level landscape sky sea trees houses temple hills'.split()])
-        self.assertEqual([s['params']['stages'] for s in steps[-4:-2]], [['clearance'],['clearance']])
+        self.assertEqual([s['params'].get('stages') for s in steps[-5:]], [['clearance'],['clearance'],None,None,['grass']])
         prep = self.prep.read_text().splitlines()
         self.assertEqual(len(prep),6)
         self.assertIn('build_fill_meshes.py -- --map test-map',prep[0])
@@ -162,7 +162,7 @@ class Batch(Workspace):
                 os.environ['ZK_REIMPORT'] = '1'
             steps = json.loads(self.invoke('test-map', 'troops').stdout.splitlines()[1])
             self.assertEqual([(Path(s['script']).stem, s['params'].get('reimport', False)) for s in steps],
-                             [('import_troops', redo), ('build_troops', False)])
+                             [('import_troops', redo), ('build_troops', False), ('build_s1', False)])
 
     def test_local_layers_and_prebuilt(self):
         os.environ['ZK_CULL_SCALE'] = '.6'
@@ -170,7 +170,7 @@ class Batch(Workspace):
         self.assertEqual(result.returncode, 5, result.stderr)
         steps = json.loads(result.stdout.splitlines()[1])
         self.assertEqual([Path(s['script']).stem for s in steps],
-                         ['import_dress','build_dress','build_life','build_fx'])
+                         ['import_dress','build_dress','build_life','build_fx','build_s1'])
         self.assertTrue(all(s['params']['cull_scale'] == .6 for s in steps))
         self.assertEqual(len(self.prep.read_text().splitlines()),1)
         os.environ['ZK_PREBUILT'] = '1'
@@ -180,11 +180,16 @@ class Batch(Workspace):
     def test_replanted_trees_are_cleared_again(self):
         steps = json.loads(self.invoke('test-map', 'trees').stdout.splitlines()[1])
         self.assertEqual([(Path(s['script']).stem, s['params']['stages']) for s in steps],
-                         [('build_s1', ['trees']), ('build_fill', ['clearance']), ('build_dress', ['clearance'])])
+                         [('build_s1', ['trees']), ('build_fill', ['clearance']), ('build_dress', ['clearance']), ('build_s1', ['grass'])])
 
-    def test_grass_heights_can_be_rebuilt_alone(self):
-        steps = json.loads(self.invoke('test-map', 'grass').stdout.splitlines()[1])
-        self.assertEqual([(Path(s['script']).stem, s['params']['stages']) for s in steps], [('build_s1', ['grass'])])
+    def test_grass_heights_are_rebuilt_last(self):
+        # 草だけなら 1 回。地形がまだ無い段と、レベルを変えない段のあとには付けない。
+        for stages, grass in ((['grass'], 1), (['sky', 'grass'], 2), (['material', 'switch'], 0), (['level'], 0), (['probe'], 0)):
+            with self.subTest(stages=stages):
+                steps = json.loads(self.invoke('test-map', *stages).stdout.splitlines()[1])
+                found = [s for s in steps if s['params'].get('stages') == ['grass']]
+                self.assertEqual(len(found), grass)
+                self.assertEqual(steps[-1] in found, bool(grass))
 
     def test_invalid_stage_does_not_run_prep(self):
         self.assertNotEqual(self.invoke('test-map','plants','bad-stage').returncode,5)
@@ -195,7 +200,8 @@ class Batch(Workspace):
         self.assertEqual(result.returncode, 5, result.stderr)
         self.assertEqual(json.loads(result.stdout.splitlines()[1]), [
             {'script': 'Scripts/Editor/build_s1.py', 'params': {'map': 'test-map', 'stages': ['sky']}},
-            {'script': 'Scripts/Editor/probe_tags.py', 'params': {'map': 'test-map'}}])
+            {'script': 'Scripts/Editor/probe_tags.py', 'params': {'map': 'test-map'}},
+            {'script': 'Scripts/Editor/build_s1.py', 'params': {'map': 'test-map', 'stages': ['grass']}}])
 
 
 class Route(Workspace):
@@ -301,6 +307,14 @@ class Route(Workspace):
         self.assertEqual((len(down['points']), down['start_yaw_deg'], down['length_m']), (2, 90., 2.))
         self.assertEqual(back['points'], down['points'][::-1] + [dict(x=0, y=0, z=0)])
 
+    def test_prologue_walks_every_road_as_well_as_the_story_route(self):
+        folder = self.scene('kamakura-escape', route=[[0, 0, 1], [0, 9, 1]], sites=[dict(id='spawn', route_index=0, east=0, north=0, up=1.)],
+                            roads=[dict(id='pass', xyz_m=[[0, 0, 1], [0, 9, 1]]), dict(id='river', xyz_m=[[0, 5, 1], [30, 5, 1]])])
+        self.export()
+        roads, down = (json.loads((folder / name).read_text())['points'] for name in ('route_roads_cm.json', 'route_down_cm.json'))
+        self.assertIn(dict(x=500., y=3000., z=100.), roads)
+        self.assertEqual(down, [dict(x=0, y=0, z=100), dict(x=900, y=0, z=100)])
+
 
 class Editor(Workspace):
     def setUp(self):
@@ -395,6 +409,54 @@ class Editor(Workspace):
         pine = dict(east=1,north=0,up=0,bearing=0,variant=1,height_m=10,crown_radius_m=4,lean_rad=0)
         self.dress('kamakura-return',dict(pines=[pine]),preview=False)
         self.assertEqual([path.split('.')[0] for path,_ in made],['/Game/Zanka/Meshes/DayTrees/SM_fir_tree_01_b'])
+
+    def trees(self, name, lost=0):
+        # 東へ 1m で 0.5m 上がる斜面に、広葉樹と針葉樹を 1 本ずつ植える。
+        tools = self.root/'Tools'
+        tools.mkdir(exist_ok=True)
+        shutil.copy(ROOT/'Tools/map_fill.py', tools)
+        tree = dict(east=0, north=0, up=340, bearing=0, height_m=10, crown_radius_m=2, variant=0, lean_rad=0)
+        folder = self.scene(name, atmosphere=dict(time='dusk'), cameras=[], trees=[dict(tree, species=0), dict(tree, species=1)],
+                            world=dict(landscape=dict(size=3, spacing_m=100., column='north', row='east',
+                                                      origin_m=dict(east=-100, north=-100, up=290))))
+        heights = [32768+6400*(i//3) for i in range(9)]
+        (folder/'height_r16.raw').write_bytes(b''.join(v.to_bytes(2, 'little') for v in heights))
+        level = name.title().replace('-', '_')
+        self.level.get_path_name.return_value = f'/Game/Zanka/Maps/{level}.{level}'
+
+        def mesh(path):
+            item = self.asset(path)
+            item.get_name.return_value = path.split('/')[-1]
+            box = item.get_bounds.return_value.box_extent
+            box.x, box.y, box.z = 200., 200., 500.
+            return item
+        self.assets.load_asset.side_effect = mesh
+        self.ue.Vector.side_effect = lambda *v: v
+        self.ue.Transform.side_effect = lambda **k: SimpleNamespace(**k)
+        planted = []
+
+        def spawn(world, mesh, rows, *rest):
+            planted.append((mesh.get_path_name().split('.')[0], rows[0].location))
+            actor = Mock()
+            actor.get_component_by_class.return_value.get_instance_count.return_value = len(rows)-lost
+            return actor
+        self.ue.ZankaSceneTools.spawn_instanced_mesh_actor.side_effect = spawn
+        self.execute('build_s1.py', map=name, stages=['trees'])
+        return planted
+
+    def test_forest_keeps_its_leaves_and_stands_on_the_low_side(self):
+        for name in ('kamakura-escape', 'test-map'):
+            with self.subTest(name=name):
+                # 根張りの半径は 1.0m と 0.35m。低い側の地面から 15cm 埋める。
+                self.assertEqual([(path, round(z, 1)) for path, (_, _, z) in self.trees(name)], [
+                    ('/Game/Zanka/Meshes/DayTrees/SM_island_tree_01', 34000-50-15),
+                    ('/Game/Zanka/Meshes/DayTrees/SM_fir_tree_01_a', 34000-17.5-15)])
+
+    def test_missing_trees_stop_before_saving(self):
+        for name in ('kamakura-escape', 'test-map'):
+            with self.subTest(name=name), self.assertRaisesRegex(RuntimeError, '木を置けない'):
+                self.trees(name, lost=1)
+        self.actors.save_current_level.assert_not_called()
 
     def test_understory_scale_selection_and_clearance(self):
         self.assets.list_assets.side_effect = lambda folder,**kw: [
@@ -538,6 +600,23 @@ class Editor(Workspace):
                 keys = [c.args[0] for c in post.call_args_list]
                 self.assertIn('auto_exposure_bias', keys)
                 self.assertEqual('local_exposure_shadow_contrast_scale' in keys, lifted)
+                self.assertEqual('lumen_scene_view_distance' in keys, not lifted)
+
+    def test_sky_reach_is_added_without_touching_the_light(self):
+        self.scene('kamakura-escape', atmosphere=dict(time='dusk'))
+        post, sun = Mock(), Mock()
+        post.get_actor_label.return_value, sun.get_actor_label.return_value = 'Post', 'Sun'
+        self.actors.get_all_level_actors.return_value = [sun, post]
+        self.level.get_path_name.return_value = '/Game/Zanka/Maps/Kamakura_Escape.Kamakura_Escape'
+        data = self.execute('build_s1.py', map='kamakura-escape', stages=['reach'])
+        self.assertEqual(data['done'], dict(reach=800.))
+        calls = post.get_editor_property.return_value.set_editor_property.call_args_list
+        self.assertEqual({c.args[0]: c.args[1] for c in calls}, dict(
+            override_lumen_scene_view_distance=True, lumen_scene_view_distance=80000.,
+            override_lumen_max_trace_distance=True, lumen_max_trace_distance=80000.))
+        sun.set_editor_property.assert_not_called()
+        self.actors.spawn_actor_from_class.assert_not_called()
+        self.actors.destroy_actor.assert_not_called()
 
     def test_missing_asset_stops_before_saving(self):
         self.scene('test-map', atmosphere=dict(time='noon'), facilities=[], houses=[
@@ -584,6 +663,12 @@ class Editor(Workspace):
                 else:
                     with self.assertRaisesRegex(RuntimeError, '草の高さ'):
                         self.execute('build_s1.py', map='test-map', stages=['grass'])
+        # 地形をまだ作っていない地図（空の段だけを流した時など）では、見る物が無い。止めずに記録へ書く。
+        self.actors.get_all_level_actors.return_value = []
+        rebuild.reset_mock()
+        data = self.execute('build_s1.py', map='test-map', stages=['grass'])
+        self.assertIn('地形がまだ無い', data['done']['grass'])
+        rebuild.assert_not_called()
 
     def test_existing_parent_only_updates_instance(self):
         self.scene('test-map', world=dict(landscape=dict(size=3, spacing_east_m=4, spacing_north_m=6,

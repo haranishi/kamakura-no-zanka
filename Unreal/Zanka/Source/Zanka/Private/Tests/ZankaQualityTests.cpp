@@ -1,7 +1,10 @@
 #include "ZankaQuality.h"
+#include "ZankaSettings.h"
 #include <limits>
 
 #if WITH_DEV_AUTOMATION_TESTS
+#include "HAL/IConsoleManager.h"
+#include "Misc/App.h"
 #include "Misc/AutomationTest.h"
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FZankaQualityRenderScale, "Zanka.Quality.RenderScale",
@@ -29,6 +32,32 @@ bool FZankaQualityRenderScale::RunTest(const FString& Parameters)
 	// 負どうしの積が正になっても通り抜けない・数でない予算でも落ちない。
 	TestEqual(TEXT("負の大きさは 100%"), ZankaQuality::ScreenPercentageFor(-1920, -1080, 125.f), 100.f);
 	TestEqual(TEXT("数でない予算は 100%"), ZankaQuality::ScreenPercentageFor(1920, 1080, std::numeric_limits<float>::quiet_NaN()), 100.f);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FZankaQualityHoldsFrameRate, "Zanka.Quality.HoldsFrameRate",
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
+bool FZankaQualityHoldsFrameRate::RunTest(const FString& Parameters)
+{
+	const IConsoleVariable* Mode = IConsoleManager::Get().FindConsoleVariable(TEXT("r.DynamicRes.OperationMode"));
+	if (!TestNotNull(TEXT("描く画素を自動で変える設定がある"), Mode)) return false;
+	UZankaSettings& Settings = *UZankaSettings::Get();
+	const int32 Tier = Settings.QualityTier;
+	const bool bBenchmarking = FApp::IsBenchmarking();
+	const auto ModeFor = [&](int32 NewTier, bool bCapture)
+	{
+		FApp::SetBenchmarking(bCapture);
+		Settings.QualityTier = NewTier;
+		ZankaQuality::Apply(nullptr);
+		return Mode->GetInt();
+	};
+	TestEqual(TEXT("標準は、重い所で描く画素を減らす"), ModeFor(0, false), 2);
+	TestEqual(TEXT("高は変えない"), ModeFor(1, false), 0);
+	TestEqual(TEXT("高は縮小しない"), ZankaQuality::DrawnPercent(), 100.f);
+	TestEqual(TEXT("標準へ戻すと、また減らす"), ModeFor(0, false), 2);
+	TestEqual(TEXT("なめらかは変えない"), ModeFor(2, false), 0);
+	TestEqual(TEXT("一定の刻みの撮影では、標準でも変えない"), ModeFor(0, true), 0);
+	ModeFor(Tier, bBenchmarking);
 	return true;
 }
 #endif

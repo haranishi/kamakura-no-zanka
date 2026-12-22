@@ -1,7 +1,7 @@
-"""昼の地図の木。序幕の木を写し、遠くの葉の残し方だけを変える。
+"""地図の木。取り込んだ木を写し、遠くの葉の残し方だけを変える。
 
-序幕の木は、遠くで葉の面を間引いてから粒に置き換える。夕闇では目立たないが、昼は 100m 先の村の木が枯れ木に見える。
-面積を保つ作りは、地上の目線で 2ms ほど重い（2026-12-22・諏訪・1080p・なめらかの段で 16.5→18.5ms）。
+取り込んだままだと、遠くで葉の面を間引いてから粒に置き換えるので、100m 先の木が枯れ木に見える。
+面積を保つと、林の中では描き込みが重くなる（2026-12-22・諏訪・1080p・標準の段で 9ms）。その分は画質の段の側で埋め合わせている（ZankaQuality.cpp）。
 """
 import math
 from pathlib import Path
@@ -22,7 +22,7 @@ def footing(ground, e, n, radius):
     return min(ground(e+radius*math.sin(k*math.pi/4), n+radius*math.cos(k*math.pi/4)) for k in range(8))
 
 
-def day_tree(path):
+def leafy_tree(path):
     lib = u.EditorAssetLibrary
     copy = DEST + path.rsplit('/', 1)[1]
     mesh = lib.load_asset(copy) if lib.does_asset_exist(copy) else lib.duplicate_asset(path, copy)

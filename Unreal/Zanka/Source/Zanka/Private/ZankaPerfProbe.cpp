@@ -1,6 +1,7 @@
 #include "ZankaPerfProbe.h"
 
 #include "Zanka.h"
+#include "ZankaQuality.h"
 #include "Dom/JsonObject.h"
 #include "Engine/GameInstance.h"
 #include "Engine/World.h"
@@ -27,6 +28,7 @@ void UZankaPerfProbe::Start(double Seconds, const FString& InLabel)
 	if (Label.IsEmpty()) Label = TEXT("walk");
 	Duration = Seconds;
 	Elapsed = 0.;
+	DrawnPercentSum = 0.;
 	OverBudget = 0;
 	FrameMs.Reset();
 }
@@ -55,6 +57,7 @@ void UZankaPerfProbe::Tick(float DeltaTime)
 	if (Seconds <= 0. || !FMath::IsFinite(Seconds)) return;
 	Elapsed += Seconds;
 	FrameMs.Add(Seconds * 1000.);
+	DrawnPercentSum += ZankaQuality::DrawnPercent();
 	if (FrameMs.Last() > 33.3) ++OverBudget;
 	if (Elapsed >= Duration) Finish();
 }
@@ -92,6 +95,8 @@ void UZankaPerfProbe::Finish()
 	Result->SetNumberField(TEXT("width"), Width);
 	Result->SetNumberField(TEXT("height"), Height);
 	Result->SetNumberField(TEXT("r.ScreenPercentage"), Screen ? Screen->GetFloat() : -1.f);
+	// 標準の段は、重い所で描く画素を減らす。実際に描いた縮小率を残さないと、速さだけを見て比べ違える。
+	Result->SetNumberField(TEXT("drawn_percent_avg"), DrawnPercentSum / Count);
 	Result->SetStringField(TEXT("platform"), UGameplayStatics::GetPlatformName());
 	Result->SetStringField(TEXT("engine"), FEngineVersion::Current().ToString());
 	Result->SetStringField(TEXT("map"), World ? World->GetMapName() : FString());

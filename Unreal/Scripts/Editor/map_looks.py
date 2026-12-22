@@ -20,7 +20,9 @@ def daylight(sun, hemi, fog, sun_color, fill_color, fog_color, hill_color):
 LOOKS = {
     # 序幕を組み直す既存の手順では、確定前の値を変えない。
     'dusk': dict(sun_intensity=10., skylight_intensity=1., exposure_ev=10., fog_density=.012,
-                 fill_color=(140, 120, 200)),
+                 fill_color=(140, 120, 200),
+                 # 空の光が物に遮られるかを調べる距離。既定の 200m だと、その先の林だけが空の光をまともに受けて黄緑に光る。
+                 sky_reach_m=800.),
     'morning': daylight(2.6, 1., .00012, (255, 230, 191), (185, 207, 231), (196, 216, 232), (.19, .27, .31)),
     'noon': daylight(2.8, 1.2, .00010, (255, 241, 214), (208, 225, 242), (207, 224, 234), (.24, .34, .36)),
     'golden': daylight(4.2, 1.28, .00011, (255, 208, 140), (179, 197, 234), (183, 198, 216), (.18, .23, .26)),
