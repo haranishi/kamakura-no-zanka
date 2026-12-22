@@ -5,8 +5,9 @@
 - 2026-12-13 に準備まで進めて止め、12-19 に「見た目を先に」と再開、12-20 に操作性とモーションの強化も含めて着手を指示された。
 - 作業ツリー: Web 版とは別の作業ツリー（外付け SSD 上）。最初の枝 `feat/ue-zanka` は、2026-12-22 に本人の依頼で PR #273 として `main` へ入れた。以後は、区切りごとに枝を切って PR を出す。
 - エンジンは UE 5.9.0（2026-12-22 に 5.8.3 から切り替えた。確かめたことと戻り道は `tasks.md` 0.2）。
-- UE プロジェクトは `Unreal/Zanka/`。ビルドは `Unreal/Tools/build.sh Editor`、自動試験は `Tools/run_tests.sh Zanka`（2026-12-22 は 80 件が通る）、性能は `Tools/perf_matrix.sh`、序幕の通し試験は `Tools/story_test.sh`、戦いの通しは `Tools/combat_headless.sh`、遊ぶのは `Tools/play.sh`。
-- 主人公と敵の体は、UE 標準の人型（Manny）に布の材質を着せた物（2026-12-22）。これまでの体へは `DefaultGame.ini` の `[Zanka.Body] Body=hero` で戻せる。刀の斬り 3 段・突き・重い斬り・受けと、稽古場での敵との戦いが動く（休止画面から行き来する。序幕には敵を足していない）。決めごとは `design-body-combat.md`。
+- UE プロジェクトは `Unreal/Zanka/`。ビルドは `Unreal/Tools/build.sh Editor`、自動試験は `Tools/run_tests.sh Zanka`（2026-12-22 は 87 件が通る）、性能は `Tools/perf_matrix.sh`、序幕の通し試験は `Tools/story_test.sh`、戦いの通しは `Tools/combat_headless.sh`、遊ぶのは `Tools/play.sh`。
+- 主人公と敵の体は、UE 標準の人型（Manny）に布の材質を着せた物（2026-12-22）。これまでの体へは `DefaultGame.ini` の `[Zanka.Body] Body=hero` で戻せる。刀の斬り 3 段・突き・重い斬り・受けと、稽古場での敵との戦いが動く（休止画面から行き来する）。決めごとは `design-body-combat.md`。
+- 序幕の道中の 2 か所で、合計 3 人の敵と戦う（2026-12-22）。Web 版には無い、UE 版だけの追加。決めごとは `design-encounters.md`。
 - 序幕の地図に、Web 版が描いている物を 3 段で足した（2026-12-22）。寺社 15 棟・家の灯り・川と橋・若宮大路・町の囲い・浜・野草・燃える家・人・鳥・舞う葉。置かなかった物と理由は `design-map-fill.md`。歩く視点は標準の段で 35.4fps。
 - S1（見た目）は固定画角4つが撮れる状態。S2（操作・動き・序幕）は、峠の年寄り→浄智寺前の二人→峠へ戻る→終幕を、ボットが最後まで通せる（`ZANKA_STORY_COMPLETED`）。保存と再開・休止画面の設定・会話・字幕・目的も動く。
 - 歩く視点の性能は標準の段で約 36.0fps（1080p の窓・M4 Pro・3 回 35.5〜36.0・2026-12-21 夕、煙・地面・草木の作り直しのあと。火と煙を隠しても 35.7＝煙の費用は誤差内）。以前の 33.6fps は、ほかの作業が動いていた回かもしれない。詳細は design.md「画質の段と性能」。
@@ -24,7 +25,7 @@
 
 ## 次にやること
 
-2026-12-22 の続き: 標準の体へ衣装・顔・髪の形を着せる（今は色とふくらみだけ）。序幕へ戦いを入れるかは本人の判断待ち。燃える家に近寄ると白く飛ぶ光源の調整。序幕のほかの 8 地図は未着手。
+2026-12-22 に本人が 4 点とも「はい」と答えた（衣装を標準の骨へ付け直す・残りの地図も作る・序幕に戦いを入れる・要件 6.3 を緩める）。聞き直さない。戦いは入れた。進め方は、衣装が `tasks-outfit.md`、地図が `tasks-maps.md`。ほかに、燃える家に近寄ると白く飛ぶ光源の調整が残る。
 
 以前からの残り: 転がり・しゃがみの動きの絵、足の滑りの測定（3.2）、NPC の接地の測定（3.3）、会話の台詞の枠が足元にかかる点の調整。そのあと「写真と見分けがつかない」へ向けた V2（実写の草木・地面の素材、人物、粒子の火と煙、フィルムの質感）。Windows PC は有るが弱い Intel 系の GPU（型番不明・動くか不明）と回答済み（6.1）＝性能の目標機にはしない。Windows 版は Mac 側の見た目と操作が固まってから、機材（クラウドの Windows など）を決める。`DefaultEngine.ini` の自動生成の `SecurityToken` ブロックと `AndroidFileServer` プラグインは 2026-12-21 に外し、12-22 の最初の push の前に、履歴からも取り除いた（gitleaks の再走査で 0 件）。
 
@@ -49,7 +50,8 @@
 - 草の Nanite は Content の設定で Git に入らない。作り直すときは `build_plants.py` が入れ直す（`build_grass.py` は切るので、流したら散布を流し直す）。Nanite を入れ直す回は、待ち 900 秒では終わらなかったので `Tools/ue_py.sh Scripts/Editor/build_plants.py 2400` のように長めに待つ。
 - **ボットは入力の経路を通らない。** 人の入力は `ZK_NOBOT=1 ZK_EXTRA_CMDS='zanka.at 5 zanka.keyseq E:0.15 wait:0.9 W:2 where:0' Tools/story_test.sh 名前 30` のように流す（キー名は UE の名前＝`SpaceBar`、軸は `Gamepad_LeftY=0.5:2`、同時押しは `zanka.at` を2本）。マウスは `zanka.look <x> <y> <フレーム数>`。結果は `ZANKA_WHERE`。起動して十数秒は準備で重く、歩く距離が短くなるので、測るのは語りが終わってから。
 - **エンジン側の入力設定（`DefaultInput.ini`）がゲーム側の設定に二重に掛かる。** マウス感度 0.07・パッドのデッドゾーン 0.25 の既定が残っていると、回りが 14 分の 1 になりパッドが鈍る。軸の感度は 1・デッドゾーンは 0 に揃え、平滑化と視野の補正も切ってある。
-- **窓を開かない試験（本人の作業中でも流せる・約 10 秒）**: `Tools/story_headless.sh <名前>`（序幕の通しをボットで。保存の節目・`ZANKA_STORY_COMPLETED`・`ZANKA_STORY_BOT_DONE` が出れば合格。`BOT_STUCK leg=0` は前からある無害な表示）、`Tools/motion_test.sh <名前>`（足の滑り・角度・止まった後の移動。`ZANKA_MOTION_METRIC`）、`Tools/run_tests.sh Zanka`（自動試験 41 件）。どれも `-nullrhi -benchmark -fps=60` の固定刻みで、実時間より速く進む。見た目と速さは窓つき（`motion_look.sh`・`story_test.sh`・`perf_matrix.sh`）で、`Tools/when_idle.sh 5 240 <命令>` に包んで、本人の手が空いてから流す。
+- **窓を開かない試験（本人の作業中でも流せる・約 10 秒）**: `Tools/story_headless.sh <名前>`（序幕の通しをボットで。保存の節目・`ZANKA_STORY_COMPLETED`・`ZANKA_STORY_BOT_DONE` が出れば合格。`BOT_STUCK leg=0` は前からある無害な表示）、`Tools/motion_test.sh <名前>`（足の滑り・角度・止まった後の移動。`ZANKA_MOTION_METRIC`）、`Tools/run_tests.sh Zanka`（自動試験）。どれも `-nullrhi -benchmark -fps=60` の固定刻みで、実時間より速く進む。速さは窓つき（`perf_matrix.sh`）で、`Tools/when_idle.sh 5 240 <命令>` に包んで、本人の手が空いてから測る。
+- **窓を出さずに画も撮れる（2026-12-22）。** `ZK_LAUNCH=offscreen Tools/story_test.sh <名前> <秒> 1280x720 "<撮る秒>"`。前面のアプリを奪わず、カーソルも本人が動かせるままだった（`Tools/mouse_watch.py` を並べて実測）。`ZK_FIXED_FPS=60` を付けると窓なしの通しと出来事の時刻が揃う。戦いの場面は `Tools/fight_save.py` で直前の保存を作り、`ZK_SAVE_FIXTURE` で渡せば 20 秒ぶんで撮れる。ほかの作業の影響を受けるので、速さは測らない。
 - 別の UE のセッションが同じプロジェクトを使うときは `Evidence/.ue_lock/` で順番待ちになる。手で消さない。
 - **新しい版のエンジンを `open` 経由で初めて開くと、macOS の許可の確認で起動が止まる（2026-12-22・5.9）。** プロセスは CPU 0%・ログ無しのまま、外付けの読み込みで待ち続ける。本人が確認を押せば、以後は止まらない。無人のときは `Tools/screen_locked.sh && ZK_LAUNCH=direct Tools/walk_test.sh …` のように直に起動する（起動した端末の許可を引き継ぐ。窓が前面に出るので、画面がロック中のときだけ）。
 
@@ -57,5 +59,5 @@
 
 - Web 版・公開サイト・私有の地図は変更しない。地図は読み取りだけ・Git に入れない。
 - コミットは区切りごとに、選んだファイルだけ。AI の署名は付けない。push・PR・マージは本人の合図があるまでしない（2026-12-22 に「PR を作ってマージまで」の依頼あり）。コミットの名義は GitHub の匿名アドレスにする（この作業ツリーの既定は違うので、コミットのたびに指定する）。
-- UE のエンジンのコードと付属素材の中身を、AI の依頼書へ貼らない・読ませない（要件 6.3）。根拠だった利用許諾の 6(e) は 2026-10-30 の改定で外れたと原文で確かめたが、決まりを緩めるかは本人が決める（`Unreal/provenance/PUBLISH_CHECK.md`）。
+- UE のエンジンのコードと付属素材は、作業に要る範囲で委任先にも読ませてよい（要件 6.3・2026-12-22 に本人が緩めた）。そのものを Git・PR・公開物へ入れない。
 - 重い生成物は外付けに置く。
