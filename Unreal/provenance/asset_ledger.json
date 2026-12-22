@@ -4037,7 +4037,8 @@
       "group": "自作材質・草設定・物語・検証資産",
       "ue_path": "/Game/Zanka/Materials/Dress/MI_Dress_foam",
       "ue_content_patterns": [
-        "/Game/Zanka/Materials/Dress/MI_Dress_foam"
+        "/Game/Zanka/Materials/Dress/MI_Dress_foam",
+        "/Game/Zanka/Materials/Dress/MI_Dress_foam_day"
       ],
       "source": "UE の自作材質。組み込み素材の追加なし。",
       "license": "Author-owned (original work)",
@@ -4363,6 +4364,27 @@
         "/Game/Zanka/Materials/Dress/M_Dress_foam"
       ],
       "source": "UE の自作材質。組み込み素材の追加なし。",
+      "license": "Author-owned (original work)",
+      "attribution_required": false,
+      "commercial_ok": true,
+      "ai_generated": false,
+      "shipped": true,
+      "evidence": [
+        "Unreal/Scripts/Editor/import_dress.py",
+        "Unreal/Scripts/Editor/build_dress.py"
+      ],
+      "status": "confirmed"
+    },
+    {
+      "id": "mat_dress_m_dress_leaf",
+      "group": "自作材質・草設定・物語・検証資産",
+      "ue_path": "/Game/Zanka/Materials/Dress/M_Dress_leaf",
+      "ue_content_patterns": [
+        "/Game/Zanka/Materials/Dress/M_Dress_leaf",
+        "/Game/Zanka/Materials/Dress/MI_Dress_blade",
+        "/Game/Zanka/Materials/Dress/MI_Dress_dry"
+      ],
+      "source": "光を通す葉・茎・花の材質と、ススキの葉の色。UE の自作材質。組み込み素材の追加なし。",
       "license": "Author-owned (original work)",
       "attribution_required": false,
       "commercial_ok": true,
