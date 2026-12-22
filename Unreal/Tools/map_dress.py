@@ -328,6 +328,25 @@ def surface_sample(vertices, faces):
     return sample
 
 
+def rapids(row, water):
+    """川を横切る白波の帯を、水面に沿う小さな波へ分ける。1 枚の細い板のままだと、昼は水に張ったひもに見える。"""
+    e,n,_ = xyz(row)
+    s,c = sin(radians(row["bearing"])),cos(radians(row["bearing"]))
+    rng = Random(repr((e,n)))
+    bend = rng.uniform(0,tau)
+    side,parts = -row["width_m"]/2,[]
+    while side < row["width_m"]/2:
+        width,length = rng.uniform(.8,2.1),rng.uniform(.5,1.3)
+        mid = side+width/2
+        down = .45*sin(.9*mid+bend)+rng.uniform(-.25,.25)
+        x,y = e+mid*c+down*s,n-mid*s+down*c
+        back,z,front = (water(x+d*s,y+d*c) for d in (-length/2,0.,length/2))
+        if rng.random() < .75 and None not in (back,z,front):
+            parts.append(dict(row,east=x,north=y,pivot_up_m=z,width_m=width,length_m=length,slope=(front-back)/length))
+        side += width*rng.uniform(.8,1.3)
+    return parts
+
+
 def grounded(row, ground):
     e,n,z = xyz(row)
     return e,n,ground(e,n)+(z-row["up"])

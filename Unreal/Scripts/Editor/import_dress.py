@@ -142,7 +142,7 @@ def animated(key,code):
 
 def materials(dress):
     slots = {}
-    for key,rgb in dict(green=(.071,.166,.029),plume=(.58,.46,.30),violet=(.21,.125,.64),
+    for key,rgb in dict(green=(.071,.166,.029),blade=(.15,.21,.05),dry=(.34,.27,.13),plume=(.58,.46,.30),violet=(.21,.125,.64),
                         gold=(.94,.63,.047),ivory=(.91,.836,.638),pink=(.826,.266,.419),
                         red=(.33,.032,.013),kelp=(.056,.095,.025)).items():
         slots[key] = mi(key,KIT+'M_Kit_Const',rgb)
@@ -181,6 +181,8 @@ return saturate(.62-.65*dot(p,p)+.30*ripple+.37*broken);
         slots['foam'] = save(foam)
     else:
         slots['foam'] = load(MAT+'M_Dress_foam')
+    # 昼の川の白波。夕方の川に合わせた色のままだと、日なたでは黒ずんで見える。
+    mi('foam_day',MAT+'M_Dress_foam',(.50,.54,.53))
     # 土手に植える株が自分自身の除外マスクで消えないようにする。
     tuft = mi('tuft',BASE+'Materials/MI/MI_grass_medium_02_grass_medium_02')
     M.set_material_instance_static_switch_parameter_value(tuft,'PlantClearance',False)

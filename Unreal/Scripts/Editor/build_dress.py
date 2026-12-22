@@ -222,16 +222,20 @@ def waterfront():
              base-(o.z-v.z)*sz/100)
         put('rocks',path,p,r['bearing'],(k,k,sz))
     waters = [D.surface_sample(*geo.river_mesh(r)[:2]) for r in scene.get('rivers', [])]
+    level = lambda e,n: next((z for water in waters if (z := water(e,n)) is not None), None)
+    foam = [(r,[r] if MAP.prologue or r['kind']!=2 else D.rapids(r,level)) for r in dress['foam']]
+    records['foam'] += len(foam)
+    counts['foam_parts'] = sum(len(parts) for _,parts in foam)
     overlap = 0
-    for r in dress['foam']:
+    for r in (p for _,parts in foam for p in parts):
         e,n,z = D.xyz(r)
-        surface = next((z for water in waters if (z := water(e,n)) is not None), None)
+        surface = level(e,n)
         if surface is not None:
             overlap += 1
             z = surface+.03
         pitch = math.atan(r['slope'])
         put('foam','Foam',(e,n,z),r['bearing'],(r['length_m']/math.cos(pitch),r['width_m'],1.),
-            pitch=math.degrees(pitch))
+            pitch=math.degrees(pitch),material='' if MAP.prologue else MAT+'foam_day',units=0)
     counts.update(foam_over_water=overlap, shore_moved=moved, cargo=sum(r['bundle'] for r in dress['beach_boats']))
 
 
@@ -320,7 +324,8 @@ def check_plan():
     required = dict(expected,torii=expected['torii']+blocking['torii'],
                     fields=sum(r['count'] for r in dress['fields'])-counts.get('blocked_plants',0),
                     berms=int(bool(expected['berms'])),wet_banks=int(bool(expected['wet_banks'])),
-                    beach_boats=expected['beach_boats']+counts.get('cargo',0))
+                    beach_boats=expected['beach_boats']+counts.get('cargo',0),
+                    foam=counts.get('foam_parts',0))
     if actual!=Counter(required):
         raise RuntimeError((actual,required))
     counts.update(records=expected,instances=actual,bundles=bundles,blocking=blocking,
