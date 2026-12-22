@@ -13,15 +13,20 @@
 //   zanka.sky <名前=値> …   光と空気をその場で変える（値はレベルに残らない。決まった値は map_looks.py へ書く）。
 //     sun・fill・sky＝光の強さ、fog＝霧の濃さ、fall＝霧の高さによる減り、start＝霧が始まる距離 cm、ev＝露出、sat・con＝彩度と明暗の差、white＝白の基準の色温度
 //   zanka.view <X> <Y> <Z> <ピッチ度> <ヨー度> <横の視野角度>   主人公と関係なく、カメラだけを置く。引数なしで主人公の後ろへ戻す
+//   zanka.ready            材質と形の準備（コンパイル）と画像の読み込みが終わるまで、その場で止まって待つ。Mac が忙しいと、準備の前の市松模様のまま撮ってしまう
+//   zanka.tour <行き先> …   6 秒おきに、地図（レベルの名前）・稽古場（arena）・来た地図（back）へ順に移る。休止画面のボタンと同じ関数を呼ぶ
 #include "Zanka.h"
+#include "ZankaArena.h"
 #include "ZankaCharacter.h"
 #include "ZankaSettings.h"
 #include "ZankaSkeleton.h"
 #include "ZankaUi.h"
 #include "ZankaWalkBot.h"
+#include "ZankaWorlds.h"
 #include "Camera/CameraActor.h"
 #include "Camera/CameraComponent.h"
 #include "Camera/PlayerCameraManager.h"
+#include "ContentStreaming.h"
 #include "Components/DirectionalLightComponent.h"
 #include "Components/ExponentialHeightFogComponent.h"
 #include "Components/SkyLightComponent.h"
@@ -43,6 +48,9 @@
 #include "Misc/Paths.h"
 #include "UObject/UObjectIterator.h"
 #include "UnrealClient.h"
+#if WITH_EDITOR
+#include "AssetCompilingManager.h"
+#endif
 
 static UZankaUi* UiOf(UWorld* World)
 {
@@ -272,6 +280,34 @@ static FAutoConsoleCommandWithWorldAndArgs ZankaView(TEXT("zanka.view"), TEXT("[
 		Camera->GetCameraComponent()->SetFieldOfView(V[5]);
 		Camera->GetCameraComponent()->bConstrainAspectRatio = false;
 		PC->SetViewTarget(Camera);
+	}));
+
+static FAutoConsoleCommand ZankaReady(TEXT("zanka.ready"), TEXT("block until materials, meshes and textures are ready (tests)"),
+	FConsoleCommandDelegate::CreateLambda([]
+	{
+		const double Start = FPlatformTime::Seconds();
+#if WITH_EDITOR
+		FAssetCompilingManager::Get().FinishAllCompilation();
+#endif
+		const int32 Left = IStreamingManager::Get().StreamAllResources(20.f);
+		UE_LOG(LogZanka, Display, TEXT("ZANKA_READY seconds=%.1f left=%d"), FPlatformTime::Seconds() - Start, Left);
+	}));
+
+static FAutoConsoleCommandWithWorldAndArgs ZankaTour(TEXT("zanka.tour"), TEXT("<Level|arena|back> ... go to each place, 6 seconds apart (tests)"),
+	FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
+	{
+		// 地図を移ると、世界の時計で待っている命令は消える。エンジンの時計で進める。
+		const TWeakObjectPtr<UGameInstance> Game(World ? World->GetGameInstance() : nullptr);
+		FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateLambda([Game, Args, Next = 0](float) mutable
+		{
+			UWorld* Here = Game.IsValid() ? Game->GetWorld() : nullptr;
+			if (!Here) return false;
+			const FString To = Args.IsValidIndex(Next) ? Args[Next++] : FString();
+			UE_LOG(LogZanka, Display, TEXT("ZANKA_TOUR at=%s next=%s"), *Here->GetMapName(), To.IsEmpty() ? TEXT("end") : *To);
+			if (To == TEXT("arena") || To == TEXT("back")) AZankaArena::Travel(Here, To == TEXT("arena"));
+			else ZankaWorlds::Travel(Here, ZankaWorlds::Find(To));
+			return !To.IsEmpty();
+		}), 6.f);
 	}));
 
 static FAutoConsoleCommandWithWorldAndArgs ZankaSky(TEXT("zanka.sky"), TEXT("<name=value> ... change light, fog and exposure for this session (tests)"),

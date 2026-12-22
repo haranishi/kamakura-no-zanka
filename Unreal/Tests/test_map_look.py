@@ -26,13 +26,17 @@ class Look(unittest.TestCase):
                      places=[dict(id='gate', east=50., north=0.)], roads=self.ROADS)
         rows, views = commands(scene, 'a')
         self.assertEqual(views, ['gate', 'high'])  # 主人公が出発点を離れてから、カメラで撮る
-        walk, camera, *shots, end = rows
+        walk, walk_ready, camera, camera_ready, *shots, end = rows
         x, y, z, pitch, yaw, fov = map(float, camera.split('zanka.view ')[1].split())
         self.assertEqual((x, y, z, pitch, yaw), (2000., 300., 3000., -14., 90.))
         self.assertAlmostEqual(fov, 72.7, delta=.1)  # 縦 45 度を 16:9 の横へ
         self.assertEqual(walk.split()[2:4], ['zanka.goto', '0'])
         times = [float(r.split()[1]) for r in rows]
-        self.assertLess(times[0], times[1])
+        # 置いた後に準備を待ち、それから撮る。待たないと、色の準備の前の画になる。
+        for placed, ready, shot in ((times[0], times[1], times[4]), (times[2], times[3], times[5])):
+            self.assertTrue(placed < ready < shot)
+        self.assertTrue(all(r.endswith(' zanka.ready') for r in (walk_ready, camera_ready)))
+        self.assertLess(times[4], times[2])
         self.assertEqual([r.split()[-1] for r in shots], ['a_gate', 'a_high'])
         self.assertTrue(end.endswith('a_end') and times[-1] > max(times[:-1]))
         self.assertEqual(commands(scene, 'a', ['gate'])[1], ['gate'])
