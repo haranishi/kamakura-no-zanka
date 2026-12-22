@@ -23,6 +23,7 @@ private:
 	TArray<double> FrameMs;
 	double Duration = 0.;
 	double Elapsed = 0.;
+	double DrawnPercentSum = 0.;
 	int32 OverBudget = 0;
 	FString Label;
 };

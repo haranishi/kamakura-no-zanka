@@ -8,12 +8,14 @@
 #include "Components/SkyLightComponent.h"
 #include "Components/VolumetricCloudComponent.h"
 #include "Containers/Ticker.h"
+#include "DynamicResolutionState.h"
 #include "Engine/Engine.h"
 #include "Engine/GameViewportClient.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
 #include "HAL/IConsoleManager.h"
+#include "Misc/App.h"
 #include "Misc/CommandLine.h"
 #include "UnrealClient.h"
 
@@ -27,19 +29,33 @@ namespace
 
 	// 標準: 歩いて遊ぶ。値は Evidence/perf_matrix_*.txt の測定で決める（測っていないものを足さない）。
 	constexpr FCVarValue Standard[] = {
-		{TEXT("r.Nanite.MaxPixelsPerEdge"), 2.f},
+		// 2 だと、葉の面積を保つ木の細かい三角形を描き込むだけで 13ms かかる。3 なら 7ms で、1080p の等倍で並べても差が見えない（2026-12-22）。
+		{TEXT("r.Nanite.MaxPixelsPerEdge"), 3.f},
+		// 三角形の細かさを、画面の画素でなく、実際に描く画素で決める。既定は画面の画素が基準で、描く画素を減らしても三角形は減らない。
+		// 林の中（諏訪・1080p）で、標準は 43→39ms、なめらかは 33→26ms（2026-12-22）。
+		{TEXT("r.Nanite.ViewMeshLODBias.Enable"), 0.f},
+		// 重い所でだけ描く画素を減らして、33fps を保つ。上限と下限は UpdateRenderScale が決める。
+		// 諏訪の林の中で 40→29ms。里のような軽い所では上限のまま変わらない（2026-12-22）。
+		{TEXT("r.DynamicRes.FrameTimeBudget"), 30.3f},
+		{TEXT("r.DynamicRes.OperationMode"), 2.f},
 	};
 
 	// 高: 静止画。標準で下げたものを戻す。
 	constexpr FCVarValue High[] = {
 		{TEXT("r.Nanite.MaxPixelsPerEdge"), 1.f},
+		{TEXT("r.Nanite.ViewMeshLODBias.Enable"), 1.f},
+		{TEXT("r.DynamicRes.OperationMode"), 0.f},
+		{TEXT("r.DynamicRes.MaxScreenPercentage"), 100.f},
+		{TEXT("r.DynamicRes.MinScreenPercentage"), 100.f},
 		{TEXT("r.ScreenPercentage"), 100.f},
 	};
 
-	// なめらか: 1080p の窓で毎秒 60 コマを目指す（2026-12-21 の測定）。内部の解像度は画素数の予算（SmoothBudgetFactor）で決め、
-	// Nanite の辺をさらに粗くする。画は標準よりやや柔らかい。
+	// なめらか: 1080p の窓で毎秒 60 コマを目指す（2026-12-21 の測定）。描く画素を予算（SmoothBudgetFactor）まで減らし、
+	// 三角形もその画素に合わせて粗くする。画は標準よりやや柔らかい。
 	constexpr FCVarValue Smooth[] = {
 		{TEXT("r.Nanite.MaxPixelsPerEdge"), 3.f},
+		{TEXT("r.Nanite.ViewMeshLODBias.Enable"), 0.f},
+		{TEXT("r.DynamicRes.OperationMode"), 0.f},
 	};
 
 	// なめらかの段が使う画素数の予算の倍率（標準＝1）。1080p で約 50%（約 52 万画素）になる。
@@ -58,15 +74,18 @@ namespace
 		// 昼の地図で自動に生える草の量（grass.densityScale）。夕闇の序幕と同じ量だと、株の間の地面が見えて水玉模様になる。
 		// 起動の環境で決まる値（0.4〜1）には掛けない。掛けると、機械によって草の量が変わる。
 		float DayGrass;
+		// この距離から先の木は、葉の切り抜きを省いて面のまま塗る（0 は省かない）。葉は画素より小さく、形の違いが見えない。
+		float SolidLeavesCm;
 	};
-	constexpr FSceneTier StandardScene{0, 7000, 0.5f, 0.05f, false, true, 3.f};
-	constexpr FSceneTier HighScene{0, 7000, 1.f, 0.005f, true, false, 4.f};
-	constexpr FSceneTier SmoothScene{0, 7000, 0.25f, 0.05f, false, true, 2.5f};
+	constexpr FSceneTier StandardScene{0, 7000, 0.5f, 0.05f, false, true, 3.f, 3000.f};
+	constexpr FSceneTier HighScene{0, 7000, 1.f, 0.005f, true, false, 4.f, 0.f};
+	constexpr FSceneTier SmoothScene{0, 7000, 0.25f, 0.05f, false, true, 2.5f, 3000.f};
 
 	// 空の撮り直しを止めるまでの秒数。起動直後の数秒で最初の撮影が終わるのを待つ。
 	constexpr float SkyFreezeDelaySeconds = 4.f;
 
 	const TCHAR* const PlantTag = TEXT("Zanka:plants");
+	const TCHAR* const TreeTags[] = {TEXT("Zanka:trees"), TEXT("Zanka:dress_pines")};
 
 	void SetCVar(const FCVarValue& Item)
 	{
@@ -97,6 +116,21 @@ namespace
 			TArray<UInstancedStaticMeshComponent*> Comps;
 			Actor.GetComponents<UInstancedStaticMeshComponent>(Comps);
 			for (UInstancedStaticMeshComponent* Comp : Comps) Comp->SetCullDistances(Start, End);
+		});
+	}
+
+	void SetSolidLeaves(UWorld* World, const TCHAR* Tag, float DistanceCm)
+	{
+		ForEachTagged(World, Tag, [DistanceCm](AActor& Actor)
+		{
+			TArray<UStaticMeshComponent*> Comps;
+			Actor.GetComponents<UStaticMeshComponent>(Comps);
+			for (UStaticMeshComponent* Comp : Comps)
+			{
+				if (Comp->NanitePixelProgrammableDistance == DistanceCm) continue;
+				Comp->NanitePixelProgrammableDistance = DistanceCm;
+				Comp->MarkRenderStateDirty();
+			}
 		});
 	}
 
@@ -158,6 +192,7 @@ namespace
 	{
 		const FSceneTier& Scene = Tier == 1 ? HighScene : (Tier == 2 ? SmoothScene : StandardScene);
 		SetPlantCull(World, PlantTag, Scene.PlantCullStartCm, Scene.PlantCullEndCm);
+		for (const TCHAR* Tag : TreeTags) SetSolidLeaves(World, Tag, Scene.SolidLeavesCm);
 		SetGrass(World, Scene.DayGrass);
 		SetCloud(World, Scene.CloudViewScale, Scene.CloudStopThreshold);
 		SetSunCloudShadows(World, Scene.bSunCloudShadows);
@@ -203,10 +238,19 @@ void ZankaQuality::UpdateRenderScale()
 	const FIntPoint Size = GEngine->GameViewport->Viewport->GetSizeXY();
 	const float Budget = BudgetPercentFor(S.QualityTier, S.RenderBudgetPercent);
 	const float Percent = ScreenPercentageFor(Size.X, Size.Y, Budget);
-	if (IConsoleVariable* Var = IConsoleManager::Get().FindConsoleVariable(TEXT("r.ScreenPercentage")))
-	{
-		Var->Set(Percent, ECVF_SetByGameSetting);
-	}
+	SetCVar({TEXT("r.ScreenPercentage"), Percent});
+	// 標準が重い所で下げてよいのは、なめらかと同じ細かさまで。
+	SetCVar({TEXT("r.DynamicRes.MaxScreenPercentage"), Percent});
+	SetCVar({TEXT("r.DynamicRes.MinScreenPercentage"), ScreenPercentageFor(Size.X, Size.Y, BudgetPercentFor(2, S.RenderBudgetPercent))});
+}
+
+float ZankaQuality::DrawnPercent()
+{
+	FDynamicResolutionStateInfos Now;
+	if (GEngine) GEngine->GetDynamicResolutionCurrentStateInfos(Now);
+	if (GEngine && Now.Status == EDynamicResolutionStatus::Enabled) return Now.ResolutionFractionApproximations[GDynamicPrimaryResolutionFraction] * 100.f;
+	const IConsoleVariable* Fixed = IConsoleManager::Get().FindConsoleVariable(TEXT("r.ScreenPercentage"));
+	return Fixed ? Fixed->GetFloat() : -1.f;
 }
 
 void ZankaQuality::Apply(UWorld* World)
@@ -227,6 +271,8 @@ void ZankaQuality::Apply(UWorld* World)
 	{
 		for (const FCVarValue& Item : Standard) SetCVar(Item);
 	}
+	// 一定の刻みで進める撮影では、描く時間が動きに影響しない。画の細かさがコマごとに変わらないように止める。
+	if (FApp::IsBenchmarking() || FApp::UseFixedTimeStep()) SetCVar({TEXT("r.DynamicRes.OperationMode"), 0.f});
 	UpdateRenderScale();
 	ApplyScene(World, Tier);
 	if (!ResizeHandle.IsValid())
@@ -250,8 +296,9 @@ void ZankaQuality::LogState(UWorld* World)
 	const UZankaSettings& S = *UZankaSettings::Get();
 	FIntPoint Size(0, 0);
 	if (GEngine && GEngine->GameViewport && GEngine->GameViewport->Viewport) Size = GEngine->GameViewport->Viewport->GetSizeXY();
-	FString Line = FString::Printf(TEXT("ZANKA_QUALITY tier=%d budget=%.0f%% size=%dx%d"), S.QualityTier, S.RenderBudgetPercent, Size.X, Size.Y);
-	for (const TCHAR* Name : {TEXT("r.ScreenPercentage"), TEXT("r.Nanite.MaxPixelsPerEdge"), TEXT("grass.densityScale")})
+	FString Line = FString::Printf(TEXT("ZANKA_QUALITY tier=%d budget=%.0f%% size=%dx%d drawn=%.1f%%"), S.QualityTier, S.RenderBudgetPercent, Size.X, Size.Y, DrawnPercent());
+	for (const TCHAR* Name : {TEXT("r.ScreenPercentage"), TEXT("r.DynamicRes.OperationMode"), TEXT("r.DynamicRes.MinScreenPercentage"),
+		TEXT("r.DynamicRes.MaxScreenPercentage"), TEXT("r.Nanite.MaxPixelsPerEdge"), TEXT("r.Nanite.ViewMeshLODBias.Enable"), TEXT("grass.densityScale")})
 	{
 		if (IConsoleVariable* Var = IConsoleManager::Get().FindConsoleVariable(Name)) Line += FString::Printf(TEXT(" %s=%g"), Name, Var->GetFloat());
 		else Line += FString::Printf(TEXT(" %s=MISSING"), Name);
@@ -274,6 +321,15 @@ void ZankaQuality::LogState(UWorld* World)
 				Cull = FString::Printf(TEXT(" plant_cull=%d-%d"), Comp->InstanceStartCullDistance, Comp->InstanceEndCullDistance);
 		});
 		Line += Cull;
+		for (const TCHAR* Tag : TreeTags)
+		{
+			TSet<float> Leaves;
+			ForEachTagged(World, Tag, [&Leaves](AActor& Actor)
+			{
+				if (const UStaticMeshComponent* Comp = Actor.FindComponentByClass<UStaticMeshComponent>()) Leaves.Add(Comp->NanitePixelProgrammableDistance);
+			});
+			for (const float Value : Leaves) Line += FString::Printf(TEXT(" %s.solid_leaves=%g"), Tag, Value);
+		}
 	}
 	UE_LOG(LogZanka, Display, TEXT("%s"), *Line);
 }
@@ -296,6 +352,13 @@ static FAutoConsoleCommandWithWorldAndArgs ZankaQualityCull(TEXT("zanka.q.cull")
 	{
 		if (Args.Num() < 3) return;
 		SetPlantCull(World, *Args[0], FCString::Atoi(*Args[1]), FCString::Atoi(*Args[2]));
+	}));
+
+static FAutoConsoleCommandWithWorldAndArgs ZankaQualitySolid(TEXT("zanka.q.solid"), TEXT("<tag> <cm> skip the leaf cut-outs of instanced meshes beyond the distance (0 = never)"),
+	FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
+	{
+		if (Args.Num() < 2) return;
+		SetSolidLeaves(World, *Args[0], FCString::Atof(*Args[1]));
 	}));
 
 static FAutoConsoleCommandWithWorldAndArgs ZankaQualityHide(TEXT("zanka.q.hide"), TEXT("<tag> <0|1> hide actors with the tag (cost test)"),
