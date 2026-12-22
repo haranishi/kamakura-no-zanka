@@ -169,12 +169,15 @@ class Batch(Workspace):
 class Route(Workspace):
     def export(self, *args):
         path = shutil.copy(ROOT / 'Scripts/export_route.py', self.root / 'Scripts')
+        (self.root / 'Tools').mkdir(exist_ok=True)
+        shutil.copy(ROOT / 'Tools/map_fill.py', self.root / 'Tools')
         with contextlib.redirect_stdout(io.StringIO()) as log, patch.object(sys, 'argv', [path, *args]):
             runpy.run_path(path, run_name='__main__')
         return log.getvalue()
 
-    def roads(self, *lines, start=(0, 0)):
-        folder = self.scene('test-map', route=[], roads=[dict(xyz_m=[[e, n, 1.] for e, n in line]) for line in lines],
+    def roads(self, *lines, start=(0, 0), facilities=(), houses=()):
+        folder = self.scene('test-map', route=[], facilities=list(facilities), houses=list(houses),
+                            roads=[dict(id='road%d' % i, xyz_m=[[e, n, 1.] for e, n in line]) for i, line in enumerate(lines)],
                             sites=[dict(id='spawn', east=start[0], north=start[1], up=1.)])
         self.export('--map', 'test-map')
         doc = json.loads((folder / 'route_roads_cm.json').read_text())
@@ -197,6 +200,42 @@ class Route(Workspace):
     def test_roads_that_cross_are_joined(self):
         _, points = self.roads([(0, -10), (0, 10)], [(-10, 0.5), (10, 0.5)])
         self.assertFalse(any(jump for *_, jump in points))
+
+    def gate(self, east, north, bearing, part='gate'):
+        return dict(node='g', facility='temple', part=part, east=east, north=north, up=1., bearing=bearing, width_m=7.2, depth_m=5.2)
+
+    def test_road_goes_through_a_skewed_gate_along_its_axis(self):
+        # 門は道と 30 度ずれている。開口部は幅 2 m ほどなので、中では門の軸から離れない。
+        _, points = self.roads([(-20, 0), (20, 0)], facilities=[self.gate(0, 0, 120)])
+        s, c = 3 ** .5 / 2, -.5
+        inside = [(e, n) for e, n, _ in points if abs(e * s + n * c) < 2.6 and abs(e * c - n * s) < 3.6]
+        self.assertTrue(any(abs(e) < .1 and abs(n) < .1 for e, n in inside))
+        for e, n in inside:
+            self.assertLess(abs(e * c - n * s), .1)
+        self.assertFalse(any(jump for *_, jump in points))
+        self.assertIn((20., 0., False), points)
+
+    def test_road_goes_round_a_hall_that_stands_on_it(self):
+        # 参道のまん中に立つ舞殿。人は脇を回るので、足元には入らず、道はつながったまま。
+        hall = dict(self.gate(0, 0, 26, part='hall'), width_m=12.4, depth_m=8.4)
+        _, points = self.roads([(0, -20), (0, 20)], start=(0, -20), facilities=[hall])
+        s, c = 0.4384, 0.8988
+        for a, b in zip(points, points[1:]):
+            for i in range(9):
+                e, n = (p + (q - p) * i / 8 for p, q in zip(a[:2], b[:2]))
+                self.assertFalse(abs(e * c - n * s) < 6.2 and abs(e * s + n * c) < 4.2, (e, n))
+        self.assertFalse(any(jump for *_, jump in points))
+        self.assertIn((0., 20., False), points)
+
+    def test_gate_away_from_every_road_is_visited_too(self):
+        doc, points = self.roads([(-20, 0), (20, 0)], facilities=[self.gate(0, 60, 0)])
+        self.assertEqual(sum(jump for *_, jump in points), 1)
+        self.assertIn((0., 60., False), points)
+        self.assertEqual([p for p in points if p[1] == 0.], self.roads([(-20, 0), (20, 0)])[1])
+
+    def test_mansion_gate_stays_solid_as_in_the_web_version(self):
+        gate = dict(east=0, north=40, up=1., bearing=90, house_type='gate')
+        self.assertEqual(self.roads([(-20, 0), (20, 0)], houses=[gate])[1], self.roads([(-20, 0), (20, 0)])[1])
 
     def test_original_route_format(self):
         folder = self.scene('kamakura-escape', route=[[0, 0, 0], [1, 2, 3], [3, 2, 2]],
