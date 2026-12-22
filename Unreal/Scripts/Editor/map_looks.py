@@ -48,6 +48,12 @@ def look_for(atm, params, prologue=False):
     return look
 
 
+def linear(code):
+    """#rrggbb を、材質の計算に使う線形の値へ直す。"""
+    return [v / 12.92 if v <= .04045 else ((v + .055) / 1.055) ** 2.4
+            for v in (int(code[k:k + 2], 16) / 255 for k in (1, 3, 5))]
+
+
 def white_sky(sun_color):
     """太陽の色を打ち消して、同じ明るさの白い光で照らした空にする倍率。"""
     light = [(c / 255) ** 2.2 for c in sun_color]

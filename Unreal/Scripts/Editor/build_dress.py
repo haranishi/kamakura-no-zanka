@@ -108,6 +108,14 @@ def put(stage, name, pos, yaw, scale=(1.,1.,1.), pitch=0., roll=0., block=False,
     records[stage] += units
 
 
+def leafy(path):
+    # 序幕の木は遠くで葉を間引く。昼は枯れ木に見えるので、葉の面積を保つ写しを使う。
+    if MAP.prologue or params.get('preview'):
+        return path
+    day_tree = runpy.run_path(str(ROOT/'Scripts/Editor/map_trees.py'))['day_tree']
+    return day_tree(path).get_path_name().split('.')[0]
+
+
 def avenue():
     for i,r in enumerate(dress['bridges']):
         name = 'Bridge'+str(i)
@@ -115,7 +123,7 @@ def avenue():
         put('bridges',name,info['origin'],90.,block=near(*r['deck_m']))
     # pine_tree_01 は元の3本で約1,675万頂点。既存の軽い針葉樹を樹冠と樹高に合わせる。
     for r in dress['pines']:
-        pine = PH+'fir_tree_01_split/SM_fir_tree_01_'+'abc'[r['variant']]
+        pine = leafy(PH+'fir_tree_01_split/SM_fir_tree_01_'+'abc'[r['variant']])
         b = load(pine).get_bounds().box_extent
         k = 100*r['crown_radius_m']/max(b.x,b.y)
         e,n,z = D.grounded(r,height)

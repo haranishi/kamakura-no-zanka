@@ -38,6 +38,8 @@ MAT = '/Game/Zanka/Materials/Fill/'
 PH = '/Game/Zanka/Meshes/PH/'
 HISM = u.HierarchicalInstancedStaticMeshComponent
 NEAR_M = 60.
+# 通し版の朝もやの、時刻ごとの濃さと色。
+MIST = dict(morning=(1.,'#c4d8e8'), golden=(.3,'#b7c6d8'), noon=(0.,'#cfe0ea'))
 assets = {}
 blocking_meshes = {}
 groups = defaultdict(list)
@@ -232,9 +234,22 @@ def moorings():
     counts['moorings'] = len(works['moorings'])
 
 
+def mist(w):
+    """朝もやの濃さ（中心からの広がり・高さ）、上へ薄くなる速さ、色。"""
+    r,h,strength = w['radius_m'],w['height_m'],w['strength']
+    if MAP.prologue:
+        return .028*strength,.17*strength,r/h*2.,(.76,.72,.66)
+    # 通し版は薄い膜 2 枚で、横から見ても後ろを 4 割弱しか隠さない。エンジンは濃さに半径を掛けるので、先に割っておく。
+    # 上へ薄くなる速さは、エンジンの中で 1/100 になる。小さいと平らな層にならず、半径いっぱいの球が木立の上へそびえる。
+    share,code = MIST[scene['atmosphere']['time']]
+    color = runpy.run_path(str(ROOT/'Scripts/Editor/map_looks.py'))['linear'](code)
+    return .45*strength*w.get('gain',share)/r,2.,300.*r/h,[.9*v/max(color) for v in color]
+
+
 def wisps():
     for i, w in enumerate(scene.get('wisps') or []):
         r,h = w['radius_m'],w['height_m']
+        across,upward,falloff,color = mist(w)
         pos = cm(w['east'], w['north'], w['up']+w['lift_m']+h/2)
         a = eas.spawn_actor_from_class(u.LocalFogVolume, pos)
         if not a:
@@ -244,10 +259,10 @@ def wisps():
         # 局所霧の球は等方拡大だけを使い、層の薄さは高さ方向の減衰で作る。
         a.set_actor_scale3d(u.Vector(r/5,r/5,r/5))
         c = a.get_component_by_class(u.LocalFogVolumeComponent)
-        c.set_radial_fog_extinction(.028*w['strength'])
-        c.set_height_fog_extinction(.17*w['strength'])
-        c.set_height_fog_falloff(r/h*2.)
-        c.set_fog_albedo(u.LinearColor(.76,.72,.66,1))
+        c.set_radial_fog_extinction(across)
+        c.set_height_fog_extinction(upward)
+        c.set_height_fog_falloff(falloff)
+        c.set_fog_albedo(u.LinearColor(*color,1))
     counts['wisps'] = len(scene.get('wisps') or [])
 
 

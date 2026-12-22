@@ -3,6 +3,7 @@ import contextlib
 import io
 import hashlib
 import json
+import math
 import os
 from pathlib import Path
 import re
@@ -29,7 +30,7 @@ class Workspace(unittest.TestCase):
         self.addCleanup(tmp.cleanup)
         self.root = Path(tmp.name)
         (self.root / 'Scripts/Editor').mkdir(parents=True)
-        for name in ('zk_map.py', 'map_looks.py', 'map_collision.py', 'map_water.py', 'map_hills.py'):
+        for name in ('zk_map.py', 'map_looks.py', 'map_collision.py', 'map_water.py', 'map_hills.py', 'map_trees.py'):
             shutil.copy(EDITOR / name, self.root / 'Scripts/Editor')
         self.params = self.root / 'Evidence/params.json'
         self.params.parent.mkdir()
@@ -283,6 +284,61 @@ class Editor(Workspace):
         with patch.dict(sys.modules, unreal=self.ue), contextlib.redirect_stdout(io.StringIO()):
             exec(compile((EDITOR / name).read_text(), name, 'exec'), scope)
         return scope['RESULT']
+
+    def dress(self, name, dressing, preview=True, **scene):
+        tools = self.root/'Tools'
+        tools.mkdir()
+        for file in ('map_dress.py','map_fill.py'):
+            shutil.copy(ROOT/'Tools'/file,tools)
+        kit = self.root/'Assets/Authored/kit'
+        kit.mkdir(parents=True)
+        (kit/'kit_manifest.json').write_text(json.dumps(dict(models=[
+            dict(source_type='hut',dimensions_m=[4,4,4])])))
+        folder = self.root/'Assets/Procedural/Dress'
+        folder.mkdir(parents=True)
+        shared = hashlib.sha256((self.scene('kamakura-escape')/'scene.json').read_bytes()).hexdigest()
+        (folder/'models.json').write_text(json.dumps(dict(scene=shared,models=[])))
+        level = name.title().replace('-','_')
+        self.level.get_path_name.return_value = f'/Game/Zanka/Maps/{level}.{level}'
+        land = Mock(tags=[])
+        land.get_actor_label.return_value = 'Landscape_'+level
+        self.actors.get_all_level_actors.return_value = [land]
+        self.ue.ZankaLandscapeBuilder.sample_height_cm.return_value = 200
+        layout = dict(size=2,column='north',row='east',origin_m=dict(east=0,north=0),spacing_m=1)
+        path = self.scene(name,sites=[dict(id='spawn',east=0,north=0)],dressing=dressing,**scene)
+        data = json.loads((path/'scene.json').read_text())
+        data['world']['landscape'] = layout
+        (path/'scene.json').write_text(json.dumps(data))
+        (path/'height_r16.raw').write_bytes(bytes(8))
+        self.ue.StaticMesh = Custom
+        def mesh(path):
+            m = Custom()
+            m.get_name.return_value = path.split('/')[-1]
+            m.get_path_name.return_value = path+'.'+m.get_name()
+            box = m.get_bounds.return_value.box_extent
+            box.x,box.y,box.z = 100.,100.,.5 if path.endswith('_a') else 100.
+            m.get_num_nanite_triangles.return_value = 12
+            return m
+        self.assets.load_asset.side_effect = mesh
+        self.ue.Vector.side_effect = lambda *v:v
+        return self.execute('build_dress.py',map=name,stages=list(dressing),preview=preview)
+
+    def test_avenue_pines_keep_their_leaves_by_day(self):
+        made = []
+        def spawn(world, mesh, rows, label, tag, *rest):
+            actor = Mock(tags=[tag])
+            part = actor.get_component_by_class.return_value
+            part.get_instance_count.return_value = len(rows)
+            part.get_collision_enabled.return_value = self.ue.CollisionEnabled.NO_COLLISION
+            made.append((mesh.get_path_name(),actor))
+            return actor
+        self.ue.ZankaSceneTools.spawn_instanced_mesh_actor.side_effect = spawn
+        self.ue.ScopedEditorTransaction.side_effect = lambda name:contextlib.nullcontext()
+        level = self.actors.get_all_level_actors
+        level.side_effect = lambda: [*level.return_value,*(actor for _,actor in made)]
+        pine = dict(east=1,north=0,up=0,bearing=0,variant=1,height_m=10,crown_radius_m=4,lean_rad=0)
+        self.dress('kamakura-return',dict(pines=[pine]),preview=False)
+        self.assertEqual([path.split('.')[0] for path,_ in made],['/Game/Zanka/Meshes/DayTrees/SM_fir_tree_01_b'])
 
     def test_absent_layers_and_unknown_house(self):
         self.scene('test-map', atmosphere=dict(time='noon', sea=None, horizon=None),
@@ -550,22 +606,45 @@ class Editor(Workspace):
         self.assertEqual([a.args[0].split('/')[-1] for a in self.assets.load_asset.call_args_list],
                          ['SM_SmokeHull','M_Smoke'])
 
-    def test_fill_zero_lights_preserves_houses(self):
+    def fill(self, name, *stages, **scene):
         tools = self.root/'Tools'
-        tools.mkdir()
+        tools.mkdir(exist_ok=True)
         shutil.copy(ROOT/'Tools/map_fill.py',tools)
         kit = self.root/'Assets/Authored/kit'
-        kit.mkdir(parents=True)
+        kit.mkdir(parents=True,exist_ok=True)
         (kit/'kit_manifest.json').write_text('{"models":[]}')
-        folder = self.scene('test-map',route=[],sites=[dict(id='spawn',east=0,north=0)],
-            world=dict(landscape=dict(size=2,spacing_m=1,column='north',row='east',
-                                      origin_m=dict(east=0,north=0))),
-            atmosphere=dict(time='noon',sea=None),lights=dict(houses=[dict(house_id=3)]),
-            works={},facilities=[],rivers=[])
+        folder = self.scene(name,**dict(dict(route=[],sites=[dict(id='spawn',east=0,north=0)],
+            world=dict(id=name,landscape=dict(size=2,spacing_m=1,column='north',row='east',
+                                              origin_m=dict(east=0,north=0))),
+            atmosphere=dict(time='noon',sea=None),works={},facilities=[],rivers=[]),**scene))
         (folder/'height_r16.raw').write_bytes(bytes(8))
         self.actors.get_all_level_actors.return_value = [Mock(tags=['Zanka:houses'])]
         self.ue.ScopedEditorTransaction.side_effect = lambda name:contextlib.nullcontext()
-        result = self.execute('build_fill.py',map='test-map')
+        return self.execute('build_fill.py',map=name,**(dict(stages=list(stages)) if stages else {}))
+
+    def test_morning_mist_hides_no_more_than_the_web_version(self):
+        fog = self.actors.spawn_actor_from_class.return_value.get_component_by_class.return_value
+        row = dict(east=0,north=0,up=0,lift_m=2,height_m=6,strength=1.)
+        def hidden(radius, z):
+            # UE 5.9 の局所霧と同じ計算で、中心から z(m) 上を水平に横切る光線が、後ろをどれだけ隠すか。
+            across,upward,falloff = [getattr(fog,'set_'+key).call_args.args[0]
+                                     for key in ('radial_fog_extinction','height_fog_extinction','height_fog_falloff')]
+            half = math.sqrt(1-(z/radius)**2)
+            side = 1-math.exp(-across*half**3)
+            layer = 1-math.exp(-2*half*upward*math.exp(-max(falloff,1)*.01*z/radius))
+            return 1-(1-side*layer)**radius
+        for time,extra,share in (('morning',{},.36),('golden',{},.12),('golden',dict(gain=1),.36)):
+            for radius in (15,150):
+                self.fill('test-map','wisps',wisps=[dict(row,radius_m=radius,**extra)],
+                          atmosphere=dict(time=time,sea=None))
+                self.assertAlmostEqual(hidden(radius,0),share,delta=.02)
+                # 球ではなく、もやの厚さの平らな層。
+                self.assertLess(hidden(radius,row['height_m']),.25*share)
+        # 朝の色は、赤みより青みが強い。
+        self.assertGreater(self.ue.LinearColor.call_args.args[2],self.ue.LinearColor.call_args.args[0])
+
+    def test_fill_zero_lights_preserves_houses(self):
+        result = self.fill('test-map',lights=dict(houses=[dict(house_id=3)]))
         self.assertEqual([result[k] for k in ('lamps','river','moorings','facilities')],[0]*4)
         self.actors.destroy_actor.assert_not_called()
         self.assets.save_loaded_asset.assert_not_called()
