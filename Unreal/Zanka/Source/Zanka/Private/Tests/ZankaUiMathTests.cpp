@@ -4,8 +4,40 @@
 #include <limits>
 
 #if WITH_DEV_AUTOMATION_TESTS
+#include "Layout/ArrangedChildren.h"
 #include "Misc/AutomationTest.h"
+#include "Ui/ZankaWidgets.h"
 #include "ZankaSettings.h"
+
+static bool ZankaFindWidget(const TSharedRef<SWidget>& Widget, const FGeometry& Geometry, const TSharedRef<SWidget>& Target, FGeometry& Out)
+{
+	if (Widget == Target) { Out = Geometry; return true; }
+	FArrangedChildren Children(EVisibility::All);
+	Widget->ArrangeChildren(Geometry, Children);
+	for (int32 I = 0; I < Children.Num(); ++I)
+		if (ZankaFindWidget(Children[I].Widget, Children[I].Geometry, Target, Out)) return true;
+	return false;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FZankaModalFits, "Zanka.Ui.ModalFits",
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
+bool FZankaModalFits::RunTest(const FString& Parameters)
+{
+	// 行が増えて枠より高くなっても、下が画面の外へ切れない。入りきる物は縮めない。
+	for (const float Height : {300.f, 900.f})
+	{
+		const TSharedRef<SWidget> Content = SNew(SBox).WidthOverride(700.f).HeightOverride(Height);
+		const TSharedRef<SWidget> Modal = SNew(ZankaWidgets::SZankaModal)[Content];
+		Modal->SlatePrepass(1.f);
+		FGeometry Placed;
+		if (!TestTrue(TEXT("中身が並ぶ"), ZankaFindWidget(Modal, FGeometry::MakeRoot(FVector2D(1280., 720.), FSlateLayoutTransform()), Content, Placed)))
+			return false;
+		const FVector2D Top(Placed.LocalToAbsolute(FVector2D::ZeroVector)), Bottom(Placed.LocalToAbsolute(Placed.GetLocalSize()));
+		TestTrue(TEXT("上下とも画面の内側"), Top.Y >= 31. && Bottom.Y <= 689.);
+		TestEqual(TEXT("見える高さ"), float(Bottom.Y - Top.Y), FMath::Min(Height, 656.f), 1.f);
+	}
+	return true;
+}
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FZankaSettingsMigration, "Zanka.Ui.SettingsMigration",
 	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)

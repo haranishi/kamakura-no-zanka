@@ -146,9 +146,10 @@ namespace ZankaWidgets
 		{
 			Rows->AddSlot().AutoHeight().Padding(0.f, 6.f)[SliderRow(Spec, Owner)];
 		}
+		TSharedRef<SHorizontalBox> Toggles = SNew(SHorizontalBox);
 		for (const FCheckSpec& Spec : Checks)
 		{
-			Rows->AddSlot().AutoHeight().HAlign(HAlign_Left).Padding(0.f, 6.f)
+			Toggles->AddSlot().FillWidth(1.f).HAlign(HAlign_Left)
 			[
 				SNew(SCheckBox)
 				.IsChecked_Lambda([Spec]
@@ -165,6 +166,7 @@ namespace ZankaWidgets
 				]
 			];
 		}
+		Rows->AddSlot().AutoHeight().Padding(0.f, 6.f)[Toggles];
 
 		// 画質の段（なめらか／標準／高）。押すたびに順に切り替え、その場で段の設定を当て直す。
 		// 番号は 0=標準・1=高（静止画向けで重い）・2=なめらか（毎秒 60 コマを目指す）。
