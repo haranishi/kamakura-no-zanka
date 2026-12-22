@@ -1,4 +1,4 @@
-"""序幕の小物。キットと同じ東・北・上の m。柵の基準長 4 m、参道の原点は地表。"""
+"""地図の小物。キットと同じ東・北・上の m。柵の基準長 4 m、参道の原点は地表。"""
 from math import cos, hypot, pi, sin, tau
 from mathutils import Vector
 from kit_lib import spread
@@ -207,10 +207,83 @@ def flower(k, kind):
         k.rod("gold",(.025,0,h),(.025,0,h+.038),.018,n=5)
 
 
+def rack(k):
+    for x in (-2.,2.):
+        for dx,y in ((-.29,.66),(.29,.66),(0,-.66)):
+            k.rod("timber",(x+dx,y,-.04),(x,0,1.89),.083,n=9,taper=.79)
+        for h in (1.73,1.76,1.79):
+            k.hoop("rope",(x,0,h),.077,.016,vertical=False)
+    k.rod("timber",(-2.2,0,1.8),(2.2,0,1.8),.091,n=10)
+    rand = k.rng.uniform
+    for x in spread(-1.77,1.77,12):
+        for side in (-1,1):
+            y = side*rand(.19,.26)
+            h = rand(.92,1.13)
+            k.rod("reed",(x,y,h),(x,0,1.86),.31,n=9,taper=.34)
+            for i in range(6):
+                u = rand(-.13,.13)
+                k.rod("thatch" if i%3==0 else "reed",(x+u,y+side*rand(.09,.16),h+rand(-.09,.04)),
+                      (x+u*.4,side*.037,1.83),.059,n=5,taper=.46)
+            k.hoop("rope",(x,side*.054,1.68),.087,.013,vertical=False)
+
+
+def straw(k):
+    lathe(k,"reed",[(0,.35),(.21,.302),(.79,.104),(1.115,.13)],n=15)
+    for i in range(24):
+        x,y = cos(tau*i/24),sin(tau*i/24)
+        mat = "thatch" if i%4==0 else "reed"
+        k.rod(mat,(.34*x,.34*y,k.rng.uniform(.015,.065)),(.078*x,.078*y,.84),.077,n=5,taper=.4)
+        k.rod(mat,(.078*x,.078*y,.78),(.148*x,.148*y,k.rng.uniform(1.07,1.2)),.032,n=5)
+    for h in (.765,.79,.815):
+        k.hoop("rope",(0,0,h),.119,.014,vertical=False)
+
+
+def wallstone(k, index):
+    # 同じ種から作るので、割り口の角と肩の高さを変える。
+    r = k.rng.uniform
+    rim = []
+    for x,y in ((1,0),(0,1),(-1,0),(0,-1)):
+        for t in (-r(.14,.39),r(.16,.39)):
+            rim.append((x*.5-y*t,y*.5+x*t))
+    k.loft("stone",[[(x*s+dx,y*s,z) for x,y in rim] for z,s,dx in
+                    ((0,.76,0),(.13+.05*index,1,0),(.67+.08*index,.94,.024),(1,.67+.05*index,.09-.09*index))])
+
+
+def burnt(k):
+    rand = k.rng.uniform
+    rim = []
+    for i in range(32):
+        a = i*tau/32
+        r = (rand(.81,.98) if i%8 else 1)/(cos(a)**6+sin(a)**6)**(1/6)
+        rim.append((2.75*cos(a)*r,4.65*sin(a)*r))
+    k.prism("stone",rim,-.09,.023)
+    for _ in range(54):
+        x,y = rand(-2.24,2.24),rand(-3.66,3.66)
+        k.rod("timber",(x,y,.021),(x+rand(-.28,.28),y+.23,rand(.06,.11)),.09,.064)
+    for i in range(7):
+        x,y = (i%3-1)*1.86,(i//3-1)*3.14
+        lean,h = rand(-.23,.23),rand(.57,2.52)
+        k.rod("timber",(x,y,-.09),(x+lean,y,h),.22,.22)
+        for j in range(5):
+            u = x+lean+rand(-.082,.082)
+            k.rod("timber",(u,y,h-.1),(u+rand(-.04,.04),y+rand(-.1,.1),h+rand(.06,.31)),.08,n=5,taper=.13)
+    for a,b in [((-2.,-2.7,.13),(1.05,-.38,.37)),((-1.7,.7,.22),(2.33,-1.6,.14)),
+                ((-.2,3.6,.13),(2.1,.41,.28)),((-2.15,2.3,.14),(.66,1.06,.48))]:
+        k.rod("timber",a,b,.21,.19)
+    for y in (-3.46,3.46):
+        for x in spread(-1.81,1.81,4):
+            k.stone(x,y,-.12,.58,.56,.38)
+
+
+EXTRA = dict(Rack=rack, Straw=straw, Burnt=burnt)
+EXTRA.update({f"Wallstone{i}":lambda k,v=i: wallstone(k,v) for i in range(3)})
+
+
 def props():
     yield from (("Paver",lambda k: k.box("stone",0,0,-.068,1.,1.,.204,.044)),
                 ("Lantern",lantern), ("Gorinto",gorinto), ("Jizo",jizo), ("Banner",banner),
                 ("Firewood",firewood), ("Bucket",bucket), ("Garden",garden), ("Tent",tent), ("Cargo",cargo))
+    yield from EXTRA.items()
     for kind in FENCE_HEIGHT:
         yield kind.title(),lambda k,v=kind: fence(k,v)
     for kind in ("pebble","wood","shell","weed"):

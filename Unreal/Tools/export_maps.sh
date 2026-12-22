@@ -2,7 +2,7 @@
 set -eu
 
 if [ "$#" -eq 0 ]; then
-  set -- suwa toge onakage kotesashi fuchu idesawa kamakura-return
+  set -- valley suwa toge onakage kotesashi fuchu idesawa kamakura-return
 fi
 for map do
   if [ "$map" != valley ] && [ ! -d "${KZ_WORLDS_DIR:-}" ]; then

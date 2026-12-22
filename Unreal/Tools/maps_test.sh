@@ -21,7 +21,7 @@ for map in "$@"; do
   log="$ZK_EVIDENCE/tests/maps_${map}.log"; mkdir -p "${log:h}"; : > "$log"
   python3 -I "$ZK_UNREAL_DIR/Scripts/export_route.py" --map "$map" > /dev/null || { bad=1; continue; }
   route="$ZK_UNREAL_DIR/Generated/$map/route_roads_cm.json"
-  "$ZK_EDITOR" "$ZK_PROJECT" "/Game/Zanka/Maps/$level" -game -nullrhi -nosplash -nosound -unattended -NoSettingsDialog -DisablePython \
+  "$ZK_EDITOR" "$ZK_PROJECT" "/Game/Zanka/Maps/$level" -game -nullrhi -nosplash -nosound -unattended "${ZK_AWAKE[@]}" -NoSettingsDialog -DisablePython \
     -benchmark -fps=60 "-ABSLOG=$log" "-ExecCmds=zanka.at 3 zanka.where,zanka.at 3.5 zanka.walkbot.start $route 1" > /dev/null 2>&1 &
   pid=$!
   start=$SECONDS

@@ -15,8 +15,16 @@ SLOTS = dict(wood=KIT+'timber', woodDark=KIT+'roof_board', woodPale=KIT+'planks'
              bamboo=KIT+'bamboo', bambooDry=KIT+'bamboo', iron=KIT+'metal',
              stone=KIT+'stone', stoneDark=KIT+'stone', rope=KIT+'rope',
              straw=KIT+'reed', strawPale=KIT+'thatch', vermilion='Fill/MI_Vermilion')
-CLOTH = {'cloth','clothShade','clothDye','clothBand','paper'}
-SPECIAL = CLOTH | {'rice','water','ember'}
+RICE = {'rice','riceRipe','stubble'}
+
+
+def soft(key):
+    # 染めた旗の布は、色ごとに cloth7b1f1a のような名前になる。
+    return key.startswith('cloth') or key=='paper'
+
+
+def special(key):
+    return soft(key) or key in RICE | {'water','ember'}
 
 
 def inputs(root):
@@ -107,9 +115,10 @@ def shader(key,palette,redo=False):
         m.set_editor_property('shading_model',u.MaterialShadingModel.MSM_TWO_SIDED_FOLIAGE)
         vc = node(u.MaterialExpressionVertexColor,-1050,80)
         motion = {'W':(vc,'A'),'T':(time,''),'Phase':(vc,'B')}
-        if key=='rice':
+        if key in RICE:
             motion['U'] = (node(u.MaterialExpressionTextureCoordinate,-1060,320),'')
-            color = custom('return V*float3(.22,.52,.08);',{'V':(vc,'')},-260)
+            tint = '.22,.52,.08' if key=='rice' else '.86,.58,.13'
+            color = custom('return V*float3('+tint+');',{'V':(vc,'')},-260)
             wave = 'return float3(.7,1.9,2.)*W*sin(T*2.3+U.y*4.+Phase);'
         else:
             linen = node(u.MaterialExpressionTextureSample,-1280,-400,
@@ -123,7 +132,7 @@ def shader(key,palette,redo=False):
             prop.MP_WORLD_POSITION_OFFSET)
         out(node(u.MaterialExpressionConstant,-400,140,r=.79),prop.MP_ROUGHNESS)
     usage = u.MaterialUsage
-    if key=='rice':
+    if key in RICE:
         M.set_material_usage(m,usage.MATUSAGE_INSTANCED_STATIC_MESHES)
     if key=='ember':
         M.set_material_usage(m,usage.MATUSAGE_NANITE)
@@ -151,7 +160,7 @@ def ingest(area,folder,row,materials):
     file = (area.root/'Assets/Procedural/Sets' if row['common'] else folder)/(name+'.fbx')
     digest = hashlib.sha256(file.read_bytes()).hexdigest()
     mesh = load(path) if E.does_asset_exist(path) else None
-    nanite = not (set(row['slots']) & (CLOTH | {'rice'}))
+    nanite = not any(soft(k) or k in RICE for k in row['slots'])
     if not mesh or area.params.get('reimport') or E.get_metadata_tag(mesh,'SetsSHA256')!=digest:
         options = u.FbxImportUI()
         options.set_editor_properties(dict(import_mesh=True,import_materials=False,import_textures=False,
@@ -190,7 +199,7 @@ def main():
     area,folder,models,data,_ = ctx
     keys = sorted({k for row in models for k in row['slots']})
     redo = bool(area.params.get('reimport'))
-    mats = {k:shader(k,data['palette'],redo) if k in SPECIAL else load(MAT+SLOTS[k]) for k in keys}
+    mats = {k:shader(k,data['palette'],redo) if special(k) else load(MAT+SLOTS[k]) for k in keys}
     if 'ember' in keys:
         smoke(redo)
     for row in models:

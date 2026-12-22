@@ -13,6 +13,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from types import SimpleNamespace
 from unittest.mock import Mock, patch
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -53,6 +54,36 @@ class Trees(unittest.TestCase):
         self.assertAlmostEqual(trees['footing'](lambda e, n: 10+.5*e, 4, 0, 2), 11)
         sets = (EDITOR / 'build_s1.py').read_text().split('TREE_SETS = {')[1].split('\n}')[0]
         self.assertEqual(set(re.findall(r'/(SM_\w+)', sets)), set(trees['ROOTS']))
+
+    def test_only_the_leaves_take_the_autumn_colour(self):
+        ue = Mock()
+        ue.EditorAssetLibrary.does_asset_exist.return_value = False
+        with patch.dict(sys.modules, unreal=ue):
+            trees = runpy.run_path(str(EDITOR / 'map_trees.py'))
+
+        def slot(name, parent):
+            skin = Mock()
+            skin.get_name.return_value = name
+            skin.get_path_name.return_value = '/Game/MI/%s.%s' % (name, name)
+            skin.get_base_material.return_value.get_name.return_value = parent
+            return Mock(get_editor_property=lambda key: skin)
+
+        mesh = Mock()
+        mesh.get_name.return_value = 'SM_island_tree_01'
+        mesh.get_editor_property.return_value = [slot('MI_Bark', 'M_PH_Opaque'), slot('MI_Leaves', 'M_PH_Foliage')]
+        self.assertEqual(list(trees['autumn'](mesh, '#ae502c')), [1])
+        ue.EditorAssetLibrary.duplicate_asset.assert_called_once_with(
+            '/Game/MI/MI_Leaves', '/Game/Zanka/Materials/Autumn/MI_Leaves_ae502c')
+        # 葉の絵の平均に掛けると、渡した色になる。
+        tint = ue.LinearColor.call_args_list[0].args
+        for got, mean, want in zip(tint, trees['GREEN']['island_tree_01'], (.4233, .0802, .0252)):
+            self.assertAlmostEqual(got * mean, want, places=3)
+        # 広葉樹の形が増えたら、葉の色も測って足す。
+        sets = (EDITOR / 'build_s1.py').read_text().split("'broad': [")[1].split(']')[0]
+        self.assertEqual(set(re.findall(r'/SM_(\w+)', sets)), set(trees['GREEN']))
+        mesh.get_editor_property.return_value = [slot('MI_Bark', 'M_PH_Opaque')]
+        with self.assertRaisesRegex(RuntimeError, '葉の材質'):
+            trees['autumn'](mesh, '#ae502c')
 
 
 @unittest.skipUnless(shutil.which('zsh'), 'zsh が必要')
@@ -176,8 +207,8 @@ class Route(Workspace):
             runpy.run_path(path, run_name='__main__')
         return log.getvalue()
 
-    def roads(self, *lines, start=(0, 0), facilities=(), houses=()):
-        folder = self.scene('test-map', route=[], facilities=list(facilities), houses=list(houses),
+    def roads(self, *lines, start=(0, 0), facilities=(), houses=(), walls=()):
+        folder = self.scene('test-map', route=[], facilities=list(facilities), houses=list(houses), sets=dict(walls=list(walls)),
                             roads=[dict(id='road%d' % i, xyz_m=[[e, n, 1.] for e, n in line]) for i, line in enumerate(lines)],
                             sites=[dict(id='spawn', east=start[0], north=start[1], up=1.)])
         self.export('--map', 'test-map')
@@ -197,6 +228,28 @@ class Route(Workspace):
                 self.assertLess(((a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2) ** .5, 6.)
         self.assertGreater(doc['length_m'], 28.)
         self.assertLess(doc['length_m'], 70.)
+
+    def test_walk_from_a_start_away_from_the_road_has_no_gap(self):
+        _, points = self.roads([(0, 0), (20, 0)], start=(3, 22))
+        self.assertEqual(points[0], (3., 22., False))
+        self.assertFalse(any(jump for *_, jump in points))
+        for a, b in zip(points, points[1:]):
+            self.assertLess(((a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2) ** .5, 2.1)
+
+    def test_road_goes_round_stakes_set_across_it(self):
+        # 斜めの道をふさぐ、長さ 8.2 m の逆茂木。
+        stakes = dict(kind='stakes', height_m=1.8, xyz_m=[[-3.1, 2.7, 1.], [0., 0., 1.], [3.1, -2.7, 1.]])
+        _, points = self.roads([(-15, -15), (15, 15)], start=(-15, -15), walls=[stakes])
+        for a, b in zip(points, points[1:]):
+            for i in range(9):
+                e, n = (p + (q - p) * i / 8 for p, q in zip(a[:2], b[:2]))
+                along, off = (e * 3.1 - n * 2.7) / 4.11, (e * 2.7 + n * 3.1) / 4.11
+                self.assertFalse(abs(along) < 4.6 and abs(off) < .9, (e, n))
+        self.assertFalse(any(jump for *_, jump in points))
+        self.assertIn((15., 15., False), points)
+        # 道の脇に立つだけの柵では、道を変えない。
+        aside = dict(stakes, xyz_m=[[-10, 5, 1.], [-2, 5, 1.]])
+        self.assertEqual(self.roads([(-15, -15), (15, 15)], walls=[aside])[1], self.roads([(-15, -15), (15, 15)])[1])
 
     def test_roads_that_cross_are_joined(self):
         _, points = self.roads([(0, -10), (0, 10)], [(-10, 0.5), (10, 0.5)])
@@ -262,6 +315,8 @@ class Editor(Workspace):
         self.assets.load_asset.side_effect = self.asset
         mel = self.ue.MaterialEditingLibrary
         self.overrides = {}
+        mel.get_vector_parameter_names.return_value = ['RockTint']
+        self.ue.LinearColor.side_effect = lambda r=0., g=0., b=0., a=1.: SimpleNamespace(r=r, g=g, b=b, a=a)
         for kind in ('scalar', 'texture', 'vector'):
             setter = getattr(mel, 'set_material_instance_' + kind + '_parameter_value')
             getter = getattr(mel, 'get_material_instance_' + kind + '_parameter_value')
@@ -296,6 +351,7 @@ class Editor(Workspace):
             dict(source_type='hut',dimensions_m=[4,4,4])])))
         folder = self.root/'Assets/Procedural/Dress'
         folder.mkdir(parents=True)
+        (folder/'extra.json').write_text(json.dumps(dict(Burnt=dict(dimensions_m=[5.5,9.3,3]))))
         shared = hashlib.sha256((self.scene('kamakura-escape')/'scene.json').read_bytes()).hexdigest()
         (folder/'models.json').write_text(json.dumps(dict(scene=shared,models=[])))
         level = name.title().replace('-','_')
@@ -339,6 +395,73 @@ class Editor(Workspace):
         pine = dict(east=1,north=0,up=0,bearing=0,variant=1,height_m=10,crown_radius_m=4,lean_rad=0)
         self.dress('kamakura-return',dict(pines=[pine]),preview=False)
         self.assertEqual([path.split('.')[0] for path,_ in made],['/Game/Zanka/Meshes/DayTrees/SM_fir_tree_01_b'])
+
+    def test_understory_scale_selection_and_clearance(self):
+        self.assets.list_assets.side_effect = lambda folder,**kw: [
+            folder+'SM_'+folder.rstrip('/').split('/')[-1]+'_'+s for s in ('b','a')]
+        plants = [dict(kind='sapling' if i==1 else 'shrub',east=x,north=0,up=0,id=i,bearing=0,height_m=2)
+                  for i,x in enumerate((220,5,7,221,15,25,35,45,55))]
+        house = dict(house_type='hut',east=15,north=0,bearing=0,scale=dict(east=1,north=1))
+        road = dict(xyz_m=[(25,-2,0),(25,2,0)],width_m=2)
+        paddy = dict(cell_m=1,groups=[dict(cells_m=[[35,0]])],stubble=[dict(cells_m=[[45,0]])])
+        stack = dict(east=55,north=0,up=0,bearing=0,width_m=.76,depth_m=.76,height_m=1.2)
+        result = self.dress('valley',dict(understory=plants,straw=[stack]),houses=[house],roads=[road],paddy=paddy)
+        self.assertEqual(result['instances']['understory'],3)
+        self.assertEqual(result['skipped_understory'],6)
+        self.assertEqual([c.kwargs['scale'] for c in self.ue.Transform.call_args_list[-3:]],
+                         [(200.,)*3,(1.,)*3,(200.,)*3])
+        self.assertEqual(self.assets.list_assets.call_count,3)
+
+    def test_terrace_and_rack_collision(self):
+        row = dict(east=1,north=0,up=0,bearing=0,width_m=4,depth_m=1.6,height_m=1.8)
+        stone = dict(row,variant=2,tilt_x_rad=.1,tilt_z_rad=0,height_m=.5)
+        result = self.dress('valley',dict(terrace=[stone],racks=[row],straw=[row]))
+        self.assertEqual(result['blocking'],dict(racks=1,straw=1))
+        # 石は、通し版と同じに真ん中の高さを地面へ合わせる。
+        self.assertEqual(self.ue.Transform.call_args_list[0].kwargs['location'][2],175.)
+
+    def test_village_things_keep_their_lift_and_size(self):
+        row = dict(east=1,north=0,up=0,bearing=0,tilt_x_rad=0,tilt_z_rad=0)
+        result = self.dress('valley',dict(props=[dict(row,kind='pot',pivot_up_m=.16,scale=[1.5,1.4,1.2],solid=False),
+                                                 dict(row,kind='well',scale=[1,1,1],solid=True)]))
+        self.assertEqual((result['instances'],result['blocking']),(dict(props=2),dict(props=1)))
+        self.assertEqual([c.args[0].rsplit('_',1)[-1] for c in self.assets.load_asset.call_args_list],['Pot','Well'])
+        pot,ring = [c.kwargs for c in self.ue.Transform.call_args_list]
+        self.assertEqual((pot['location'],pot['scale']),((0,100,216.),(1.5,1.4,1.2)))
+        self.assertEqual(ring['location'][2],200.)
+
+    def test_collision_copy_follows_a_reimported_part(self):
+        self.params.write_text(json.dumps(dict(map='valley')))
+        part = self.asset('/Game/Zanka/Meshes/Dress/SM_Dress_Rack')
+        part.get_name.return_value = 'SM_Dress_Rack'
+        assets, tags, prepared = {}, {(part,'DressSHA256'):'first'}, []
+        self.assets.does_asset_exist.side_effect = lambda path: path in assets
+        self.assets.load_asset.side_effect = assets.get
+        self.assets.duplicate_asset.side_effect = lambda _,path: assets.setdefault(path,self.asset(path))
+        self.assets.get_metadata_tag.side_effect = lambda obj,tag: tags.get((obj,tag),'')
+        self.actors.get_simple_collision_count.return_value = 0
+        self.actors.get_convex_collision_count.return_value = 0
+        with patch.dict(sys.modules,unreal=self.ue):
+            area = runpy.run_path(str(EDITOR/'zk_map.py'))['Map'](self.root)
+            used = []
+            for stamp in ('first','first','second'):
+                tags[part,'DressSHA256'] = stamp
+                used.append(area.collision_mesh(part,prepared.append))
+        self.assertIs(used[0],used[1])
+        # 前の複製は、置き直しが済むまで消さない。
+        self.assertIsNot(used[1],used[2])
+        self.assertEqual(len(assets),2)
+        self.assets.delete_asset.assert_not_called()
+        self.assertEqual(prepared,used)
+        self.assertEqual(self.assets.duplicate_asset.call_count,2)
+
+    def test_burnt_plot(self):
+        plot = dict(east=1,north=2,up=0,bearing=0,width_m=11,depth_m=4.65,slope_x=.1,slope_z=-.2)
+        result = self.dress('kamakura-return',dict(burnt=[plot]))
+        self.assertEqual(result['instances']['burnt'],1)
+        self.assets.load_asset.assert_called_once_with('/Game/Zanka/Meshes/Dress/SM_Dress_Burnt')
+        self.assertEqual(self.ue.Transform.call_args.kwargs['scale'],(2.,.5,1.))
+        self.assertGreater(self.ue.Rotator.call_args.kwargs['pitch'],0)
 
     def test_absent_layers_and_unknown_house(self):
         self.scene('test-map', atmosphere=dict(time='noon', sea=None, horizon=None),
@@ -475,6 +598,25 @@ class Editor(Workspace):
         self.assertEqual(data['material'], '/Game/Zanka/MapData/Test_Map/Materials/MI_Landscape')
         self.assertEqual(data['parent'], '/Game/Zanka/Materials/M_Landscape_ZankaMap')
 
+    def test_cliff_colour_follows_the_map(self):
+        land = dict(world=dict(landscape=dict(size=3, spacing_m=2., origin_m=dict(east=0, north=0))))
+        paint = self.ue.MaterialEditingLibrary.set_material_instance_vector_parameter_value
+        self.scene('test-map', **land)
+        self.execute('build_landscape_material.py', map='test-map')
+        color = paint.call_args.args[2]
+        self.assertEqual((paint.call_args.args[1], color.r, color.g, color.b), ('RockTint', .85, .85, .9))
+        self.scene('test-map', looks=dict(rock='#6e5c34'), **land)
+        self.execute('build_landscape_material.py', map='test-map')
+        color = paint.call_args.args[2]
+        # 岩の絵の平均（線形）に掛けると、渡した色になる。
+        painted = [a * b for a, b in zip((color.r, color.g, color.b), (.121, .061, .032))]
+        for got, want in zip(painted, (.1559, .1070, .0343)):
+            self.assertAlmostEqual(got, want, places=3)
+        self.ue.MaterialEditingLibrary.get_material_instance_vector_parameter_value.side_effect = \
+            lambda mi, key: SimpleNamespace(r=.85, g=.85, b=.9)
+        with self.assertRaisesRegex(RuntimeError, '崖の色'):
+            self.execute('build_landscape_material.py', map='test-map')
+
     def test_ground_picture_is_imported_again_only_when_it_changed(self):
         folder = self.scene('test-map', world=dict(landscape=dict(size=3, spacing_m=2., origin_m=dict(east=0, north=0))))
         (folder / 'ground_color.png').write_bytes(b'new')
@@ -515,7 +657,11 @@ class Editor(Workspace):
         self.assets.does_asset_exist.return_value = True
         data = self.execute('build_landscape_material.py', map='test-map', rebuild_parent=True)
         self.assertTrue(data['rebuilt_parent'])
-        self.assertEqual(mel.recompile_material.call_count, 2)
+        # 崖の色を受け取れない古い親は、言われなくても作り直す。
+        self.assertFalse(self.execute('build_landscape_material.py', map='test-map')['rebuilt_parent'])
+        mel.get_vector_parameter_names.return_value = ['OtherTint']
+        self.assertTrue(self.execute('build_landscape_material.py', map='test-map')['rebuilt_parent'])
+        self.assertEqual(mel.recompile_material.call_count, 3)
 
     def test_bad_parent_does_not_save_wrong_dimensions(self):
         self.scene('test-map', world=dict(landscape=dict(size=3, spacing_m=2., origin_m=dict(east=0, north=0))))

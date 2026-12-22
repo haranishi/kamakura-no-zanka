@@ -57,7 +57,7 @@ class Footprint:
 def buildings(scene):
     """(くぐる物, 回り込む物)。大仏殿の跡と焼けた寺は柱の間を歩けるので、どちらにも入れない。
 
-    屋敷の門は、通し版では家と同じ通れない箱なので、くぐる道を作らない。"""
+    屋敷の門は、通し版では家と同じ通れない箱なので、くぐる道を作らない。道をふさぐ逆茂木は、通し版と同じく脇を回る。"""
     geo = runpy.run_path(str(ROOT / 'Tools/map_fill.py'))
     gates, halls = [], []
     for f in scene.get('facilities', []):
@@ -67,6 +67,11 @@ def buildings(scene):
             gates.append(foot)
         elif f['part'] == 'hall' and name not in ('SM_Fill_GreatHall', 'SM_Fill_Burnt'):
             halls.append(foot)
+    for wall in (scene.get('sets') or {}).get('walls', []):
+        if wall['kind'] == 'stakes':
+            a, b = wall['xyz_m'][0], wall['xyz_m'][-1]
+            halls.append(Footprint((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, math.degrees(math.atan2(a[1] - b[1], b[0] - a[0])),
+                                   math.dist(a[:2], b[:2]), 1.1, (a[2] + b[2]) / 2))
     return gates, halls
 
 
@@ -181,6 +186,9 @@ def write_tour(selected, scene):
     start = [spawn['east'], spawn['north'], spawn['up']]
     gates, halls = buildings(scene)
     order = tour([walkable(r['xyz_m'], gates, halls) for r in scene['roads']] + [g.axis() for g in gates], start)
+    # 出発点が道から離れている地図では、道までの間も点でつなぐ。点が遠いと、進んでいても引っかかりに数えられる。
+    first = order[0][0]
+    order[:1] = [(p, True) for p in dense([start, first], 2.)[0 if start[:2] != first[:2] else 1:]]
     points = [dict(to_cm(p), **({} if joined or i == 0 else {'jump': True})) for i, (p, joined) in enumerate(order)]
     length = sum(math.dist(a[:2], b[:2]) for (a, _), (b, joined) in zip(order, order[1:]) if joined)
     doc = {'points': points, 'length_m': round(length, 1), 'source': 'scene.json roads and gates'}

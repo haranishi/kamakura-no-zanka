@@ -9,9 +9,9 @@ from collections import Counter
 ROOT = Path(__file__).resolve().parents[1]
 GEN = ROOT/'Generated/kamakura-escape'
 sys.path.insert(0,str(ROOT/'Tools'))
-from map_dress import (STAGES, Clearance, bank_surface, berm_surface, boat_pose, bridge_profile,
-                       field_points, mix, near_route, planting, prop_rotation, rapids, shore_point, span,
-                       surface_sample)
+from map_dress import (ROCK_TALL, STAGES, Clearance, bank_surface, berm_surface, boat_pose, bridge_profile,
+                       field_points, layers, mix, near_route, planting, prop_rotation, rapids, rock_body,
+                       shore_point, span, surface_sample)
 from map_fill import Footprints, elevation, projection, river_mesh
 
 
@@ -20,6 +20,9 @@ def empty_dress(**rows):
 
 
 class Dress(unittest.TestCase):
+    def test_harbor_racks_are_not_rice(self):
+        self.assertFalse(layers(dict(world=dict(id='kamakura-escape'),dressing=dict(racks=[{}])))['racks'])
+
     def test_prop_up(self):
         # Web の YXZ で上を回す。yaw=0 で X 傾斜は南、Z 傾斜は西。+90° で東、南へ回る。
         s,c = math.sin(.2),math.cos(.2)
@@ -145,6 +148,19 @@ class Dress(unittest.TestCase):
             self.assertTrue(.5 <= r['length_m'] <= 1.3 and .8 <= r['width_m'] <= 2.1 and -.11 < r['slope'] < 0)
         self.assertGreater(max(r['north'] for r in parts)-min(r['north'] for r in parts),.25)
         self.assertEqual(rapids(dict(row,east=50.),water),[])
+        long = rapids(dict(row,north=10.,length_m=12.),water)
+        self.assertGreater(len(long),15)
+        self.assertTrue(max(r['north'] for r in long) > 14 and min(r['north'] for r in long) < 6)
+
+    def test_river_rock_reaches_down_without_turning_into_a_spike(self):
+        rock = dict(east=0., north=0., up=-3., pivot_up_m=-.1, width_m=.5, height_m=.35)
+        for bed, bottom in ((-.05, -.1), (-.2, -.235), (-3., .25-.6)):
+            base, tall = rock_body(rock, bed)
+            self.assertAlmostEqual(base, bottom)
+            self.assertAlmostEqual(base+tall, .25)      # 水の上に出る高さは変わらない
+            self.assertLessEqual(tall, ROCK_TALL*.5+1e-9)
+        # 元から細長い岩は、縮めない。
+        self.assertEqual(rock_body(dict(rock, height_m=.9), -3.), (-.1, .9))
 
     def test_boat_pitch_roll_and_pivot(self):
         row = dict(east=2,north=3,up=8,pivot_up_m=8.1,bearing=90,
@@ -168,8 +184,9 @@ class Dress(unittest.TestCase):
     @unittest.skipUnless((GEN/'scene.json').is_file(),'序幕データなし')
     def test_escape(self):
         s = json.loads((GEN/'scene.json').read_text())
-        d = s['dressing']
-        self.assertEqual([len(d[k]) for k in STAGES],
+        d = layers(s)
+        self.assertFalse(any(d[k] for k in STAGES[STAGES.index('terrace'):]))
+        self.assertEqual([len(d[k]) for k in STAGES[:STAGES.index('terrace')]],
                          [2,27,2,96,586,26,2,48,1,13,56,645,1,6,20,1631,378,225,167,209])
         self.assertEqual(Counter(r['kind'] for r in d['fences']),dict(bamboo=416,board=165,log=64))
         self.assertEqual(sum(r['bundle'] for r in d['beach_boats']),10)

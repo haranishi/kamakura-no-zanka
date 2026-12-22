@@ -8,7 +8,7 @@ zk_assert_no_editor || exit 3
 filter="${1:-Zanka}"; maxwait="${2:-300}"
 log="$ZK_EVIDENCE/tests/automation_${filter//[^A-Za-z0-9_.]/_}.log"
 mkdir -p "${log:h}"; : > "$log"
-"$ZK_EDITOR" "$ZK_PROJECT" -nullrhi -nosplash -nosound -unattended -NoSettingsDialog -stdout -FullStdOutLogOutput \
+"$ZK_EDITOR" "$ZK_PROJECT" -nullrhi -nosplash -nosound -unattended "${ZK_AWAKE[@]}" -NoSettingsDialog -stdout -FullStdOutLogOutput \
   "-ExecCmds=Automation RunTests $filter; Quit" > "$log" 2>&1 &
 pid=$!
 elapsed=0

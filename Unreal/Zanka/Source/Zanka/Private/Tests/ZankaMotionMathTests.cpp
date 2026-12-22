@@ -43,6 +43,20 @@ bool FZankaCameraInside::RunTest(const FString& Parameters)
 	return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FZankaStrayKey, "Zanka.Input.StrayKey",
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
+bool FZankaStrayKey::RunTest(const FString& Parameters)
+{
+	const FKey Control = EKeys::LeftControl;
+	TestTrue(TEXT("窓が後ろのとき、ほかのアプリで押した修飾キーは捨てる"), AZankaPlayerController::IsStrayKey(Control, IE_Pressed, false, false));
+	TestTrue(TEXT("押しっぱなしの知らせも捨てる"), AZankaPlayerController::IsStrayKey(Control, IE_Repeat, false, false));
+	TestFalse(TEXT("窓が前なら受け取る"), AZankaPlayerController::IsStrayKey(Control, IE_Pressed, false, true));
+	TestFalse(TEXT("離した知らせは、窓が後ろでも受け取る"), AZankaPlayerController::IsStrayKey(Control, IE_Released, false, false));
+	TestFalse(TEXT("試験で作ったキーは、窓が無くても通す"), AZankaPlayerController::IsStrayKey(Control, IE_Pressed, true, false));
+	TestFalse(TEXT("パッドは、窓が後ろでも受け取る"), AZankaPlayerController::IsStrayKey(EKeys::Gamepad_FaceButton_Bottom, IE_Pressed, false, false));
+	return true;
+}
+
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FZankaStrideScale, "Zanka.MotionMath.StrideScale",
 	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
 bool FZankaStrideScale::RunTest(const FString& Parameters)

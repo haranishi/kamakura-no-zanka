@@ -1,7 +1,7 @@
 # ほかの地図の設計（要件 8）
 
 序幕と同じ作り方で、通し版のほかの 7 枚を UE 版に作ります。
-対象は `suwa`・`toge`・`onakage`・`kotesashi`・`fuchu`・`idesawa`・`kamakura-return` で、隠れ谷（第一章）はデータの形が別なので、この 7 枚のあとに扱います。作業の順は `tasks-maps.md`、昼の光で見える粗をどう直したかは `design-daylight.md` にあります。
+対象は `suwa`・`toge`・`onakage`・`kotesashi`・`fuchu`・`idesawa`・`kamakura-return` です。第一章の隠れ谷は、データの形が別なので `design-valley.md` に分けました。作業の順は `tasks-maps.md`、昼の光で見える粗をどう直したかは `design-daylight.md` にあります。
 
 ## 序幕と違う所
 
@@ -54,7 +54,6 @@
 ## やらないこと
 
 - 地図ごとの物語と戦い（要件 8.2）。
-- 隠れ谷（7 枚のあと。書き出しまでは済み、組み立ては次の PR）。
 - 序幕の資産の置き場の整理（動かすと序幕の画が変わるおそれがある）。
 
 ## 落とし穴

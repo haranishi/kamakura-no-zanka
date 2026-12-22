@@ -59,6 +59,19 @@ class Hills(unittest.TestCase):
             self.assertAlmostEqual(max(seen), height, places=2)
         self.assertLess(max(up for row in range(0, len(points), hills.ROWS+1) for *_, up in (points[row],)), -300)
 
+    def test_near_ring_stands_where_the_data_says(self):
+        item = dict(kind='ring', depth=.5, away_m=800., bearing_deg=90, heights_deg=[15.]*4)
+        points, faces, uv = hills.ranges([item])
+        self.face_up(points, faces)
+        crest = points[hills.ROWS//2::hills.ROWS+1]
+        self.assertTrue(all(abs(math.hypot(e, n)-800) < 1e-6 for e, n, _ in crest))
+        # 稜線は木の高さほど波立つが、データの高さから離れない。
+        off = [up-800*math.tan(math.radians(15)) for *_, up in crest]
+        self.assertTrue(8 < max(off) <= 18 and -18 <= min(off) < -8)
+        self.assertLess(abs(sum(off)/len(off)), 2)
+        # 色も霞も、地図の外の地面と同じ決まり。
+        self.assertEqual(set(uv), {(800/hills.FADE_M, 1.)})
+
     def test_low_hills_leave_the_sea_open(self):
         item = hills.low_hills([170., 180., 190.])
         top = {round(360*k/120): v for k, v in enumerate(item['heights_deg'])}
@@ -118,12 +131,14 @@ class Hills(unittest.TestCase):
 
     def test_ranges_join_and_repeat(self):
         items = [self.ITEM, dict(self.ITEM, bearing_deg=200, kind='island', depth=None)]
-        points, faces, mist = hills.ranges(items)
-        self.assertEqual((points, faces, mist), hills.ranges(items))
+        points, faces, uv = hills.ranges(items)
+        self.assertEqual((points, faces, uv), hills.ranges(items))
         self.assertEqual({k for tri in faces for k in tri}, set(range(len(points))))
         self.assertTrue(all(map(math.isfinite, (v for p in points for v in p))))
         # 霞はふもとで濃く、いちばん高い稜線には掛からない。
-        self.assertEqual(len(mist), len(points))
+        self.assertEqual(len(uv), len(points))
+        self.assertEqual({u for u, _ in uv}, {1.})
+        mist = [v for _, v in uv]
         self.assertTrue(all(0 <= v <= 1 for v in mist))
         self.assertEqual({v for (*_, up), v in zip(points, mist) if up <= 0}, {1.})
         self.assertLess(mist[max(range(len(points)), key=lambda k: look(points[k])[1])], 1e-9)

@@ -59,9 +59,9 @@ unreal.log("ZANKA_BATCH_DONE ok=%d" % int(ok))
 EOF
 if [[ "${ZK_RENDER:-0}" == 1 ]]; then
   "$ZK_EDITOR_CMD" "$ZK_PROJECT" -run=pythonscript "-script=$driver" -AllowCommandletRendering \
-    -nosplash -nosound -unattended -stdout -FullStdOutLogOutput > "$log" 2>&1 &
+    -nosplash -nosound -unattended "${ZK_AWAKE[@]}" -stdout -FullStdOutLogOutput > "$log" 2>&1 &
 else
-  "$ZK_EDITOR" "$ZK_PROJECT" -nullrhi -nosplash -nosound -unattended -NoSettingsDialog -stdout -FullStdOutLogOutput \
+  "$ZK_EDITOR" "$ZK_PROJECT" -nullrhi -nosplash -nosound -unattended "${ZK_AWAKE[@]}" -NoSettingsDialog -stdout -FullStdOutLogOutput \
     "-ExecutePythonScript=$driver" > "$log" 2>&1 &
 fi
 pid=$!

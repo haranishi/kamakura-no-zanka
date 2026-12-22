@@ -42,6 +42,57 @@ def rice(index):
     return dict(op='rice',faces=faces)
 
 
+def ripe(index):
+    faces = []
+    def ribbon(angle, path, cross=False):
+        x,y = cos(angle),sin(angle)
+        def vertex(r,h,w,side):
+            u,v = (x,y) if cross else (-y,x)
+            return [x*r+u*w*side,y*r+v*w*side,h]
+        for a,b in zip(path,path[1:]):
+            corners = [(a,-1),(a,1),(b,1)]
+            if b[2]:
+                corners.append((b,-1))
+            faces.append(dict(role='riceRipe',p=[vertex(r,h,w,s) for (r,h,w,t),s in corners],
+                              uv=[[w*s,h] for (_,h,w,t),s in corners],
+                              rgba=[(.19+.81*t,.34+.55*t,.29+.29*t,t**3) for (*_,t),s in corners]))
+
+    for i in range(12+index):
+        height = .68+.21*((i*7+index)%11)/10
+        lean = .32-.14*((i*5+index)%9)/8
+        ribbon(i*2.4+index,[(.014+lean*t*t,height*sin(t*tau/4)-.16*t*t,
+                              .017*(1-t**3),.8*t) for t in (0,.25,.5,.70,.87,1)])
+    for i in range(5):
+        a = i*tau/5+index*.73
+        h = .88+.02*index-.017*((i*3+index)%5)
+        r = .07+.012*i
+        stem = [(.01,0,.007,0),(.4*r,h*.6,.006,.48),(r,h,.005,1)]
+        ribbon(a,stem)
+        ribbon(a,stem,True)
+        # 十字の穂で横から見ても粒の厚みを残す。
+        head = [(r+.16*sin(t*tau/4),h-.12*t*t,w,1) for t,w in
+                ((0,.005),(.25,.016),(.5,.009),(.75,.016),(1,.003))]
+        ribbon(a,head)
+        ribbon(a,head,True)
+    return dict(op='riceRipe',faces=faces)
+
+
+def stubble(index):
+    faces = []
+    for i in range(8):
+        a = i*tau/8+index*.36
+        h = .11-.005*((3*i+index)%7)
+        rings = [[[r*cos(a)+.006*cos(t),r*sin(a)+.006*sin(t),z]
+                  for t in (0,tau/3,2*tau/3)] for r,z in ((.011,0),(.044 if i%2==0 else .021,h))]
+        for j in range(3):
+            l = (j+1)%3
+            faces.append(dict(role='stubble',p=[rings[0][j],rings[0][l],rings[1][l],rings[1][j]],
+                              uv=[(0,0),(.01,0),(.01,h),(0,h)],
+                              rgba=[(.42,.44,.46,0)]*2+[(.93,.86,.95,0)]*2))
+        faces.append(dict(role='stubble',p=rings[1],uv=[p[:2] for p in rings[1]],rgba=[(1,1,1,0)]*3))
+    return dict(op='stubble',faces=faces)
+
+
 def finish(mesh, widths):
     bm = bmesh.new()
     bm.from_mesh(mesh)
@@ -229,7 +280,7 @@ def main():
     parser.add_argument('--map',nargs='+',required=True)
     parser.add_argument('--sheet',action='store_true')
     args = parser.parse_args(sys.argv[sys.argv.index('--')+1:])
-    samples, common = {}, []
+    samples, common, palettes = {}, {}, {}
     reset()
     for key in args.map:
         if key in ('kamakura-escape','kamakura-return'):
@@ -238,22 +289,34 @@ def main():
             raise ValueError(key)
         raw = (ROOT/'Generated'/key/'sets_mesh.json').read_bytes()
         data = json.loads(raw)
-        palette = dict(data['palette'],rice=(.19,.46,.045),water=(.06,.19,.23))
-        if not common:
-            shared = data['shared']
+        palette = dict(data['palette'],rice=(.19,.46,.045),water=(.06,.19,.23),
+                       riceRipe=(.86,.58,.13),stubble=(.86,.58,.13))
+        palettes.update(palette)
+        shared = data['shared']
+        crops = {f.get('crop','Rice') for f in data['paddy']}
+        if not crops or 'Rice' in crops:
             shared.update({f'SM_Rice_{i}':rice(i) for i in range(3)})
-            folder = OUT/'Sets'
-            folder.mkdir(parents=True,exist_ok=True)
-            # FBX には日時が入り、書き直すと取り込みもやり直しになる。共通の部材は形が変わったときだけ書く。
-            marks = folder/'shared.json'
-            old = json.loads(marks.read_text()) if marks.is_file() else {}
-            new = {k:hashlib.sha256(json.dumps(v).encode()).hexdigest() for k,v in shared.items()}
-            common = [export(folder,k,[v],palette,True,old.get(k)==new[k]) for k,v in shared.items()]
-            marks.write_text(json.dumps(new,indent=1))
+        if 'RiceRipe' in crops:
+            shared.update({f'SM_RiceRipe_{i}':ripe(i) for i in range(3)})
+        if 'Stubble' in crops:
+            shared.update({f'SM_Stubble_{i}':stubble(i) for i in range(2)})
+        folder = OUT/'Sets'
+        folder.mkdir(parents=True,exist_ok=True)
+        # FBX には日時が入り、書き直すと取り込みもやり直しになる。共通の部材は形が変わったときだけ書く。
+        marks = folder/'shared.json'
+        old = json.loads(marks.read_text()) if marks.is_file() else {}
+        for name,part in shared.items():
+            if name not in common:
+                digest = hashlib.sha256(json.dumps(part).encode()).hexdigest()
+                common[name] = export(folder,name,[part],palette,True,old.get(name)==digest)
+                old[name] = digest
+        marks.write_text(json.dumps(old,indent=1))
         folder = OUT/'Maps'/key/'Sets'
         folder.mkdir(parents=True,exist_ok=True)
-        models = list(common)
+        models = [common[name] for name in shared]
         for row in data['items']+data['walls']+data['paddy']:
+            if row['kind']=='paddy' and not row['parts']:
+                continue
             kind = row['kind']
             if kind not in samples or (kind in ('steps','palisade','bamboo_fence') and len(row['parts'])<len(samples[kind]['parts'])) or (kind=='paddy' and len(row['parts'][0]['faces'])>len(samples[kind]['parts'][0]['faces'])):
                 samples[kind] = row
@@ -264,7 +327,7 @@ def main():
         print('VERIFIED',key,len(models),flush=True)
     if samples and args.sheet:
         samples['rice'] = dict(parts=[rice(1)])
-        sheet(samples,shared,palette)
+        sheet(samples,shared,palettes)
 
 
 if __name__=='__main__':

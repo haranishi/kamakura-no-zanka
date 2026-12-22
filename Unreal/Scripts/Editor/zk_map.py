@@ -1,4 +1,5 @@
 """UE と外の道具で、同じ地図と書き出しを選ぶ。"""
+import hashlib
 import json
 import math
 import os
@@ -79,9 +80,13 @@ class Map:
                 return mesh
             library = unreal.EditorAssetLibrary
             path = self.data + '/Meshes/' + mesh.get_name()
-            if not library.does_asset_exist(path):
-                if not library.duplicate_asset(mesh.get_path_name().split('.')[0], path):
-                    raise RuntimeError('当たり用の複製に失敗 '+path)
+            origin = ' '.join(filter(None, (library.get_metadata_tag(mesh, tag) for tag in ('DressSHA256', 'SetsSHA256'))))
+            if origin:
+                # 元を取り込み直したら、別の名前で作り直す。先に消すと、失敗したときに前の配置の形まで無くなる。
+                # 古い複製は残るが、レベルから使わない物は配布物に入らない。
+                path += '_' + hashlib.sha256(origin.encode()).hexdigest()[:8]
+            if not library.does_asset_exist(path) and not library.duplicate_asset(mesh.get_path_name().split('.')[0], path):
+                raise RuntimeError('当たり用の複製に失敗 '+path)
             mesh = library.load_asset(path)
             if not mesh or mesh.get_path_name().split('.')[0] != path:
                 raise RuntimeError(path)

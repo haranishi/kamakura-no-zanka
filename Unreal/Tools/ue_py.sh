@@ -11,7 +11,7 @@ zk_assert_no_editor || exit 3
 name="${script:t:r}"
 log="$ZK_EVIDENCE/tests/ue_py_${name}.log"
 mkdir -p "${log:h}"; : > "$log"
-"$ZK_EDITOR" "$ZK_PROJECT" -nullrhi -nosplash -nosound -unattended -NoSettingsDialog -stdout -FullStdOutLogOutput "-ExecCmds=py $script" > "$log" 2>&1 &
+"$ZK_EDITOR" "$ZK_PROJECT" -nullrhi -nosplash -nosound -unattended "${ZK_AWAKE[@]}" -NoSettingsDialog -stdout -FullStdOutLogOutput "-ExecCmds=py $script" > "$log" 2>&1 &
 pid=$!
 elapsed=0
 while kill -0 $pid 2>/dev/null; do

@@ -403,17 +403,19 @@ if 'trees' in STAGES:
         tr = unreal.Transform(location=unreal.Vector(t['north'] * 100.0, t['east'] * 100.0, up * 100.0 - 15.0),
                               rotation=unreal.Rotator(roll=0.0, pitch=pitch, yaw=t['bearing']),
                               scale=unreal.Vector(sxy * fix, sxy * fix, sz * fix))
-        buckets.setdefault((key, i), []).append(tr)
+        buckets.setdefault((key, i, t.get('leaf')), []).append(tr)
         n_used += 1
     comps = 0
-    for (key, i), trs in buckets.items():
-        act = unreal.ZankaSceneTools.spawn_instanced_mesh_actor(world, meshes[key][i], trs, 'Trees_%s_%d' % (key, i),
+    for (key, i, leaf), trs in buckets.items():
+        act = unreal.ZankaSceneTools.spawn_instanced_mesh_actor(world, meshes[key][i], trs, 'Trees_%s_%d%s' % (key, i, (leaf or '').replace('#', '_')),
                                                                 'Zanka:trees', look['tree_cull_cm'] * MAP.cull_scale, True)
         if act is None:
             notes.append('木のアクター作成失敗 %s %d' % (key, i))
         else:
             comps += 1
-    done['trees'] = {'instances': n_used, 'cleared_near_cameras': n_cleared, 'components': comps, 'buckets': {'%s%d' % k: len(v) for k, v in buckets.items()}}
+            for slot, dyed in (day['autumn'](meshes[key][i], leaf) if leaf else {}).items():
+                act.get_component_by_class(unreal.HierarchicalInstancedStaticMeshComponent).set_material(slot, dyed)
+    done['trees'] = {'instances': n_used, 'cleared_near_cameras': n_cleared, 'components': comps, 'buckets': {'%s%d%s' % (*k[:2], k[2] or ''): len(v) for k, v in buckets.items()}}
 
 # ---------------------------------------------------------------- houses & temple
 KIT = '/Game/Zanka/Meshes/Kit/'
@@ -533,7 +535,7 @@ if 'hills' in STAGES and not MAP.prologue:
     eye = zk['player_start'](scene)[0]['z']
     water = looks['sea_height_cm'](atm['sea']) * .01 if atm.get('sea') else None
     around, below = far['far_land'](MAP, scene, eye * .01, water)
-    material = far['far_material'](MAP, look)
+    material = far['far_material'](MAP, look, any(h.get('away_m') for h in atm.get('horizon') or []))
     for label, mesh in (('Horizon', around), ('Underside', below)):
         comp = spawn(unreal.StaticMeshActor, 'hills', label, loc=(0, 0, eye)).static_mesh_component
         comp.set_static_mesh(mesh)
