@@ -5164,7 +5164,7 @@
       "ue_content_patterns": [
         "/Game/Zanka/Meshes/Sets/*"
       ],
-      "source": "俵・丸太・稲の株。通し版の形の関数と、数式の葉から作成",
+      "source": "俵・丸太・稲の株（青い稲、実った稲、刈り株）。通し版の形の関数と、数式の葉から作成",
       "license": "Author-owned (original work)",
       "attribution_required": false,
       "commercial_ok": true,
@@ -5367,6 +5367,99 @@
       "status": "needs_review",
       "glb_sha256": "9aa8e41eed9b4a516524f643958d8a00af10a8a3f08e444e7ae62d145779b370",
       "notes": "meshy-1127/manifest.json の kiba_musha（騎馬武者）。出荷前に、生成時の契約・公開設定・入力画像と、動きの元の条件を確認する。"
+    },
+    {
+      "id": "terrain_valley_map",
+      "group": "隠れ谷（通し版の関数から作る地図）",
+      "ue_path": "/Game/Zanka/Maps/Valley",
+      "ue_content_patterns": [
+        "/Game/Zanka/Maps/Valley",
+        "/Game/Zanka/MapData/Valley/Textures/*",
+        "/Game/Zanka/MapData/Valley/Materials/*",
+        "/Game/Zanka/MapData/Valley/Meshes/*"
+      ],
+      "source": "通し版の第一章（dist/valley）の地形・川・道・林・棚田の関数から、標高・地面の色・川・橋・遠い稜線を計算して作る。標高タイルなど、外の地図データは使わない",
+      "license": "Author-owned (original work)",
+      "attribution_required": false,
+      "commercial_ok": true,
+      "ai_generated": false,
+      "shipped": true,
+      "evidence": [
+        "Unreal/Studio/valley.mjs",
+        "Unreal/Tools/export_maps.sh",
+        "Unreal/Tools/build_map.sh",
+        "Unreal/Scripts/Editor/map_hills.py",
+        "Unreal/provenance/sets.json"
+      ],
+      "status": "confirmed"
+    },
+    {
+      "id": "mesh_dress_village",
+      "group": "隠れ谷（通し版の関数から作る地図）",
+      "ue_path": "/Game/Zanka/Meshes/Dress/SM_Dress_Rack",
+      "ue_content_patterns": [
+        "/Game/Zanka/Meshes/Dress/SM_Dress_Basket",
+        "/Game/Zanka/Meshes/Dress/SM_Dress_Bow",
+        "/Game/Zanka/Meshes/Dress/SM_Dress_Brush",
+        "/Game/Zanka/Meshes/Dress/SM_Dress_Burnt",
+        "/Game/Zanka/Meshes/Dress/SM_Dress_Cutrope",
+        "/Game/Zanka/Meshes/Dress/SM_Dress_Door",
+        "/Game/Zanka/Meshes/Dress/SM_Dress_Embers",
+        "/Game/Zanka/Meshes/Dress/SM_Dress_Haystack",
+        "/Game/Zanka/Meshes/Dress/SM_Dress_Hearth",
+        "/Game/Zanka/Meshes/Dress/SM_Dress_Itabi",
+        "/Game/Zanka/Meshes/Dress/SM_Dress_Ladle",
+        "/Game/Zanka/Meshes/Dress/SM_Dress_Mat",
+        "/Game/Zanka/Meshes/Dress/SM_Dress_Pail",
+        "/Game/Zanka/Meshes/Dress/SM_Dress_Post",
+        "/Game/Zanka/Meshes/Dress/SM_Dress_Pot",
+        "/Game/Zanka/Meshes/Dress/SM_Dress_Quiver",
+        "/Game/Zanka/Meshes/Dress/SM_Dress_Rack",
+        "/Game/Zanka/Meshes/Dress/SM_Dress_Rice",
+        "/Game/Zanka/Meshes/Dress/SM_Dress_Sandal",
+        "/Game/Zanka/Meshes/Dress/SM_Dress_Scarecrow",
+        "/Game/Zanka/Meshes/Dress/SM_Dress_Stake",
+        "/Game/Zanka/Meshes/Dress/SM_Dress_Straw",
+        "/Game/Zanka/Meshes/Dress/SM_Dress_Veg",
+        "/Game/Zanka/Meshes/Dress/SM_Dress_Wallstone0",
+        "/Game/Zanka/Meshes/Dress/SM_Dress_Wallstone1",
+        "/Game/Zanka/Meshes/Dress/SM_Dress_Wallstone2",
+        "/Game/Zanka/Meshes/Dress/SM_Dress_Well",
+        "/Game/Zanka/Materials/Dress/MI_Dress_ash",
+        "/Game/Zanka/Materials/Dress/MI_Dress_ember"
+      ],
+      "source": "稲架・藁塚・棚田の石・焼けた家と、井戸・炉・案山子など里に置く物。通し版の寸法から Blender で自作",
+      "license": "Author-owned (original work)",
+      "attribution_required": false,
+      "commercial_ok": true,
+      "ai_generated": false,
+      "shipped": true,
+      "evidence": [
+        "Unreal/Studio/blender/build_dress_meshes.py",
+        "Unreal/Studio/blender/kit_village.py",
+        "Unreal/Scripts/Editor/import_dress.py"
+      ],
+      "status": "confirmed",
+      "notes": "焼けた家は、帰りの鎌倉にも置く。"
+    },
+    {
+      "id": "mat_autumn_leaves",
+      "group": "隠れ谷（通し版の関数から作る地図）",
+      "ue_path": "/Game/Zanka/Materials/Autumn",
+      "ue_content_patterns": [
+        "/Game/Zanka/Materials/Autumn/*"
+      ],
+      "source": "ph_model_island_tree_01・ph_model_island_tree_02・ph_model_tree_small_02 の葉の材質を、通し版の紅葉の色に染めた写し",
+      "license": "CC0-1.0",
+      "attribution_required": false,
+      "commercial_ok": true,
+      "ai_generated": false,
+      "shipped": true,
+      "evidence": [
+        "Unreal/provenance/polyhaven_ledger.json",
+        "Unreal/Scripts/Editor/map_trees.py"
+      ],
+      "status": "confirmed"
     }
   ]
 }
