@@ -217,13 +217,13 @@ static FAutoConsoleCommandWithWorldAndArgs ZankaWhere(TEXT("zanka.where"), TEXT(
 	FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>&, UWorld* World) { LogWhere(World); }));
 
 #if !UE_BUILD_SHIPPING
-static FAutoConsoleCommandWithWorldAndArgs ZankaChangeBody(TEXT("zanka.body"), TEXT("<manny|hero> 主人公の体と動きの組を一時的に切り替える"),
+static FAutoConsoleCommandWithWorldAndArgs ZankaChangeBody(TEXT("zanka.body"), TEXT("<ronin|manny|hero> 主人公の体と動きの組を一時的に切り替える"),
 	FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
 	{
 		UZankaSettings* Settings = UZankaSettings::Get();
 		if (Args.Num() != 1 || !Settings->SelectBody(FName(*Args[0])))
 		{
-			UE_LOG(LogZanka, Warning, TEXT("zanka.body <manny|hero>"));
+			UE_LOG(LogZanka, Warning, TEXT("zanka.body <ronin|manny|hero>"));
 			return;
 		}
 		auto* Hero = World ? Cast<AZankaCharacter>(UGameplayStatics::GetPlayerPawn(World, 0)) : nullptr;

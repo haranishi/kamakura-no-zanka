@@ -3,7 +3,8 @@
 # 会話・道中の掛け合い・保存・結びまで進む。見た目と速さは測れない（それは窓つきの story_test.sh）。
 # 使い方: Tools/story_headless.sh <ラベル> [最大秒=600] [zanka.story.encounters 0]（ZK_AUDIT=0 で人物の測定を省く）
 # 前の保存の記録を消してから始める。ZK_KEEP_SAVE=1 なら消さずに「つづきから」で始める。
-# ZK_ARGS はエンジンへ渡す引数。負けてやり直す所を見るなら ZK_ARGS='-ini:Game:[Zanka.Combat]:PlayerHP=40'。
+# ZK_ARGS はエンジンへ渡す引数。負けてやり直す所を見るなら、追加の命令に 'zanka.at 217 zanka.combat.hp 1' を渡す。
+# 体力の上限を下げる形にしない（ボットも敵も毎回同じ動きなので、同じ所で倒れ続けて終わらない）。
 # 結果: ログ Evidence/tests/story_headless_<ラベル>.log の ZANKA_STORY 行。
 set -u
 label="${1:?ラベル}"; maxsec="${2:-600}"

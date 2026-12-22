@@ -55,6 +55,9 @@ public:
 	FName Body = NAME_None;
 	UPROPERTY(Transient) TSoftObjectPtr<USkeletalMesh> DefaultBodyMesh;
 	UPROPERTY(Transient) TSoftObjectPtr<UMaterialInterface> BodyMaterial;
+	// 敵に着せる体と材質。体が空なら主人公と同じ形を使う。
+	UPROPERTY(Transient) TSoftObjectPtr<USkeletalMesh> FoeBodyMesh;
+	UPROPERTY(Transient) TSoftObjectPtr<UMaterialInterface> FoeBodyMaterial;
 	UPROPERTY(Transient) float BodyScale = .92f;
 	UPROPERTY(Transient) float BodyYawOffsetDeg = -90.f;
 	UPROPERTY(Config) float CapsuleHalfHeightCm = 86.f;

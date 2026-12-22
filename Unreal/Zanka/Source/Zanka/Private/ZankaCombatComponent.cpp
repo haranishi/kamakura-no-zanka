@@ -49,7 +49,7 @@ void UZankaCombatComponent::Configure(bool bManny)
 		if (bEnabled) ResetFight();
 		bEnabled = false;
 		Clips.Reset();
-		Cloth = nullptr;
+		Cloth.Reset();
 		SetComponentTickEnabled(false);
 		return;
 	}
@@ -68,15 +68,17 @@ void UZankaCombatComponent::Configure(bool bManny)
 		SetComponentTickEnabled(true);
 	}
 	// 休止画面で感度を変えても残り体力や再生位置を初期化しない。
-	UMaterialInterface* Material = bFoe ? LoadObject<UMaterialInterface>(nullptr, *S.FoeMaterial) : Mesh->GetMaterial(0);
-	Cloth = Material ? UMaterialInstanceDynamic::Create(Material, this) : nullptr;
-	if (Cloth)
+	Cloth.Reset();
+	for (int32 I = 0; I < Mesh->GetNumMaterials(); ++I)
 	{
-		for (int32 I = 0; I < Mesh->GetNumMaterials(); ++I) Mesh->SetMaterial(I, Cloth);
-		Cloth->SetVectorParameterValue(TEXT("FlashColor"), FLinearColor(1.f, .28f, .1f));
-		UpdateFlash(0.f);
+		UMaterialInterface* Material = Mesh->GetMaterial(I);
+		if (!Material) continue;
+		UMaterialInstanceDynamic* Dress = UMaterialInstanceDynamic::Create(Material, this);
+		Mesh->SetMaterial(I, Dress);
+		Cloth.Add(Dress);
 	}
-	else UE_LOG(LogZanka, Warning, TEXT("戦闘の布の材質を読み込めません"));
+	if (Cloth.IsEmpty()) UE_LOG(LogZanka, Warning, TEXT("戦闘の布の材質を読み込めません"));
+	UpdateFlash(0.f);
 }
 
 bool UZankaCombatComponent::CanRoll() const
@@ -296,8 +298,8 @@ void UZankaCombatComponent::UpdateFlash(float Dt)
 {
 	const float Duration = UZankaCombatSettings::Get().FlashS;
 	FlashLeft = FMath::Max(0.f, FlashLeft - Dt);
-	if (Cloth) Cloth->SetScalarParameterValue(TEXT("Flash"),
-		Duration > 0.f ? 1.f - FMath::Abs(2.f * FlashLeft / Duration - 1.f) : 0.f);
+	const float Amount = Duration > 0.f ? 1.f - FMath::Abs(2.f * FlashLeft / Duration - 1.f) : 0.f;
+	for (UMaterialInstanceDynamic* Dress : Cloth) Dress->SetScalarParameterValue(TEXT("Flash"), Amount);
 }
 
 void UZankaCombatComponent::TickComponent(float Dt, ELevelTick TickType, FActorComponentTickFunction* TickFunction)

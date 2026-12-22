@@ -10,6 +10,7 @@
 #include "ZankaMotionMath.h"
 #include "ZankaSafeReturnComponent.h"
 #include "ZankaSettings.h"
+#include "ZankaSquad.h"
 #include "Animation/AnimSequence.h"
 #include "Camera/CameraComponent.h"
 #include "CollisionQueryParams.h"
@@ -125,10 +126,13 @@ void AZankaCharacter::ApplyTuning()
 	Post.MotionBlurTargetFPS = 30;
 	FollowCamera->PostProcessBlendWeight = 1.f;
 
-	USkeletalMesh* Body = S.DefaultBodyMesh.LoadSynchronous();
-	if (!Body && !S.DefaultBodyMesh.IsNull())
+	const bool bFoe = IsA<AZankaFoe>();
+	const auto& BodyMesh = bFoe && !S.FoeBodyMesh.IsNull() ? S.FoeBodyMesh : S.DefaultBodyMesh;
+	const auto& Dress = bFoe ? S.FoeBodyMaterial : S.BodyMaterial;
+	USkeletalMesh* Body = BodyMesh.LoadSynchronous();
+	if (!Body && !BodyMesh.IsNull())
 	{
-		UE_LOG(LogZanka, Warning, TEXT("DefaultBodyMesh could not be loaded"));
+		UE_LOG(LogZanka, Warning, TEXT("体の形を読み込めません %s"), *BodyMesh.ToString());
 	}
 	if (Body != GetMesh()->GetSkeletalMeshAsset())
 	{
@@ -140,9 +144,9 @@ void AZankaCharacter::ApplyTuning()
 		GetMesh()->SetSkeletalMeshAsset(Body);
 	}
 	GetMesh()->EmptyOverrideMaterials();
-	if (Body && !S.BodyMaterial.IsNull())
+	if (Body && !Dress.IsNull())
 	{
-		if (UMaterialInterface* Material = S.BodyMaterial.LoadSynchronous())
+		if (UMaterialInterface* Material = Dress.LoadSynchronous())
 		{
 			for (int32 I = 0; I < GetMesh()->GetNumMaterials(); ++I) GetMesh()->SetMaterial(I, Material);
 		}
@@ -153,7 +157,7 @@ void AZankaCharacter::ApplyTuning()
 	RollClip = Body ? S.RollDodge.LoadSynchronous() : nullptr;
 	if (RollClip && RollClip->GetSkeleton() != Body->GetSkeleton()) RollClip = nullptr;
 	LoadSword();
-	Combat->Configure(S.Body == TEXT("manny") && BodyRig && BodyRig->IsManny());
+	Combat->Configure(BodyRig && BodyRig->IsManny());
 	UpdateKatana();
 }
 

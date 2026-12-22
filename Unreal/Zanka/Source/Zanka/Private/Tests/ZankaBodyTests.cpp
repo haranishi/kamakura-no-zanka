@@ -7,6 +7,7 @@
 #include "Engine/SkeletalMesh.h"
 #include "Materials/MaterialInterface.h"
 #include "Misc/AutomationTest.h"
+#include "PhysicsEngine/PhysicsAsset.h"
 #include "ReferenceSkeleton.h"
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FZankaSkeletonTest, "Zanka.Body.Skeleton",
@@ -116,6 +117,37 @@ bool FZankaBodySwitchTest::RunTest(const FString&)
 			TestEqual(TEXT("従来の転がりは全区間で進む"), S->RollTravelS, 0.f);
 		}
 	}
+	const auto CanFlash = [this](const UMaterialInterface* Material)
+	{
+		float Flash = -1.f;
+		TestTrue(TEXT("斬られた合図を出せて、ふだんは光らない"),
+			Material && Material->GetScalarParameterValue(FName(TEXT("Flash")), Flash) && Flash == 0.f);
+	};
+	// 衣装の体は、形と材質だけが違い、動きと刀の位置は標準の体から引き継ぐ。
+	// 値が何もかも違う体から切り替える。標準の体から切り替えると、引き継がずに残っただけでも合格してしまう。
+	const auto Blend = S->LocomotionBlendSpace;
+	const FVector Hand = S->KatanaHandOffsetCm;
+	const double Hip = S->SayaMouthCm.Y;
+	S->SelectBody(TEXT("hero"));
+	TestTrue(TEXT("衣装の体を選ぶ"), S->SelectBody(TEXT("ronin")) && S->Body == TEXT("ronin"));
+	TestTrue(TEXT("動きと刀を引き継ぐ"), S->LocomotionBlendSpace == Blend && S->KatanaHandOffsetCm.Equals(Hand)
+		&& S->bKatanaRightHand && S->BodyScale == .92f && S->CrouchPlayRate == 1.36f);
+	TestTrue(TEXT("空にした材質は引き継がない"), S->BodyMaterial.IsNull() && S->FoeBodyMaterial.IsNull());
+	for (const auto& Path : {S->DefaultBodyMesh, S->FoeBodyMesh})
+	{
+		const USkeletalMesh* Body = Path.LoadSynchronous();
+		if (!TestTrue(TEXT("衣装の体が標準の骨格に載る"), Body && Body->GetSkeleton() == Blend.LoadSynchronous()->GetSkeleton())) return false;
+		const FZankaSkeleton* Rig = FZankaSkeleton::Find(Body->GetRefSkeleton());
+		TestTrue(TEXT("標準の体として戦える"), Rig && Rig->IsManny());
+		TestNotNull(TEXT("倒れるときの物理がある"), Body->GetPhysicsAsset());
+		for (const FSkeletalMaterial& Slot : Body->GetMaterials()) CanFlash(Slot.MaterialInterface);
+	}
+	TestTrue(TEXT("敵は主人公と別の衣装"), S->FoeBodyMesh != S->DefaultBodyMesh);
+	TestTrue(TEXT("張り出した裾のぶん、鞘を外（左）へ差す"), S->SayaMouthCm.Y < Hip - 1.);
+	S->SelectBody(TEXT("manny"));
+	CanFlash(S->BodyMaterial.LoadSynchronous());
+	CanFlash(S->FoeBodyMaterial.LoadSynchronous());
+	TestTrue(TEXT("敵の色は組ごとに持つ"), S->FoeBodyMesh.IsNull() && !S->FoeBodyMaterial.IsNull());
 	TestFalse(TEXT("未知の体は拒む"), S->SelectBody(TEXT("unknown")));
 	TestTrue(TEXT("拒んでも元の組のまま"), S->Body == TEXT("manny") && S->bKatanaRightHand);
 	return true;

@@ -58,7 +58,7 @@ private:
 	void UpdateFlash(float Dt);
 
 	UPROPERTY(Transient) TMap<FName, TObjectPtr<UAnimSequence>> Clips;
-	UPROPERTY(Transient) TObjectPtr<UMaterialInstanceDynamic> Cloth;
+	UPROPERTY(Transient) TArray<TObjectPtr<UMaterialInstanceDynamic>> Cloth;
 	TWeakObjectPtr<AZankaCharacter> Locked;
 	ZankaCombat::EState State = ZankaCombat::EState::Idle;
 	ZankaCombat::FChain Chain;

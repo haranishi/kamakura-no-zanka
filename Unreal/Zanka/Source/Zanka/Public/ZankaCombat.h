@@ -98,7 +98,6 @@ public:
 	static const UZankaCombatSettings& Get();
 	TMap<FName, ZankaCombat::FMove> Moves;
 	TMap<FName, FString> Clips;
-	FString FoeMaterial;
 	int32 PlayerHP = 150, FoeHP = 75, Seed = 1333;
 	float BladeOn = 1500.f, BladeOff = 900.f, BladeRadiusCm = 6.f;
 	float BlockArcDeg = 120.f, BlockPushCm = 18.f, BlockPoseS = .45f;

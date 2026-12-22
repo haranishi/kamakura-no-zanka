@@ -203,8 +203,11 @@ void UZankaCombatSettings::Read()
 	const TCHAR* Base = TEXT("Zanka.Combat");
 	auto Number = [](const TCHAR* Section, const TCHAR* Key, float& Value)
 	{
-		float Parsed;
-		if (GConfig->GetFloat(Section, Key, Parsed, GGameIni) && FMath::IsFinite(Parsed) && Parsed >= 0.f) Value = Parsed;
+		FString Text;
+		if (!GConfig->GetString(Section, Key, Text, GGameIni)) return;
+		float Parsed = 0.f;
+		if (LexTryParseString(Parsed, *Text) && FMath::IsFinite(Parsed) && Parsed >= 0.f) Value = Parsed;
+		else UE_LOG(LogZanka, Error, TEXT("[%s] %s が不正なため、%g のままにします"), Section, Key, Value);
 	};
 	GConfig->GetInt(Base, TEXT("PlayerHP"), PlayerHP, GGameIni);
 	GConfig->GetInt(Base, TEXT("FoeHP"), FoeHP, GGameIni);
@@ -239,7 +242,6 @@ void UZankaCombatSettings::Read()
 	Number(Base, TEXT("OrbitMinCm"), OrbitMinCm);
 	Number(Base, TEXT("OrbitMaxCm"), OrbitMaxCm);
 	Number(Base, TEXT("WindupS"), WindupS);
-	GConfig->GetString(Base, TEXT("FoeMaterial"), FoeMaterial, GGameIni);
 
 	FString List;
 	GConfig->GetString(Base, TEXT("Moves"), List, GGameIni);
