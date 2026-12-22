@@ -15,6 +15,7 @@
 #include "EnhancedInputComponent.h"
 #include "EnhancedInputSubsystems.h"
 #include "GameFramework/CharacterMovementComponent.h"
+#include "HAL/PlatformApplicationMisc.h"
 #include "InputAction.h"
 #include "InputMappingContext.h"
 
@@ -41,6 +42,18 @@ void AZankaPlayerController::SetupInputComponent()
 	Enhanced->BindActionValue(Actions->LockOn);
 	Enhanced->BindActionValue(Actions->Interact);
 	Enhanced->BindActionValue(Actions->Pause);
+}
+
+bool AZankaPlayerController::IsStrayKey(const FKey& Key, EInputEvent Event, bool bSimulated, bool bForeground)
+{
+	// 押しっぱなしの知らせも、初めて届けば押したことになる。
+	return Key.IsModifierKey() && Event != IE_Released && !bSimulated && !bForeground;
+}
+
+bool AZankaPlayerController::InputKey(const FInputKeyEventArgs& Params)
+{
+	return IsStrayKey(Params.Key, Params.Event, Params.IsSimulatedInput(), FPlatformApplicationMisc::IsThisApplicationForeground())
+		|| Super::InputKey(Params);
 }
 
 bool AZankaPlayerController::IsInsideBody(const FVector& View, const FVector& Center, double HalfHeight)
