@@ -29,44 +29,64 @@ UZankaSettings* UZankaSettings::Get()
 
 bool UZankaSettings::SelectBody(FName Name)
 {
-	if (Name != TEXT("manny") && Name != TEXT("hero")) return false;
-	const TCHAR* Section = Name == TEXT("manny") ? TEXT("Zanka.Body.manny") : TEXT("Zanka.Body.hero");
-	const auto Path = [Section](const TCHAR* Key)
+	const FString Own = TEXT("Zanka.Body.") + Name.ToString();
+	if (Name.IsNone() || !GConfig->DoesSectionExist(*Own, GGameIni)) return false;
+	// 骨格と動きが同じ体は、違う項目だけを自分の節に書き、残りを Base の組から読む。
+	// 「BodyMaterial=」のように空で書いた項目は、引き継がずに「使わない」とする。
+	FString Base;
+	GConfig->GetString(*Own, TEXT("Base"), Base, GGameIni);
+	if (!Base.IsEmpty())
+	{
+		Base = TEXT("Zanka.Body.") + Base;
+		if (Base == Own || !GConfig->DoesSectionExist(*Base, GGameIni))
+		{
+			UE_LOG(LogZanka, Error, TEXT("[%s] の Base が指す組がありません"), *Own);
+			return false;
+		}
+	}
+	const auto Section = [&Own, &Base](const TCHAR* Key)
+	{
+		FString Found;
+		return Base.IsEmpty() || GConfig->GetString(*Own, Key, Found, GGameIni) ? *Own : *Base;
+	};
+	const auto Path = [&Section](const TCHAR* Key)
 	{
 		FString Value;
-		GConfig->GetString(Section, Key, Value, GGameIni);
+		GConfig->GetString(Section(Key), Key, Value, GGameIni);
 		return Value.IsEmpty() ? FSoftObjectPath() : FSoftObjectPath(Value);
 	};
-	const auto Number = [Section](const TCHAR* Key, float Fallback, bool bAllowZero = false)
+	const auto Number = [&Section](const TCHAR* Key, float Fallback, float Least = UE_KINDA_SMALL_NUMBER)
 	{
 		FString Text;
-		if (!GConfig->GetString(Section, Key, Text, GGameIni)) return Fallback;
+		if (!GConfig->GetString(Section(Key), Key, Text, GGameIni)) return Fallback;
 		float Value = 0.f;
-		if (LexTryParseString(Value, *Text) && FMath::IsFinite(Value) && (Value > 0.f || (bAllowZero && Value == 0.f)))
-			return Value;
-		UE_LOG(LogZanka, Error, TEXT("[%s] %s が不正なため、既定値 %g に戻します"), Section, Key, Fallback);
+		if (LexTryParseString(Value, *Text) && FMath::IsFinite(Value) && Value >= Least) return Value;
+		UE_LOG(LogZanka, Error, TEXT("[%s] %s が不正なため、既定値 %g に戻します"), Section(Key), Key, Fallback);
 		return Fallback;
 	};
-	const auto OptionalNumber = [Section](const TCHAR* Key, float Fallback)
+	const FSoftObjectPath Mesh = Path(TEXT("DefaultBodyMesh"));
+	if (Mesh.IsNull())
 	{
-		float Value;
-		return GConfig->GetFloat(Section, Key, Value, GGameIni) && FMath::IsFinite(Value) ? Value : Fallback;
-	};
+		UE_LOG(LogZanka, Error, TEXT("[%s] に DefaultBodyMesh がありません"), *Own);
+		return false;
+	}
 	Body = Name;
-	DefaultBodyMesh = TSoftObjectPtr<USkeletalMesh>(Path(TEXT("DefaultBodyMesh")));
+	DefaultBodyMesh = TSoftObjectPtr<USkeletalMesh>(Mesh);
 	BodyMaterial = TSoftObjectPtr<UMaterialInterface>(Path(TEXT("BodyMaterial")));
-	BodyScale = OptionalNumber(TEXT("BodyScale"), 1.f);
-	BodyYawOffsetDeg = OptionalNumber(TEXT("BodyYawOffsetDeg"), 0.f);
+	FoeBodyMesh = TSoftObjectPtr<USkeletalMesh>(Path(TEXT("FoeBodyMesh")));
+	FoeBodyMaterial = TSoftObjectPtr<UMaterialInterface>(Path(TEXT("FoeBodyMaterial")));
+	BodyScale = Number(TEXT("BodyScale"), 1.f);
+	BodyYawOffsetDeg = Number(TEXT("BodyYawOffsetDeg"), 0.f, -360.f);
 	LocomotionBlendSpace = TSoftObjectPtr<UBlendSpace>(Path(TEXT("LocomotionBlendSpace")));
 	CrouchIdle = TSoftObjectPtr<UAnimSequence>(Path(TEXT("CrouchIdle")));
 	CrouchWalk = TSoftObjectPtr<UAnimSequence>(Path(TEXT("CrouchWalk")));
-	CrouchPlayRate = Number(TEXT("CrouchPlayRate"), 0.f, true);
+	CrouchPlayRate = Number(TEXT("CrouchPlayRate"), 0.f, 0.f);
 	WalkStrideScale = Number(TEXT("WalkStrideScale"), 1.f);
 	RunStrideScale = Number(TEXT("RunStrideScale"), 1.f);
 	FootPlantSpeedCmS = Number(TEXT("FootPlantSpeedCmS"), 25.f);
 	RollDodge = TSoftObjectPtr<UAnimSequence>(Path(TEXT("RollDodge")));
-	RollPlayRate = OptionalNumber(TEXT("RollPlayRate"), 1.f);
-	RollTravelS = OptionalNumber(TEXT("RollTravelS"), 0.f);
+	RollPlayRate = Number(TEXT("RollPlayRate"), 1.f);
+	RollTravelS = Number(TEXT("RollTravelS"), 0.f, 0.f);
 	SwordGuard = TSoftObjectPtr<UAnimSequence>(Path(TEXT("SwordGuard")));
 	SwordCutA = TSoftObjectPtr<UAnimSequence>(Path(TEXT("SwordCutA")));
 	SwordCutB = TSoftObjectPtr<UAnimSequence>(Path(TEXT("SwordCutB")));
@@ -74,10 +94,10 @@ bool UZankaSettings::SelectBody(FName Name)
 	KatanaHandOffsetCm = FVector::ZeroVector;
 	KatanaHandRotation = FRotator::ZeroRotator;
 	SayaMouthCm = FVector(12, -17, 100);
-	GConfig->GetBool(Section, TEXT("bKatanaRightHand"), bKatanaRightHand, GGameIni);
-	GConfig->GetVector(Section, TEXT("KatanaHandOffsetCm"), KatanaHandOffsetCm, GGameIni);
-	GConfig->GetRotator(Section, TEXT("KatanaHandRotation"), KatanaHandRotation, GGameIni);
-	GConfig->GetVector(Section, TEXT("SayaMouthCm"), SayaMouthCm, GGameIni);
+	GConfig->GetBool(Section(TEXT("bKatanaRightHand")), TEXT("bKatanaRightHand"), bKatanaRightHand, GGameIni);
+	GConfig->GetVector(Section(TEXT("KatanaHandOffsetCm")), TEXT("KatanaHandOffsetCm"), KatanaHandOffsetCm, GGameIni);
+	GConfig->GetRotator(Section(TEXT("KatanaHandRotation")), TEXT("KatanaHandRotation"), KatanaHandRotation, GGameIni);
+	GConfig->GetVector(Section(TEXT("SayaMouthCm")), TEXT("SayaMouthCm"), SayaMouthCm, GGameIni);
 	return true;
 }
 

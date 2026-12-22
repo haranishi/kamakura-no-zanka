@@ -408,7 +408,7 @@ void AZankaMotionProbe::Finish(const FString& Error)
 	using namespace ZankaMotionTrial;
 	const TSharedRef<FJsonObject> Report = MakeShared<FJsonObject>();
 	Report->SetStringField(TEXT("label"), Label);
-	if (Rig) Report->SetStringField(TEXT("body"), Rig->IsManny() ? TEXT("manny") : TEXT("hero"));
+	Report->SetStringField(TEXT("body"), UZankaSettings::Get()->Body.ToString());
 	Report->SetNumberField(TEXT("hz"), Hz);
 	Report->SetNumberField(TEXT("frames"), Samples.Num());
 	Report->SetNumberField(TEXT("slide_limit_cm"), FZankaFootMetrics::SlideLimitCm);

@@ -6,6 +6,7 @@
 ue_py.sh か命令箱で流す。"""
 import json
 import os
+import runpy
 
 import unreal
 
@@ -14,6 +15,7 @@ mel = unreal.MaterialEditingLibrary
 atools = unreal.AssetToolsHelpers.get_asset_tools()
 _pp = os.path.join(unreal.Paths.project_dir(), '..', 'Evidence', 'params.json')
 P = json.load(open(_pp, encoding='utf-8')) if os.path.exists(_pp) else {}
+hit_flash = runpy.run_path(os.path.join(unreal.Paths.project_dir(), '..', 'Scripts/Editor/hit_flash.py'))['add']
 DIR = '/Game/Zanka/Characters/Manny'
 TEX = '/Game/Zanka/Textures/PH/rough_linen/T_rough_linen_'
 MP = unreal.MaterialProperty
@@ -63,7 +65,8 @@ def build_master():
     path = DIR + '/M_MannyCloth'
     if eal.does_asset_exist(path):
         if not P.get('force'):
-            return eal.load_asset(path), 'kept'
+            mat = eal.load_asset(path)
+            return mat, 'flash' if hit_flash(mat) else 'kept'
         mat = eal.load_asset(path)
         mel.delete_all_material_expressions(mat)
     else:
@@ -166,12 +169,6 @@ def build_master():
     push = op(mul, node(mat, unreal.MaterialExpressionVertexNormalWS), amount)
     if not mel.connect_material_property(push, '', MP.MP_WORLD_POSITION_OFFSET):
         raise RuntimeError('材質の出力へつなげない: ふくらみ')
-    # 当たりの合図: 遊びの側が Flash を 0→1→0 と動かして、体を一瞬光らせる。
-    glow = node(mat, unreal.MaterialExpressionMultiply)
-    link(color(mat, 'FlashColor', (1.0, 0.28, 0.10)), '', glow, 'A')
-    link(scalar(mat, 'Flash', 0.0), '', glow, 'B')
-    if not mel.connect_material_property(glow, '', MP.MP_EMISSIVE_COLOR):
-        raise RuntimeError('材質の出力へつなげない: 発光')
     for n, out, prop in ((col, '', MP.MP_BASE_COLOR), (rough, '', MP.MP_ROUGHNESS), (flat, '', MP.MP_NORMAL),
                          (tex['ARM'], 'R', MP.MP_AMBIENT_OCCLUSION), (scalar(mat, 'Specular', 0.25), '', MP.MP_SPECULAR)):
         if not mel.connect_material_property(n, out, prop):
@@ -180,6 +177,7 @@ def build_master():
     mel.layout_material_expressions(mat)
     mel.recompile_material(mat)
     eal.save_loaded_asset(mat, False)
+    hit_flash(mat)
     return mat, 'built'
 
 

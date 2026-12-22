@@ -2010,15 +2010,16 @@
       "attribution_required": false,
       "commercial_ok": true,
       "ai_generated": true,
-      "shipped": "unknown",
+      "shipped": true,
       "evidence": [
         "Unreal/provenance/characters_web_dist.json",
         "provenance/meshy-v19.json",
         "NOTICE.md",
-        "Unreal/Zanka/Content/Zanka/Data/story_prologue.json"
+        "Unreal/Zanka/Content/Zanka/Data/story_prologue.json",
+        "Unreal/Zanka/Config/DefaultGame.ini"
       ],
-      "status": "needs_review",
-      "notes": "Content 取込済・story_prologue.json の models に記載あるが序幕では字幕のみ。出荷有無を確定要。"
+      "status": "confirmed",
+      "notes": "標準の人型の骨へ付け直した体（outfit_soldier_on_manny）の元。形・質感・材質を、序幕と稽古場の敵に使う（2026-12-22）。元の骨つきの体（SK_soldier）は使っていない。"
     },
     {
       "id": "char_web_officer",
@@ -3395,6 +3396,52 @@
       ],
       "status": "needs_review",
       "notes": "Content は Git の外なので、公開リポジトリには入らない。使うのは体と骨格。付属の動きと材質は使っていない（体には自作の布の材質を入れる）。出荷前に、EULA の該当の条と表記を人が原文で確かめる。"
+    },
+    {
+      "id": "outfit_hero_on_manny",
+      "group": "人物3D（Web版由来・Meshy Pro 10/27）",
+      "ue_path": "/Game/Zanka/Characters/Outfit/hero",
+      "ue_content_patterns": [
+        "/Game/Zanka/Characters/Outfit/hero/*",
+        "/Game/Zanka/Characters/OutfitWork/hero/*"
+      ],
+      "source": "char_web_hero の形を標準の人型の関節へ合わせ、標準の人型（ue_mannequins）から骨の重みを写したもの",
+      "license": "形は元の体と同じ（Meshy Paid Plan）。骨と重みは Unreal Engine EULA（UE で作った製品の一部として配布できる）",
+      "attribution_required": true,
+      "commercial_ok": true,
+      "ai_generated": true,
+      "shipped": true,
+      "evidence": [
+        "tools/blender/outfit_fit.py",
+        "Unreal/Scripts/Editor/build_outfit.py",
+        "Unreal/Zanka/Config/DefaultGame.ini",
+        ".kiro/specs/unreal-night/design-outfit.md"
+      ],
+      "status": "needs_review",
+      "notes": "主人公の既定の体（SKM_hero_Manny）。UE の中だけで使う。OutfitWork の下は、途中の形と、手の扱いを比べた体で、出荷には入れない。要確認は ue_mannequins と同じ点（EULA の条と表記）で、そちらが済めば確定する。"
+    },
+    {
+      "id": "outfit_soldier_on_manny",
+      "group": "人物3D（Web版由来・Meshy Pro 10/27）",
+      "ue_path": "/Game/Zanka/Characters/Outfit/soldier",
+      "ue_content_patterns": [
+        "/Game/Zanka/Characters/Outfit/soldier/*",
+        "/Game/Zanka/Characters/OutfitWork/soldier/*"
+      ],
+      "source": "char_web_soldier の形を標準の人型の関節へ合わせ、標準の人型（ue_mannequins）から骨の重みを写したもの",
+      "license": "形は元の体と同じ（Meshy Paid Plan）。骨と重みは Unreal Engine EULA（UE で作った製品の一部として配布できる）",
+      "attribution_required": true,
+      "commercial_ok": true,
+      "ai_generated": true,
+      "shipped": true,
+      "evidence": [
+        "tools/blender/outfit_fit.py",
+        "Unreal/Scripts/Editor/build_outfit.py",
+        "Unreal/Zanka/Config/DefaultGame.ini",
+        ".kiro/specs/unreal-night/design-outfit.md"
+      ],
+      "status": "needs_review",
+      "notes": "敵の既定の体（SKM_soldier_Manny）。UE の中だけで使う。OutfitWork の下は、途中の形と、手の扱いを比べた体で、出荷には入れない。要確認は ue_mannequins と同じ点（EULA の条と表記）で、そちらが済めば確定する。"
     },
     {
       "id": "kit_SM_Fill_Mai",

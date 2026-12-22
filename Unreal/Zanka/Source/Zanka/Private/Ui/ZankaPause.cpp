@@ -4,6 +4,7 @@
 #include "Ui/ZankaWidgets.h"
 #include "ZankaCharacter.h"
 #include "ZankaArena.h"
+#include "ZankaCombatComponent.h"
 #include "ZankaPlayerController.h"
 #include "ZankaQuality.h"
 #include "ZankaSettings.h"
@@ -12,6 +13,7 @@
 #include "Engine/World.h"
 #include "GameFramework/PlayerController.h"
 #include "InputCoreTypes.h"
+#include "Kismet/GameplayStatics.h"
 #include "Widgets/Input/SCheckBox.h"
 #include "Widgets/Input/SSlider.h"
 #include "Widgets/SBoxPanel.h"
@@ -169,7 +171,8 @@ namespace ZankaWidgets
 		const bool bStory = World && World->GetMapName().EndsWith(TEXT("Kamakura_Escape"));
 		TSharedRef<SHorizontalBox> Buttons = SNew(SHorizontalBox);
 		Buttons->AddSlot().FillWidth(1.f).Padding(0.f, 0.f, 8.f, 0.f)[Resume];
-		if (bArena || (bStory && UZankaSettings::Get()->Body == TEXT("manny")))
+		const auto* Hero = Cast<AZankaCharacter>(UGameplayStatics::GetPlayerPawn(World, 0));
+		if (bArena || (bStory && Hero && Hero->Combat->Enabled()))
 		{
 			Buttons->AddSlot().FillWidth(1.f).Padding(8.f, 0.f)
 			[
