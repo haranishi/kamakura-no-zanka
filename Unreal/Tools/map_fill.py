@@ -1,28 +1,36 @@
-"""序幕の地物の形と位置。UE と Blender で共用する。座標は東・北・上の m。"""
+"""地物の形と位置。UE と Blender で共用する。座標は東・北・上の m。"""
 from array import array
 from collections import defaultdict
 import math
 from random import Random
+import struct
 import sys
 
 
-def elevation(folder, land):
+def heights(folder, land):
+    """地形の高さの生の値。行が東、列が北。"""
     samples = array("H", (folder / "height_r16.raw").read_bytes())
     if sys.byteorder != "little":
         samples.byteswap()
-    n, origin = land["size"], land["origin_m"]
-    if len(samples) != n*n or (land["column"], land["row"]) != ("north", "east"):
+    if len(samples) != land["size"]**2 or (land["column"], land["row"]) != ("north", "east"):
         raise ValueError("地形の格子が違う")
+    return samples
+
+
+def elevation(folder, land):
+    samples = heights(folder, land)
+    n, origin = land["size"], land["origin_m"]
+    de, dn = (land.get("spacing_"+k+"_m", land.get("spacing_m")) for k in ("east", "north"))
 
     def sample(east, north):
-        row, col = [min(n-1, max(0, (v-origin[key])/land["spacing_m"]))
-                    for v, key in ((east, "east"), (north, "north"))]
+        row = min(n-1, max(0, (east-origin["east"])/de))
+        col = min(n-1, max(0, (north-origin["north"])/dn))
         i, j = min(n-2, int(row)), min(n-2, int(col))
         u, v = row-i, col-j
         p = i*n+j
         raw = ((1-u)*((1-v)*samples[p]+v*samples[p+1]) +
                u*((1-v)*samples[p+n]+v*samples[p+n+1]))
-        return (raw-32768)/128 + origin["up"]
+        return (raw-32768)/128 + origin.get("up", 0.)
     return sample
 
 
@@ -51,7 +59,20 @@ def river_mesh(river):
 
 def crag_mesh(crag, ground):
     """四隅を結ぶ格子を地形へ落とし、傾いた地層の高さごとに露頭を切り出す。"""
-    a, b, c, d = crag["xy_m"]
+    polygon = crag["xy_m"]
+    if len(polygon) != 4:
+        # 峠の五角形は重心と各辺の中点を結び、輪郭に沿う四角形に分ける。
+        center = tuple(sum(axis)/len(polygon) for axis in zip(*polygon))
+        mids = [tuple((x+y)/2 for x,y in zip(p,q)) for p,q in zip(polygon, polygon[1:]+polygon[:1])]
+        verts, faces = [], []
+        for i, p in enumerate(polygon):
+            part = dict(crag, xy_m=[p, mids[i], center, mids[i-1]])
+            points, tris = crag_mesh(part, ground)
+            start = len(verts)
+            faces.extend(tuple(j+start for j in face) for face in tris)
+            verts.extend(points)
+        return verts, faces
+    a, b, c, d = polygon
     cell, step = crag["cell_m"], crag["step_m"]
     nx, ny = [max(1, round(math.dist(a, p)/cell)) for p in (b, d)]
     angle = math.radians(crag["grain_deg"])
@@ -97,7 +118,64 @@ def projection(point, a, b):
 
 
 def route_distance(point, route):
-    return min(projection(point, p, q)[0] for p,q in zip(route, route[1:]))
+    if len(route) == 1:
+        return math.dist(point[:2], route[0][:2])
+    return min((projection(point, p, q)[0] for p,q in zip(route, route[1:])), default=math.inf)
+
+
+class ViewArea:
+    SPAWN = 220.
+    ROAD = 30.
+
+    def __init__(self, scene):
+        self.route = scene.get("route") or []
+        self.cells = defaultdict(list)
+        if self.route:
+            return
+        s = next(s for s in scene["sites"] if s["id"] == "spawn")
+        self.spawn = s["east"], s["north"]
+        for road in scene.get("roads", []):
+            path = road["xyz_m"]
+            if len(path) == 1:
+                path = path*2
+            for a, b in zip(path, path[1:]):
+                for cell in self.cover(a, b, self.ROAD):
+                    self.cells[cell].append((a, b))
+
+    def cover(self, a, b, pad):
+        def axis(x, y):
+            return range(math.floor((min(x,y)-pad)/(2*self.ROAD)),
+                         math.floor((max(x,y)+pad)/(2*self.ROAD))+1)
+        for i in axis(a[0], b[0]):
+            for j in axis(a[1], b[1]):
+                yield i, j
+
+    def distance(self, point):
+        if self.route:
+            return route_distance(point, self.route)
+        cell = next(self.cover(point, point, 0))
+        road = min((projection(point, a, b)[0] for a,b in self.cells.get(cell, ())), default=math.inf)
+        return min(math.dist(point[:2], self.spawn), road if road <= self.ROAD else math.inf)
+
+    def near(self, point, limit=60.):
+        return self.distance(point) <= (limit if self.route else self.SPAWN)
+
+
+def river_models(scene, prologue):
+    return [("SM_Namerigawa" if prologue and i == 0 else "SM_River_"+str(i), river)
+            for i, river in enumerate(scene.get("rivers", []))]
+
+
+def works_for(scene):
+    works = scene.get("works") or {}
+    result = {k: works.get(k) or [] for k in ("rocks", "fences", "crags", "piers", "moorings")}
+    if (scene.get("atmosphere") or {}).get("sea") is None:
+        result.update(moorings=[], piers=[])
+    return result
+
+
+def night(scene):
+    return (scene.get("atmosphere") or {}).get("time", "dusk") in ("dusk", "night")
 
 
 def river_level(point, river):
@@ -163,7 +241,8 @@ def facility(f, roads):
                 "stairs": "SM_Fill_Stairs", "buddha": "SM_daibutsu"}[part]
     # 道が中心を貫くときは道の入口側を使う。正面が南なので奥行き軸の逆を道に向ける。
     dist, x, y, _, road = min(((*projection((e,n), p, q), r["id"])
-                               for r in roads for p,q in zip(r["xyz_m"], r["xyz_m"][1:])))
+                               for r in roads for p,q in zip(r["xyz_m"], r["xyz_m"][1:])),
+                              default=(math.inf, e, n, 0., None))
     if dist < .01:
         x, y = next(r for r in roads if r["id"] == road)["xyz_m"][0][:2]
     t = math.radians(bearing)
@@ -206,18 +285,21 @@ class Footprints:
     """既存の散布を撒き直さず、足元にある株だけを探すための索引。"""
     def __init__(self, scene):
         self.cells = defaultdict(list)
-        for f in scene["facilities"]:
+        for f in scene.get("facilities", []):
             if f["facility"] == "jochiji":
                 continue
             _, e, n, yaw, _ = facility(f, scene["roads"])
             t = math.radians(yaw)
             self.box(e, n, f["width_m"]/2, f["depth_m"]/2, math.cos(t), math.sin(t))
-        for pier in scene["works"]["piers"]:
+        piers = (scene.get("works") or {}).get("piers", [])
+        if "atmosphere" in scene and scene["atmosphere"].get("sea") is None:
+            piers = []
+        for pier in piers:
             a,b = pier["xy_m"]
             length = math.dist(a,b)
             self.box((a[0]+b[0])/2, (a[1]+b[1])/2, pier["width_m"]/2, length/2,
                      (b[1]-a[1])/length, (b[0]-a[0])/length)
-        for r in scene["rivers"]:
+        for r in scene.get("rivers", []):
             for a,b,w,v in zip(r["xy_m"], r["xy_m"][1:], r["width_m"], r["width_m"][1:]):
                 self.register((a[0]+b[0])/2, (a[1]+b[1])/2, (math.dist(a,b)+max(w,v))/2,
                               (a,b,w,v))
@@ -242,3 +324,27 @@ class Footprints:
                 if abs((e-x)*c-(n-y)*s) <= w+pad and abs((e-x)*s+(n-y)*c) <= d+pad:
                     return True
         return False
+
+
+def write_clearance(filename, regions, pad, bounds=None):
+    # 白い外周を保ち、長方形でも北が右・東が下の向きを変えない。
+    e, n, de, dn = -512., -512., .5, .5
+    if bounds:
+        e, n = bounds["west"], bounds["south"]
+        de, dn = (bounds["east"]-e)/2048, (bounds["north"]-n)/2048
+
+    def pixels(i, start, step):
+        lo, hi = (math.ceil((j*8-start)/step-.5) for j in (i, i+1))
+        return range(max(0, lo), min(2048, hi))
+
+    mask = bytearray([255])*(2048**2)
+    for i, j in regions.cells:
+        cols = pixels(j, n, dn)
+        for y in pixels(i, e, de):
+            for x in cols:
+                if regions.contains(e+(y+.5)*de, n+(x+.5)*dn, pad):
+                    mask[y*2048+x] = 0
+    rgb = bytearray(3*len(mask))
+    for i in range(3):
+        rgb[i::3] = mask
+    filename.write_bytes(struct.pack("<BBB9xHHBB", 0, 0, 2, 2048, 2048, 24, 32)+rgb)

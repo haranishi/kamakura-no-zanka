@@ -7,7 +7,7 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT/'Tools'))
-from map_life import CARD_STEP, DETAIL, PARTICLES, POSES, TAGS, geo, local, plan
+from map_life import CARD_STEP, PARTICLES, POSES, TAGS, geo, local, plan
 
 GEN = ROOT/'Generated/kamakura-escape'
 
@@ -28,7 +28,7 @@ class Layout(unittest.TestCase):
                          screens={'koya':dict(center=[1,-2,1.6],normal=[0,-1,0]),
                                   'machiya':dict(center=[1,-2,1.6],normal=[0,-1,0]),
                                   'machiya_b':dict(center=[-2,1,2],normal=[-1,0,0],bottom=-.6)})
-        for name in DETAIL:
+        for name in POSES:
             self.meta['poses'][name+'_Near'] = dict(height=1.2)
 
     def build(self, **kwargs):
@@ -87,6 +87,17 @@ class Layout(unittest.TestCase):
         self.assertIn(('people','Pack','nibakobi',62),groups)
         self.assertEqual(self.build()[0],groups)
 
+    def test_daytime_people_are_detailed_near_the_road(self):
+        self.rows['people'] = [point(e,group=str(e),type='villager_f',id=str(e),role='walker',variant=0,
+                                     moving=False,scale=1.) for e in (20,35)]
+        self.rows['crowds'] = [point(-12,group='crowd',radius_m=1,count=4)]
+        self.assertFalse([k for k in self.build()[0] if k[1].endswith('_Near')])
+        self.scene['atmosphere'] = dict(time='morning')
+        groups,_,c = self.build()
+        self.assertEqual({k[1]:k[3] for k in groups if k[0]=='people'},{'Talk_Near':75,'Talk':62})
+        self.assertTrue(all(k[1].endswith('_Near') for k in groups if k[0]=='crowds'))
+        self.assertEqual(c['crowds']['detailed'],4)
+
     def test_birds(self):
         self.rows['kites'] = [point(45,radius_m=32,count=1,flight_up_m=55,size_m=2.4)]
         self.rows['crows'] = [point(85,count=4,flight_up_m=35,size_m=1.3)]
@@ -119,6 +130,23 @@ class Layout(unittest.TestCase):
                 self.build(drift_density=v)
             with self.assertRaises(ValueError):
                 self.build(density=v)
+
+    def test_daytime_leaves_are_fewer_and_lit(self):
+        self.rows['drift'].append(point(0,width_m=32,height_m=12,bottom_m=-2.5,leaf=1000,petal=0,firefly=0))
+        self.scene['atmosphere'] = dict(time='noon')
+        groups,_,c = self.build()
+        self.assertEqual(c['drift']['leaf'],90)
+        self.assertIn(('drift','Cards_128','DriftDay',56),groups)
+        self.scene['atmosphere'] = dict(time='dusk')
+        groups,_,c = self.build()
+        self.assertEqual(c['drift']['leaf'],300)
+        self.assertIn(('drift','Cards_384','Drift',56),groups)
+
+    def test_daytime_sparrows_are_life_sized_and_lit(self):
+        self.rows['flocks'] = [point(1,count=1,size_m=.5)]
+        self.assertEqual(self.build()[0]['flocks','Sparrow','Sparrow',53][0][4],(1.,)*3)
+        self.scene['atmosphere'] = dict(time='noon')
+        self.assertEqual(self.build()[0]['flocks','Sparrow','SparrowDay',53][0][4],(.55,)*3)
 
     @unittest.skipUnless((GEN/'scene.json').is_file(),'序幕データなし')
     def test_escape(self):

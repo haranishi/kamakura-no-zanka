@@ -10,6 +10,6 @@ public class Zanka : ModuleRules
 		PublicDependencyModuleNames.AddRange(new string[] {
 			"Core", "CoreUObject", "Engine", "InputCore", "EnhancedInput", "UMG", "Slate", "SlateCore"
 		});
-		PrivateDependencyModuleNames.AddRange(new string[] { "AnimGraphRuntime", "Json", "JsonUtilities", "PhysicsCore" });
+		PrivateDependencyModuleNames.AddRange(new string[] { "AnimGraphRuntime", "Json", "JsonUtilities", "Landscape", "PhysicsCore" });
 	}
 }

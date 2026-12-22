@@ -14,6 +14,8 @@ steps="${steps:A}"
 [[ -r "$steps" ]] || { print -u2 "手順のファイルが読めません: $steps"; exit 2; }
 source "${0:A:h}/_lock.sh"; zk_lock "ue_batch.sh $name" || exit 5
 zk_assert_no_editor || exit 3
+# 途中で落ちても・止めても値を空に戻す。残すと、次に値を渡さずに流したスクリプトが前の地図を編集する。
+trap 'print -r -- "{}" > "$ZK_EVIDENCE/params.json"; zk_unlock' EXIT
 safe="${name//[^A-Za-z0-9_.-]/_}"
 out="$ZK_EVIDENCE/tests/ue_batch_${safe}.json"
 log="$ZK_EVIDENCE/tests/ue_batch_${safe}.log"
@@ -51,7 +53,7 @@ for i, step in enumerate(steps):
     if not row["ok"]:
         ok = False
         break
-write_params({})  # 残すと、次に値を渡さずに流したスクリプトが前の地図を編集する
+write_params({})
 open(r"$out", "w", encoding="utf-8").write(json.dumps({"ok": ok, "steps": results}, ensure_ascii=False, indent=1))
 unreal.log("ZANKA_BATCH_DONE ok=%d" % int(ok))
 EOF

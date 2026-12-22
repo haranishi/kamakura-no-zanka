@@ -9,11 +9,23 @@
 //   zanka.look <dx> <dy> <フレーム数>   マウスの動き（カウント）をフレームごとに流す
 //   zanka.where            主人公の位置・速さ・向き・しゃがみを ZANKA_WHERE として記録する
 //   zanka.cam <ピッチ度> [ヨー度]   カメラの向きを直接置く（試験用。ピッチは 0 が水平、負が見下ろし。横から動きを見るときに使う）
+//   zanka.goto <X> <Y> [ヨー度]   主人公を、その場所の地形の上へ置く（cm。X が北・Y が東。ヨーは北が 0・東が 90 で、視点もその向きにする）
+//   zanka.sky <名前=値> …   光と空気をその場で変える（値はレベルに残らない。決まった値は map_looks.py へ書く）。
+//     sun・fill・sky＝光の強さ、fog＝霧の濃さ、fall＝霧の高さによる減り、start＝霧が始まる距離 cm、ev＝露出、sat・con＝彩度と明暗の差、white＝白の基準の色温度
+//   zanka.view <X> <Y> <Z> <ピッチ度> <ヨー度> <横の視野角度>   主人公と関係なく、カメラだけを置く。引数なしで主人公の後ろへ戻す
 #include "Zanka.h"
 #include "ZankaCharacter.h"
 #include "ZankaSettings.h"
 #include "ZankaSkeleton.h"
 #include "ZankaUi.h"
+#include "ZankaWalkBot.h"
+#include "Camera/CameraActor.h"
+#include "Camera/CameraComponent.h"
+#include "Camera/PlayerCameraManager.h"
+#include "Components/DirectionalLightComponent.h"
+#include "Components/ExponentialHeightFogComponent.h"
+#include "Components/SkyLightComponent.h"
+#include "Engine/PostProcessVolume.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "GameFramework/PlayerController.h"
 #include "InputKeyEventArgs.h"
@@ -26,8 +38,10 @@
 #include "Containers/Ticker.h"
 #include "Engine/GameInstance.h"
 #include "Engine/World.h"
+#include "EngineUtils.h"
 #include "HAL/IConsoleManager.h"
 #include "Misc/Paths.h"
+#include "UObject/UObjectIterator.h"
 #include "UnrealClient.h"
 
 static UZankaUi* UiOf(UWorld* World)
@@ -217,6 +231,89 @@ static FAutoConsoleCommandWithWorldAndArgs ZankaWhere(TEXT("zanka.where"), TEXT(
 	FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>&, UWorld* World) { LogWhere(World); }));
 
 #if !UE_BUILD_SHIPPING
+static FAutoConsoleCommandWithWorldAndArgs ZankaGoto(TEXT("zanka.goto"), TEXT("<x> <y> [yawDeg] put the hero on the ground there (tests)"),
+	FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
+	{
+		APlayerController* PC = FirstController(World);
+		auto* Hero = PC ? Cast<AZankaCharacter>(PC->GetPawn()) : nullptr;
+		if (!Hero || Args.Num() < 2) return;
+		if (!AZankaWalkBot::PutOnGround(*Hero, FVector2D(FCString::Atod(*Args[0]), FCString::Atod(*Args[1]))))
+		{
+			UE_LOG(LogZanka, Warning, TEXT("zanka.goto: そこに地形がありません"));
+			return;
+		}
+		if (Args.Num() > 2)
+		{
+			const FRotator Facing(0., FCString::Atod(*Args[2]), 0.);
+			Hero->SetActorRotation(Facing, ETeleportType::TeleportPhysics);
+			PC->SetControlRotation(FRotator(-10., Facing.Yaw, 0.));
+		}
+		if (PC->PlayerCameraManager) PC->PlayerCameraManager->SetGameCameraCutThisFrame();
+		LogWhere(World);
+	}));
+
+static FAutoConsoleCommandWithWorldAndArgs ZankaView(TEXT("zanka.view"), TEXT("[x y z pitchDeg yawDeg fovDeg] place a free camera, or return to the hero (tests)"),
+	FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
+	{
+		APlayerController* PC = FirstController(World);
+		if (!PC) return;
+		const FName Tag(TEXT("Zanka:view"));
+		for (TActorIterator<ACameraActor> It(World); It; ++It) if (It->ActorHasTag(Tag)) It->Destroy();
+		if (Args.Num() < 6)
+		{
+			PC->SetViewTarget(PC->GetPawn());
+			return;
+		}
+		double V[6];
+		for (int32 I = 0; I < 6; ++I) V[I] = FCString::Atod(*Args[I]);
+		auto* Camera = World->SpawnActor<ACameraActor>(FVector(V[0], V[1], V[2]), FRotator(V[3], V[4], 0.));
+		if (!Camera) return;
+		Camera->Tags.Add(Tag);
+		Camera->GetCameraComponent()->SetFieldOfView(V[5]);
+		Camera->GetCameraComponent()->bConstrainAspectRatio = false;
+		PC->SetViewTarget(Camera);
+	}));
+
+static FAutoConsoleCommandWithWorldAndArgs ZankaSky(TEXT("zanka.sky"), TEXT("<name=value> ... change light, fog and exposure for this session (tests)"),
+	FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
+	{
+		if (!World) return;
+		TMap<FString, float> Values;
+		for (const FString& Arg : Args)
+		{
+			FString Key, Value;
+			float Number = 0.f;
+			if (Arg.Split(TEXT("="), &Key, &Value) && LexTryParseString(Number, *Value)) Values.Add(Key.ToLower(), Number);
+			else UE_LOG(LogZanka, Warning, TEXT("zanka.sky: 読めない値 %s"), *Arg);
+		}
+		const auto With = [&Values](const TCHAR* Key, TFunctionRef<void(float)> Set) { if (const float* Value = Values.Find(Key)) Set(*Value); };
+		for (TObjectIterator<UDirectionalLightComponent> It; It; ++It)
+		{
+			if (It->GetWorld() == World) With(It->IsUsedAsAtmosphereSunLight() ? TEXT("sun") : TEXT("fill"), [&It](float V) { It->SetIntensity(V); });
+		}
+		for (TObjectIterator<USkyLightComponent> It; It; ++It)
+		{
+			if (It->GetWorld() == World) With(TEXT("sky"), [&It](float V) { It->SetIntensity(V); });
+		}
+		for (TObjectIterator<UExponentialHeightFogComponent> It; It; ++It)
+		{
+			if (It->GetWorld() != World) continue;
+			With(TEXT("fog"), [&It](float V) { It->SetFogDensity(V); });
+			With(TEXT("fall"), [&It](float V) { It->SetFogHeightFalloff(V); });
+			With(TEXT("start"), [&It](float V) { It->SetStartDistance(V); });
+		}
+		for (TActorIterator<APostProcessVolume> It(World); It; ++It)
+		{
+			if (!It->bUnbound) continue;
+			FPostProcessSettings& Post = It->Settings;
+			With(TEXT("ev"), [&Post](float V) { Post.bOverride_AutoExposureBias = true; Post.AutoExposureBias = V; });
+			With(TEXT("sat"), [&Post](float V) { Post.bOverride_ColorSaturation = true; Post.ColorSaturation = FVector4(1., 1., 1., V); });
+			With(TEXT("con"), [&Post](float V) { Post.bOverride_ColorContrast = true; Post.ColorContrast = FVector4(1., 1., 1., V); });
+			With(TEXT("white"), [&Post](float V) { Post.bOverride_WhiteTemp = true; Post.WhiteTemp = V; });
+		}
+		UE_LOG(LogZanka, Display, TEXT("ZANKA_SKY %s"), *FString::Join(Args, TEXT(" ")));
+	}));
+
 static FAutoConsoleCommandWithWorldAndArgs ZankaChangeBody(TEXT("zanka.body"), TEXT("<ronin|manny|hero> 主人公の体と動きの組を一時的に切り替える"),
 	FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
 	{

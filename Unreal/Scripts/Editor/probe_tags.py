@@ -1,6 +1,13 @@
 """開いている地図の物を、Zanka: の印ごとに数える（読み取りのみ）。"""
 import collections
+from pathlib import Path
+import runpy
 import unreal
+
+ROOT = Path(unreal.Paths.project_dir()).resolve().parent
+MAP = runpy.run_path(str(ROOT / 'Scripts/Editor/zk_map.py'))['Map'](ROOT)
+if MAP.selected or 'level' in MAP.params:
+    MAP.open_level(level=MAP.params.get('level'))
 
 actors = collections.Counter()
 instances = collections.Counter()

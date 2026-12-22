@@ -8,6 +8,43 @@ import { shorePropShape } from '../../dist/valley/kamakura-shore-props.js';
 import { HARBOR, prepareHarbor, harborMotion } from '../../dist/valley/kamakura-harbor.js';
 import { heading } from './placement.mjs';
 
+// 元の決まりは、床の高さを「道と川が交わる点」の水位から決める。流れの急な所では、床の上流側の角が水に沈む。
+// 床の下でいちばん高い水位から決め直し、岸への取り付けも同じ傾きの上限で引き直す。
+export function liftDecks(sites, rivers, terrain) {
+  const { bankClearance, thickness, sample, rampDeg, rampMax } = BRIDGES;
+  const steps = rivers.flatMap(r => r.xy_m.slice(1).map((b, i) => ({ a: r.xy_m[i], b,
+    width: [r.width_m[i], r.width_m[i+1]], level: [r.water_elev_m[i], r.water_elev_m[i+1]] })));
+  const waterAt = (x, z) => Math.max(...steps.map(({ a, b, width, level }) => {
+    const e = b[0] - a[0], n = b[1] - a[1];
+    const t = Math.max(0, Math.min(1, ((x - a[0]) * e + (-z - a[1]) * n) / (e*e + n*n)));
+    const mix = ([p, q]) => p + (q - p) * t;
+    return Math.hypot(x - a[0] - e*t, -z - a[1] - n*t) <= mix(width) / 2 ? mix(level) * (terrain.vscale ?? 1) : -Infinity;
+  }));
+  for (const s of sites) {
+    const spot = (u, v = 0) => [s.x + s.ux*u - s.uz*v, s.z + s.uz*u + s.ux*v];
+    let deck = s.deck;
+    for (let u = s.start; u <= s.end; u += sample) for (const v of [-s.width / 2, 0, s.width / 2]) {
+      const water = waterAt(...spot(u, v));
+      if (water > terrain.heightAt(...spot(u, v))) deck = Math.max(deck, water + bankClearance + thickness);
+    }
+    if (deck === s.deck) continue;
+    const land = (bank, sign) => {
+      for (let run = sample; run <= rampMax; run += sample) {
+        const u = bank + sign * run, y = terrain.heightAt(...spot(u));
+        if (Math.abs(deck - y) / run <= Math.tan(rampDeg * Math.PI / 180)) return [u, y];
+      }
+      throw Error(`${s.road}: no gentle approach for the raised deck`);
+    };
+    const [start, startY] = land(s.left, -1), [end, endY] = land(s.right, 1);
+    Object.assign(s, { deck, start, startY, end, endY });
+    for (const p of s.piers) p.top = deckHeight(s, p.u) - thickness;
+    const edge = s.width / 2 + BRIDGES.railWidth, corners = [start, end].flatMap(u => [-edge, edge].map(v => spot(u, v)));
+    Object.assign(s, { minX: Math.min(...corners.map(c => c[0])), maxX: Math.max(...corners.map(c => c[0])),
+      minZ: Math.min(...corners.map(c => c[1])), maxZ: Math.max(...corners.map(c => c[1])) });
+  }
+  return sites;
+}
+
 function bridge(s, { at, xyz }) {
   const length = s.end - s.start, yaw = heading(s.ux, s.uz);
   const point = (u, v = 0, lift = 0) => ({ x: s.x + s.ux*u - s.uz*v, z: s.z + s.uz*u + s.ux*v,

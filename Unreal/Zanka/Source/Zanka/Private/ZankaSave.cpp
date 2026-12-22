@@ -4,8 +4,10 @@
 #include "Dom/JsonObject.h"
 #include "Dom/JsonValue.h"
 #include "HAL/FileManager.h"
+#include "Misc/CommandLine.h"
 #include "Misc/DateTime.h"
 #include "Misc/FileHelper.h"
+#include "Misc/Parse.h"
 #include "Misc/Paths.h"
 #include "Serialization/JsonReader.h"
 #include "Serialization/JsonSerializer.h"
@@ -17,7 +19,10 @@ constexpr int32 Version = 1;
 
 static FString Path()
 {
-	return FPaths::ProjectSavedDir() / TEXT("SaveGames/zanka_prologue.json");
+	// 試験は -ZankaSave=<名前> で別の記録を使う。遊んでいる人の記録を消さない。
+	FString Name = TEXT("zanka_prologue");
+	FParse::Value(FCommandLine::Get(), TEXT("ZankaSave="), Name);
+	return FPaths::ProjectSavedDir() / TEXT("SaveGames") / FPaths::MakeValidFileName(Name) + TEXT(".json");
 }
 
 static bool Number(const TSharedPtr<FJsonValue>& V, double& Out)

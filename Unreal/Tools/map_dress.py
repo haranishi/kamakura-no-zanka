@@ -1,4 +1,4 @@
-"""序幕の第2段。Blender と UE が同じ座標・足元・経路距離を使う。長さは m。"""
+"""Blender と UE が同じ座標・足元・経路距離を使う。長さは m。"""
 from collections import defaultdict
 from math import atan, atan2, ceil, cos, degrees, dist, hypot, radians, sin, sqrt, tau
 from random import Random
@@ -10,6 +10,37 @@ STAGES = ("bridges", "pines", "torii", "berms", "tufts", "pavers", "lanterns", "
           "wet_banks", "rocks", "foam", "fields")
 FENCE_HEIGHT = {"bamboo": 1.2, "board": 1.5, "log": 1.}
 FLOWERS = ("susuki", "kikyo", "ominaeshi", "yamayuri", "hamahirugao")
+FIELD_MODELS = {"yoshi": "susuki", "utsugi": "shrub_01"}
+
+
+def layers(scene):
+    raw = scene.get("dressing") or {}
+    dress = {k: raw.get(k) or [] for k in STAGES+("lanes",)}
+    if (scene.get("atmosphere") or {}).get("sea") is None:
+        dress.update(shore=[], beach_boats=[])
+    return dress
+
+
+def terrain_names(dress):
+    names = ["SM_Dress_Bridge"+str(i) for i in range(len(dress["bridges"]))]
+    for stage, key in (("berms", "Berms"), ("wet_banks", "Banks")):
+        if dress[stage]:
+            names.append("SM_Dress_"+key)
+    return names
+
+
+def near_view(points, view):
+    if view.route:
+        return near_route(points, view.route)
+    if any(view.near(p) for p in points):
+        return True
+    for a, b in zip(points, points[1:]):
+        if projection(view.spawn, a, b)[0] <= view.SPAWN:
+            return True
+        for cell in view.cover(a, b, 0):
+            if any(near_route((a, b), road, view.ROAD) for road in view.cells.get(cell, ())):
+                return True
+    return False
 
 
 def xyz(r):
@@ -136,12 +167,20 @@ def bank_surface(rows, ground):
     for row in rows:
         a,b = row["xyz_m"]
         m,n = outward(row,a),outward(row,b)
+        # 急な内曲がりでは両端の法線が交わる手前で止め、護岸の折り返しを防ぐ。
+        width = row["width_m"]
+        turn = m[0]*n[1]-m[1]*n[0]
+        if turn:
+            for x,y in (m,n):
+                reach = ((b[0]-a[0])*y-(b[1]-a[1])*x)/turn
+                if 0 < reach <= width:
+                    width = .95*reach
         steps = ceil(dist(a[:2],b[:2])/.32)
         for i in range(steps+1):
             e,north,_ = mix(a,b,i/steps)
             x,y = mix(m,n,i/steps)
             for j in range(6):
-                offset = row["width_m"]*j/5
+                offset = width*j/5
                 u,v = e+x*offset,north+y*offset
                 # 帯の陸側はわずかに潜らせる。
                 z = ground(u,v)+(.022 if j < 5 else -.018)
@@ -153,7 +192,7 @@ def bank_surface(rows, ground):
     return points, faces, ["wet"]*len(faces)
 
 
-def field_points(row, blocked):
+def field_points(row, blocked, *, skip_full=False):
     """書き出しは株ごとの座標を持たない。10 m セルと群れの半径内で株を復元。"""
     ix, iz = row["cell"]
     rng = Random(f'{row["seed"]}/{ix}/{iz}/{row["kind"]}')
@@ -175,6 +214,8 @@ def field_points(row, blocked):
             x,y = e,n
             if blocked(x,y):
                 if not chosen:
+                    if skip_full:
+                        return
                     raise ValueError("草花の区画に空きがない")
                 x,y = chosen[-1]
         chosen.append((x,y))
@@ -202,7 +243,7 @@ class Clearance(Footprints):
     def __init__(self, dress):
         self.cells = defaultdict(list)
         for key in ("bridges", "berms", "fences", "lanes", "wet_banks"):
-            for row in dress[key]:
+            for row in dress.get(key, ()):
                 path = row["deck_m"] if key == "bridges" else row["xyz_m"]
                 for a,b in zip(path,path[1:]):
                     w = row["depth_m"] if key == "fences" else row["width_m"]
@@ -212,16 +253,16 @@ class Clearance(Footprints):
                         offset = sign*w/2/dist(a[:2],b[:2])
                         e,n = e+(a[1]-b[1])*offset,n+(b[0]-a[0])*offset
                     self.rectangle(e,n,w,dist(a[:2],b[:2]),span(a,b)[1])
-        for row in dress["torii"]:
+        for row in dress.get("torii", ()):
             for e,n,_ in row["posts_m"]:
                 radius = row["post_radius_m"]*1.35
                 self.box(e,n,radius,radius,1.,0.)
         for key in ("pavers", "gardens", "tents", "beach_boats", "shore", "rocks"):
-            for row in dress[key]:
-                pos = shore_point(row,dress["bridges"]) if key=="shore" else xyz(row)[:2]
+            for row in dress.get(key, ()):
+                pos = shore_point(row,dress.get("bridges", ())) if key=="shore" else xyz(row)[:2]
                 self.rectangle(*pos,row["width_m"],row.get("depth_m",row["width_m"]),row["bearing"])
         for key, radius in (("lanterns",.4),("gorinto",.3),("jizo",.25),("yards",.61),("pines",.36),("banners",.1)):
-            for row in dress[key]:
+            for row in dress.get(key, ()):
                 r = radius*row.get("scale",1.)
                 self.box(*xyz(row)[:2],r,r,1.,0.)
 
@@ -232,32 +273,35 @@ class Clearance(Footprints):
 
 def planting(scene, kit):
     """通路の判定は新規の草花の抽選にだけ使う。除去範囲は株の根元に限る。"""
-    dress = scene["dressing"]
+    dress = layers(scene)
     cut = Clearance(dress)
     roads = Footprints(scene)
     sizes = {m["source_type"]:m["dimensions_m"] for m in kit["models"]}
-    for h in scene["houses"]:
+    for h in scene.get("houses", []):
         w,d,_ = sizes[h["house_type"]]
         a = radians(h["bearing"])
         roads.box(h["east"],h["north"],w*h["scale"]["east"]/2,d*h["scale"]["north"]/2,cos(a),sin(a))
     # 第1段の除去対象から外れている浄智寺も、新しく植える株は避ける。
-    for f in scene["facilities"]:
+    for f in scene.get("facilities", []):
         if f["facility"] == "jochiji":
             a = radians(f["bearing"])
             roads.box(f["east"],f["north"],f["width_m"]/2,f["depth_m"]/2,cos(a),sin(a))
-    for path in scene["roads"]:
+    for path in scene.get("roads", []):
         width = path["width_m"]
         for a,b in zip(path["xyz_m"],path["xyz_m"][1:]):
             e,n = mix(a,b,.5)[:2]
             roads.register(e,n,(dist(a[:2],b[:2])+width)/2,(a,b,width,width))
-    for a,b in zip(scene["route"],scene["route"][1:]):
+    route = scene.get("route") or []
+    for a,b in zip(route,route[1:]):
         e,n = mix(a,b,.5)[:2]
         roads.register(e,n,(dist(a[:2],b[:2])+max(a[3],b[3]))/2,(a,b,a[3],b[3]))
 
     def blocked(x,y):
         return cut.contains(x,y) or roads.contains(x,y)
 
-    groups = [(r["kind"],list(field_points(r,blocked))) for r in dress["fields"]]
+    # 植え替えても、株の位置を決める種は元の花のまま。
+    groups = [(FIELD_MODELS.get(r["kind"], r["kind"]), list(field_points(r,blocked,skip_full=not route)))
+              for r in dress["fields"]]
     for _,plants in groups:
         for x,y,_,_ in plants:
             cut.box(x,y,.09,.09,1.,0.)

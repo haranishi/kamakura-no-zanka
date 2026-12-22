@@ -4,24 +4,25 @@ import_split {"split":["rock_moss_set_01","rock_moss_set_02","shrub_01","shrub_0
 import json
 import math
 from pathlib import Path
+import runpy
 import zlib
 
 import unreal
 
 ROOT = Path(unreal.Paths.project_dir()).resolve().parent
-variants = json.loads((ROOT/'Evidence/scatter_clutter.json').read_text(encoding='utf-8'))['variants']
+zk = runpy.run_path(str(ROOT/'Scripts/Editor/zk_map.py'))
+MAP = zk['Map'](ROOT)
+variants = json.loads(MAP.scatter_file('clutter').read_text(encoding='utf-8'))['variants']
 TAG = 'Zanka:clutter'
 PH = '/Game/Zanka/Meshes/PH/'
 eal = unreal.EditorAssetLibrary
 eas = unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
 sms = unreal.get_editor_subsystem(unreal.StaticMeshEditorSubsystem)
-world = unreal.EditorLevelLibrary.get_editor_world()
-if world.get_path_name().split('.')[0] != '/Game/Zanka/Maps/Kamakura_Escape':
-    raise RuntimeError('Kamakura_Escape を開いてから実行する')
-land = next(a for a in eas.get_all_level_actors() if a.get_actor_label() == 'Landscape_Kamakura')
+world = MAP.placement_level()
+land = MAP.landscape()
 for prefixes, limit in [(('',), 2500), (('boulder_', 'rock_moss_'), 1200),
                         (('dead_tree_',), 40), (('shrub_', 'fir_'), 500)]:
-    if not 0 < sum(len(v) for k,v in variants.items() if k.startswith(prefixes)) <= limit:
+    if not int(MAP.prologue) <= sum(len(v) for k,v in variants.items() if k.startswith(prefixes)) <= limit:
         raise ValueError(prefixes)
 
 
@@ -33,6 +34,8 @@ def prepare(path):
     mesh = eal.load_asset(path)
     if not isinstance(mesh, unreal.StaticMesh):
         raise RuntimeError(path)
+    if not MAP.prologue:
+        return mesh
     changed = False
     # 苗木の枯れ枝スロットには専用画像が無い。枝の MI を共用し、葉の MI は保つ。
     if mesh.get_name().startswith('SM_fir_sapling_medium'):
@@ -58,7 +61,7 @@ def prepare(path):
 
 
 def height(x, y):
-    h = unreal.ZankaLandscapeBuilder.sample_height_cm(land, x, y)
+    h = zk['sample_height_cm'](land, x, y)
     if h is None:
         raise ValueError((x,y))
     return h
@@ -94,6 +97,9 @@ def transform(key, bounds, x, y, yaw, length, sink):
 paths = set()
 for key in variants:
     mid, letter = key.split(':')
+    if not MAP.prologue:
+        paths.add(mesh_path(mid, letter))
+        continue
     paths.add(mesh_path(mid, 'whole'))
     if letter != 'whole':
         paths.update(p.split('.')[0] for p in eal.list_assets(PH+mid+'_split', recursive=False, include_folder=False)
@@ -110,7 +116,7 @@ created, placed = [], {}
 try:
     for key, (mesh, transforms) in batches.items():
         actor = unreal.ZankaSceneTools.spawn_instanced_mesh_actor(
-            world, mesh, transforms, 'Clutter_'+key.replace(':','_'), TAG, 9000., True)
+            world, mesh, transforms, 'Clutter_'+key.replace(':','_'), TAG, 9000.*MAP.cull_scale, True)
         if not actor:
             raise RuntimeError(key)
         created.append(actor)
@@ -127,4 +133,6 @@ except Exception:
 for actor in old:
     if not eas.destroy_actor(actor):
         raise RuntimeError('旧散布を削除できない ' + actor.get_actor_label())
+if not MAP.prologue and not unreal.get_editor_subsystem(unreal.LevelEditorSubsystem).save_current_level():
+    raise RuntimeError('足元の配置を保存できません')
 RESULT = dict(placed=placed, total=sum(placed.values()), nanite_area=len(meshes), replaced=len(old))

@@ -1,4 +1,4 @@
-"""序幕を開いて import_dress.py の後に実行。preview=true は資産・地図を変更しない。"""
+"""import_dress.py の後に実行。preview=true は資産・地図を変更しない。"""
 from collections import Counter, defaultdict
 from functools import lru_cache
 import hashlib
@@ -13,7 +13,9 @@ import zlib
 import unreal as u
 
 ROOT = Path(u.Paths.project_dir()).resolve().parent
-GEN = ROOT/'Generated/kamakura-escape'
+zk = runpy.run_path(str(ROOT/'Scripts/Editor/zk_map.py'))
+MAP = zk['Map'](ROOT)
+GEN = MAP.generated
 BASE = '/Game/Zanka/'
 PH = BASE+'Meshes/PH/'
 MESH = BASE+'Meshes/Dress/SM_Dress_'
@@ -23,29 +25,42 @@ E = u.EditorAssetLibrary
 actors = u.get_editor_subsystem(u.EditorActorSubsystem)
 levels = u.get_editor_subsystem(u.LevelEditorSubsystem)
 sme = u.get_editor_subsystem(u.StaticMeshEditorSubsystem)
-world = u.get_editor_subsystem(u.UnrealEditorSubsystem).get_editor_world()
-if world.get_path_name().split('.')[0] != BASE+'Maps/Kamakura_Escape':
-    raise RuntimeError('序幕だけに配置できる')
-land, = [a for a in actors.get_all_level_actors() if a.get_actor_label()=='Landscape_Kamakura']
-params = json.loads((ROOT/'Evidence/params.json').read_text())
-data = (GEN/'scene.json').read_bytes()
-scene = json.loads(data)
-dress = scene['dressing']
-catalog = json.loads((ROOT/'Assets/Procedural/Dress/models.json').read_text())
-if catalog['scene'] != hashlib.sha256(data).hexdigest():
-    raise RuntimeError('FBX と地図が違う')
-models = {m['name']:m for m in catalog['models']}
+world = MAP.placement_level()
+land = MAP.landscape()
+params = MAP.params
+scene = MAP.scene()
 sys.path.insert(0,str(ROOT/'Tools'))
 try:
     import map_fill as geo
     D = SimpleNamespace(**runpy.run_path(str(ROOT/'Tools/map_dress.py')))
 finally:
     sys.path.pop(0)
+view = geo.ViewArea(scene)
+layers = D.layers(scene)
+stages = set(D.STAGES) | {'clearance'}
+selected = set(params.get('stages', stages))
+if not selected or not selected <= stages:
+    raise ValueError(sorted(selected))
+dress = {key: rows if key in selected else [] for key,rows in layers.items()}
+models = {}
+terrain = set(D.terrain_names(layers))
+if MAP.prologue or any(dress[k] for k in set(D.STAGES)-{'bridges','berms','wet_banks'}):
+    catalog = json.loads((ROOT/'Assets/Procedural/Dress/models.json').read_text())
+    source = ROOT/'Generated'/zk['PROLOGUE']/'scene.json'
+    if catalog['scene'] != hashlib.sha256(source.read_bytes()).hexdigest():
+        raise RuntimeError('共通の小物と序幕の書き出しが違う')
+    models = {m['name']:m for m in catalog['models']}
+if not MAP.prologue and D.terrain_names(dress):
+    local = json.loads((MAP.procedural()/'models.json').read_text())
+    if {m['name'] for m in local['models']} != terrain:
+        raise RuntimeError('地図ごとの橋・路肩・護岸が違う')
+    models.update({m['name']:m for m in local['models']})
 raw_height = geo.elevation(GEN,scene['world']['landscape'])
 groups = defaultdict(list)
+blocking_meshes = {}
 records = Counter()
 kit = json.loads((ROOT/'Assets/Authored/kit/kit_manifest.json').read_text())
-plants,clearance = D.planting(scene,kit)
+plants,clearance = D.planting(scene,kit) if selected & {'fields','clearance'} else ([],None)
 counts = {}
 
 
@@ -58,7 +73,7 @@ def load(path):
 
 
 def height(e,n):
-    h = u.ZankaLandscapeBuilder.sample_height_cm(land,n*100,e*100)
+    h = zk['sample_height_cm'](land,n*100,e*100)
     if h is None:
         return raw_height(e,n)
     return h/100.
@@ -69,12 +84,16 @@ def cm(e,n,z):
 
 
 def near(*points):
-    return D.near_route(points,scene['route'])
+    return D.near_view(points,view)
 
 
 def put(stage, name, pos, yaw, scale=(1.,1.,1.), pitch=0., roll=0., block=False,
         material='', slot='', units=1):
+    if stage not in selected:
+        return
     path = name if name.startswith('/') else MESH+name
+    if 'SM_Dress_'+name in terrain:
+        path = MAP.meshes('Dress')+'SM_Dress_'+name
     mesh = load(path)
     if not mesh.get_editor_property('nanite_settings').enabled:
         raise RuntimeError('Nanite 未設定 '+path)
@@ -102,9 +121,10 @@ def avenue():
         e,n,z = D.grounded(r,height)
         put('pines',pine,(e,n,z-.07),r['bearing'],(k,k,50*r['height_m']/b.z),
             pitch=math.degrees(r['lean_rad']))
-    ref, = [m for m in kit['models'] if m['name']=='SM_Fill_Torii']
-    # kit_fill.torii の柱心は X=±2.76。端の笠木の張り出しで倍率を決めない。
-    spacing = 5.52*ref['dimensions_m'][0]/ref['before_fit_xy_m'][0]
+    if dress['torii']:
+        ref, = [m for m in kit['models'] if m['name']=='SM_Fill_Torii']
+        # kit_fill.torii の柱心は X=±2.76。端の笠木の張り出しで倍率を決めない。
+        spacing = 5.52*ref['dimensions_m'][0]/ref['before_fit_xy_m'][0]
     for r in dress['torii']:
         a,b = r['posts_m']
         p,yaw,pitch,_,length = D.span(a,b)
@@ -120,7 +140,7 @@ def avenue():
         if dress[stage]:
             info = models['SM_Dress_'+key]
             put(stage,key,info['origin'],90.,units=info['records'])
-    berm = D.surface_sample(*D.berm_surface(dress['berms'])[:2])
+    berm = D.surface_sample(*D.berm_surface(layers['berms'])[:2])
     grass = PH+'grass_medium_02_split/SM_grass_medium_02_e'
     for r in dress['tufts']:
         e,n,z = D.xyz(r)
@@ -144,7 +164,7 @@ def town():
             mat,slot = '',''
             if stage=='pavers':
                 scale = r['width_m'],r['depth_m'],1.
-            elif stage=='lanterns' and not r['lit']:
+            elif stage=='lanterns' and (not geo.night(scene) or not r.get('lit')):
                 mat,slot = BASE+'Materials/Kit/MI_Kit_shoji','window'
             elif stage=='banners' and r['variant']:
                 mat,slot = MAT+'banner_red','banner'
@@ -177,7 +197,7 @@ def waterfront():
             put('beach_boats','Cargo',cargo,yaw,pitch=pitch,roll=roll,units=0)
     moved = 0
     for r in dress['shore']:
-        e,n = D.shore_point(r,dress['bridges'])
+        e,n = D.shore_point(r,layers['bridges'])
         moved += (e,n)!=(r['east'],r['north'])
         z = height(e,n)
         w,d,h = r['width_m'],r['depth_m'],r['height_m']
@@ -201,11 +221,11 @@ def waterfront():
         p = (e-k*(o.x*math.sin(a)+o.y*math.cos(a))/100,n-k*(o.x*math.cos(a)-o.y*math.sin(a))/100,
              base-(o.z-v.z)*sz/100)
         put('rocks',path,p,r['bearing'],(k,k,sz))
-    water = D.surface_sample(*geo.river_mesh(scene['rivers'][0])[:2])
+    waters = [D.surface_sample(*geo.river_mesh(r)[:2]) for r in scene.get('rivers', [])]
     overlap = 0
     for r in dress['foam']:
         e,n,z = D.xyz(r)
-        surface = water(e,n)
+        surface = next((z for water in waters if (z := water(e,n)) is not None), None)
         if surface is not None:
             overlap += 1
             z = surface+.03
@@ -217,16 +237,24 @@ def waterfront():
 
 def fields():
     for kind,rows in plants:
+        model = kind.title()
+        scale = 1.
+        if kind == 'shrub_01' and rows:
+            model = PH+'shrub_01_split/SM_shrub_01_a'
+            # 分割片は実寸の1/100。低木の高さを約60 cmにそろえる。
+            scale = 30./load(model).get_bounds().box_extent.z
         for e,n,yaw,k in rows:
-            put('fields',kind.title(),(e,n,height(e,n)-.008),yaw,(k,k,k),units=0)
-        if rows:
-            records['fields'] += 1
+            put('fields',model,(e,n,height(e,n)-.008),yaw,(k*scale,)*3,units=0)
+        records['fields'] += 1
+    counts['blocked_fields'] = sum(not rows for _, rows in plants)
+    counts['blocked_plants'] = sum(r['count'] for r,(_,rows) in zip(dress['fields'],plants,strict=True)
+                                   if not rows)
 
 
 def plan_clearance(existing):
     # 担当範囲に重なる既存の散布だけを抜く。木と幹の判定は構造物の直下のみ。
     solid = {'bridges','torii','berms','pavers','lanterns','gorinto','jizo','fences','gardens','tents','beach_boats'}
-    trunks = D.Clearance({k:dress[k] if k in solid else [] for k in D.STAGES+('lanes',)})
+    trunks = D.Clearance({k:layers[k] for k in solid})
     tags = {'Zanka:'+s for s in ('trees','collision','plants','clutter')}
     cuts = []
     for actor in existing:
@@ -290,9 +318,9 @@ def check_plan():
         if block:
             blocking[stage] += len(rows)
     required = dict(expected,torii=expected['torii']+blocking['torii'],
-                    fields=sum(r['count'] for r in dress['fields']),
-                    berms=int(bool(dress['berms'])),wet_banks=int(bool(dress['wet_banks'])),
-                    beach_boats=expected['beach_boats']+counts['cargo'])
+                    fields=sum(r['count'] for r in dress['fields'])-counts.get('blocked_plants',0),
+                    berms=int(bool(expected['berms'])),wet_banks=int(bool(expected['wet_banks'])),
+                    beach_boats=expected['beach_boats']+counts.get('cargo',0))
     if actual!=Counter(required):
         raise RuntimeError((actual,required))
     counts.update(records=expected,instances=actual,bundles=bundles,blocking=blocking,
@@ -303,19 +331,20 @@ def check_plan():
 def put_groups(created):
     small = {'fields','tufts','shore','foam','wet_banks','pavers'}
     for (stage,path,block,mat,slot),rows in groups.items():
-        mesh = load(path)
+        mesh = blocking_meshes[path] if block else load(path)
         label = '_'.join(filter(None,('Dress',stage,mesh.get_name(),mat.rsplit('/',1)[-1],'Near' if block else 'Far')))
         distance = {'fields':8000.,'tufts':9500.,'shore':7000.,'foam':16500.}.get(stage,0.)
         a = u.ZankaSceneTools.spawn_instanced_mesh_actor(world,mesh,rows,label,'Zanka:dress_'+stage,
-                                                        distance,stage not in small)
+                                                        distance*MAP.cull_scale,stage not in small)
         if not a:
             raise RuntimeError(label)
         created.append(a)
         c = a.get_component_by_class(HISM)
         c.set_editor_property('instancing_random_seed',(zlib.crc32(label.encode())&0x7fffffff) or 1)
         if stage=='banners':
-            c.set_editor_property('world_position_offset_disable_distance',6000)
-            if c.get_editor_property('world_position_offset_disable_distance')!=6000:
+            stop = int(6000*MAP.cull_scale)
+            c.set_editor_property('world_position_offset_disable_distance',stop)
+            if c.get_editor_property('world_position_offset_disable_distance')!=stop:
                 raise RuntimeError('幟の揺れの停止距離が違う '+label)
         if mat:
             index = c.get_material_index(slot) if slot else 0
@@ -339,14 +368,18 @@ def put_groups(created):
 
 def main():
     existing = list(actors.get_all_level_actors())
-    tags = {'Zanka:dress_'+key for key in D.STAGES}
+    tags = {'Zanka:dress_'+key for key in selected if key != 'clearance'}
     old = [a for a in existing if tags.intersection(map(str,a.tags))]
-    avenue()
-    town()
-    waterfront()
-    fields()
+    cuts = plan_clearance(existing) if 'clearance' in selected else []
+    if selected.intersection({'bridges','pines','torii','berms','tufts','wet_banks'}):
+        avenue()
+    if selected.intersection({'pavers','lanterns','gorinto','jizo','banners','yards','fences','gardens','tents'}):
+        town()
+    if selected.intersection({'beach_boats','shore','rocks','foam'}):
+        waterfront()
+    if 'fields' in selected:
+        fields()
     check_plan()
-    cuts = plan_clearance(existing)
     removed = Counter()
     for key,c,rows,before in cuts:
         if len(rows)!=len(set(rows)) or any(i<0 or i>=before for i in rows):
@@ -357,11 +390,11 @@ def main():
         return dict(counts,saved=False)
     for stage,path,block,_,_ in groups:
         if block:
-            collision_shape(stage,load(path))
+            blocking_meshes[path] = MAP.collision_mesh(load(path), lambda m: collision_shape(stage,m))
     created = []
     failure = None
     modified = False
-    with u.ScopedEditorTransaction('序幕の町と道を配置'):
+    with u.ScopedEditorTransaction(MAP.name+' の町と道を配置'):
         try:
             put_groups(created)
             actual = sum(bool(tags.intersection(map(str,a.tags))) for a in actors.get_all_level_actors())-len(old)
@@ -390,7 +423,7 @@ def main():
         if cuts:
             u.SystemLibrary.execute_console_command(world,'grass.FlushCache')
         if not levels.save_current_level():
-            raise RuntimeError('序幕を保存できない')
+            raise RuntimeError('保存できない '+MAP.level)
     except Exception:
         if modified:
             u.SystemLibrary.execute_console_command(world,'TRANSACTION UNDO')
@@ -399,7 +432,7 @@ def main():
             if a in live and not actors.destroy_actor(a):
                 u.log_error('第2段の新配置を外せない '+a.get_actor_label())
         if any(a not in live for a in old) or any(c.get_instance_count()!=n for _,c,_,n in cuts):
-            u.log_error('第2段の復元に失敗。保存せず序幕を開き直してください')
+            u.log_error('第2段の復元に失敗。保存せず '+MAP.level+' を開き直してください')
         raise
     return dict(counts,saved=True)
 

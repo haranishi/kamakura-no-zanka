@@ -87,11 +87,43 @@ function resample(src, { width, height }, size, channels) {
   return dst;
 }
 
-export function* groundImages({ meta: { grid }, surface, ground }, size) {
+// How far the banks soak in, 0..1 on the raster: 1.6-2.8 m on the land side, .8 m into the river.
+const REACH = 2.8;
+
+function bankSoak(banks, { bounds_m: { west, south }, landscape: { spacing_east_m, spacing_north_m } }, size) {
+  const soak = new Float32Array(size * size);
+  for (const { side, xyz_m: [[ae, an], [be, bn]] } of banks) {
+    const e = be - ae, n = bn - an, length2 = e*e + n*n;
+    if (!length2) continue;
+    const outward = side === 'left' ? 1 : -1;
+    const index = (v, origin, spacing) => (v - origin) / spacing;
+    const rows = [Math.min(ae, be) - REACH, Math.max(ae, be) + REACH].map(v => index(v, west, spacing_east_m));
+    const cols = [Math.min(an, bn) - REACH, Math.max(an, bn) + REACH].map(v => index(v, south, spacing_north_m));
+    for (let row = Math.max(0, Math.ceil(rows[0])); row <= Math.min(size - 1, rows[1]); row++) {
+      for (let col = Math.max(0, Math.ceil(cols[0])); col <= Math.min(size - 1, cols[1]); col++) {
+        const x = west + row * spacing_east_m - ae, y = south + col * spacing_north_m - an;
+        const t = Math.max(0, Math.min(1, (x*e + y*n) / length2));
+        const d = Math.hypot(x - e*t, y - n*t), land = (y*e - x*n) * outward >= 0;
+        const reach = REACH - .6 + .6 * Math.sin(.37 * (x + ae) + .21 * (y + an));
+        const v = Math.min(1, land ? reach - d : 1 - d / .8), k = row * size + col;
+        if (v > soak[k]) soak[k] = v;
+      }
+    }
+  }
+  return soak;
+}
+
+export function* groundImages(data, size, banks = []) {
+  const { meta: { grid }, surface, ground } = data;
   if (surface.some(v => v >= surfaceClasses.length)) throw Error('surface_class_u8.bin: unknown code');
-  for (const { code, mask } of surfaceClasses) {
+  const soak = banks.length ? bankSoak(banks, describeWorld(data, size), size) : null;
+  for (const { code, name, mask } of surfaceClasses) {
     const samples = surface.map(v => v === code ? 255 : 0);
-    yield [mask, png(size, resample(samples, grid, size, 1))];
+    const plane = resample(samples, grid, size, 1);
+    soak?.forEach((v, k) => {
+      if (v) plane[k] = Math.round(plane[k] * (1 - v) + (name === 'wet' ? 255 * v : 0));
+    });
+    yield [mask, png(size, plane)];
   }
   yield ['ground_color.png', png(1024, resample(ground, grid, 1024, 3), 3)];
 }

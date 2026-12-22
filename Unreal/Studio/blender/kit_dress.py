@@ -168,8 +168,16 @@ def flower(k, kind):
         for x in (-.145,.038,.172):
             h = k.rng.uniform(1.,1.34)
             k.rod("green",(0,0,-.04),(x,.05,h),.009,n=4)
-            for i in range(5):
-                k.rod("plume",(x,.05,h-.045+i*.038),(x+.11,.026*i,h+.164+i*.033),.034,n=5,taper=.13)
+            # 穂は軸の先の 12cm から出て、上の枝ほど立ち、先は風下へ垂れる。平行に並べると櫛に見える。
+            for i in range(13):
+                t = i/12
+                turn = i*2.4+x*9
+                z = h-.05+.12*t
+                out = (.105-.06*t)*k.rng.uniform(.8,1.2)
+                mid = (x+out*cos(turn)*.7+.02,.05+out*sin(turn)*.7,z+.10+.07*t)
+                tip = (mid[0]+out*cos(turn)*.5+.05,mid[1]+out*sin(turn)*.5,mid[2]+.055+.05*t-.03*(1-t))
+                k.rod("plume",(x,.05,z),mid,.011,n=3,taper=1.35)
+                k.rod("plume",mid,tip,.0145,n=3,taper=.12)
         return
     h = {"kikyo":.57, "yamayuri":.85, "hamahirugao":.134, "ominaeshi":.78}[kind]
     k.rod("green",(0,0,-.047),(.025,0,h),.011,n=5)
@@ -237,7 +245,7 @@ def bridge(k, row, deck, raised, origin):
             k.rod("timber",a+delta-direction*.026,b+delta+direction*.026,.26,.302)
     for rail in row["rails"]:
         for i,post in enumerate(rail["posts"]):
-            p = local(raised((post["east"],post["north"],post["pivot_up_m"])))
+            p = local(raised((post["east"],post["north"],post.get("pivot_up_m", post["up"]))))
             top = p+up*(post["height_m"]+.109)
             w = post["width_m"]
             k.rod("timber",p-up*.322,top,w,w)

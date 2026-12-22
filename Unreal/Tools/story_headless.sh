@@ -2,7 +2,7 @@
 # 序幕の通しを画面なしで流す（窓を開かないので、本人の作業中でも流せる）。試験用ボットが道を往復し、
 # 会話・道中の掛け合い・保存・結びまで進む。見た目と速さは測れない（それは窓つきの story_test.sh）。
 # 使い方: Tools/story_headless.sh <ラベル> [最大秒=600] [zanka.story.encounters 0]（ZK_AUDIT=0 で人物の測定を省く）
-# 前の保存の記録を消してから始める。ZK_KEEP_SAVE=1 なら消さずに「つづきから」で始める。
+# 保存の記録は試験用の zanka_test.json を使い、消してから始める。ZK_KEEP_SAVE=1 なら消さずに「つづきから」で始める。遊んでいる人の記録には触らない。
 # ZK_ARGS はエンジンへ渡す引数。負けてやり直す所を見るなら、追加の命令に 'zanka.at 217 zanka.combat.hp 1' を渡す。
 # 体力の上限を下げる形にしない（ボットも敵も毎回同じ動きなので、同じ所で倒れ続けて終わらない）。
 # 結果: ログ Evidence/tests/story_headless_<ラベル>.log の ZANKA_STORY 行。
@@ -22,7 +22,7 @@ source "${0:A:h}/_lock.sh" || exit 1
 zk_lock "story_headless.sh" || exit 5
 zk_assert_no_editor || exit 3
 log="$ZK_EVIDENCE/tests/story_headless_${label}.log"; mkdir -p "${log:h}" || exit 1; : > "$log"
-save="$ZK_PROJECT:h/Saved/SaveGames/zanka_prologue.json"; mkdir -p "${save:h}"
+save="$ZK_PROJECT:h/Saved/SaveGames/zanka_test.json"; mkdir -p "${save:h}"
 if [[ "${ZK_KEEP_SAVE:-0}" == 1 ]]; then
   [[ -s "$save" ]] || { print -u2 "保存の記録がありません"; exit 2; }
   extra+="${extra:+,}zanka.story.auto 1"
@@ -44,7 +44,7 @@ cleanup() {
 trap cleanup EXIT
 trap 'exit 130' INT TERM HUP
 "$ZK_EDITOR" "$ZK_PROJECT" /Game/Zanka/Maps/Kamakura_Escape -game -nullrhi -nosplash -nosound -unattended -NoSettingsDialog -DisablePython \
-  -benchmark -fps=60 ${=ZK_ARGS:-} "-ABSLOG=$log" "-ExecCmds=${auditcmd}zanka.story.log 1,${extra:+$extra,}zanka.at 3 zanka.walkbot.story${legargs}" &
+  -ZankaSave=zanka_test -benchmark -fps=60 ${=ZK_ARGS:-} "-ABSLOG=$log" "-ExecCmds=${auditcmd}zanka.story.log 1,${extra:+$extra,}zanka.at 3 zanka.walkbot.story${legargs}" &
 pid=$!
 elapsed=0
 while kill -0 "$pid" 2>/dev/null; do

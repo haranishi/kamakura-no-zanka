@@ -1,4 +1,4 @@
-"""序幕の地物を追加する。import_kit（fill）→ import_fill の後、開いている序幕だけに適用。"""
+"""import_fill の後に地物を追加する。"""
 from collections import Counter, defaultdict
 import json
 import math
@@ -9,13 +9,16 @@ import zlib
 import unreal as u
 
 ROOT = Path(u.Paths.project_dir()).resolve().parent
-GEN = ROOT/'Generated/kamakura-escape'
-scene = json.loads((GEN/'scene.json').read_text(encoding='utf8'))
-works = scene['works']
+MAP = runpy.run_path(str(ROOT/'Scripts/Editor/zk_map.py'))['Map'](ROOT)
+GEN = MAP.generated
+scene = MAP.scene()
 kit = json.loads((ROOT/'Assets/Authored/kit/kit_manifest.json').read_text(encoding='utf8'))
-params = json.loads((ROOT/'Evidence/params.json').read_text(encoding='utf8'))
+params = MAP.params
 # エディタを再起動しなくても、更新した形の計算をそのまま読み直す。
 geo = runpy.run_path(str(ROOT/'Tools/map_fill.py'))
+works = geo['works_for'](scene)
+view = geo['ViewArea'](scene)
+lights = ((scene.get('lights') or {}).get('houses') or []) if geo['night'](scene) else []
 ground = geo['elevation'](GEN, scene['world']['landscape'])
 footprints = geo['Footprints'](scene)
 stages = {'lamps', 'facilities', 'river', 'rocks', 'fences', 'crags', 'piers', 'moorings', 'wisps', 'clearance'}
@@ -26,9 +29,8 @@ eas = u.get_editor_subsystem(u.EditorActorSubsystem)
 les = u.get_editor_subsystem(u.LevelEditorSubsystem)
 sme = u.get_editor_subsystem(u.StaticMeshEditorSubsystem)
 eal = u.EditorAssetLibrary
-world = u.get_editor_subsystem(u.UnrealEditorSubsystem).get_editor_world()
-if world.get_path_name().split('.')[0] != '/Game/Zanka/Maps/Kamakura_Escape':
-    raise RuntimeError('序幕を開いてから実行する')
+world = MAP.placement_level()
+local_meshes = MAP.meshes('Fill')
 
 KIT = '/Game/Zanka/Meshes/Kit/'
 FILL = '/Game/Zanka/Meshes/Fill/'
@@ -37,6 +39,7 @@ PH = '/Game/Zanka/Meshes/PH/'
 HISM = u.HierarchicalInstancedStaticMeshComponent
 NEAR_M = 60.
 assets = {}
+blocking_meshes = {}
 groups = defaultdict(list)
 counts, collision = {}, Counter()
 
@@ -49,12 +52,17 @@ def load(path):
     return assets[path]
 
 
+def material_path(name):
+    # 地図ごとの水だけは、共通の場所でなく地図の側に置く。
+    return name if name.startswith('/') else MAT+name
+
+
 def cm(e, n, z):
     return u.Vector(n*100, e*100, z*100)
 
 
 def near(e, n):
-    return geo['route_distance']((e,n), scene['route']) <= NEAR_M
+    return view.near((e,n), NEAR_M)
 
 
 def add(stage, path, e, n, z, yaw, scale=(1,1,1), pitch=0., material='', slot='', block=None):
@@ -65,15 +73,15 @@ def add(stage, path, e, n, z, yaw, scale=(1,1,1), pitch=0., material='', slot=''
     rot = u.Rotator(roll=0., pitch=pitch, yaw=yaw)
     tr = u.Transform(location=cm(e,n,z), rotation=rot, scale=u.Vector(*scale))
     if material:
-        load(MAT+material)
+        load(material_path(material))
     groups[stage, path, material, slot, block].append(tr)
     return mesh
 
 
 def lamps():
     names = {m['source_type']: m['name'] for m in kit['models']}
-    lit = {x['house_id'] for x in scene['lights']['houses']}
-    if len(lit) != len(scene['lights']['houses']) or not lit <= {h['id'] for h in scene['houses']}:
+    lit = {x['house_id'] for x in lights}
+    if len(lit) != len(lights) or not lit <= {h['id'] for h in scene['houses']}:
         raise ValueError('家番号の重複または欠落')
     by_color = [0, 0, 0]
     for h in scene['houses']:
@@ -90,10 +98,10 @@ def lamps():
 
 def facilities():
     existing = [a for a in eas.get_all_level_actors() if 'Zanka:temple' in map(str, a.tags)]
-    if len(existing) != 2:
+    if MAP.prologue and scene.get('facilities') and len(existing) != 2:
         raise RuntimeError('浄智寺の2棟を先に配置する')
     details = []
-    for f in scene['facilities']:
+    for f in scene.get('facilities', []):
         if f['facility'] == 'jochiji':
             continue
         name, e, n, yaw, road = geo['facility'](f, scene['roads'])
@@ -118,16 +126,22 @@ def facilities():
 
 
 def river():
-    r, = scene['rivers']
-    add('river', FILL+'SM_Namerigawa', 0,0,0,90, material='M_Namerigawa', block=False)
-    counts.update(river=1, river_sections=len(r['xy_m']))
+    rows = geo['river_models'](scene, MAP.prologue)
+    water = 'M_Namerigawa'
+    if rows and not MAP.prologue:
+        look = runpy.run_path(str(ROOT/'Scripts/Editor/map_looks.py'))['look_for'](scene['atmosphere'], params)
+        water = runpy.run_path(str(ROOT/'Scripts/Editor/map_water.py'))['local_water'](
+            MAP, look, MAT+'M_Namerigawa', 'M_River').get_path_name()
+    for name, _ in rows:
+        add('river', local_meshes+name, 0,0,0,90, material=water, block=False)
+    counts.update(river=len(rows), river_sections=sum(len(r['xy_m']) for _,r in rows))
 
 
 def crags():
     for i, crag in enumerate(works['crags']):
         x,y = crag['xy_m'][0]
-        center = [sum(row)/4 for row in zip(*crag['xy_m'])]
-        add('crags', FILL+'SM_Crag_'+str(i), x,y,ground(x,y),90, material='MI_Crag', block=near(*center))
+        center = [sum(row)/len(row) for row in zip(*crag['xy_m'])]
+        add('crags', local_meshes+'SM_Crag_'+str(i), x,y,ground(x,y),90, material='MI_Crag', block=near(*center))
     counts['crags'] = len(works['crags'])
 
 
@@ -159,7 +173,8 @@ def rocks():
             if group['id'].endswith('-cape') or group['id'].startswith('harbor'):
                 height = max(height, (.16*size-z)/.72)
             elif group['id'] == 'river-rapids':
-                water = geo['river_level']((e,n), scene['rivers'][0])
+                levels = (geo['river_level']((e,n), r) for r in scene['rivers'])
+                water = next((z for z in levels if z is not None), None)
                 if water is not None:
                     # 川床に根を残したまま、頭がわずかに水面を出るまで伸ばす。
                     height = max(height, (water+.10*size-z)/.72)
@@ -205,6 +220,9 @@ def piers():
 
 
 def moorings():
+    if not works['moorings']:
+        counts['moorings'] = 0
+        return
     sea, = [a for a in eas.get_all_level_actors() if 'Zanka:sea' in map(str,a.tags)]
     for m in works['moorings']:
         mid, draft = {'boat': ('kobune', .26), 'sail': ('hobune', .57)}[m['kind']]
@@ -215,7 +233,7 @@ def moorings():
 
 
 def wisps():
-    for i, w in enumerate(scene['wisps']):
+    for i, w in enumerate(scene.get('wisps') or []):
         r,h = w['radius_m'],w['height_m']
         pos = cm(w['east'], w['north'], w['up']+w['lift_m']+h/2)
         a = eas.spawn_actor_from_class(u.LocalFogVolume, pos)
@@ -230,7 +248,7 @@ def wisps():
         c.set_height_fog_extinction(.17*w['strength'])
         c.set_height_fog_falloff(r/h*2.)
         c.set_fog_albedo(u.LinearColor(.76,.72,.66,1))
-    counts['wisps'] = len(scene['wisps'])
+    counts['wisps'] = len(scene.get('wisps') or [])
 
 
 def clearance_plan(actors):
@@ -305,17 +323,17 @@ def prepare_groups():
         if material and slot and slot not in {str(m.material_slot_name) for m in mesh.static_materials}:
             raise RuntimeError(path+' に '+slot+' が無い')
         if block:
-            collision_shape(mesh)
+            blocking_meshes[path] = MAP.collision_mesh(mesh, collision_shape)
 
 
 def put_groups():
     triangles, bundles, instances = Counter(), Counter(), Counter()
     distinct = {}
     for (stage, path, material, slot, block), transforms in groups.items():
-        mesh = load(path)
+        mesh = blocking_meshes[path] if block else load(path)
         name = mesh.get_name()
         category = 'unlit' if stage == 'lamps' and not material else stage
-        label = '_'.join(filter(None, (category.capitalize(), name, material, 'Near' if block else 'Far')))
+        label = '_'.join(filter(None, (category.capitalize(), name, material.rsplit('.')[-1], 'Near' if block else 'Far')))
         a = u.ZankaSceneTools.spawn_instanced_mesh_actor(world, mesh, transforms, label, 'Zanka:'+stage, 0., stage != 'river')
         if not a:
             raise RuntimeError('束を作れない '+label)
@@ -329,7 +347,7 @@ def put_groups():
             index = c.get_material_index(slot) if slot else 0
             if index < 0:
                 raise RuntimeError(name+' に '+slot+' が無い')
-            mi = load(MAT+material)
+            mi = load(material_path(material))
             c.set_material(index, mi)
             if c.get_material(index) != mi:
                 raise RuntimeError(label+' の材質が違う')
@@ -361,6 +379,10 @@ def put_groups():
 
 def main():
     actors = list(eas.get_all_level_actors())
+    # 灯りがない地図では第1弾の家をそのまま使う。点灯済みなら消灯して戻す。
+    if 'lamps' in selected and not lights and not any('Zanka:lamps' in map(str,a.tags) for a in actors):
+        selected.remove('lamps')
+        counts.update(lamps=0, colors=[0,0,0])
     tags = {'Zanka:'+key for key in selected}
     if 'lamps' in selected:
         tags.add('Zanka:houses')
@@ -378,7 +400,7 @@ def main():
 
     prepare_groups()
     # 同じラベルに通し番号を付けさせない。置き換えは一度の「元に戻す」で扱える単位にまとめる。
-    with u.ScopedEditorTransaction('序幕の地物を配置'):
+    with u.ScopedEditorTransaction(MAP.name+' の地物を配置'):
         for a in old:
             if not eas.destroy_actor(a):
                 raise RuntimeError('旧配置の削除に失敗')
@@ -394,7 +416,7 @@ def main():
     if cuts:
         u.SystemLibrary.execute_console_command(world, 'grass.FlushCache')
     if not les.save_current_level():
-        raise RuntimeError('序幕の保存に失敗')
+        raise RuntimeError('保存に失敗 '+MAP.level)
     return dict(counts, saved=True, actors=len(eas.get_all_level_actors()))
 
 

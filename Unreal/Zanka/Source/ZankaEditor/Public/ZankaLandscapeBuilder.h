@@ -40,6 +40,10 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Zanka|Landscape")
 	static bool SampleHeightCm(ALandscape* Landscape, double XCm, double YCm, double& OutZCm);
 
+	/** Re-renders the grass maps saved with the level and compares them with the terrain. False when any component could not be built. */
+	UFUNCTION(BlueprintCallable, Category = "Zanka|Landscape")
+	static bool RebuildGrassMaps(ALandscape* Landscape, int32& OutChecked, double& OutWorstCm);
+
 	UFUNCTION(BlueprintCallable, Category = "Zanka|Landscape")
 	static bool SaveLandscapeAssets(const FString& LayerInfoFolder);
 };

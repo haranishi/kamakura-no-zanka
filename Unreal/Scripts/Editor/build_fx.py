@@ -1,18 +1,15 @@
-"""Rebuild the opening fires from atmosphere.fires. Distances in the shader are metres.
-
-One translucent volume and one batch of billboard particles per source.
-Keep existing point lights, including any tuning saved in the level.
-"""
-import json
+"""火元と竈の煙を置き換える。序幕で調整済みの点光源は残す。"""
 import math
 from pathlib import Path
 import random
+import runpy
 import struct
 import unreal
 
 PROJ = Path(unreal.Paths.project_dir()).resolve().parent
-GEN = PROJ / 'Generated' / 'kamakura-escape'
-LEVEL = '/Game/Zanka/Maps/Kamakura_Escape'
+zk = runpy.run_path(str(PROJ/'Scripts/Editor/zk_map.py'))
+MAP = zk['Map'](PROJ)
+LEVEL = MAP.level
 les = unreal.get_editor_subsystem(unreal.LevelEditorSubsystem)
 eas = unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
 eal = unreal.EditorAssetLibrary
@@ -22,13 +19,16 @@ MAT = '/Game/Zanka/Materials'
 FX = MAT + '/FX'
 MESH = '/Game/Zanka/Meshes/FX'
 PARTICLES = 24  # 6 at the base, 14 rising tongues and 4 embers per fire
-_pp = PROJ / 'Evidence' / 'params.json'
-PARAMS = json.loads(_pp.read_text(encoding='utf-8')) if _pp.exists() else {}
-scene = json.loads((GEN / 'scene.json').read_text(encoding='utf-8'))
+PARAMS = MAP.params
+scene = MAP.scene()
 TAG = 'Zanka:fx'
-world = unreal.get_editor_subsystem(unreal.UnrealEditorSubsystem).get_editor_world()
-if world.get_path_name().split('.')[0] != LEVEL and not les.load_level(LEVEL):
-    raise RuntimeError('Could not load ' + LEVEL)
+world = unreal.EditorLevelLibrary.get_editor_world()
+if not world or world.get_path_name().split('.')[0] != LEVEL:
+    world = MAP.open_level()
+stages = {'fires', 'hearth_smoke'}
+selected = set(PARAMS.get('stages', stages))
+if not selected or not selected <= stages:
+    raise ValueError(sorted(selected))
 
 
 def setp(obj, name, value):
@@ -270,7 +270,10 @@ return float4(tint, fade * envelope * smoothstep(0.18, 0.60, heat));
 
 
 def ground(north_m, east_m):
-    return unreal.ZankaLandscapeBuilder.sample_height_cm(land, north_m * 100.0, east_m * 100.0)
+    height = zk['sample_height_cm'](land, north_m*100., east_m*100.)
+    if height is None:
+        raise ValueError('煙の位置に地表がありません')
+    return height
 
 
 def mesh_actor(label, mesh, mat, loc, scale):
@@ -285,10 +288,12 @@ def mesh_actor(label, mesh, mat, loc, scale):
     setp(c, 'affect_dynamic_indirect_lighting', False)
     setp(c, 'affect_distance_field_lighting', False)
     setp(c, 'visible_in_real_time_sky_captures', False)
+    if label.startswith('Hearth_'):
+        c.set_cull_distance(18000.*MAP.cull_scale)
     a.set_actor_scale3d(unreal.Vector(*scale))
 
 
-def make_smoke(i, r, strength, loc):
+def make_smoke(i, r, strength, loc, hearth=False):
     def hv(salt):
         # Independent stable phases for nearby fires, including coincident sightlines.
         value = math.sin(i * 12.9898 + salt * 78.233) * 43758.5453
@@ -296,6 +301,8 @@ def make_smoke(i, r, strength, loc):
 
     vary = PARAMS.get('smoke_variation', 1.0)
     height = PARAMS.get('smoke_height_m', 130.0) * (0.46 + 0.56 * strength) * (1 + vary * (hv(1) - 0.5) * 0.85)
+    if hearth:
+        height = PARAMS.get('hearth_height_m', 8.)*(.85+.3*hv(1))
     lean = PARAMS.get('smoke_lean', 0.38) * height * (1 + vary * (0.46 - hv(8)))
     wind = math.radians(PARAMS.get('smoke_wind_deg', 90.0) + vary * (hv(4) - 0.5) * 36.0)
     drift = (lean * math.cos(wind), lean * math.sin(wind))
@@ -303,7 +310,11 @@ def make_smoke(i, r, strength, loc):
     tip = root + height * (0.17 + vary * (hv(5) - 0.5) * 0.115)
     half_top = tuple(max(6.8 * root, 1.8 * tip + abs(d)) for d in drift)
     density = PARAMS.get('smoke_density', 0.55) * (2.1 + 2.5 * strength) * (1 + vary * (hv(6) - 0.5) * 0.48)
-    mi = asset(FX, 'MI_Smoke_%d' % i, unreal.MaterialInstanceConstant, unreal.MaterialInstanceConstantFactoryNew)
+    if hearth:
+        density = PARAMS.get('hearth_density', .32)
+    label = ('Hearth_' if hearth else 'Smoke_')+str(i)
+    dest = FX if MAP.prologue else MAP.data+'/Materials/FX'
+    mi = asset(dest, 'MI_'+label, unreal.MaterialInstanceConstant, unreal.MaterialInstanceConstantFactoryNew)
     mel.set_material_instance_parent(mi, msmoke)
     mel.clear_all_material_instance_parameters(mi)
     values = {'PlumeH': height, 'RootRadius': root, 'TipRadius': tip, 'Seed': hv(7) * 97, 'Density': density}
@@ -323,24 +334,37 @@ def make_smoke(i, r, strength, loc):
             raise RuntimeError('Smoke override did not persist: ' + name)
     if not eal.save_loaded_asset(mi, only_if_is_dirty=False):
         raise RuntimeError('Could not save ' + mi.get_name())
-    mesh_actor('Smoke_%d' % i, hull, mi, loc, (*half_top, height))
+    mesh_actor(label, hull, mi, loc, (*half_top, height))
     return {'i': i, 'height_m': round(height, 1), 'tip_m': round(tip, 1), 'density': round(density, 2),
             'drift_m': [round(v, 1) for v in drift]}
 
 
+def shared(path):
+    obj = eal.load_asset(path)
+    if not obj:
+        raise RuntimeError('共通資産がありません '+path)
+    return obj
+
+
 actors = eas.get_all_level_actors()
-land = next(a for a in actors if a.get_actor_label() == 'Landscape_Kamakura')
+land = MAP.landscape()
 lights = {a.get_actor_label() for a in actors if isinstance(a, unreal.PointLight)}
 old_fx = [a for a in actors if TAG in map(str, a.tags)]
-fires = scene['atmosphere']['fires']
-hull = fx_mesh(True)
-particles = fx_mesh(False)
-msmoke = smoke_material()
-mflame = flame_material()
+fires = ((scene.get('atmosphere') or {}).get('fires') or []) if 'fires' in selected else []
+hearths = ((scene.get('dressing') or {}).get('hearth_smoke') or []) if 'hearth_smoke' in selected else []
+if fires or hearths:
+    hull = fx_mesh(True) if MAP.prologue else shared(MESH+'/SM_SmokeHull')
+    msmoke = smoke_material() if MAP.prologue else shared(MAT+'/M_Smoke')
+if fires:
+    particles = fx_mesh(False) if MAP.prologue else shared(MESH+'/SM_FlameParticles_%d' % PARTICLES)
+    mflame = flame_material() if MAP.prologue else shared(MAT+'/M_Flame')
 
+keep = {'FireLight_'+str(i) for i in range(len(fires))}
 for a in old_fx:
-    if a.get_actor_label().startswith(('Smoke_', 'Flame_')):
-        eas.destroy_actor(a)
+    label = a.get_actor_label()
+    stage = 'hearth_smoke' if label.startswith('Hearth_') else 'fires'
+    if stage in selected and label not in keep and not eas.destroy_actor(a):
+        raise RuntimeError('古い煙・火の削除失敗 '+label)
 
 flame_k = PARAMS.get('flame_scale', 1.0)
 light_cd = PARAMS.get('fire_light', 9000.0)
@@ -365,6 +389,12 @@ for i, f in enumerate(fires):
     setp(lc, 'attenuation_radius', 7000.0 * (0.6 + 0.6 * s))
     setp(lc, 'source_radius', 300.0)
     setp(lc, 'cast_shadows', False)
+for i, row in enumerate(hearths):
+    east, north = row['east'], row['north']
+    lift = row.get('pivot_up_m', row['up'])-row['up']
+    loc = north*100., east*100., ground(north, east)+100.*lift
+    placed.append(make_smoke(i, .35*row.get('scale', 1.), .15, loc, hearth=True))
 if not les.save_current_level():
     raise RuntimeError('Could not save ' + LEVEL)
-RESULT = {'placed': placed, 'flame_particles': len(fires) * PARTICLES, 'saved': True}
+RESULT = {'placed': placed, 'fires': len(fires), 'hearth_smoke': len(hearths),
+          'flame_particles': len(fires) * PARTICLES, 'saved': True}

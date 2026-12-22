@@ -1,7 +1,12 @@
-"""序幕のレベルを開き、透視ビューを実時間描画にする。params.json の {"level": "/Game/..."} で別のレベルも開ける。"""
-import json, os, unreal
-P = json.load(open(os.path.join(unreal.Paths.project_dir(), '..', 'Evidence', 'params.json'), encoding='utf-8'))
-lv = P.get('level', '/Game/Zanka/Maps/Kamakura_Escape')
-ok = unreal.get_editor_subsystem(unreal.LevelEditorSubsystem).load_level(lv)
+"""level の明示指定を優先し、透視ビューを実時間描画にする。"""
+from pathlib import Path
+import runpy
+import unreal
+
+ROOT = Path(unreal.Paths.project_dir()).resolve().parent
+MAP = runpy.run_path(str(ROOT / 'Scripts/Editor/zk_map.py'))['Map'](ROOT)
+lv = MAP.params.get('level', MAP.level)
+MAP.open_level(level=lv)
 rt = unreal.ZankaSceneTools.set_perspective_viewport_realtime(True)
-RESULT = {'loaded': ok, 'level': lv, 'realtime': rt}
+RESULT = {'loaded': True, 'level': lv, 'realtime': rt}
+print('ZANKA_PY_DONE')

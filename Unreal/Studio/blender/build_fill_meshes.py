@@ -1,9 +1,8 @@
 """滑川と露頭を手続きで作り、手元の像と舟を同じ FBX 軸に揃える。"""
-import json
 import os
 from pathlib import Path
 import shutil
-import struct
+import runpy
 import sys
 
 import bpy
@@ -11,12 +10,14 @@ from mathutils import Vector
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
-GEN = ROOT / "Generated/kamakura-escape"
-OUT = ROOT / "Assets/Procedural/Fill"
+args = sys.argv[sys.argv.index("--")+1:] if "--" in sys.argv else []
+MAP = runpy.run_path(str(ROOT/"Scripts/Editor/zk_map.py"))["command_map"](ROOT, args)
+GEN = MAP.generated
+OUT = MAP.procedural("Fill")
 sys.path[:0] = [str(HERE), str(ROOT / "Tools")]
 from build_kit import reset, SETTINGS
 from kit_lib import projection
-from map_fill import Footprints, crag_mesh, elevation, river_mesh
+from map_fill import Footprints, crag_mesh, elevation, river_mesh, river_models, write_clearance
 
 
 def save(obj, name):
@@ -72,33 +73,21 @@ def model(folder, mid):
         render(obj, ROOT / "Evidence/tmp", 480)
 
 
-def clearance(scene):
-    # 草の自動生成分だけに掛ける。北が右、東が下、1画素は50cm。
-    regions = Footprints(scene)
-    mask = bytearray([255]) * (2048*2048)
-    for i,j in regions.cells:
-        for y in range(i*16, i*16+16):
-            for x in range(j*16, j*16+16):
-                if regions.contains((y+.5)/2, (x+.5)/2, .24):
-                    mask[(y+1024)*2048+x+1024] = 0
-    pixels = bytearray(len(mask)*3)
-    for i in range(3):
-        pixels[i::3] = mask
-    header = struct.pack('<BBB9xHHBB', 0, 0, 2, 2048, 2048, 24, 32)
-    (OUT / "T_FillClearance.tga").write_bytes(header+pixels)
-
-
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
-    scene = json.loads((GEN / "scene.json").read_text(encoding="utf8"))
+    scene = MAP.scene()
     ground = elevation(GEN, scene["world"]["landscape"])
-    clearance(scene)
-    terrain_mesh("SM_Namerigawa", *river_mesh(scene["rivers"][0]))
-    for i, crag in enumerate(scene["works"]["crags"]):
+    write_clearance(OUT/"T_FillClearance.tga", Footprints(scene), .24,
+                    None if MAP.prologue else scene["world"]["bounds_m"])
+    for name, river in river_models(scene, MAP.prologue):
+        terrain_mesh(name, *river_mesh(river))
+    for i, crag in enumerate(scene["works"].get("crags", [])):
         verts, faces = crag_mesh(crag, ground)
         # 壁ごとに原点を寄せ、遠くの地形を巻き込む外接球を作らない。
         x,y = crag["xy_m"][0]
         terrain_mesh("SM_Crag_"+str(i), [(e-x,n-y,z-ground(x,y)) for e,n,z in verts], faces)
+    if not MAP.prologue:
+        return
     for mid in ("daibutsu", "kobune", "hobune"):
         model(Path(os.environ["ZANKA_MESHY_MODELS"]), mid)
 

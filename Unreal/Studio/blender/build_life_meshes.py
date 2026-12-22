@@ -13,7 +13,7 @@ OUT = ROOT / 'Assets/Procedural/Life'
 KIT = ROOT / 'Assets/Authored/kit'
 sys.path[:0] = [str(HERE), str(ROOT / 'Tools')]
 from build_kit import reset, SETTINGS
-from map_life import DETAIL, POSES, CARD_STEP
+from map_life import POSES, CARD_STEP
 
 
 def read(file):
@@ -189,8 +189,7 @@ def main():
     result = {'poses': {}, 'screens': {}, 'triangles': {}}
     for name, spec in POSES.items():
         result['poses'][name] = pose(name, *spec)
-        if name in DETAIL:
-            result['poses'][name+'_Near'] = pose(name+'_Near', *spec, budget=10000)
+        result['poses'][name+'_Near'] = pose(name+'_Near', *spec, budget=10000)
     if poses_only:
         previous = json.loads((OUT/'life.json').read_text(encoding='utf8'))
         previous['poses'] = result['poses']

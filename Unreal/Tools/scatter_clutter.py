@@ -3,18 +3,18 @@
 """
 import json
 import math
+import sys
 from collections import Counter
 
 import numpy as np
 
-from scatter_plants import DE, DN, H, M, ROOT, ZONES, buildings, field, root_distance, sample, scene
+from scatter_plants import ROOT, Terrain, buildings, command_map, root_distance, sample
 
 ROCKS = ['boulder_01:whole'] + ['rock_moss_set_0%d:%s' % (i, c)
                                  for i, letters in [(1, 'abcdef'), (2, 'abcdefg')] for c in letters]
-ZONES_CLUTTER = ZONES + [('shore', -69., -259., 9.)]
 
 
-def roads(e, n):
+def roads(scene, e, n):
     """道幅と歩行経路の両方を確保する。曲がり角は端点からの距離。"""
     gap = np.full_like(e, 10.)
     lines = [(road['xyz_m'], road['width_m']) for road in scene['roads']]
@@ -31,15 +31,17 @@ def roads(e, n):
     return gap
 
 
-def scatter(zone, rng, variants):
+def scatter(terrain, zone, rng, variants):
+    scene, field, H, M = terrain.scene, terrain.field, terrain.height, terrain.masks
+    DE, DN = terrain.gradient
     name, ze, zn, r = zone
     shore = name == 'shore'
     count = 5000 if shore else 54000
     theta = rng.uniform(0, 2*np.pi, count)
     radius = r*np.sqrt(rng.random(count))
     e, n = ze+radius*np.cos(theta), zn+radius*np.sin(theta)
-    wall, path = buildings(e, n, zone), roads(e, n)
-    roots = root_distance(zone)
+    wall, path = buildings(terrain, e, n, zone), roads(scene, e, n)
+    roots = root_distance(terrain, zone)
     tree = roots[np.rint((e-ze+r)*4).astype(int), np.rint((n-zn+r)*4).astype(int)]
     forest, wet, soil = [field(M[k], e, n) for k in ('forest', 'wet', 'soil')]
     slope = np.hypot(field(DE, e, n), field(DN, e, n))
@@ -102,9 +104,11 @@ def scatter(zone, rng, variants):
                 counts[kind] += 1
                 if counts[kind] == number:
                     return
-        raise ValueError((name, kind, counts[kind], number))
+        # 林のない出発点では倒木の候補を無理に補わない。
+        if terrain.target.prologue:
+            raise ValueError((name, kind, counts[kind], number))
 
-    p = name == 'pass'
+    p = name in ('pass', 'spawn')
     if not shore:
         woods = (forest > .68)*(slope < .42)*patch
         place('trunk', 15 if p else 10, woods, ['dead_tree_trunk:whole', 'dead_tree_trunk_02:whole'],
@@ -126,7 +130,8 @@ def scatter(zone, rng, variants):
         # 峠の凸部では草丈より高い石も露出する。道のきわの小石と抽選を分ける。
         crest = np.clip(-toe-.09,0,1)*(slope < .78)
         # clut2 の見晴らしで自動草が岩を貫いて見えた株。草を動かさず足元を空ける。
-        clear = np.minimum(clear, np.hypot(e+110.20, n-135.55)-.22)
+        if name == 'pass':
+            clear = np.minimum(clear, np.hypot(e-(ze-.20), n-(zn-6.45))-.22)
         place('outcrop', 68, crest*focus*patch, ROCKS, .67, .38, 1.23, .35, .85)
         place('stone_chip', 18, crest*focus**5, ROCKS, .32, .16, .53, .32, .80)
     if not shore:
@@ -134,15 +139,26 @@ def scatter(zone, rng, variants):
         rim = np.minimum(path, wall)
         gravel = (rim < 1.5) * np.exp(-np.maximum(rim, 0)/.54) * focus**4
         place('pebble', 64 if p else 20, gravel*patch, ROCKS, .15, .06, .29, .45, .78)
-    return dict(counts=counts, min_clearance_m=np.min(margins, axis=0).round(3).tolist())
+    return dict(counts=counts, min_clearance_m=np.min(margins, axis=0).round(3).tolist() if margins else [])
 
 
-if __name__ == '__main__':
+def plan(terrain):
+    zones = list(terrain.zones)
+    if terrain.target.prologue and terrain.scene['atmosphere'].get('sea') is not None:
+        beach = next(p for p in terrain.scene['places'] if p['id'] == 'yuigahama')
+        zones.append(('shore', beach['east']-69., beach['north']-7., 9.))
     variants = {}
-    checks = {z[0]: scatter(z, np.random.default_rng(2381+i), variants) for i,z in enumerate(ZONES_CLUTTER)}
+    checks = {z[0]: scatter(terrain, z, np.random.default_rng(2381+i), variants) for i,z in enumerate(zones)}
     total = sum(map(len, variants.values()))
     if total > 2500:
         raise ValueError(total)
-    output = dict(zones=ZONES_CLUTTER, checks=checks, variants=variants)
-    (ROOT/'Evidence/scatter_clutter.json').write_text(json.dumps(output, allow_nan=False), encoding='utf-8')
-    print(checks, total)
+    return dict(zones=zones, checks=checks, variants=variants)
+
+
+if __name__ == '__main__':
+    terrain = Terrain(command_map(ROOT, sys.argv[1:]))
+    output = plan(terrain)
+    path = terrain.target.scatter_file('clutter')
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(output, allow_nan=False), encoding='utf-8')
+    print(path.name, sum(map(len, output['variants'].values())))

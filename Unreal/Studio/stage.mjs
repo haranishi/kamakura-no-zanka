@@ -15,7 +15,9 @@ import { describeWorld, surfaceClasses } from './heightfield.mjs';
 import { bearing, heading } from './placement.mjs';
 import { dressing } from './dressing.mjs';
 import { campaignLayers } from './campaign-layers.mjs';
+import { forestFill } from './forest-fill.mjs';
 import { mapId, mapIds, staging } from './story.mjs';
+import { liftDecks } from './waterfront.mjs';
 export { readStop } from './story.mjs';
 
 export const sha256 = bytes => createHash('sha256').update(bytes).digest('hex');
@@ -51,7 +53,10 @@ export async function getMap(worlds, map = mapId) {
   }
   if (data.sandoNotice) throw Error('facilities.json: sando generation failed');
   const terrain = createKamakuraTerrain(data);
-  const ground = withBridgeDecks(terrain, bridgeSites(data, terrain));
+  const sites = bridgeSites(data, terrain);
+  // The sites are cached per terrain, so the dressing reads the raised decks too.
+  if (map !== mapId) liftDecks(sites, data.rivers?.rivers ?? [], terrain);
+  const ground = withBridgeDecks(terrain, sites);
   return { data, ground, terrain, files };
 }
 
@@ -156,6 +161,8 @@ export async function buildStage(worlds, map = mapId, size = 2017) {
   const colliders = buildColliders({ bounds: ground.bounds, extraBoxes: boxes });
   const walking = withStairRamps(ground, data.facilities?.nodes);
   const { layers, boxes: setBoxes } = campaignLayers(data, terrain, walking);
+  const trees = treesFromSource(files.get('veg_f32.bin'));
+  if (map !== mapId) for (const t of forestFill(trees, data, (x, z) => terrain.heightAt(x, z))) trees.push(t);
   const scene = {
     schema: 'zanka-scene/1', world: describeWorld(data, size),
     surface_classes: surfaceClasses.map(s => s.code === 7 && meta.paddy ? { ...s, role: 'paddy' } : s),
@@ -164,7 +171,7 @@ export async function buildStage(worlds, map = mapId, size = 2017) {
     ...staging(data, ground, colliders), places: meta.places.map(locate),
     fires: (meta.fires ?? []).map(locate), wisps: (meta.wisps ?? []).map(locate),
     houses, lights, facilities,
-    trees: treesFromSource(files.get('veg_f32.bin')),
+    trees,
     roads: Object.keys(data.roads).sort().map(id => ({ id, ...data.roads[id] })),
     rivers: data.rivers?.rivers ?? [], works: data.works ?? {},
     ...layers,

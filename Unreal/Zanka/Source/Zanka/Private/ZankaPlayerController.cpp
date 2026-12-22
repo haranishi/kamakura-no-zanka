@@ -9,6 +9,7 @@
 #include "ZankaUi.h"
 #include "ZankaWalkBot.h"
 #include "Camera/PlayerCameraManager.h"
+#include "Components/CapsuleComponent.h"
 #include "Engine/GameInstance.h"
 #include "Engine/LocalPlayer.h"
 #include "EnhancedInputComponent.h"
@@ -40,6 +41,22 @@ void AZankaPlayerController::SetupInputComponent()
 	Enhanced->BindActionValue(Actions->LockOn);
 	Enhanced->BindActionValue(Actions->Interact);
 	Enhanced->BindActionValue(Actions->Pause);
+}
+
+bool AZankaPlayerController::IsInsideBody(const FVector& View, const FVector& Center, double HalfHeight)
+{
+	const FVector Up(0., 0., HalfHeight);
+	return FMath::PointDistToSegment(View, Center - Up, Center + Up) < 55.;
+}
+
+void AZankaPlayerController::UpdateHiddenActors(const FVector& ViewLocation)
+{
+	Super::UpdateHiddenActors(ViewLocation);
+	// 体の中からは、両面を描く髪だけが大きく写る。その間は主人公を映さない。
+	ACharacter* Hero = GetCharacter();
+	if (!Hero) return;
+	if (IsInsideBody(ViewLocation, Hero->GetActorLocation(), Hero->GetCapsuleComponent()->GetScaledCapsuleHalfHeight())) HiddenActors.AddUnique(Hero);
+	else HiddenActors.Remove(Hero);
 }
 
 void AZankaPlayerController::BeginPlay()

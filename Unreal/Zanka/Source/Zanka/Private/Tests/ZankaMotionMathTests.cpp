@@ -1,4 +1,6 @@
 #include "ZankaMotionMath.h"
+#include "ZankaPlayerController.h"
+#include "ZankaSettings.h"
 #include <limits>
 
 #if WITH_DEV_AUTOMATION_TESTS
@@ -25,6 +27,19 @@ bool FZankaStopping::RunTest(const FString& Parameters)
 	}
 	TestTrue(TEXT("Still moving at 14/60 s"), Speed > 0.f && Speed < 7.f);
 	TestEqual(TEXT("Stopped at 15/60 s"), FZankaMotionMath::ApproachSpeed(Speed, 0, 1200, 1600, 1.f / 60), 0.f);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FZankaCameraInside, "Zanka.MotionMath.CameraInsideBody",
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
+bool FZankaCameraInside::RunTest(const FString& Parameters)
+{
+	const UZankaSettings& S = *UZankaSettings::Get();
+	const FVector Center(1000., 2000., 300.);
+	const FVector Pushed = Center + S.CameraShoulderOffsetCm;
+	TestTrue(TEXT("壁に押し切られたカメラは体の中"), AZankaPlayerController::IsInsideBody(Pushed, Center, 88.));
+	TestFalse(TEXT("ふだんの距離は体の外"), AZankaPlayerController::IsInsideBody(Pushed - FVector(S.CameraDistanceCm, 0., 0.), Center, 88.));
+	TestFalse(TEXT("半歩うしろまでは主人公を映す"), AZankaPlayerController::IsInsideBody(Pushed - FVector(60., 0., 0.), Center, 88.));
 	return true;
 }
 

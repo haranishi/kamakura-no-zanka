@@ -14,6 +14,7 @@ public:
 	AZankaArena();
 	static bool IsArena(const UWorld* World);
 	static void Travel(UWorld* World, bool bToArena);
+	static FText ReturnLabel();
 	virtual void Tick(float DeltaSeconds) override;
 	void SetBot(bool bOn);
 	void Pose(FName Name, float Seconds);
