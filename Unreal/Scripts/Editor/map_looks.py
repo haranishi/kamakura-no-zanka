@@ -38,6 +38,8 @@ def look_for(atm, params, prologue=False):
     if not prologue:
         for key in ('sun_azimuth_deg', 'sun_elevation_deg'):
             look[key] = atm.get(key, preset.get(key, look[key]))
+        # 霧の濃さは地図のデータを使う。山あいの隠れ谷は、開けた地図の 10 倍濃い。
+        look['haze_per_m'] = preset.get('fogDensity') or look.get('haze_per_m')
     look.update(params)
     if prologue:
         look['sun_azimuth_deg'] = (250. + turn) % 360.

@@ -7,7 +7,7 @@ from map_fill import Footprints, projection, route_distance
 
 STAGES = ("bridges", "pines", "torii", "berms", "tufts", "pavers", "lanterns", "gorinto",
           "jizo", "banners", "yards", "fences", "gardens", "tents", "beach_boats", "shore",
-          "wet_banks", "rocks", "foam", "fields")
+          "wet_banks", "rocks", "foam", "fields", "terrace", "racks", "straw", "understory", "burnt", "props")
 FENCE_HEIGHT = {"bamboo": 1.2, "board": 1.5, "log": 1.}
 FLOWERS = ("susuki", "kikyo", "ominaeshi", "yamayuri", "hamahirugao")
 FIELD_MODELS = {"yoshi": "susuki", "utsugi": "shrub_01"}
@@ -16,6 +16,11 @@ FIELD_MODELS = {"yoshi": "susuki", "utsugi": "shrub_01"}
 def layers(scene):
     raw = scene.get("dressing") or {}
     dress = {k: raw.get(k) or [] for k in STAGES+("lanes",)}
+    # 海辺の racks は港の道具で、稲架とは形が違う。
+    if scene.get("world", {}).get("id") != "valley":
+        dress["racks"] = []
+    if scene.get("world", {}).get("id") != "kamakura-return":
+        dress["burnt"] = []
     if (scene.get("atmosphere") or {}).get("sea") is None:
         dress.update(shore=[], beach_boats=[])
     return dress
@@ -45,6 +50,18 @@ def near_view(points, view):
 
 def xyz(r):
     return r["east"], r["north"], r.get("pivot_up_m", r["up"])
+
+
+# 川の岩を縦へ伸ばす限り（幅に対する高さ）。深い川で川床まで伸ばすと、水から出る先だけが背びれのように尖る。
+ROCK_TALL = 1.2
+
+
+def rock_body(r, bed):
+    """岩の (底の高さ, 高さ)。水の上に出る高さは変えず、底だけを川床へ近づける。"""
+    low = xyz(r)[2]
+    top = low + r["height_m"]
+    base = min(low, max(bed-.10*r["height_m"], top-ROCK_TALL*r["width_m"]))
+    return base, top-base
 
 
 def mix(a, b, t):
@@ -257,7 +274,8 @@ class Clearance(Footprints):
             for e,n,_ in row["posts_m"]:
                 radius = row["post_radius_m"]*1.35
                 self.box(e,n,radius,radius,1.,0.)
-        for key in ("pavers", "gardens", "tents", "beach_boats", "shore", "rocks"):
+        for key in ("pavers", "gardens", "tents", "beach_boats", "shore", "rocks",
+                    "terrace", "racks", "straw", "burnt"):
             for row in dress.get(key, ()):
                 pos = shore_point(row,dress.get("bridges", ())) if key=="shore" else xyz(row)[:2]
                 self.rectangle(*pos,row["width_m"],row.get("depth_m",row["width_m"]),row["bearing"])
@@ -271,10 +289,7 @@ class Clearance(Footprints):
         self.box(e,n,width/2,depth/2,cos(t),sin(t))
 
 
-def planting(scene, kit):
-    """通路の判定は新規の草花の抽選にだけ使う。除去範囲は株の根元に限る。"""
-    dress = layers(scene)
-    cut = Clearance(dress)
+def planting_blocked(scene, kit, cut):
     roads = Footprints(scene)
     sizes = {m["source_type"]:m["dimensions_m"] for m in kit["models"]}
     for h in scene.get("houses", []):
@@ -296,9 +311,27 @@ def planting(scene, kit):
         e,n = mix(a,b,.5)[:2]
         roads.register(e,n,(dist(a[:2],b[:2])+max(a[3],b[3]))/2,(a,b,a[3],b[3]))
 
+    if (scene.get("dressing") or {}).get("understory"):
+        paddy = scene.get("paddy") or {}
+        radius = paddy.get("cell_m",1)/2
+        for key in ("groups","stubble"):
+            for group in paddy.get(key,()):
+                for e,n in group["cells_m"]:
+                    roads.box(e,n,radius,radius,1.,0.)
+
     def blocked(x,y):
         return cut.contains(x,y) or roads.contains(x,y)
 
+    return blocked
+
+
+def planting(scene, kit):
+    dress = layers(scene)
+    cut = Clearance(dress)
+    if not dress["fields"]:
+        return [],cut
+    blocked = planting_blocked(scene,kit,cut)
+    route = scene.get("route")
     # 植え替えても、株の位置を決める種は元の花のまま。
     groups = [(FIELD_MODELS.get(r["kind"], r["kind"]), list(field_points(r,blocked,skip_full=not route)))
               for r in dress["fields"]]
@@ -333,17 +366,20 @@ def rapids(row, water):
     e,n,_ = xyz(row)
     s,c = sin(radians(row["bearing"])),cos(radians(row["bearing"]))
     rng = Random(repr((e,n)))
-    bend = rng.uniform(0,tau)
-    side,parts = -row["width_m"]/2,[]
-    while side < row["width_m"]/2:
-        width,length = rng.uniform(.8,2.1),rng.uniform(.5,1.3)
-        mid = side+width/2
-        down = .45*sin(.9*mid+bend)+rng.uniform(-.25,.25)
-        x,y = e+mid*c+down*s,n-mid*s+down*c
-        back,z,front = (water(x+d*s,y+d*c) for d in (-length/2,0.,length/2))
-        if rng.random() < .75 and None not in (back,z,front):
-            parts.append(dict(row,east=x,north=y,pivot_up_m=z,width_m=width,length_m=length,slope=(front-back)/length))
-        side += width*rng.uniform(.8,1.3)
+    # 流れに沿って長い瀬は、間をあけた何本もの波にする。
+    lines,parts = max(1,round(row["length_m"]/2.4)),[]
+    for line in range(lines):
+        bend = rng.uniform(0,tau)
+        side = -row["width_m"]/2
+        while side < row["width_m"]/2:
+            width,length = rng.uniform(.8,2.1),rng.uniform(.5,1.3)
+            mid = side+width/2
+            down = ((line+.5)/lines-.5)*row["length_m"]+.45*sin(.9*mid+bend)+rng.uniform(-.25,.25)
+            x,y = e+mid*c+down*s,n-mid*s+down*c
+            back,z,front = (water(x+d*s,y+d*c) for d in (-length/2,0.,length/2))
+            if rng.random() < (.75 if lines==1 else .4) and None not in (back,z,front):
+                parts.append(dict(row,east=x,north=y,pivot_up_m=z,width_m=width,length_m=length,slope=(front-back)/length))
+            side += width*rng.uniform(.8,1.3)
     return parts
 
 

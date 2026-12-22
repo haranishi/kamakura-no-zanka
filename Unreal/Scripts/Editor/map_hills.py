@@ -80,14 +80,18 @@ def crest_deg(item, turn):
 
 
 def ring(item):
-    """1 周つながった山並みの (東, 北, 上) の点と面。稜線の高さは heights_deg のとおり。"""
+    """1 周つながった山並みの (東, 北, 上) の点と面。稜線の高さは heights_deg のとおり。
+    away_m（m）があれば、その近さに置く。近い山は木立ちが見分けられるので、稜線を木の高さほど波立たせる。"""
     noise = field('ring:%s' % item['depth'])
-    away = NEAR_M + (FAR_M-NEAR_M)*item['depth']
+    near = item.get('away_m')
+    away = near or NEAR_M + (FAR_M-NEAR_M)*item['depth']
     points, faces = [], []
     for i in range(AROUND):
         turn = math.tau*i/AROUND
         e, n = math.sin(turn), math.cos(turn)
         top = away*math.tan(math.radians(crest_deg(item, turn)))
+        if near:
+            top += sum(rise*(noise(e*away/size, n*away/size+size)-.5) for size, rise in ((90., 24.), (24., 12.)))
         for j in range(ROWS+1):
             s = 2*j/ROWS-1
             flank = (1-abs(s))**1.2
@@ -113,16 +117,20 @@ def low_hills(wet):
 
 
 def ranges(items):
-    """山並み全部の点と面、点ごとの霞の割合。ふもとで 1、稜線で 0 にして、山が野の霞から立ち上がるようにする。"""
-    points, faces, mist = [], [], []
+    """山並み全部の点と面、点ごとの (山の色へ移る割合, 霞の割合)。
+    霞はふもとで 1、稜線で 0 にして、山が野の霞から立ち上がるようにする。近い山（away_m）は外の地面と同じ扱いで、霞の濃さは距離だけで決まる。"""
+    points, faces, uv = [], [], []
     for item in items:
         more, tris = (ring if item['kind'] == 'ring' else ridge)(item)
         faces += [tuple(k+len(points) for k in tri) for tri in tris]
         points += more
+        if item.get('away_m'):
+            uv += [(min(1., item['away_m']/FADE_M), 1.)]*len(more)
+            continue
         for e, n, up in more:
             top = math.tan(math.radians(crest_deg(item, math.atan2(e, n))))
-            mist.append((1-min(1., max(0., up/math.hypot(e, n)/top)))**2 if top > 0 else 1.)
-    return points, faces, mist
+            uv.append((1., (1-min(1., max(0., up/math.hypot(e, n)/top)))**2 if top > 0 else 1.))
+    return points, faces, uv
 
 
 def rim(land, inset=0.):
@@ -201,9 +209,9 @@ def far_land(MAP, scene, eye_m, sea_m):
     # U は、地面の色から山の色へ移る割合。V は、霞の割合。
     uv = [(min(1., max(0., out)/FADE_M), 1.) for out in RINGS for _ in range(4*SIDE)]
     wet = [math.degrees(math.atan2(e, n)) for e, n in rim(land) if sea_m is not None and ground(e, n) <= sea_m+1.]
-    hills, tris, mist = ranges(((scene.get('atmosphere') or {}).get('horizon') or [])+[low_hills(wet)])
+    hills, tris, tint = ranges(((scene.get('atmosphere') or {}).get('horizon') or [])+[low_hills(wet)])
     faces += [tuple(k+len(points) for k in tri) for tri in tris]
-    return save_mesh(MAP.data + '/Meshes/SM_FarLand', points+hills, uv+[(1., v) for v in mist], faces), below
+    return save_mesh(MAP.data + '/Meshes/SM_FarLand', points+hills, uv+tint, faces), below
 
 
 def save_mesh(path, points, uv, faces):
@@ -241,6 +249,10 @@ SKYWARD = """
 float2 v = normalize(WPos.xy-CamPos.xy);
 return normalize(float3(v, .035));
 """
+# 近い山は空を背に高く立つので、雲の端が縦の線になって写る。真横を広くぼかして読む。半分は下の黒なので、2 倍する。
+AROUND_SKY = """
+return float3(normalize(WPos.xy-CamPos.xy), 0.);
+"""
 # 林と草地のまだら。1 色の地面は、高い所から見ると平らな帯になる。画素より細かい模様は、ならして消す。
 PATCHES = """
 float foot = .01*max(length(ddx(WPos.xy)), length(ddy(WPos.xy)));
@@ -260,8 +272,8 @@ return lerp(Ground,Hill,UV.x)*exp2(1.7*tone*(1.-UV.x))*(1.-Haze);
 """
 
 
-def far_material(MAP, look):
-    """外の地面と山の色。ふちでは地図の地面に、遠くでは霞んだ空の色に合わせる。"""
+def far_material(MAP, look, near=False):
+    """外の地面と山の色。ふちでは地図の地面に、遠くでは霞んだ空の色に合わせる。near は、近い山のある地図。"""
     import unreal as u
     lib, edit, prop = u.EditorAssetLibrary, u.MaterialEditingLibrary, u.MaterialProperty
     folder, name = MAP.data + '/Materials', 'M_FarLand'
@@ -293,9 +305,10 @@ def far_material(MAP, look):
     haze = custom('haze', HAZE % look['haze_per_m'], 1, -700, 150, UV=uv, WPos=here, CamPos=eye)
     land = custom('land', PATCHES, 3, -400, 0, UV=uv, WPos=here, Ground=ground, Hill=hill, Haze=haze)
     sky = node('SkyLightEnvMapSample', -400, 300, dict(
-        Direction=custom('skyward', SKYWARD, 3, -700, 300, WPos=here, CamPos=eye), Roughness=node('Constant', -700, 450, r=0.)))
+        Direction=custom('skyward', AROUND_SKY if near else SKYWARD, 3, -700, 300, WPos=here, CamPos=eye),
+        Roughness=node('Constant', -700, 450, r=.6 if near else 0.)))
     # 空の読み取り値は、空の光の強さに比例する。その逆数を掛け、見上げた空と同じ明るさにする。
-    glow = custom('glow', 'return Sky*Haze*%.6f;' % (1./look['skylight_intensity']), 3, -200, 300, Sky=sky, Haze=haze)
+    glow = custom('glow', 'return Sky*Haze*%.6f;' % ((2. if near else 1.)/look['skylight_intensity']), 3, -200, 300, Sky=sky, Haze=haze)
     for source, slot in ((land, prop.MP_BASE_COLOR), (glow, prop.MP_EMISSIVE_COLOR),
                          (node('Constant', -200, 500, r=1.), prop.MP_ROUGHNESS), (node('Constant', -200, 600, r=0.), prop.MP_SPECULAR)):
         wires.append(edit.connect_material_property(source, '', slot))

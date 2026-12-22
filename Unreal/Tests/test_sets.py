@@ -54,6 +54,16 @@ class Sets(unittest.TestCase):
         self.assertEqual(batches['rice','SM_Rice_0'][0][0],(2,2,2.95-.005))
         self.assertEqual(batches['paddy','lake'][0][0],(0,1,3))
         self.assertEqual(build['DISTANCE'],dict(logs=25000,bales=25000,rice=6000))
+        self.assertEqual([build['reach']('rice',n) for n in ('SM_Rice_0','SM_RiceRipe_0','SM_Stubble_0')],[6000,40000,6000])
+        self.assertEqual(build['reach']('items','SM_Set_0_gate'),0)
+
+    def test_dry_paddy(self):
+        field = dict(origin=[0,0,3],parts=[],points=[[0,i] for i in range(6)])
+        data = dict(items=[],walls=[],paddy=[dict(field,crop=k) for k in ('RiceRipe','Stubble')])
+        batches,_ = build['plan'](data,dict(sets=data),lambda e,n:3,rotation)
+        self.assertEqual(set(batches),{('rice',f'SM_{k}_{i}') for k,n in [('RiceRipe',3),('Stubble',2)]
+                                       for i in range(n)})
+        self.assertEqual(sum(map(len,batches.values())),12)
 
     def test_maps_if_present(self):
         files = list((ROOT/'Generated').glob('*/sets_mesh.json'))
@@ -79,8 +89,17 @@ class Sets(unittest.TestCase):
                     meta = json.loads((folder/'models.json').read_text())
                     self.assertEqual({r['name'] for r in meta['models'] if not r['common']},
                         {k for s,k in batches if s in ('items','walls','paddy')})
+                    if path.parent.name=='valley':
+                        self.assertFalse(any(stage=='paddy' for stage,_ in batches))
+                        for crop,n,low,high,limit in [('RiceRipe',3,.85,.95,250),('Stubble',2,.109,.111,60)]:
+                            for i in range(n):
+                                name = f'SM_{crop}_{i}'
+                                row, = [r for r in meta['models'] if r['name']==name]
+                                self.assertTrue(row['common'] and batches['rice',name])
+                                self.assertTrue(low<=row['dimensions'][2]<=high)
+                                self.assertLessEqual(row['triangles'],limit)
                     for row in meta['models']:
-                        self.assertFalse(set(row['slots'])-ingest['SPECIAL']-ingest['SLOTS'].keys())
+                        self.assertFalse([k for k in row['slots'] if not ingest['special'](k) and k not in ingest['SLOTS']])
                         self.assertGreater(row['triangles'],0)
                         base = ROOT/'Assets/Procedural/Sets' if row['common'] else folder
                         self.assertGreater((base/(row['name']+'.fbx')).stat().st_size,1000)

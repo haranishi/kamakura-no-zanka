@@ -1,4 +1,5 @@
 import test from 'node:test';
+import { createHash } from 'node:crypto';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { Vector3 } from '../../dist/vendor/three.module.min.js';
@@ -52,6 +53,29 @@ test('傾斜した地形での原点、角度、役割、風、共通部品、�
   assert.ok(data.shared.SM_Set_Bale.faces.some(f=>f.role==='rope'));
   for (const f of shrine.parts.filter(t=>t.op==='tri').flatMap(t=>t.faces))
     assert.ok(normal(f).x*f.p[0][0]>0);
+});
+
+test('染めた旗は、色ごとの布になり、紋が布と同じだけ揺れる',()=>{
+  const flags=decodeSets({schema:'kz-sets/0.1',items:[{type:'banner',x:2,y:3},{type:'banner',x:6,y:3},{type:'banner',x:9,y:3}]});
+  const layers=campaignLayers({sets:flags,meta:{}},terrain).layers;
+  layers.sets.items[0].dye={cloth:'#7b1f1a',mark:'#e8dfc6'};
+  layers.sets.items[1].dye={cloth:'#1b2230'};
+  const data=buildMeshes(layers,terrain);
+  const [red,navy,plain]=data.items.map(r=>r.parts.flatMap(p=>p.faces).filter(f=>f.role.startsWith('cloth')));
+  assert.deepEqual([red,navy,plain].map(r=>[...new Set(r.map(f=>f.role))]),[['cloth7b1f1a','clothe8dfc6'],['cloth1b2230'],['cloth']]);
+  data.palette.cloth7b1f1a.forEach((v,i)=>near(v,[.198069,.013702,.010330][i]));
+  // 布の面を双一次で補った揺れ幅と、紋の揺れ幅が合う。両側とも、面は外を向く。
+  const sheet=red.filter(f=>f.role==='cloth7b1f1a').flatMap(f=>f.p.map((p,i)=>({p,w:f.w[i]})));
+  const [left,right,low,top]=[Math.min(...sheet.map(v=>v.p[0])),Math.max(...sheet.map(v=>v.p[0])),Math.min(...sheet.map(v=>v.p[2])),Math.max(...sheet.map(v=>v.p[2]))];
+  const loose=sheet.find(v=>v.p[0]===right&&v.p[2]===low).w[0], marks=red.filter(f=>f.role==='clothe8dfc6');
+  for (const f of marks) {
+    assert.ok(normal(f).y*f.p[0][1]>0);
+    f.p.forEach(([x,,z],i)=>{
+      assert.ok(x>left&&x<right&&z>low&&z<top);
+      near(f.w[i][0],loose*(x-left)/(right-left)*(top-z)/(top-low));
+    });
+  }
+  assert.equal(marks.length,2*2*(24+3));
 });
 
 test('しめ縄の輪は UE の細い幹に沿う',()=>{
@@ -112,6 +136,8 @@ test('水面は外周内だけ、列は東向き、縁から30cm、全群で上�
   const group={up:2,bearing:90,cells_m:[[0,0],[2,0],[4,0],[0,2],[4,2],[0,4],[2,4],[4,4]]};
   const paddy={cell_m:2,rows_m:.35,groups:[group]};
   const [f]=paddyMeshes(paddy);
+  assert.equal(createHash('sha256').update(JSON.stringify(paddyMeshes({...paddy,water:true}))).digest('hex'),
+    'a6beb3b8055e520127be6e7611ea671b758721ea6740929e5fc6c76af6f24b65');
   const faces=f.parts[0].faces;
   assert.equal(faces.length,4);
   near(faces.reduce((a,t)=>a+normal(t).z,0),32);
@@ -123,6 +149,25 @@ test('水面は外周内だけ、列は東向き、縁から30cm、全群で上�
   const sparse=paddyMeshes({...paddy,groups:[group,group]},80);
   assert.ok(sparse[0].rows_m>.35 && sparse[0].points.length>0);
   assert.ok(sparse.flatMap(g=>g.points).length<=80);
+});
+
+test('乾田の稲と刈り株は水面を作らず、別々に間隔を広げる',()=>{
+  const group={up:1,bearing:90,cells_m:Array.from({length:4096},(_,i)=>[i%64,i>>6])};
+  const paddy={water:false,ripe:true,cell_m:1,rows_m:.5,groups:[group],stubble:[group]};
+  const fields=paddyMeshes(paddy);
+  assert.deepEqual(fields.map(f=>f.crop),['RiceRipe','Stubble']);
+  for (const [i,f] of fields.entries()) {
+    assert.deepEqual(f.parts,[]);
+    assert.ok(f.rows_m>.5 && f.points.length>0 && f.points.length<=[30000,12000][i]);
+    // 升の境目でも列が抜けず、重ならない。
+    assert.equal(new Set(f.points.join(' ').split(' ')).size,f.points.length);
+    for (const [axis,step] of [[0,f.pitch_m],[1,f.rows_m]]) {
+      const at=[...new Set(f.points.map(p=>p[axis]))].sort((a,b)=>a-b);
+      for (const [k,v] of at.entries()) if (k) near(v-at[k-1],step,1e-5);
+    }
+  }
+  assert.ok(fields[0].rows_m<fields[1].rows_m);
+  assert.equal(paddyMeshes({...paddy,groups:[]})[0].crop,'Stubble');
 });
 
 for (const id of ['suwa','toge','onakage','kotesashi','fuchu','idesawa']) {

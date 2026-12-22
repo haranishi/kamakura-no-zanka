@@ -17,7 +17,8 @@ sys.path[:0] = [str(HERE), str(ROOT/"Tools")]
 from build_kit import reset, SETTINGS
 from kit_lib import Kit, SWATCH
 from kit_check import measure
-from kit_dress import bridge, props
+from kit_dress import EXTRA, bridge, props
+from kit_village import VILLAGE
 from map_dress import planting, bank_surface, berm_surface, bridge_profile, layers
 from map_fill import elevation, write_clearance
 
@@ -72,12 +73,12 @@ def sheet(key, points, faces, slots):
                     dimensions_m=list(obj.dimensions))
 
 
-def export(pair, origin=(0,0,0), records=1, previous=None):
+def export(pair, origin=(0,0,0), records=1, previous=None, folder=OUT):
     obj,info = pair
     name = obj.name
     obj.select_set(True)
     bpy.context.view_layer.objects.active = obj
-    path = OUT/(name+".fbx")
+    path = folder/(name+".fbx")
     # FBX には書き出し日時が入る。形・UV・材質が同じ幟は再読込検査だけ行う。
     if not (previous and previous.get("geometry_sha256")==info["geometry_sha256"] and path.is_file()):
         if bpy.ops.export_scene.fbx(filepath=str(path),**SETTINGS) != {"FINISHED"}:
@@ -102,6 +103,18 @@ def export(pair, origin=(0,0,0), records=1, previous=None):
         print("Banner UV0",len(uv_at),"positions",flush=True)
     print("CHECKED",name,info["triangles"],flush=True)
     return dict(name=name,origin=origin,records=records,**info)
+
+
+def additions():
+    # 序幕の台帳と FBX を更新せずに、後から増えた共通部材だけを作る。
+    folder = ROOT/"Assets/Procedural/Dress"
+    folder.mkdir(parents=True,exist_ok=True)
+    catalog = folder/"extra.json"
+    old = json.loads(catalog.read_text()) if catalog.is_file() else {}
+    for key,build in {**EXTRA,**VILLAGE}.items():
+        if MAP.id=="valley" or key=="Burnt":
+            old[key] = export(solid(key,build),previous=old.get(key),folder=folder)
+    catalog.write_text(json.dumps(old,indent=2)+"\n")
 
 
 def mask(scene):
@@ -137,7 +150,10 @@ def main():
         return {"mask":2048}
     ground = elevation(GEN,scene["world"]["landscape"])
     dress = layers(scene)
-    models = [] if partial or not MAP.prologue else [export(solid(name,build)) for name,build in props()]
+    if not partial and (MAP.id=="valley" or dress["burnt"]):
+        additions()
+    models = [] if partial or not MAP.prologue else [
+        export(solid(name,build)) for name,build in props() if name not in EXTRA]
     for i,row in enumerate(dress["bridges"]):
         path,raised = bridge_profile(row,ground)
         origin = (row["east"],row["north"],row["deck_up_m"])

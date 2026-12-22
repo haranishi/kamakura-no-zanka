@@ -4,8 +4,12 @@
 面積を保つ作りは、地上の目線で 2ms ほど重い（2026-12-22・諏訪・1080p・なめらかの段で 16.5→18.5ms）。
 """
 import math
+from pathlib import Path
+import runpy
 
 import unreal as u
+
+linear = runpy.run_path(str(Path(__file__).with_name('map_looks.py')))['linear']
 
 DEST = '/Game/Zanka/Meshes/DayTrees/'
 # 木の高さを 1 としたときの根張りの半径（2026-12-22 に形から測った値）
@@ -31,3 +35,31 @@ def day_tree(path):
         if not lib.save_loaded_asset(mesh, only_if_is_dirty=False):
             raise RuntimeError('木を保存できません: ' + copy)
     return mesh
+
+
+# 葉の絵の平均の色（線形の値。2026-12-22 に切り抜きの内側で測った）
+GREEN = dict(island_tree_01=(.129, .147, .029), island_tree_02=(.129, .147, .029), tree_small_02=(.231, .279, .131))
+
+
+def autumn(mesh, leaf):
+    """葉の材質だけを、紅葉の色（#rrggbb）に染めた写しへ替える。{番号: 材質} を返す。"""
+    lib, mel = u.EditorAssetLibrary, u.MaterialEditingLibrary
+    green = GREEN[mesh.get_name()[3:]]
+    dyed = {}
+    for slot, row in enumerate(mesh.get_editor_property('static_materials')):
+        source = row.get_editor_property('material_interface')
+        if source.get_base_material().get_name() not in ('M_PH_Foliage', 'M_PH_FoliageT'):
+            continue  # 幹と枝
+        path = '/Game/Zanka/Materials/Autumn/%s_%s' % (source.get_name(), leaf[1:])
+        copy = lib.load_asset(path) if lib.does_asset_exist(path) else lib.duplicate_asset(source.get_path_name().split('.')[0], path)
+        copy.set_editor_property('parent', lib.load_asset('/Game/Zanka/Materials/M_PH_FoliageT'))
+        for key, value in (('Tint', [a/b for a, b in zip(linear(leaf), green)]), ('InstanceVariation', (.14, .16, .10))):
+            mel.set_material_instance_vector_parameter_value(copy, key, u.LinearColor(*value, 1.))
+        mel.set_material_instance_scalar_parameter_value(copy, 'Brightness', 1.)
+        mel.update_material_instance(copy)
+        if not lib.save_loaded_asset(copy, only_if_is_dirty=False):
+            raise RuntimeError('葉の材質を保存できません: ' + path)
+        dyed[slot] = copy
+    if not dyed:
+        raise RuntimeError('葉の材質が見つかりません: ' + mesh.get_name())
+    return dyed

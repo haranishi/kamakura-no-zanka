@@ -44,7 +44,8 @@ if not selected or not selected <= stages:
 dress = {key: rows if key in selected else [] for key,rows in layers.items()}
 models = {}
 terrain = set(D.terrain_names(layers))
-if MAP.prologue or any(dress[k] for k in set(D.STAGES)-{'bridges','berms','wet_banks'}):
+if MAP.prologue or any(dress[k] for k in set(D.STAGES)-{
+        'bridges','berms','wet_banks','terrace','racks','straw','understory','burnt','props'}):
     catalog = json.loads((ROOT/'Assets/Procedural/Dress/models.json').read_text())
     source = ROOT/'Generated'/zk['PROLOGUE']/'scene.json'
     if catalog['scene'] != hashlib.sha256(source.read_bytes()).hexdigest():
@@ -55,12 +56,15 @@ if not MAP.prologue and D.terrain_names(dress):
     if {m['name'] for m in local['models']} != terrain:
         raise RuntimeError('地図ごとの橋・路肩・護岸が違う')
     models.update({m['name']:m for m in local['models']})
+if dress['burnt']:
+    extra = json.loads((ROOT/'Assets/Procedural/Dress/extra.json').read_text())
+    models['SM_Dress_Burnt'] = extra['Burnt']
 raw_height = geo.elevation(GEN,scene['world']['landscape'])
 groups = defaultdict(list)
 blocking_meshes = {}
 records = Counter()
 kit = json.loads((ROOT/'Assets/Authored/kit/kit_manifest.json').read_text())
-plants,clearance = D.planting(scene,kit) if selected & {'fields','clearance'} else ([],None)
+plants,clearance = D.planting(scene,kit) if selected & {'fields','clearance'} or dress['understory'] else ([],None)
 counts = {}
 
 
@@ -184,7 +188,7 @@ def town():
         pos,yaw,pitch,roll,length = D.span(a,b,r['slope_z'])
         scale = length/4.,r['depth_m']/.12,r['height_m']/D.FENCE_HEIGHT[r['kind']]
         put('fences',r['kind'].title(),pos,yaw,scale,pitch,roll,near(a,b))
-    for stage,name in (('gardens','Garden'),('tents','Tent')):
+    for stage,name in (('gardens','Garden'),('tents','Tent'),('burnt','Burnt')):
         for r in dress[stage]:
             p = D.grounded(r,height)
             pitch = math.atan(r['slope_x'])
@@ -192,6 +196,56 @@ def town():
             w,d,_ = models['SM_Dress_'+name]['dimensions_m']
             put(stage,name,p,r['bearing']+90.,(r['width_m']/w,r['depth_m']/d,1.),
                 math.degrees(pitch),math.degrees(roll))
+
+
+def terraces():
+    for r in dress['terrace']:
+        e,n,z = D.grounded(r,height)
+        w,d,h = r['width_m'],r['depth_m'],r['height_m']
+        yaw,pitch,roll = D.prop_rotation(r)
+        put('terrace','Wallstone'+str(r['variant']),(e,n,z-.5*h),yaw,(w,d,h),pitch,roll)
+    for stage,name,w,d,h in (('racks','Rack',4.,1.6,1.8),('straw','Straw',.76,.76,1.2)):
+        for r in dress[stage]:
+            p = D.grounded(r,height)
+            scale = r['width_m']/w,r['depth_m']/d,r['height_m']/h
+            put(stage,name,p,r['bearing']+90.,scale,block=near(p))
+
+
+def household():
+    for r in dress['props']:
+        p = D.grounded(r,height)
+        yaw,pitch,roll = D.prop_rotation(r)
+        put('props',r['kind'].title(),p,yaw,r['scale'],pitch,roll,block=r['solid'] and near(p))
+
+
+@lru_cache(None)
+def variants(kind):
+    names = {'shrub':('shrub_02','shrub_04'),'sapling':('fir_sapling_medium',)}
+    paths = []
+    for name in names[kind]:
+        for asset in E.list_assets(PH+name+'_split/',recursive=False,include_folder=False):
+            path = asset.split('.')[0]
+            mesh = load(path)
+            # Nanite を切ってある形は、地面の自動の草が使っている。設定を変えずに外す。
+            if isinstance(mesh,u.StaticMesh) and mesh.get_editor_property('nanite_settings').enabled:
+                paths.append(path)
+    if not paths:
+        raise RuntimeError('分割した草木がない '+kind)
+    return sorted(paths,key=lambda p:p.rsplit('/',1)[-1])
+
+
+def understory():
+    blocked = D.planting_blocked(scene,kit,clearance)
+    rows = dress['understory']
+    dress['understory'] = [r for r in rows if near(D.xyz(r)) and not blocked(r['east'],r['north'])]
+    counts['skipped_understory'] = len(rows)-len(dress['understory'])
+    for r in dress['understory']:
+        e,n = r['east'],r['north']
+        paths = variants(r['kind'])
+        path = paths[r['id']%len(paths)]
+        # 分割した資産には実寸の 1/100 の物がある。
+        size = load(path).get_bounds().box_extent.z*2/100
+        put('understory',path,(e,n,height(e,n)),r['bearing'],(r['height_m']/size,)*3)
 
 
 def waterfront():
@@ -220,18 +274,17 @@ def waterfront():
         path = PH+'rock_moss_set_02_split/SM_rock_moss_set_02_'+'abcd'[r['variant']]
         b = load(path).get_bounds()
         o,v = b.origin,b.box_extent
-        e,n,z = D.xyz(r)
-        # 水上の輪郭は原形のまま、深い瀬だけ底を川床に届かせる。
-        base = min(z,height(e,n)-.10*r['height_m'])
+        e,n,_ = D.xyz(r)
+        base,tall = D.rock_body(r,height(e,n))
         k = r['width_m']*50/max(v.x,v.y)
-        sz = (z+r['height_m']-base)*50/v.z
+        sz = tall*50/v.z
         a = math.radians(r['bearing'])
         p = (e-k*(o.x*math.sin(a)+o.y*math.cos(a))/100,n-k*(o.x*math.cos(a)-o.y*math.sin(a))/100,
              base-(o.z-v.z)*sz/100)
         put('rocks',path,p,r['bearing'],(k,k,sz))
     waters = [D.surface_sample(*geo.river_mesh(r)[:2]) for r in scene.get('rivers', [])]
     level = lambda e,n: next((z for water in waters if (z := water(e,n)) is not None), None)
-    foam = [(r,[r] if MAP.prologue or r['kind']!=2 else D.rapids(r,level)) for r in dress['foam']]
+    foam = [(r,[r] if MAP.prologue or r['kind'] not in (2,'rapid') else D.rapids(r,level)) for r in dress['foam']]
     records['foam'] += len(foam)
     counts['foam_parts'] = sum(len(parts) for _,parts in foam)
     overlap = 0
@@ -265,7 +318,8 @@ def fields():
 
 def plan_clearance(existing):
     # 担当範囲に重なる既存の散布だけを抜く。木と幹の判定は構造物の直下のみ。
-    solid = {'bridges','torii','berms','pavers','lanterns','gorinto','jizo','fences','gardens','tents','beach_boats'}
+    solid = {'bridges','torii','berms','pavers','lanterns','gorinto','jizo','fences','gardens','tents','beach_boats',
+             'racks','terrace','straw','burnt'}
     trunks = D.Clearance({k:layers[k] for k in solid})
     tags = {'Zanka:'+s for s in ('trees','collision','plants','clutter')}
     cuts = []
@@ -386,8 +440,14 @@ def main():
     cuts = plan_clearance(existing) if 'clearance' in selected else []
     if selected.intersection({'bridges','pines','torii','berms','tufts','wet_banks'}):
         avenue()
-    if selected.intersection({'pavers','lanterns','gorinto','jizo','banners','yards','fences','gardens','tents'}):
+    if selected.intersection({'pavers','lanterns','gorinto','jizo','banners','yards','fences','gardens','tents','burnt'}):
         town()
+    if selected.intersection({'terrace','racks','straw'}):
+        terraces()
+    if 'props' in selected:
+        household()
+    if dress['understory']:
+        understory()
     if selected.intersection({'beach_boats','shore','rocks','foam'}):
         waterfront()
     if 'fields' in selected:

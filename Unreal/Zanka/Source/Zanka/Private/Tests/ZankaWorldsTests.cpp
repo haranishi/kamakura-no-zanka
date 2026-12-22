@@ -11,7 +11,8 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(FZankaWorldsListTest, "Zanka.Worlds.List",
 bool FZankaWorldsListTest::RunTest(const FString&)
 {
 	const auto Places = ZankaWorlds::All();
-	TestEqual(TEXT("序幕と、ほかの 7 枚"), Places.Num(), 8);
+	TestEqual(TEXT("序幕と、ほかの 8 枚"), Places.Num(), 9);
+	TestEqual(TEXT("序幕の次は隠れ谷"), ZankaWorlds::Find(TEXT("Valley")), 1);
 	TSet<FString> Levels, Names;
 	for (int32 I = 0; I < Places.Num(); ++I)
 	{

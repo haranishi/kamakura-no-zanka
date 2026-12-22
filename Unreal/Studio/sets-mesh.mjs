@@ -1,4 +1,4 @@
-import { Euler, Quaternion, Vector3 } from '../../dist/vendor/three.module.min.js';
+import { Color, Euler, Quaternion, Vector3 } from '../../dist/vendor/three.module.min.js';
 import { prepareSets } from '../../dist/valley/kamakura-sets.js';
 import { SETS_ART, setsMergedGeometry, setsLogGeometry, setsBaleGeometry } from '../../dist/valley/kamakura-sets-kit.js';
 import { PADDY } from '../../dist/valley/kamakura-paddy-water.js';
@@ -277,27 +277,36 @@ function water(cells,cell,[e,n]) {
   });
 }
 
-function* lattice(group, origin, cell, spacing, pitch) {
+function* lattice(group, origin, cell, spacing, pitch, flooded) {
   const s=Math.sin(group.bearing*rad), c=Math.cos(group.bearing*rad);
-  const edge=cell/2-.3, reach=edge*(Math.abs(s)+Math.abs(c));
+  // 乾田は、升の下端だけを含める。両端を外すと列が抜け、両端を含めると株が重なる。
+  const offset=flooded ? 0 : .5;
+  const edge=cell/2-(flooded ? .3 : 0), reach=edge*(Math.abs(s)+Math.abs(c))+(flooded ? 0 : .001);
+  const inside=flooded ? d=>Math.abs(d)<=edge+1e-8 : d=>d>=-edge-1e-8 && d<edge-1e-8;
   for (const [e,n] of group.cells_m) {
     const x=e-origin[0], y=n-origin[1], u=x*c-y*s, v=x*s+y*c;
-    for (let i=Math.ceil((u-reach)/spacing); i*spacing<=u+reach; i++) {
-      for (let j=Math.ceil((v-reach)/pitch); j*pitch<=v+reach; j++) {
+    for (let i=Math.ceil((u-reach)/spacing-offset)+offset; i*spacing<=u+reach; i++) {
+      for (let j=Math.ceil((v-reach)/pitch-offset)+offset; j*pitch<=v+reach; j++) {
         const a=round(i*spacing*c+j*pitch*s), b=round(j*pitch*c-i*spacing*s);
-        if (Math.max(Math.abs(a-x),Math.abs(b-y))<=edge+1e-8) yield [a,b];
+        if (inside(a-x) && inside(b-y)) yield [a,b];
       }
     }
   }
 }
 
 export function paddyMeshes(paddy, limit=30000) {
-  if (!paddy?.groups.length) return [];
-  const {cell_m:cell,rows_m:rows,groups} = paddy;
+  if (!paddy) return [];
+  const fields=plant(paddy,paddy.groups,limit,paddy.ripe ? 'RiceRipe' : '');
+  if (paddy.stubble) fields.push(...plant(paddy,paddy.stubble,12000,'Stubble'));
+  return fields;
+}
+
+function plant({cell_m:cell,rows_m:rows,water:wet=true},groups,limit,crop) {
+  const flooded=wet && crop!=='Stubble';
   const fields=groups.map((g,i)=>{
     const origin=[...center(g.cells_m),g.up];
-    return {name:'SM_Paddy_'+i,kind:'paddy',origin,bearing:0,
-      parts:[{op:'water',faces:water(g.cells_m,cell,origin)}]};
+    return {name:(crop==='Stubble' ? 'SM_Cut_' : 'SM_Paddy_')+i,kind:'paddy',origin,bearing:0,
+      parts:flooded ? [{op:'water',faces:water(g.cells_m,cell,origin)}] : [],...(crop && {crop})};
   });
   let scale=1;
   for (;;) {
@@ -306,7 +315,7 @@ export function paddyMeshes(paddy, limit=30000) {
       f.rows_m=rows*scale;
       f.pitch_m=PADDY.alongM*scale;
       f.points=[];
-      for (const p of lattice(groups[i],f.origin,cell,f.rows_m,f.pitch_m)) {
+      for (const p of lattice(groups[i],f.origin,cell,f.rows_m,f.pitch_m,flooded)) {
         if (++count<=limit) f.points.push(p);
       }
     }
@@ -315,9 +324,42 @@ export function paddyMeshes(paddy, limit=30000) {
   }
 }
 
+// 染めた旗。紋（丸に三本線）は布の両側に重ねた面で、布と同じだけ揺れる。形の比率は通し版の絵（props.js）のもの。
+function dyed(item, {cloth,mark}, palette) {
+  const paint = code => {
+    const role = 'cloth'+code.slice(1);
+    palette[role] = new Color(code).toArray();
+    return role;
+  };
+  const sheet = item.parts.flatMap(t => t.faces).filter(f => f.role==='cloth');
+  const corner = pick => [0,2].map(k => pick(...sheet.flatMap(f => f.p.map(p => p[k]))));
+  const [[left,low],[right,top]] = [corner(Math.min),corner(Math.max)], wide = right-left;
+  const plain = paint(cloth);
+  for (const f of sheet) f.role = plain;
+  if (!mark) return;
+  const role = paint(mark), {lift} = sheet[0], marks = [];
+  // u と v は布の幅を 1 とした、左端と上端からの距離。
+  const quad = corners => {
+    for (const side of [1,-1]) for (const tri of [[0,1,2],[0,2,3]]) {
+      const spots = (side>0 ? tri : tri.toReversed()).map(k => corners[k]);
+      const sway = spots.map(([u,v]) => [u,v*wide/(top-low)]);
+      marks.push({role,tint:1,lift,
+        p:spots.map(([u,v]) => rounded([left+u*wide,.012*side,top-v*wide])),
+        uv:spots.map(([u,v]) => rounded([u*wide,v*wide])),
+        w:sway.map(([s,t]) => rounded([.3*s*t,.05*s*t,3*(s+t),1]))});
+    }
+  };
+  const ring = (i,r) => [.5+r*Math.cos(i*Math.PI/12),.85+r*Math.sin(i*Math.PI/12)];
+  for (let i=0; i<24; i++) quad([ring(i,.23),ring(i,.29),ring(i+1,.29),ring(i+1,.23)]);
+  for (const u of [.391,.495,.599]) quad([[u+.026,1.31],[u+.026,2.33],[u-.026,2.33],[u-.026,1.31]]);
+  item.parts.push({op:'quad',bevel:0,faces:marks});
+}
+
 export function buildMeshes(scene,terrain) {
   const source = sourceOf(scene.sets);
   // UE の木は Web より幹が細い（26 m の神木で半径 34 cm）。Web の寸法のままだと、しめ縄の輪が宙に浮く。
   for (const r of source.items) if (r.type === 'shimenawa') r.radius = .36;
-  return {...campMeshes(source,terrain),paddy:paddyMeshes(scene.paddy),palette:SETS_ART.palette};
+  const camp = campMeshes(source,terrain), palette = {...SETS_ART.palette};
+  scene.sets.items.forEach((r,i) => r.dye && dyed(camp.items[i],r.dye,palette));
+  return {...camp,paddy:paddyMeshes(scene.paddy),palette};
 }

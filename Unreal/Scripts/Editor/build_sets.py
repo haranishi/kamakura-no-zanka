@@ -66,11 +66,14 @@ def plan(data,scene,ground,rotation):
                     add('blocks','Cube',pos,yaw,size)
     for i,field in enumerate(data['paddy']):
         e,n,z = field['origin']
-        add('paddy',field['name'],(e,n,z),90)
+        if field.get('parts',True):
+            add('paddy',field['name'],(e,n,z),90)
+        crop = field.get('crop','Rice')
+        variants = 2 if crop=='Stubble' else 3
         for j,(x,y) in enumerate(field['points']):
             # 水位は同じ田でも、泥の高さには数 cm の差がある。
             root = ground(e+x,n+y)-.005
-            add('rice','SM_Rice_'+str((i+j)%3),(e+x,n+y,root),(j*137.508+i*43)%360)
+            add('rice',f'SM_{crop}_{(i+j)%variants}',(e+x,n+y,root),(j*137.508+i*43)%360)
     return batches,fires
 
 
@@ -85,12 +88,17 @@ def transform(row):
                        scale=u.Vector(*scale))
 
 
+def reach(stage,name):
+    # 実った稲は、見下ろす画でも金色の田に見える距離まで描く。
+    return 40000 if name.startswith('SM_RiceRipe') else DISTANCE.get(stage,0)
+
+
 def place(world,stage,mesh,rows,created):
     tag = TAG+stage
     label = 'Sets_'+stage+'_'+mesh.get_name()
     if stage in DISTANCE or stage=='blocks':
         actor = u.ZankaSceneTools.spawn_instanced_mesh_actor(world,mesh,[transform(r) for r in rows],
-                    label,tag,float(DISTANCE.get(stage,0)),stage in ('logs','bales'))
+                    label,tag,float(reach(stage,mesh.get_name())),stage in ('logs','bales'))
         if not actor:
             raise RuntimeError(label)
         created.append(actor)

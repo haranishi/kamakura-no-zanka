@@ -15,6 +15,8 @@ mel = unreal.MaterialEditingLibrary
 eal = unreal.EditorAssetLibrary
 atools = unreal.AssetToolsHelpers.get_asset_tools()
 rebuild = MAP.prologue or MAP.params.get('rebuild_parent') is True or not eal.does_asset_exist(full)
+# 崖の色を受け取れない、古い親が残っていたら作り直す。
+rebuild = rebuild or 'RockTint' not in map(str, mel.get_vector_parameter_names(eal.load_asset(full)))
 notes = []
 
 # 層名 → (質感 id, 1 枚の長さ m)。層名は書き出したマスクの名前と同じにする
@@ -35,6 +37,9 @@ LAYERS = [
 DAY_GRASS = (0.25, 0.46, 0.15)
 if not MAP.prologue:
     LAYERS = [(name, tid, tile, DAY_GRASS if name == 'grass' else tint) for name, tid, tile, tint in LAYERS]
+
+# 岩の絵の平均の色（線形の値。2026-12-22 に測った）
+ROCK = (.121, .061, .032)
 
 # AO の平均の違いで境界全体が片側へ寄らないようにする（元の ARM の R、8 bit）。
 AO_MEAN = dict(grass=189, forest=220, soil=160, wet=198, gravel=227, sand=240, riverbed=245, rock=247)
@@ -226,8 +231,14 @@ def build_parent():
         link(d, mix, 'A')
         link(d2, mix, 'B')
         link(amount, mix, 'Alpha')
-        tc = node(unreal.MaterialExpressionConstant3Vector)
-        tc.set_editor_property('constant', unreal.LinearColor(*tint, 1.0))
+        if lname == 'rock' and not MAP.prologue:
+            # 崖の色は地図ごとに替えられる。何も渡さなければ、この値のまま。
+            tc = node(unreal.MaterialExpressionVectorParameter)
+            tc.set_editor_property('parameter_name', 'RockTint')
+            tc.set_editor_property('default_value', unreal.LinearColor(*tint, 1.0))
+        else:
+            tc = node(unreal.MaterialExpressionConstant3Vector)
+            tc.set_editor_property('constant', unreal.LinearColor(*tint, 1.0))
 
         # 有効な層だけを LandscapeLayerWeight で加算。重みが 0 の層は入らず、
         # 色と ARM は補正後の重みの合計で割る。法線は向きだけを使う。
@@ -326,7 +337,17 @@ def build_instance(values):
     for name, value in values.items():
         if not mel.set_material_instance_scalar_parameter_value(mi, name, value):
             raise RuntimeError('地面の寸法を設定できません: ' + name)
+    rock = (MAP.scene().get('looks') or {}).get('rock')
+    tint = LAYERS[-1][3]
+    if rock:
+        linear = runpy.run_path(str(ROOT / 'Scripts/Editor/map_looks.py'))['linear']
+        tint = [a / b for a, b in zip(linear(rock), ROCK)]
+    # 色の指定をやめた地図は、親と同じ値に戻す。
+    mel.set_material_instance_vector_parameter_value(mi, 'RockTint', unreal.LinearColor(*tint, 1.))
     mel.update_material_instance(mi)
+    actual = mel.get_material_instance_vector_parameter_value(mi, 'RockTint')
+    if any(not math.isclose(a, b, abs_tol=1e-4) for a, b in zip((actual.r, actual.g, actual.b), tint)):
+        raise RuntimeError('崖の色が一致しません: ' + path)
     # 設定の成否だけでは、親に対応するパラメータがあるか確かめられない。
     if mel.get_material_instance_texture_parameter_value(mi, 'GroundColor') != macro_tex:
         raise RuntimeError('地面の色が一致しません: ' + path)

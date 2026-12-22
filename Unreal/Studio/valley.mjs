@@ -5,12 +5,11 @@ import { Worker, workerData } from 'node:worker_threads';
 import { WORLD } from '../../dist/valley/world-data.js';
 import { createTerrain } from '../../dist/valley/terrain-height.js';
 import { insidePlot, scatterTrees, scatterRocks, ROCK_MODEL } from '../../dist/valley/scatter.js';
-import { assignTreeSpecies, scatterUnderstory, SPECIES } from '../../dist/valley/tree-species.js';
-import { TREES } from '../../dist/valley/config.js';
+import { assignTreeSpecies, forestProtected, scatterUnderstory, SPECIES } from '../../dist/valley/tree-species.js';
 import { createPaddyLayout, paddyAt } from '../../dist/valley/paddy.js';
 import { RIVER_ART, riverLayout, riverSamples, riverPoint } from '../../dist/valley/river-rocks.js';
 import { shotOverride } from '../../dist/valley/shots.js';
-import { lifeScene } from '../../dist/valley/life-rules.js';
+import { lifeItem, lifeScene } from '../../dist/valley/life-rules.js';
 import { SOLDIERS } from '../../dist/valley/kamakura-soldiers.js';
 import { SETS, decodeSets } from '../../dist/valley/kamakura-sets.js';
 import { BRIDGES, deckHeight } from '../../dist/valley/kamakura-bridges.js';
@@ -51,7 +50,7 @@ const textures = [
   ['gravel', 6, [121, 108, 91]], ['litter', 3, [157, 128, 101]], ['mud', 4, [77, 68, 55]],
 ];
 
-function sampleRows({ first, end, heights, ground, surface }, { canopyColorAt }) {
+function sampleRows({ first, end, heights, ground, surface }, { canopyColorAt, canopyBlendAt }) {
   const terrain = valleyTerrain();
   // 斜度を面と樹冠で共有し、同じ升の周囲の標高を二度引かない。
   let slope;
@@ -69,6 +68,10 @@ function sampleRows({ first, end, heights, ground, surface }, { canopyColorAt })
         if (w > best) { best = w; surface[i] = code; }
         r += w * rgb[0]; g += w * rgb[1]; b += w * rgb[2];
       }
+      // 岩は、本当の崖だけに残す。Web の岩は枯れ草と同じ茶色なので、急な草地と見分けがつかない。
+      if (surface[i] === 5 && slope < 52) surface[i] = 2;
+      // 木は急な斜面にも生える。Web は木の間を樹冠の色で覆うので、岩や草のままだと UE だけ赤土の崖に見える。
+      if ((surface[i] === 2 || surface[i] === 5) && slope < 62 && terrain.forestDensity(x, z) > .5 && canopyBlendAt(WORLD, x, z) > .5) surface[i] = 3;
       if (terrain.waterAt(x, z) > 0) surface[i] = 1;
       else if (WORLD.plots.some(p => insidePlot(p, x, z))) surface[i] = 4;
       const { color, weight } = canopyColorAt(WORLD, canopy, x, z);
@@ -105,21 +108,51 @@ async function raster() {
 }
 
 function rice(terrain, surface, plots) {
-  const groups = new Map();
+  const standing = new Map(), stubble = new Map();
   const { x0, x1, z0, z1 } = WORLD.terraces;
   for (let z = z0 + .5; z < z1; z++) for (let x = x0 + .5; x < x1; x++) {
     const field = paddyAt(plots, x, z);
     if (!field?.cultivated || field.bund || terrain.roadInfo(x, z)?.dist <= 0) continue;
     surface[(z + half - .5) * side + x + half - .5] = 7;
-    if (field.cut) continue;
+    const groups = field.cut ? stubble : standing;
     const { id } = field.plot;
     if (!groups.has(id)) groups.set(id, { id, up: terrain.heightAt(x, z), bearing: 90, cells_m: [] });
     groups.get(id).cells_m.push([x, -z]);
   }
-  return { water: false, ripe: true, rows_m: .5, depth_m: 0, cell_m: 1, groups: [...groups.values()] };
+  return { water: false, ripe: true, rows_m: .5, depth_m: 0, cell_m: 1,
+    groups: [...standing.values()], stubble: [...stubble.values()] };
 }
 
-function forest(terrain, { treeGeometry, treeShape }) {
+// 幹どうしが重ならないように、置いた場所を 1 m の升で覚えておく。
+function spacing(trees, gap = .6) {
+  const cells = new Map(), key = (i, j) => i * 4096 + j;
+  const add = (e, n) => { const k = key(Math.floor(e), Math.floor(n)); cells.set(k, [...cells.get(k) ?? [], [e, n]]); };
+  for (const t of trees) add(t.east, t.north);
+  return (e, n) => {
+    for (const i of [-1, 0, 1]) for (const j of [-1, 0, 1]) {
+      if (cells.get(key(Math.floor(e) + i, Math.floor(n) + j))?.some(p => Math.hypot(p[0] - e, p[1] - n) < gap)) return true;
+    }
+    add(e, n);
+    return false;
+  };
+}
+
+// Web は木の間の地面を樹冠の色で塗って林に見せる。UE では、歩けない斜面の木に背の低い木を 2 本ずつ添えて埋める。
+function fillers(terrain, tree, seed, crowded) {
+  return [0, 1].flatMap(k => {
+    const vary = (seed * (11.3 + 5.9 * k) + .37 * k) % 1, angle = 2 * Math.PI * ((seed * 7.7 + .42 * k) % 1);
+    const reach = tree.crown_radius_m * (.8 + .5 * vary), size = .4 + .22 * vary;
+    const east = tree.east + reach * Math.cos(angle), north = tree.north + reach * Math.sin(angle), z = -north;
+    if (Math.max(Math.abs(east), Math.abs(z)) > half || forestProtected(WORLD, east, z)) return [];
+    if (terrain.waterAt(east, z) > 0 || terrain.roadInfo(east, z)?.dist < 3 || terrain.forestDensity(east, z) < .32) return [];
+    if (crowded(east, north)) return [];
+    return [{ ...tree, id: tree.id + (k + 1) * 100000, east, north, up: terrain.heightAt(east, z),
+      bearing: (tree.bearing + 137 * (k + 1)) % 360, height_m: tree.height_m * size, crown_radius_m: tree.crown_radius_m * size,
+      variant: (tree.variant + k + 1) % 4 }];
+  });
+}
+
+function forest(terrain, { treeGeometry, treeShape, forestColor }) {
   const d = scatterTrees(WORLD, terrain);
   const species = assignTreeSpecies(WORLD, terrain, d);
   const under = scatterUnderstory(WORLD, terrain, d);
@@ -143,16 +176,17 @@ function forest(terrain, { treeGeometry, treeShape }) {
       height_m: height * d.s[i] * tall, crown_radius_m: radii.get(leaf) * d.s[i] * width,
       species: [1, 0, 2, 3][sp], tier: far ? 1 : 0, variant: shape % 4,
       tint: far ? Math.max(-1, Math.min(1, (species.brightness[i] - 1) / .12)) : t * 2 - 1,
-      wind_phase: d.rot[i] / (2 * Math.PI), lean_rad: ((t * 17.7 % 1) * 2 - 1) * Math.PI / 60, thin_rank: t });
+      wind_phase: d.rot[i] / (2 * Math.PI), lean_rad: ((t * 17.7 % 1) * 2 - 1) * Math.PI / 60, thin_rank: t,
+      ...(sp === SPECIES.maple || sp === SPECIES.zelkova) && { leaf: '#' + forestColor(
+        species.protectedColor?.[i] ? (species.tone[i] < 3 ? SPECIES.maple : SPECIES.zelkova) : sp, species.tone[i]).getHexString() } });
   }
-  const stands = under.x.map((east, i) => {
-    const height_m = under.s[i], up = under.y[i];
-    const radius_m = height_m * (under.species[i] === SPECIES.shrub ? TREES.shrub : TREES.sapling).crown;
-    return { id: i, east, north: -under.z[i], up, bearing: bearing(under.rot[i]), pivot_up_m: up + .3 * height_m,
-      species: under.variant[i] ? 3 : 0, tier: 0, count: 1, radius_m, height_m,
-      scale_m: { east: radius_m, north: radius_m, up: .7 * height_m } };
-  });
-  return { trees, stands };
+  const understory = under.x.map((east, i) => ({
+    id: i, east, north: -under.z[i], up: under.y[i], bearing: bearing(under.rot[i]), height_m: under.s[i],
+    kind: under.species[i] === SPECIES.shrub ? 'shrub' : 'sapling',
+  }));
+  const crowded = spacing([...trees, ...understory.filter(t => t.kind === 'sapling')]);
+  for (const tree of trees.filter(t => t.tier)) trees.push(...fillers(terrain, tree, tree.thin_rank, crowded));
+  return { trees, understory };
 }
 
 // kit_manifest.json の dimensions_m。書き出しだけの環境にはキットが無い。
@@ -219,18 +253,19 @@ function crossing(terrain, river, at, xyz) {
 const en = ({ x, z }) => [x, -z];
 
 function camp(terrain, life, layout) {
-  const items = [], walls = [];
+  const items = [], walls = [], dyes = new Map();
   const add = (type, p, options = {}) => items.push({ type, x: p.x, y: -p.z, yaw: bearing(p.rotY ?? 0), ...options });
   const wall = (type, height, points) => walls.push({ type, height, xy_m: points.map(en) });
   for (const p of [...WORLD.props, ...WORLD.dress, ...life]) {
     switch (p.kind) {
-      case 'banner': case 'flag': add('banner', p); break;
+      // 襲ってきた兵の旗だけ、染めた布。色は props.js と life-kit.js の値で、紋は架空の物。
+      case 'banner': dyes.set(items.length, { cloth: p.color ?? '#7b1f1a', mark: '#e8dfc6' }); add('banner', p); break;
+      case 'flag': dyes.set(items.length, { cloth: '#7b2a22' }); add('banner', p); break;
       case 'cart': add('cart', p, { size: p.scale }); break;
       case 'bonfire': add('campfire', p); break;
       case 'bale': case 'bale_torn': add('bales', p, { count: 1 }); break;
       case 'firewood': add('lumber', p, { count: 5, length: 2 }); break;
       case 'shrine': add('shrine', p, { size: [3, 3] }); break;
-      case 'rope_cut': case 'rope_tied': add('shimenawa', p, { radius: 1.05 }); break;
     }
   }
   const gate = WORLD.distant.find(p => p.kind === 'gatehouse');
@@ -254,7 +289,9 @@ function camp(terrain, life, layout) {
   const points = ring.filter((_, i) => i % step === 0).map(p => p.from);
   wall('palisade', 3.2, [...points, ring.at(-1).to]);
   const sets = decodeSets({ schema: 'kz-sets/0.1', items, walls });
-  return campaignLayers({ meta: {}, sets }, terrain).layers.sets;
+  const placed = campaignLayers({ meta: {}, sets }, terrain).layers.sets;
+  for (const [i, dye] of dyes) placed.items[i].dye = dye;
+  return placed;
 }
 
 function population(at) {
@@ -294,32 +331,83 @@ function stones(terrain, at, layout, river) {
   d.x.forEach((x, i) => boulder(x, d.z[i], d.rot[i], d.s[i], d.sx[i], d.sink[i] * d.s[i]));
   for (const p of WORLD.props) if (p.kind === 'boulder_big') boulder(p.x, p.z, p.x * 7.13, p.vr * .72, 1, .35);
   for (const [x, z, s, rot] of WORLD.life.stones) boulder(x, z, rot, s, 1, .15 * s);
+  // 斜面に出た岩棚。Web は薄い岩を斜面に沿わせる。ここでは厚い岩を、上の面だけ出して埋める。
+  for (const p of WORLD.life.items) if (p.kind === 'stone') boulder(p.x, p.z, p.rotY, p.scale[0], 1, ROCK_MODEL.height * p.scale[0] - .03);
   return { rocks, foam };
 }
 
-function village(at, xyz, life, racks) {
+// Web は棚田の石を縦の軸で回してから、世界の東西の軸で傾ける。小物の共通の形（傾けてから、縦の軸で回す）へ直す。
+export function leaning(turn, tilt) {
+  const [s, c] = [Math.sin(tilt), Math.cos(tilt)];
+  return { bearing: bearing(Math.atan2(Math.sin(turn), c * Math.cos(turn))),
+    tilt_x_rad: Math.asin(s * Math.cos(turn)), tilt_z_rad: Math.atan2(s * Math.sin(turn), c) };
+}
+
+// Web は、配置表の置き物だけ、浮いて見えないように 4cm 沈める。
+const resting = (terrain, p) => ({ x: p.x, z: p.z,
+  y: terrain.heightAt(p.x, p.z) + (p.lift ?? (WORLD.props.includes(p) ? -.04 : 0)) });
+
+function village(terrain, at, xyz, life, { racks, stones, straw }) {
   const lanterns = [], jizo = [], yards = [], fences = [];
   const drying = racks.map(p => ({ ...at(p, p.turn), width_m: p.length, depth_m: 1.6, height_m: p.height }));
   for (const p of [...WORLD.props, ...life]) {
-    const prop = { ...at(p, p.rotY), group: p.id, scale: p.scale ?? 1, variant: 0, age: 0,
+    const prop = { ...at(resting(terrain, p), p.rotY), group: p.id, scale: p.scale ?? 1, variant: 0, age: 0,
       tilt_x_rad: p.tilt?.[0] ?? 0, tilt_z_rad: p.tilt?.[1] ?? 0 };
     if (p.kind === 'stone_lantern') lanterns.push({ ...prop, lit: true });
     if (p.kind === 'jizo') jizo.push(prop);
-    if (p.kind === 'bucket') yards.push({ ...prop, variant: 1 });
-    if (p.kind === 'drying_rack') drying.push({ ...at(p, p.rotY), width_m: 2 * p.r, depth_m: 1, height_m: 1.5 });
-    if (p.kind === 'hedge' || p.kind === 'fence') {
+    if (p.kind === 'drying_rack') drying.push({ ...at(resting(terrain, p), p.rotY), width_m: 2 * p.r, depth_m: 1, height_m: 1.5 });
+    if (p.kind === 'hedge' || p.kind === 'fence' && p.tilt === undefined) {
       const w = p.hit?.w ?? 2.4;
       const ends = [-.5, .5].map(t => xyz({ x: p.x + t*w*Math.cos(p.rotY), z: p.z - t*w*Math.sin(p.rotY) }));
       fences.push({ ...at(p, p.rotY), plot: p.id, kind: p.kind === 'hedge' ? 'bamboo' : 'log', xyz_m: ends,
-        width_m: w, depth_m: .12, height_m: p.hit?.height ?? (p.id === 'fence_down' ? .15 : 1.2),
+        width_m: w, depth_m: .12, height_m: p.hit?.height ?? 1.2,
         slope_x: (ends[1][2] - ends[0][2]) / w, slope_z: 0 });
     }
   }
   const gardens = WORLD.plots.map(p => ({ ...at(p, -p.rot), plot: p.id, width_m: p.hx * 2, depth_m: p.hz * 2,
     slope_x: 0, slope_z: 0, stakes: true }));
-  return { lanterns, jizo, yards, fences, gardens, racks: drying.map((p, group) => ({
+  const terrace = stones.map((p, i) => ({
+    east: p.x, north: -p.z, up: p.y, width_m: p.width, depth_m: p.depth, height_m: p.height,
+    variant: i % 3, ...leaning(p.turn, p.tilt / degrees),
+  }));
+  const stacks = straw.map((p, i) => ({
+    east: p.x, north: -p.z, up: p.y, bearing: i * 137.508 % 360, width_m: .76, depth_m: .76,
+    height_m: p.height, variant: 0,
+  }));
+  return { lanterns, jizo, yards, fences, gardens, terrace, straw: stacks, racks: drying.map((p, group) => ({
     ...p, group, bundle: false, tilt_x_rad: 0, tilt_z_rad: 0, afloat: false,
   })) };
+}
+
+// 里に置いてある物。右は SM_Dress_ の部品名。値が無いのは、ほかの段で置く種類。
+const things = { well: 'well', haystack: 'haystack', scarecrow: 'scarecrow', itabi: 'itabi', stake: 'stake', post: 'post', door: 'door',
+  rice: 'rice', hearth: 'hearth', embers: 'embers', pot: 'pot', ladle: 'ladle', mat: 'mat', rope_cut: 'cutrope', bucket: 'pail',
+  basket: 'basket', veg: 'veg', brush: 'brush', sandal: 'sandal', bow: 'bow', quiver: 'quiver', susuki: 'susuki', fence: 'log',
+  cart: '', stone_lantern: '', bonfire: '', drying_rack: '', shrine: '', jizo: '', boulder_big: '', banner: '', fence_line: '',
+  firewood: '', stone: '', hedge: '', flag: '', bale: '', bale_torn: '', hit: '' };
+
+export function household(at, terrain, items) {
+  return items.flatMap(p => {
+    // Web に物が増えたときは、置き忘れる前に止める。
+    if (!(p.kind in things)) throw new Error('置き方の決まっていない物です: ' + p.kind);
+    if (!things[p.kind] || p.kind === 'fence' && p.tilt === undefined) return [];
+    const s = p.scale ?? 1, [x, y, z] = p.kind === 'fence' ? [.6, 1.2, 1] : Array.isArray(s) ? s : [s, s, s];
+    return [{ ...at(resting(terrain, p), p.rotY ?? 0), kind: things[p.kind], group: p.id,
+      scale: [x, z, y], tilt_x_rad: p.tilt?.[0] ?? 0, tilt_z_rad: p.tilt?.[1] ?? 0, solid: Boolean(p.r || p.hit) }];
+  });
+}
+
+// 襲撃中は、荒らされた炊き場の跡から 1 本と、そこから遠い家だけの細い煙。game.js と同じ決まり。
+function smoke(at, raid) {
+  const camp = WORLD.life.items.find(p => p.id === 'hearth'), homes = lifeItem(raid, 'house_smoke');
+  const away = b => Math.hypot(b.x - camp.x, b.z - camp.z);
+  const quiet = WORLD.buildings.filter(b => b.kind === 'farmhouse').sort((a, b) => away(b) - away(a)).slice(0, homes.count);
+  const row = (id, p, lift, scale) => {
+    const ground = at(p);
+    return { ...ground, pivot_up_m: ground.up + lift, group: id, scale, variant: 0, age: 0, tilt_x_rad: 0, tilt_z_rad: 0 };
+  };
+  return [row('camp', camp, .2, 1), ...quiet.map((b, i) => row(b.id ?? 'home_' + i,
+    { x: b.x + .8 * Math.sin(b.rotY), z: b.z + .8 * Math.cos(b.rotY) }, 5.6 * (.98 + (b.variant || 0) * .04), .6))];
 }
 
 function works() {
@@ -329,21 +417,26 @@ function works() {
   return { schema: 'kz-works/0.1', fences, rocks: [], piers: [], moorings: [] };
 }
 
-function sky(terrain, { SKY, valleyAtmosphere, RIDGES, ridgeHeight, MIST, mistSites }) {
-  const preset = valleyAtmosphere('');
-  // UE は方位と仰角で山を置くため、Web の各稜線を重なり合う短い区間に分ける。
-  const horizon = RIDGES.layers.flatMap((layer, i) => Array.from({ length: 24 }, (_, k) => {
-    const angle = k * Math.PI / 12;
-    const top = ridgeHeight(layer, angle, preset.sunDir);
-    return { kind: 'range', bearing_deg: (90 + k * 15) % 360, width_deg: 36,
-      height_deg: Math.atan2(top, layer.radius) * degrees, depth: (i + 1) / RIDGES.layers.length };
-  }));
+function sky(terrain, { SKY, valleyAtmosphere, RIDGES, ridgeHeight, mistSites }) {
+  const preset = valleyAtmosphere(''), { x, z } = WORLD.zones.village_center;
+  const eye = terrain.heightAt(x, z) + 1.6, level = terrain.heightAt(WORLD.start.x, WORLD.start.z), around = 240;
+  // 4 段の稜線を、仰角の輪で渡す。真東から時計回り。UE は輪を出発点の高さに据えるので、角度もその高さから測る。近い山なので、距離も渡す。
+  const horizon = RIDGES.layers.map((layer, i) => ({ kind: 'ring', depth: (i + 1) / RIDGES.layers.length, away_m: layer.radius, bearing_deg: 90,
+    heights_deg: Array.from({ length: around }, (_, k) =>
+      Math.atan2(ridgeHeight(layer, 2 * Math.PI * k / around, preset.sunDir) - level, layer.radius) * degrees) }));
+  // Web は遠い山の影を落とさない。UE では元の高さだと里が一日中山の影に入るので、日を山の端の上へ出す。
+  let skyline = 0;
+  for (let d = 8; d < half; d += 4) {
+    const e = x + d * Math.sin(SKY.bearingDeg / degrees), n = -z + d * Math.cos(SKY.bearingDeg / degrees);
+    if (Math.max(Math.abs(e), Math.abs(n)) < half) skyline = Math.max(skyline, Math.atan2(terrain.heightAt(e, -n) - eye, d) * degrees);
+  }
   const atmosphere = { sun: null, air: null, mist: null, sea: null, horizon, backdrop: null, time: 'golden', fires: null,
     preset: { ...preset, sunDir: { ...preset.sunDir } },
-    sun_azimuth_deg: SKY.bearingDeg, sun_elevation_deg: SKY.elevationDeg };
+    sun_azimuth_deg: SKY.bearingDeg, sun_elevation_deg: Math.max(SKY.elevationDeg, skyline + 5) };
   const wisps = mistSites(WORLD, terrain).map(p => {
     const up = terrain.heightAt(p.x, p.z);
-    return { east: p.x, north: -p.z, up, lift_m: p.y - up, height_m: p.thickness, radius_m: p.width / 2, strength: MIST.opacity };
+    // 谷の帯の濃さは、ほかの地図の朝もやを重ねた濃さと同じ。時刻の倍率は掛けない。
+    return { east: p.x, north: -p.z, up, lift_m: p.y - up, height_m: p.thickness, radius_m: p.width / 2, strength: 1, gain: 1 };
   });
   return { atmosphere, wisps };
 }
@@ -384,26 +477,31 @@ function inputs() {
 export async function buildValley(size = 2017) {
   const view = await views(), terrain = valleyTerrain(), { at, xyz } = placement(terrain);
   const rasterJob = raster();
-  const { trees, stands } = forest(terrain, view);
+  const { trees, understory } = forest(terrain, view);
   const { soldiers, people, crows } = population(at);
   const raid = lifeScene({ beat: 'b3' });
   const life = WORLD.life.items.filter(p => view.shows(p.show, raid));
-  const layout = riverLayout(WORLD, terrain), { plots, racks } = createPaddyLayout(WORLD, terrain);
+  const layout = riverLayout(WORLD, terrain), paddies = createPaddyLayout(WORLD, terrain);
   const water = river(terrain), { bridges, west } = crossing(terrain, water, at, xyz);
   const data = await rasterJob;
   const scene = {
     schema: 'zanka-scene/1', world: describeWorld(data, size),
     surface_classes: surfaceClasses.map(s => s.code === 7 ? { ...s, role: 'paddy' } : s),
-    ...sky(terrain, view), looks: { sky: null, water: null, house: null, veg: null },
+    ...sky(terrain, view), looks: { sky: null, water: null, house: null, veg: null,
+      rock: '#' + textures.find(([key]) => key === 'rock')[2].map(v => v.toString(16).padStart(2, '0')).join('') },
     ...staging(terrain, west), fires: [], ...buildings(at), lights: { rate: 0, houses: [] },
     trees, roads: roads(terrain), rivers: [water], works: works(),
-    sets: camp(terrain, life, layout), soldiers, horses: [], paddy: rice(terrain, data.surface, plots),
+    sets: camp(terrain, life, layout), soldiers, horses: [], paddy: rice(terrain, data.surface, paddies.plots),
     dressing: {
-      pines: [], torii: [], berms: [], tufts: [], pavers: [], gorinto: [], banners: [], boats: [], hearth_smoke: [],
+      pines: [], torii: [], berms: [], pavers: [],
+      tufts: WORLD.life.tufts.map(([x, z, s, turn]) => ({ ...at({ x, z }, turn), height_m: .42 * s })),
+      props: household(at, terrain, [...WORLD.props, ...WORLD.dress, ...life,
+        ...WORLD.life.susuki.map(([x, z, s, rotY], i) => ({ id: 'susuki_' + i, kind: 'susuki', x, z, rotY, scale: .81 * s }))]),
+      gorinto: [], banners: [], boats: [], hearth_smoke: smoke(at, raid),
       burnt: [], repair: [], tents: [], smoke: [], lanes: [], burnt_hall: [], buddha_ruins: [],
       bridges, beach_boats: [], sails: [], harbor_boats: [], harbor_props: [], shore: [], wet_banks: [],
-      ...village(at, xyz, life, racks), ...stones(terrain, at, layout, water),
-      fields: [], stands, fire_sources: [], burning_houses: [], people, crowds: [], kites: [], crows,
+      ...village(terrain, at, xyz, life, paddies), ...stones(terrain, at, layout, water),
+      fields: [], stands: [], understory, fire_sources: [], burning_houses: [], people, crowds: [], kites: [], crows,
       flocks: [], butterflies: [], dragonflies: [], drift: [],
     },
   };

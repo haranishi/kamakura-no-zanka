@@ -23,6 +23,7 @@ namespace ZankaWorlds
 		// 名前は Web 版の通しの章と地名。
 		static const FZankaPlace Places[] = {
 			{TEXT("Kamakura_Escape"), TEXT("序幕　鎌倉")},
+			{TEXT("Valley"), TEXT("第一章　隠れ谷")},
 			{TEXT("Suwa"), TEXT("第二章　諏訪")},
 			{TEXT("Toge"), TEXT("峠の宿営")},
 			{TEXT("Onakage"), TEXT("第三章　女影原")},

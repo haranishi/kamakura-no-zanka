@@ -248,14 +248,14 @@ def clearance():
     save(m)
 
 
-def import_mesh(meta, slots):
+def import_mesh(meta, slots, folder=SRC, dest=MESH):
     opts = u.FbxImportUI()
     opts.set_editor_properties(dict(import_mesh=True,import_materials=False,import_textures=False,
                                     import_as_skeletal=False,automated_import_should_detect_type=False))
     sm = opts.get_editor_property('static_mesh_import_data')
     sm.set_editor_properties(dict(combine_meshes=True,generate_lightmap_u_vs=False,
                                   auto_generate_collision=False,build_nanite=True))
-    mesh = ingest(SRC/(meta['name']+'.fbx'),MESH,opts)
+    mesh = ingest(folder/(meta['name']+'.fbx'),dest,opts)
     settings = mesh.get_editor_property('nanite_settings')
     if not settings.enabled:
         settings.set_editor_property('enabled',True)
@@ -287,6 +287,19 @@ def main():
         keys = {key for r in rows for key in r['material_slots']}
         slots = {key: load(MAT+'MI_Dress_'+key) for key in keys & {'soil','grass','wet'}}
         meshes = {r['name']:import_mesh(r,slots) for r in rows}
+        if not P.get('bridges_only') and (MAP.id=='valley' or
+                (MAP.id=='kamakura-return' and json.loads(source)['dressing'].get('burnt'))):
+            folder = ROOT/'Assets/Procedural/Dress'
+            extra = json.loads((folder/'extra.json').read_text())
+            village = {key:load(MAT+'MI_Dress_'+key) for key in ('linen','indigo','ivory','green')}
+            if MAP.id=='valley':
+                village['ash'] = mi('ash',KIT+'M_Kit_Const',(.21,.19,.17))
+                village['ember'] = mi('ember',KIT+'MI_Kit_shoji',(.03,.02,.015),emission=(2.6,.42,.05))
+            for key,r in extra.items():
+                if MAP.id!='valley' and key!='Burnt':
+                    continue
+                burnt = {'timber':load(BASE+'Materials/Fill/MI_Burnt')}
+                meshes[r['name']] = import_mesh(r,burnt if key=='Burnt' else village,folder,BASE+'Meshes/Dress/')
         return dict(meshes=meshes, triangles=sum(meshes.values()))
     if P.get('clearance_only'):
         clearance()
