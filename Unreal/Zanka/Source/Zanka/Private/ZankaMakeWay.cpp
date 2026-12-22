@@ -1,0 +1,174 @@
+#include "ZankaMakeWay.h"
+
+#include "Zanka.h"
+#include "Components/InstancedStaticMeshComponent.h"
+#include "Engine/World.h"
+#include "EngineUtils.h"
+#include "GameFramework/Pawn.h"
+#include "HAL/IConsoleManager.h"
+#include "Kismet/GameplayStatics.h"
+
+static TAutoConsoleVariable<int32> CVarPeopleWay(TEXT("zanka.people.way"), 1,
+	TEXT("1: 町の人が主人公に道をあける。0: 置いた位置のまま（速さや見え方を比べるとき用）。"));
+
+namespace
+{
+	FVector2D Direction(const FVector2D& V, const FVector2D& IfZero)
+	{
+		const double Size = V.Size();
+		return Size > 1. ? V / Size : IfZero;
+	}
+
+	// これより遅い主人公は、立ち止まっているとみなす。
+	constexpr double StillCmS = 60.;
+	// 何秒先に通る所まで見て、よけ始めるか。
+	constexpr double LeadSeconds = .7;
+	// 主人公の後ろのカメラが通り過ぎるまで、よけたままにする。
+	constexpr double BehindCm = 600.;
+	// 元の位置へ戻る速さ。通し版と同じ。
+	constexpr double ReturnCmS = 120.;
+	const TCHAR* const Tags[] = {TEXT("Zanka:life_people"), TEXT("Zanka:life_crowds")};
+}
+
+bool FZankaStepAside::Advance(const FVector2D& Home, const FVector2D& Hero, const FVector2D& Go, double Dt,
+	TFunctionRef<bool(const FVector2D&)> CanStand)
+{
+	const FVector2D From = Home - Hero;
+	const double Speed = Go.Size();
+	FVector2D Goal = FVector2D::ZeroVector;
+	if (Speed < StillCmS)
+	{
+		// 立ち止まった主人公が元の位置をふさいでいる間は、いま居る方角で待つ。
+		if (From.SizeSquared() < FMath::Square(GapCm)) Goal = Direction(From + Shift, FVector2D(1., 0.)) * GapCm - From;
+	}
+	else
+	{
+		const FVector2D Ahead = Go / Speed, Right(-Ahead.Y, Ahead.X);
+		const double Along = From | Ahead, Across = From | Right;
+		const double Current = (From + Shift) | Right;
+		const bool bNear = Along < FMath::Clamp(Speed * LeadSeconds, 150., 400.) && Along > -BehindCm;
+		const bool bInWay = FMath::Abs(Across) < GapCm;
+		if (!Side.IsZero())
+		{
+			// 主人公が少しずつ曲がる間は、寄った側を保つ。急に向きを変えたら、いま居る側に決め直す。
+			const double Kept = Side | Right;
+			Side = (FMath::Abs(Kept) > .7 ? Kept : Current) < 0. ? -Right : Right;
+		}
+		else if (bNear && bInWay && Along > -GapCm)
+		{
+			// 近いほうの側へ寄る。そこに壁や段や人があるときだけ、反対側へ寄る。
+			Side = Across < 0. ? -Right : Right;
+			if (!CanStand(Side * (GapCm - FMath::Abs(Across))) && CanStand(-Side * (GapCm + FMath::Abs(Across)))) Side *= -1.;
+		}
+		if (bNear && !Side.IsZero())
+		{
+			if (bInWay) Goal = Side * (GapCm - (From | Side));
+			// 元の位置が、通り道をはさんだ向こう側にある間は、主人公の前を横切って戻らずに待つ。
+			else if (Current * Across < 0.) Goal = Shift;
+		}
+	}
+	const double Pace = Goal.IsZero() ? ReturnCmS : FMath::Max(ReturnCmS, Speed * .7);
+	Shift += (Goal - Shift).GetClampedToMaxSize(Pace * Dt);
+	const FVector2D Away = From + Shift;
+	Room = Away.Size();
+	if (Room < BodyCm)
+		Shift = Direction(Away, Side.IsZero() ? FVector2D(1., 0.) : Side) * BodyCm - From;
+	if (!Shift.IsNearlyZero(.01)) return true;
+	Shift = Side = FVector2D::ZeroVector;
+	return false;
+}
+
+bool UZankaMakeWay::DoesSupportWorldType(const EWorldType::Type Type) const
+{
+	return Type == EWorldType::Game || Type == EWorldType::PIE;
+}
+
+TStatId UZankaMakeWay::GetStatId() const
+{
+	RETURN_QUICK_DECLARE_CYCLE_STAT(UZankaMakeWay, STATGROUP_Tickables);
+}
+
+void UZankaMakeWay::OnWorldBeginPlay(UWorld& World)
+{
+	Super::OnWorldBeginPlay(World);
+	People.Reset();
+	for (TActorIterator<AActor> It(&World); It; ++It)
+	{
+		if (!It->ActorHasTag(Tags[0]) && !It->ActorHasTag(Tags[1])) continue;
+		TArray<UInstancedStaticMeshComponent*> Comps;
+		It->GetComponents(Comps);
+		for (UInstancedStaticMeshComponent* Comp : Comps)
+		{
+			for (int32 I = 0; I < Comp->GetInstanceCount(); ++I)
+			{
+				FPerson& Person = People.AddDefaulted_GetRef();
+				Person.Placed = Comp;
+				Person.Index = I;
+				Comp->GetInstanceTransform(I, Person.Home, true);
+			}
+		}
+	}
+	UE_LOG(LogZanka, Display, TEXT("ZANKA_MAKE_WAY people=%d"), People.Num());
+}
+
+bool UZankaMakeWay::FindFloor(const FVector2D& Spot, double Z, double& Out) const
+{
+	FHitResult Hit;
+	if (!GetWorld()->LineTraceSingleByObjectType(Hit, FVector(Spot, Z + 80.), FVector(Spot, Z - 80.),
+		FCollisionObjectQueryParams(ECC_WorldStatic)) || Hit.bStartPenetrating) return false;
+	Out = Hit.ImpactPoint.Z;
+	return true;
+}
+
+bool UZankaMakeWay::CanStand(const FPerson& Person, const FVector2D& Shift) const
+{
+	const FVector Home = Person.Home.GetLocation(), Chest = Home + FVector(0., 0., 100.);
+	const FVector2D Spot = FVector2D(Home) + Shift;
+	double Floor = 0.;
+	if (!Person.Floor || !FindFloor(Spot, *Person.Floor, Floor) || FMath::Abs(Floor - *Person.Floor) > 40.) return false;
+	FHitResult Hit;
+	if (GetWorld()->LineTraceSingleByObjectType(Hit, Chest, Chest + FVector(Shift, 0.), FCollisionObjectQueryParams(ECC_WorldStatic)))
+		return false;
+	return !People.ContainsByPredicate([&](const FPerson& Other)
+	{
+		return &Other != &Person && FVector2D::DistSquared(FVector2D(Other.Home.GetLocation()) + Other.Step.Shift, Spot)
+			< FMath::Square(FZankaStepAside::BodyCm);
+	});
+}
+
+void UZankaMakeWay::Tick(float Dt)
+{
+	Super::Tick(Dt);
+	const APawn* Hero = UGameplayStatics::GetPlayerPawn(GetWorld(), 0);
+	if (!Hero) return;
+	const FVector Feet = Hero->GetActorLocation() - FVector(0., 0., Hero->GetSimpleCollisionHalfHeight());
+	const FVector2D Here(Feet), Go(Hero->GetVelocity());
+	const bool bOn = CVarPeopleWay.GetValueOnGameThread() != 0;
+	for (FPerson& Person : People)
+	{
+		const FVector Home = Person.Home.GetLocation();
+		const bool bMoved = !Person.Step.Shift.IsZero();
+		// 見る範囲（先 4m・後ろ 6m）の外では、戻る途中の人だけ進める。橋の上と下のように高さの違う所も外とみなす。坂の先の人は外さない。
+		const double Flat = FVector2D::Distance(FVector2D(Home), Here);
+		const bool bNear = bOn && Flat < 700. && FMath::Abs(Home.Z - Feet.Z) < 120. + .7 * Flat;
+		if (!bNear && !bMoved) continue;
+		double Floor = 0.;
+		if (!Person.Floor && FindFloor(FVector2D(Home), Home.Z, Floor)) Person.Floor = Floor;
+		const FVector2D Before = Person.Step.Shift;
+		const bool bAside = Person.Step.Advance(FVector2D(Home), bNear ? Here : FVector2D(Home) + FVector2D(1.e5), bNear ? Go : FVector2D::ZeroVector,
+			Dt, [&](const FVector2D& Shift) { return CanStand(Person, Shift); });
+		if (bNear) Closest = Closest < 0. ? Person.Step.Room : FMath::Min(Closest, Person.Step.Room);
+		if (Before.Equals(Person.Step.Shift, .01)) continue;
+		UInstancedStaticMeshComponent* Placed = Person.Placed.Get();
+		if (!Placed) continue;
+		FTransform To = Person.Home;
+		if (bAside)
+		{
+			const FVector2D Spot = FVector2D(Home) + Person.Step.Shift;
+			const bool bFloor = Person.Floor && FindFloor(Spot, *Person.Floor, Floor);
+			To.SetLocation(FVector(Spot, Home.Z + (bFloor ? FMath::Clamp(Floor - *Person.Floor, -40., 40.) : 0.)));
+		}
+		// 描き直しの印を毎コマ付けると、束ごと影を作り直して GPU が 2.4ms 重くなる（2026-12-23・帰りの鎌倉の大通り）。付けなくても位置は画面へ伝わる。
+		Placed->UpdateInstanceTransform(Person.Index, To, true, false, true);
+	}
+}

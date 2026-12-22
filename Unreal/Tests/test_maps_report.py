@@ -65,6 +65,12 @@ class MapsReport(unittest.TestCase):
         self.assertFalse(self.judge(log(done=False))['ok'])
         self.assertFalse(self.judge(log('LogZanka: ZANKA_SAFE_RETURN reason=fall'))['ok'])
 
+    def test_running_through_a_person_fails(self):
+        near = lambda cm: self.judge(log().replace('stuck=0', 'stuck=0 closest_cm=%d' % cm))
+        self.assertEqual([(near(cm)['ok'], near(cm)['people']) for cm in (85, 50, 49, 0)], [(True, 85), (True, 50), (False, 49), (False, 0)])
+        # 人のいない道と、この値を書かない古い記録は、隔たりを見ない。
+        self.assertEqual([(r['ok'], r['people']) for r in (near(-1), self.judge(log()))], [(True, None)]*2)
+
     def test_wrong_start_fails(self):
         self.assertFalse(self.judge(log().replace('pos=(0,0,90)', 'pos=(900,0,90)'))['ok'])
 

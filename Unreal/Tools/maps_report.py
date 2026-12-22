@@ -2,6 +2,7 @@
 
 使い方: python3 -I Tools/maps_report.py <地図> <記録> <Generated の地図フォルダ> <かかった秒>
 引っかかりのうち、通し版でも足が止まる所（急な坂と、道をふさぐ柵）だけは「通し版と同じ」に分ける。それ以外が 1 つでもあれば不合格。
+町の人の体と重なっても不合格（人は主人公に道をあける。ZankaMakeWay）。
 """
 import json
 import math
@@ -12,6 +13,7 @@ import sys
 
 # 通し版の kamakura-terrain.js と同じ値（KAMAKURA_MAX_WALK_SLOPE_DEG・KAMAKURA_SLOPE_WINDOW_M）。
 LIMIT_DEG, WINDOW_M = 46., 3.9
+BODY_CM = 50   # 町の人の体と重なり始める隔たり。
 NEAR_M = 6.   # 坂の手前で止まるので、止まった所から坂までの隔たりを見込む。
 
 
@@ -68,7 +70,10 @@ def judge(text, scene, height):
     slopes = steep(scene, height) if stuck else []
     names = [shared(line, scene, slopes) for line in stuck]
     same, bad = [n for n in names if n], [line for line, n in zip(stuck, names) if not n]
-    return dict(ok=off < 3 and done and not bad and not falls, off=off, done=done, stuck=bad, falls=falls, same=same)
+    near = re.search(r'ZANKA_WALKBOT_DONE .*closest_cm=(\d+)', text)   # 人に近づかなかった地図では負の数
+    people = int(near[1]) if near else None
+    return dict(ok=off < 3 and done and not bad and not falls and (people is None or people >= BODY_CM),
+                off=off, done=done, stuck=bad, falls=falls, same=same, people=people)
 
 
 def main():
@@ -78,6 +83,7 @@ def main():
     height = runpy.run_path(str(Path(__file__).with_name('map_fill.py')))['elevation'](folder, scene['world']['landscape'])
     r = judge(Path(log).read_text(encoding='utf-8', errors='replace'), scene, height)
     note = '  通し版でも通れない所 %d（%s）' % (len(r['same']), '・'.join(sorted(set(r['same'])))) if r['same'] else ''
+    note += '  人との隔たり %dcm' % r['people'] if r['people'] is not None else ''
     print('%-16s %s  出発点とのずれ %.1fm  %s  引っかかり %d  落下 %d%s  （%s 秒）' % (
         name, '合格' if r['ok'] else '不合格', r['off'],
         '道の終わりまで進んだ' if r['done'] else '道の終わりまで進んでいない', len(r['stuck']), len(r['falls']), note, took))

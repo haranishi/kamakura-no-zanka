@@ -1,7 +1,7 @@
 #!/bin/zsh
 # 地図を窓なしで開き、出発点から道をぜんぶ走って、止まる所と落ちる所が無いか確かめる。
 # 使い方: Tools/maps_test.sh <地図>…   例: Tools/maps_test.sh suwa toge   （1 枚の上限は ZK_MAX_S=600 秒。空いていれば 1〜2 分、Mac が忙しいと 5 分を超える）
-# 合格: 出発点の近くに立ち、道の終わりまで進み、引っかかり（stuck）と落下（return）が 0。通し版でも足が止まる急な坂と柵だけは分けて数える（maps_report.py）。
+# 合格: 出発点の近くに立ち、道の終わりまで進み、引っかかり（stuck）と落下（return）が 0 で、町の人の体と重ならない。通し版でも足が止まる急な坂と柵だけは分けて数える（maps_report.py）。
 # 序幕は、物語を進めず敵も出さずに、道だけを走る。遊んでいる人の保存の記録には触れない（zanka_maps_test.json を使う）。
 # 記録: Evidence/tests/maps_<地図>.log の ZANKA_WALKBOT 行と ZANKA_SAFE_RETURN 行。見た目と速さは測れない。
 set -u
