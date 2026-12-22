@@ -307,6 +307,14 @@ class Route(Workspace):
         self.assertEqual((len(down['points']), down['start_yaw_deg'], down['length_m']), (2, 90., 2.))
         self.assertEqual(back['points'], down['points'][::-1] + [dict(x=0, y=0, z=0)])
 
+    def test_prologue_walks_every_road_as_well_as_the_story_route(self):
+        folder = self.scene('kamakura-escape', route=[[0, 0, 1], [0, 9, 1]], sites=[dict(id='spawn', route_index=0, east=0, north=0, up=1.)],
+                            roads=[dict(id='pass', xyz_m=[[0, 0, 1], [0, 9, 1]]), dict(id='river', xyz_m=[[0, 5, 1], [30, 5, 1]])])
+        self.export()
+        roads, down = (json.loads((folder / name).read_text())['points'] for name in ('route_roads_cm.json', 'route_down_cm.json'))
+        self.assertIn(dict(x=500., y=3000., z=100.), roads)
+        self.assertEqual(down, [dict(x=0, y=0, z=100), dict(x=900, y=0, z=100)])
+
 
 class Editor(Workspace):
     def setUp(self):
