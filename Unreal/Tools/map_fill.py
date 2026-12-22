@@ -130,10 +130,6 @@ class ViewArea:
     def __init__(self, scene):
         self.route = scene.get("route") or []
         self.cells = defaultdict(list)
-        if self.route:
-            return
-        s = next(s for s in scene["sites"] if s["id"] == "spawn")
-        self.spawn = s["east"], s["north"]
         for road in scene.get("roads", []):
             path = road["xyz_m"]
             if len(path) == 1:
@@ -141,6 +137,9 @@ class ViewArea:
             for a, b in zip(path, path[1:]):
                 for cell in self.cover(a, b, self.ROAD):
                     self.cells[cell].append((a, b))
+        if not self.route:
+            s = next(s for s in scene["sites"] if s["id"] == "spawn")
+            self.spawn = s["east"], s["north"]
 
     def cover(self, a, b, pad):
         def axis(x, y):
@@ -150,12 +149,16 @@ class ViewArea:
             for j in axis(a[1], b[1]):
                 yield i, j
 
+    def road(self, point):
+        """いちばん近い道までの距離。ROAD より遠ければ無限大。"""
+        cell = next(self.cover(point, point, 0))
+        nearest = min((projection(point, a, b)[0] for a,b in self.cells.get(cell, ())), default=math.inf)
+        return nearest if nearest <= self.ROAD else math.inf
+
     def distance(self, point):
         if self.route:
             return route_distance(point, self.route)
-        cell = next(self.cover(point, point, 0))
-        road = min((projection(point, a, b)[0] for a,b in self.cells.get(cell, ())), default=math.inf)
-        return min(math.dist(point[:2], self.spawn), road if road <= self.ROAD else math.inf)
+        return min(math.dist(point[:2], self.spawn), self.road(point))
 
     def near(self, point, limit=60.):
         return self.distance(point) <= (limit if self.route else self.SPAWN)

@@ -55,7 +55,7 @@ export async function getMap(worlds, map = mapId) {
   const terrain = createKamakuraTerrain(data);
   const sites = bridgeSites(data, terrain);
   // The sites are cached per terrain, so the dressing reads the raised decks too.
-  if (map !== mapId) liftDecks(sites, data.rivers?.rivers ?? [], terrain);
+  liftDecks(sites, data.rivers?.rivers ?? [], terrain);
   const ground = withBridgeDecks(terrain, sites);
   return { data, ground, terrain, files };
 }

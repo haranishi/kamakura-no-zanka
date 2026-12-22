@@ -72,6 +72,15 @@ world = MAP.open_level(create='level' in STAGES)
 if 'level' in STAGES:
     done['level'] = MAP.level
 
+
+def set_sky_reach(volume):
+    settings = volume.get_editor_property('settings')
+    for key in ('lumen_scene_view_distance', 'lumen_max_trace_distance'):
+        settings.set_editor_property('override_' + key, True)
+        settings.set_editor_property(key, look['sky_reach_m'] * 100.)
+    volume.set_editor_property('settings', settings)
+
+
 # ---------------------------------------------------------------- landscape
 if 'landscape' in STAGES:
     terrain = zk['Landscape'](scene['world'])
@@ -116,10 +125,13 @@ if 'landscape' in STAGES:
 if 'landscape' in STAGES or 'grass' in STAGES:
     # 自動で生える草の高さは、レベルに保存した記録で決まる。地形を取り込んだ直後の記録は壊れていることがある。
     # 作れなかったときは None が返る。
-    checked, worst = unreal.ZankaLandscapeBuilder.rebuild_grass_maps(MAP.landscape()) or (0, 0.)
-    done['grass'] = {'checked': checked, 'worst_cm': round(worst, 2)}
-    if not checked or worst > 2.:
-        raise RuntimeError('草の高さの記録が地形と合わない: %s' % done['grass'])
+    if 'landscape' in STAGES or any(a.get_actor_label() == MAP.landscape_label for a in eas.get_all_level_actors()):
+        checked, worst = unreal.ZankaLandscapeBuilder.rebuild_grass_maps(MAP.landscape()) or (0, 0.)
+        done['grass'] = {'checked': checked, 'worst_cm': round(worst, 2)}
+        if not checked or worst > 2.:
+            raise RuntimeError('草の高さの記録が地形と合わない: %s' % done['grass'])
+    else:
+        done['grass'] = '地形がまだ無いので見ていない'
 
 # ---------------------------------------------------------------- sky
 if 'sky' in STAGES:
@@ -181,6 +193,8 @@ if 'sky' in STAGES:
         st.set_editor_property('override_local_exposure_shadow_contrast_scale', True)
         st.set_editor_property('local_exposure_shadow_contrast_scale', look['shadow_contrast'])
     ppv.set_editor_property('settings', st)
+    if 'sky_reach_m' in look:
+        set_sky_reach(ppv)
     done['sky'] = {'sun_bearing': sun_bearing, 'light_yaw': light_yaw, 'elevation': elev}
     done['sky'].update({k: look[k] for k in ('sun_intensity', 'skylight_intensity', 'fog_density',
                                              'exposure_ev', 'auto_exposure_bias')})
@@ -366,11 +380,10 @@ def mesh_dims(mesh):
 if 'trees' in STAGES:
     clear_stage('trees')
     meshes, dims = {}, {}
-    day = None if MAP.prologue else runpy.run_path(str(ROOT / 'Scripts/Editor/map_trees.py'))
-    ground = day and runpy.run_path(str(ROOT / 'Tools/map_fill.py'))['elevation'](GEN, scene['world']['landscape'])
-    find = day['day_tree'] if day else load
+    leafy = runpy.run_path(str(ROOT / 'Scripts/Editor/map_trees.py'))
+    ground = runpy.run_path(str(ROOT / 'Tools/map_fill.py'))['elevation'](GEN, scene['world']['landscape'])
     for key, paths in TREE_SETS.items():
-        meshes[key] = [find(p) for p in paths]
+        meshes[key] = [leafy['leafy_tree'](p) for p in paths]
         dims[key] = [mesh_dims(m) if m else None for m in meshes[key]]
     buckets = {}
     limit = PARAMS.get('tree_limit', None)
@@ -395,10 +408,8 @@ if 'trees' in STAGES:
             sxy = max(2.0 * t['crown_radius_m'] * 100.0 / w, 0.5 * sz)
         else:
             sxy = sz
-        up = t['up']
-        if day:
-            root = day['ROOTS'][meshes[key][i].get_name()] * t['height_m'] * sxy / sz
-            up = min(up, day['footing'](ground, t['east'], t['north'], root))
+        root = leafy['ROOTS'][meshes[key][i].get_name()] * t['height_m'] * sxy / sz
+        up = min(t['up'], leafy['footing'](ground, t['east'], t['north'], root))
         pitch = math.degrees(t['lean_rad']) * 0.4
         tr = unreal.Transform(location=unreal.Vector(t['north'] * 100.0, t['east'] * 100.0, up * 100.0 - 15.0),
                               rotation=unreal.Rotator(roll=0.0, pitch=pitch, yaw=t['bearing']),
@@ -409,12 +420,12 @@ if 'trees' in STAGES:
     for (key, i, leaf), trs in buckets.items():
         act = unreal.ZankaSceneTools.spawn_instanced_mesh_actor(world, meshes[key][i], trs, 'Trees_%s_%d%s' % (key, i, (leaf or '').replace('#', '_')),
                                                                 'Zanka:trees', look['tree_cull_cm'] * MAP.cull_scale, True)
-        if act is None:
-            notes.append('木のアクター作成失敗 %s %d' % (key, i))
-        else:
-            comps += 1
-            for slot, dyed in (day['autumn'](meshes[key][i], leaf) if leaf else {}).items():
-                act.get_component_by_class(unreal.HierarchicalInstancedStaticMeshComponent).set_material(slot, dyed)
+        part = act and act.get_component_by_class(unreal.HierarchicalInstancedStaticMeshComponent)
+        if not part or part.get_instance_count() != len(trs):
+            raise RuntimeError('木を置けないので保存しない: %s %d' % (key, i))
+        comps += 1
+        for slot, dyed in (leafy['autumn'](meshes[key][i], leaf) if leaf else {}).items():
+            part.set_material(slot, dyed)
     done['trees'] = {'instances': n_used, 'cleared_near_cameras': n_cleared, 'components': comps, 'buckets': {'%s%d%s' % (*k[:2], k[2] or ''): len(v) for k, v in buckets.items()}}
 
 # ---------------------------------------------------------------- houses & temple
@@ -526,6 +537,12 @@ if 'tune' in STAGES:
         st.set_editor_property('auto_exposure_bias', PARAMS.get('exposure_ev', 10.0))
         pp.set_editor_property('settings', st)
     done['tune'] = {k: PARAMS[k] for k in PARAMS if k != 'stages'}
+
+# ---------------------------------------------------------------- reach（光の確定値はレベルにしか無いので、距離だけを足す）
+if 'reach' in STAGES:
+    post, = [a for a in eas.get_all_level_actors() if a.get_actor_label() == 'Post']
+    set_sky_reach(post)
+    done['reach'] = look['sky_reach_m']
 
 # ---------------------------------------------------------------- hills (horizon silhouettes)
 if 'hills' in STAGES and not MAP.prologue:

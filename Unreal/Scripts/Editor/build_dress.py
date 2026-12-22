@@ -113,11 +113,11 @@ def put(stage, name, pos, yaw, scale=(1.,1.,1.), pitch=0., roll=0., block=False,
 
 
 def leafy(path):
-    # 序幕の木は遠くで葉を間引く。昼は枯れ木に見えるので、葉の面積を保つ写しを使う。
-    if MAP.prologue or params.get('preview'):
+    # 取り込んだままの木は遠くで葉を間引き、枯れ木に見える。葉の面積を保つ写しを使う。
+    if params.get('preview'):
         return path
-    day_tree = runpy.run_path(str(ROOT/'Scripts/Editor/map_trees.py'))['day_tree']
-    return day_tree(path).get_path_name().split('.')[0]
+    copy = runpy.run_path(str(ROOT/'Scripts/Editor/map_trees.py'))['leafy_tree']
+    return copy(path).get_path_name().split('.')[0]
 
 
 def avenue():

@@ -4,7 +4,7 @@
 # Blender で書き出し済みのときは ZK_PREBUILT=1。描画距離は ZK_CULL_SCALE で調整する。
 # 兵と馬の形は地図に依らないので、先に一度だけ Blender で Studio/blender/build_troops_meshes.py を流しておく。
 # 作り直したときと、陣・兵・馬・地面・落ち葉の材質の式を変えたときは、ZK_REIMPORT=1 で取り込み直す。
-# 草だけが地形から浮いたり沈んだりしたら grass を流す（landscape の中でも同じ検査をしている）。
+# レベルを変える段を流したら、最後に grass（草の高さを作り直し、地形と突き合わせる）が自動で付く。
 # 光（sky）の強さを変えたら sea と river も流す。水は光を受けず、空の光の強さに合わせて明るさを決めている。
 set -eu
 if (( $# == 0 )); then
@@ -92,6 +92,9 @@ for name in requested or order:
     pending |= stage in ('trees', 'plants', 'clutter', 'collision')
 if pending:
     clearance()
+# 描画ありで保存すると、エンジンが草の高さを描き直すことがある。地形の絵の準備が済む前だと、記録が壊れて株が空に浮く。
+if {aliases.get(name, name) for name in requested or order} - {'material', 'switch', 'level', 'grass', 'probe'}:
+    add('build_s1', stages=['grass'])
 
 # 段名をすべて検査してから、エディタの起動前に外部計算を済ませる。
 for stage in prep:

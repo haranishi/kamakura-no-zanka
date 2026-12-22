@@ -87,16 +87,19 @@ class Layout(unittest.TestCase):
         self.assertIn(('people','Pack','nibakobi',62),groups)
         self.assertEqual(self.build()[0],groups)
 
-    def test_daytime_people_are_detailed_near_the_road(self):
+    def test_people_are_detailed_where_the_player_can_walk_up_to_them(self):
+        # 物語の経路から離れた町でも、道のそばの人は近くで見える。
+        self.scene['roads'] = [dict(xyz_m=[(500,-50,0),(500,50,0)])]
         self.rows['people'] = [point(e,group=str(e),type='villager_f',id=str(e),role='walker',variant=0,
-                                     moving=False,scale=1.) for e in (20,35)]
+                                     moving=False,scale=1.) for e in (20,35,480,465)]
         self.rows['crowds'] = [point(-12,group='crowd',radius_m=1,count=4)]
-        self.assertFalse([k for k in self.build()[0] if k[1].endswith('_Near')])
-        self.scene['atmosphere'] = dict(time='morning')
-        groups,_,c = self.build()
-        self.assertEqual({k[1]:k[3] for k in groups if k[0]=='people'},{'Talk_Near':75,'Talk':62})
-        self.assertTrue(all(k[1].endswith('_Near') for k in groups if k[0]=='crowds'))
-        self.assertEqual(c['crowds']['detailed'],4)
+        for time in ('dusk','morning'):
+            self.scene['atmosphere'] = dict(time=time)
+            groups,_,c = self.build()
+            self.assertEqual({k[1]:(k[3],[r[0] for r in rows]) for k,rows in groups.items() if k[0]=='people'},
+                             {'Talk_Near':(75,[20,480]),'Talk':(62,[35,465])})
+            self.assertTrue(all(k[1].endswith('_Near') for k in groups if k[0]=='crowds'))
+            self.assertEqual(c['crowds']['detailed'],4)
 
     def test_birds(self):
         self.rows['kites'] = [point(45,radius_m=32,count=1,flight_up_m=55,size_m=2.4)]
@@ -158,13 +161,13 @@ class Layout(unittest.TestCase):
         self.assertEqual(c['dragonflies']['outside'],1926)
         self.assertEqual(c['crowds']['groups'],46)
         self.assertEqual(c['crowds']['duplicates'],135)
-        self.assertEqual(c['people']['detailed'],4)
+        self.assertEqual(c['people']['detailed'],86)
         self.assertEqual(c['people']['passage'],1)
         self.assertEqual(c['drift']['outside'],463)
         self.assertEqual(c['drift']['particles_cut'],85196)
         self.assertEqual(c['drift']['spare_cards'],3165)
         self.assertEqual(len(lights),6)
-        self.assertEqual(len(groups),39)
+        self.assertEqual(len(groups),45)
         for (kind,mesh,mat,cull),rows in groups.items():
             for e,n,z,yaw,scale,data in rows:
                 self.assertGreater(cull,0)
@@ -183,7 +186,7 @@ class Layout(unittest.TestCase):
         self.assertEqual(reduced,self.build(density=.5)[0])
         self.assertTrue(0<c['people']['placed']<40)
         self.assertEqual(c['people']['placed']+c['people']['density'],40)
-        self.assertEqual({key[1] for key in all_rows},{'Talk','Hurry'})
+        self.assertEqual({key[1] for key in all_rows},{'Talk_Near','Hurry_Near'})
         for key,rows in reduced.items():
             for row in rows:
                 self.assertIn(row,all_rows[key])
