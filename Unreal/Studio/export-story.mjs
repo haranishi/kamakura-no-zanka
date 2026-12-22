@@ -2,12 +2,13 @@ import assert from 'node:assert/strict';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
 import { CAST, MODELS } from '../../dist/valley/campaign-story.js';
+import { encounters } from './encounters.mjs';
 import { readStop } from './story.mjs';
 
 export const sceneFile = new URL('../Generated/kamakura-escape/scene.json', import.meta.url);
 const destination = new URL('../Zanka/Content/Zanka/Data/story_prologue.json', import.meta.url);
 
-export function exportStory({ story, sites, places }, cast = CAST, models = MODELS) {
+export function exportStory({ story, sites, places, route }, cast = CAST, models = MODELS) {
   // Re-resolve opening references and compare every line, including order and pauses.
   const expected = readStop({ places: places.map(({ name, east: x, north: y }) => ({ name, x, y })) });
   assert.deepEqual(story, expected, 'story differs from the Web prologue');
@@ -49,7 +50,8 @@ export function exportStory({ story, sites, places }, cast = CAST, models = MODE
     assert(seen.has(b.after) && Number.isFinite(b.delay) && b.delay >= 0, 'invalid banter');
     checkLines(b.lines);
   }
-  return JSON.stringify({ schema: 'zanka-story/1', cast, models, story, sites }, null, 2) + '\n';
+  return JSON.stringify({ schema: 'zanka-story/1', cast, models, story, sites,
+    encounters: encounters(route, sites) }, null, 2) + '\n';
 }
 
 if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) {

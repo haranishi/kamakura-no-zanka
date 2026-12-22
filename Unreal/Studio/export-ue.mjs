@@ -19,7 +19,7 @@ function jsonBytes(value) {
 
 export async function exportScene({ worlds, map, out, size = 2017 }) {
   const { scene, data, inputs } = await buildStage(worlds, map, size);
-  const { raw, preview, clamped } = heightField(data, size);
+  const { raw, preview, clamped } = heightField(data, size, scene.world.landscape.origin_m.up);
   scene.world.landscape.clamped = clamped;
   const sceneBytes = jsonBytes(scene);
   const outputs = {};

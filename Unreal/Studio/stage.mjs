@@ -3,16 +3,19 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { parseGlb, readAccessor } from '../../tools/lib/glb.mjs';
 import { loadKamakura } from '../../dist/valley/kamakura-data.js';
+import { DEFAULT_TIME, KAMAKURA_TIMES, kamakuraAtmosphere, sunPlace } from '../../dist/valley/kamakura-atmosphere.js';
 import { createKamakuraTerrain } from '../../dist/valley/kamakura-terrain.js';
 import { bridgeSites, withBridgeDecks } from '../../dist/valley/kamakura-bridges.js';
+import { withStairRamps } from '../../dist/valley/kamakura-stairs.js';
 import { houseBodyBounds, houseBox, houseMatrix, houseNodeName } from '../../dist/valley/kamakura-houses.js';
 import { selectLampHouses } from '../../dist/valley/kamakura-lamps.js';
 import { facilityFootprint, facilitySolid } from '../../dist/valley/kamakura-facilities.js';
 import { buildColliders } from '../../dist/valley/collision.js';
 import { describeWorld, surfaceClasses } from './heightfield.mjs';
-import { bearing } from './placement.mjs';
+import { bearing, heading } from './placement.mjs';
 import { dressing } from './dressing.mjs';
-import { mapId, staging } from './story.mjs';
+import { campaignLayers } from './campaign-layers.mjs';
+import { mapId, mapIds, staging } from './story.mjs';
 export { readStop } from './story.mjs';
 
 export const sha256 = bytes => createHash('sha256').update(bytes).digest('hex');
@@ -101,13 +104,14 @@ function town({ houses, meta }, terrain) {
       house_type: kind.house_type, roof: kind.roof.key, wall: kind.wall.key };
   });
   const lamps = selectLampHouses(boxes, houses, meta.lights, meta.fires);
-  return { boxes, houses: placements, lights: { rate: meta.lights.rate, houses: lamps.map(lamp => ({
+  return { boxes, houses: placements, lights: { rate: meta.lights?.rate ?? 0, houses: lamps.map(lamp => ({
     house_id: Number(lamp.id.slice(6)), east: lamp.x, north: -lamp.z, up: lamp.y,
     bearing: bearing(lamp.yaw), width_m: lamp.w, depth_m: lamp.d, phase: lamp.phase,
   })) } };
 }
 
 function facilitiesFromKit(facilities, terrain, boxes, records) {
+  if (!facilities) return [];
   // The shipped meshes have their heading baked into their vertices.
   const positions = kitNodes(facilities.kit, 'facilities.glb');
   return facilities.nodes.map(n => {
@@ -123,19 +127,26 @@ function facilitiesFromKit(facilities, terrain, boxes, records) {
   });
 }
 
+function sky(meta) {
+  const keys = ['sun', 'air', 'mist', 'sea', 'horizon', 'backdrop', 'time', 'fires'];
+  if (meta.world === mapId) {
+    for (const key of [...keys, 'wisps', 'lights', 'overlook', 'town_fill', 'patches']) {
+      if (meta[key] == null) throw Error('meta.json: missing ' + key);
+    }
+  }
+  const time = meta.time ?? DEFAULT_TIME;
+  const [x, y, z] = kamakuraAtmosphere(time, {}, true, 1, sunPlace(meta)).sunDir;
+  return { ...Object.fromEntries(keys.map(k => [k, meta[k] ?? null])), time, preset: KAMAKURA_TIMES[time],
+    sun_azimuth_deg: bearing(heading(x, z)), sun_elevation_deg: Math.atan2(y, Math.hypot(x, z)) * 180 / Math.PI };
+}
+
 export async function buildStage(worlds, map = mapId, size = 2017) {
-  if (map !== mapId) throw Error('Only ' + mapId + ' is supported for the prologue');
+  if (!mapIds.includes(map)) throw Error('Unknown campaign map');
   const { data, terrain, ground, files } = await getMap(worlds, map);
   const { meta } = data;
-  const atmosphere = {};
-  for (const key of ['sun', 'air', 'mist', 'sea', 'horizon', 'backdrop', 'time', 'fires']) {
-    atmosphere[key] = meta[key];
-  }
-  for (const key of [...Object.keys(atmosphere), 'wisps', 'lights', 'overlook', 'town_fill', 'patches']) {
-    if (meta[key] == null) throw Error('meta.json: missing ' + key);
-  }
+  const atmosphere = sky(meta);
   // loadKamakura runs prepareTownFill once, after the approach and avenue passes.
-  if (!data.townPlots || data.houses.instances.length <= JSON.parse(files.get('houses.json')).count) {
+  if (meta.town_fill && (!data.townPlots || data.houses.instances.length <= JSON.parse(files.get('houses.json')).count)) {
     throw Error('prepareTownFill: no additional houses');
   }
   const locate = ({ x, y, ...rest }) => ({ ...rest, east: x, north: y, up: terrain.heightAt(x, -y) });
@@ -143,18 +154,26 @@ export async function buildStage(worlds, map = mapId, size = 2017) {
   const houseBoxes = boxes.slice(), records = [];
   const facilities = facilitiesFromKit(data.facilities, terrain, boxes, records);
   const colliders = buildColliders({ bounds: ground.bounds, extraBoxes: boxes });
+  const walking = withStairRamps(ground, data.facilities?.nodes);
+  const { layers, boxes: setBoxes } = campaignLayers(data, terrain, walking);
   const scene = {
-    schema: 'zanka-scene/1', world: describeWorld(data, size), surface_classes: surfaceClasses, atmosphere,
+    schema: 'zanka-scene/1', world: describeWorld(data, size),
+    surface_classes: surfaceClasses.map(s => s.code === 7 && meta.paddy ? { ...s, role: 'paddy' } : s),
+    atmosphere, looks: { sky: meta.sky ?? null, water: meta.water_look ?? null,
+      house: meta.house_look ?? null, veg: meta.veg_look ?? null },
     ...staging(data, ground, colliders), places: meta.places.map(locate),
-    fires: meta.fires.map(locate), wisps: meta.wisps.map(locate),
+    fires: (meta.fires ?? []).map(locate), wisps: (meta.wisps ?? []).map(locate),
     houses, lights, facilities,
     trees: treesFromSource(files.get('veg_f32.bin')),
     roads: Object.keys(data.roads).sort().map(id => ({ id, ...data.roads[id] })),
-    rivers: data.rivers.rivers, works: data.works,
-    dressing: dressing(data, terrain, houseBoxes, records, ground),
+    rivers: data.rivers?.rivers ?? [], works: data.works ?? {},
+    ...layers,
+    dressing: dressing(data, terrain, houseBoxes, records, walking, setBoxes),
   };
-  for (const name of ['campaign-story.js', 'opening-data.js']) {
-    files.set(name, readFileSync(new URL('../../dist/valley/' + name, import.meta.url)));
+  if (scene.story) {
+    for (const name of ['campaign-story.js', 'opening-data.js']) {
+      files.set(name, readFileSync(new URL('../../dist/valley/' + name, import.meta.url)));
+    }
   }
   const inputs = Object.fromEntries([...files.keys()].sort().map(name => [name, sha256(files.get(name))]));
   return { scene, data, inputs };

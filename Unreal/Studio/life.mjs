@@ -3,7 +3,7 @@ import { vegLookOf } from '../../dist/valley/kamakura-tree-forms.js';
 import { prepareStands, standChildCount } from '../../dist/valley/kamakura-stands.js';
 import { kamakuraPaths } from '../../dist/valley/kamakura-roads.js';
 import { kamakuraSpawn } from '../../dist/valley/kamakura-spawn.js';
-import { FIELDS, FIELD_KINDS, fieldOptions, fieldMapDensity, createFieldMap, createFieldCell,
+import { FIELDS, FIELD_KINDS, FIELD_DENSITIES, fieldHash, fieldOptions, fieldMapDensity, createFieldMap, createFieldCell,
   stepFieldCell } from '../../dist/valley/kamakura-fields.js';
 import { prepareFires, fireCounts } from '../../dist/valley/kamakura-fire.js';
 import { createPersonState, resetPerson, stepPerson, preparePeople, peopleAmount } from '../../dist/valley/kamakura-people.js';
@@ -35,6 +35,18 @@ function stands({ data, terrain, search, houses, facilities, at, inside }) {
   });
 }
 
+// stepFieldCell's acceptance threshold is density * strength / 24.
+// Strength never exceeds 1. Skip only impossible rolls before querying terrain.
+export function finishFieldCell(map, job) {
+  const limit = Math.max(...FIELD_DENSITIES) * job.density / 24;
+  while (job.cursor < job.total) {
+    const seed = job.seed + Math.imul(job.cursor + 1, 1013);
+    if (fieldHash(job.cx, job.cz, seed + 5) < limit) stepFieldCell(map, job, 1);
+    else job.cursor++;
+  }
+  if (!job.done) stepFieldCell(map, job, 0); // Include hand-placed shrubs.
+}
+
 function fields(ctx) {
   const { data, search, at, cells } = ctx;
   const options = fieldOptions(search), map = createFieldMap({ ...ctx, seed: options.seed });
@@ -42,7 +54,7 @@ function fields(ctx) {
   const out = [];
   for (const [ix,iz] of cells(FIELDS.cell)) {
     const job = createFieldCell(map, ix, iz, options);
-    stepFieldCell(map, job, job.total);
+    finishFieldCell(map, job);
     const groups = new Map();
     for (const p of job.records) {
       if (!groups.has(p.kind)) groups.set(p.kind, []);

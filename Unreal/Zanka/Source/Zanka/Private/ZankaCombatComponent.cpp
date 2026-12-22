@@ -2,9 +2,9 @@
 
 #include "Zanka.h"
 #include "ZankaAnimInstance.h"
-#include "ZankaArena.h"
 #include "ZankaCharacter.h"
 #include "ZankaSettings.h"
+#include "ZankaSquad.h"
 #include "Animation/AnimSequence.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/SkeletalMeshComponent.h"

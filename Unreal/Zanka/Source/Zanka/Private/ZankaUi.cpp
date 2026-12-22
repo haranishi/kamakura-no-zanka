@@ -30,6 +30,7 @@ struct UZankaUi::FImpl
 	TSharedPtr<SOverlay> Root;
 	TSharedPtr<STextBlock> Objective;
 	TSharedPtr<STextBlock> Prompt;
+	SOverlay::FOverlaySlot* TextSlot = nullptr;
 	struct FHealth
 	{
 		TSharedPtr<SBox> Row;
@@ -184,7 +185,7 @@ struct UZankaUi::FImpl
 			[
 				SNew(SBox).MaxDesiredWidth(640.f)[Objective.ToSharedRef()]
 			]
-			+ SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Bottom).Padding(36.f, DialogueBottomPadding)
+			+ SOverlay::Slot().Expose(TextSlot).HAlign(HAlign_Center).VAlign(VAlign_Bottom).Padding(36.f, DialogueBottomPadding)
 			[
 				SNew(SVerticalBox)
 				+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center)[Prompt.ToSharedRef()]
@@ -325,12 +326,19 @@ void UZankaUi::SetObjective(const FText& Text)
 	}
 }
 
+void UZankaUi::HideCaption()
+{
+	if (Impl) Impl->Caption->SetVisibility(EVisibility::Collapsed);
+}
+
 void UZankaUi::SetHealth(int32 HeroHP, int32 HeroMax, int32 TargetHP, int32 TargetMax)
 {
 	if (FImpl* View = FImpl::Get(*this))
 	{
 		View->PlayerHealth.Update(HeroHP, HeroMax);
 		View->EnemyHealth.Update(TargetHP, TargetMax);
+		// 長い手引きは左下の体力の枠に重なるので、枠が出ている間は枠の上へ逃がす。
+		View->TextSlot->SetPadding(FMargin(36.f, HeroHP >= 0 && HeroMax > 0 ? 96.f : FImpl::DialogueBottomPadding));
 	}
 }
 

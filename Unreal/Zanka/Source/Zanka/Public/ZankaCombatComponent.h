@@ -25,10 +25,12 @@ public:
 	void SetDriven(bool bValue) { bDriven = bValue; }
 	bool Busy() const { return State != ZankaCombat::EState::Idle; }
 	bool Down() const { return State == ZankaCombat::EState::Down; }
+	bool DownPoseFinished() const { return Down() && bHoldingEnd; }
 	bool Attacking() const { return State == ZankaCombat::EState::Attack; }
 	bool CanRoll() const;
 	bool Drawn() const;
 	int32 HP() const { return Health; }
+	void SetHP(int32 Value) { Health = FMath::Clamp(Value, 1, MaxHP()); } // 試験用
 	int32 MaxHP() const;
 	ZankaCombat::EState Phase() const { return State; }
 	FName ActionName() const { return Action; }

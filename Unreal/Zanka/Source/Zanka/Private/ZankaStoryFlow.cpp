@@ -20,7 +20,8 @@ bool FZankaStoryData::HasDone(int32 Done, const FString& Id) const
 	return false;
 }
 
-void FZankaStoryFlow::Begin(const FZankaStoryData& Script, int32 AlreadyDone, const TArray<int32>& Played)
+void FZankaStoryFlow::Begin(const FZankaStoryData& Script, int32 AlreadyDone, TArray<int32> Played,
+	TArray<FString> Cleared, const FString& RetryId)
 {
 	*this = FZankaStoryFlow();
 	Data = &Script;
@@ -28,7 +29,32 @@ void FZankaStoryFlow::Begin(const FZankaStoryData& Script, int32 AlreadyDone, co
 	bArrival = Done == 0 && !Script.Arrival.IsEmpty();
 	if (bArrival) Line = 0;
 	Waited.Init(0.f, Script.Banter.Num());
-	PlayedIndices = Played;
+	PlayedIndices = MoveTemp(Played);
+	ClearedIds = MoveTemp(Cleared);
+	SuppressHintId = RetryId;
+}
+
+const FZankaEncounter* FZankaStoryFlow::PendingEncounter() const
+{
+	if (Done == 0) return nullptr;
+	// 古い保存から再開しても、通過済みの区間の敵を背後に出さない。
+	for (const auto& Fight : Data->Encounters)
+		if (Fight.After == Data->Stops[Done - 1].Id && !ClearedIds.Contains(Fight.Id)) return &Fight;
+	return nullptr;
+}
+
+void FZankaStoryFlow::ConfirmEncounter(const FString& Id)
+{
+	if (!Active || Active->Id != Id) return;
+	ClearedIds.Add(Id);
+	Active = nullptr;
+	bResumeCaption = Speaking != INDEX_NONE;
+}
+
+void FZankaStoryFlow::RetryEncounter()
+{
+	if (Active) SuppressHintId = Active->Id;
+	ResetTrail();
 }
 
 void FZankaStoryFlow::TickBanter(float Seconds, FZankaStoryFrame& Frame)
@@ -39,6 +65,12 @@ void FZankaStoryFlow::TickBanter(float Seconds, FZankaStoryFrame& Frame)
 	if (Speaking != INDEX_NONE)
 	{
 		Remaining -= Seconds;
+		if (bResumeCaption && Remaining > 0)
+		{
+			Frame.Caption = &Data->Banter[Speaking].Lines[Cue];
+			Frame.CaptionSeconds = Remaining;
+		}
+		bResumeCaption = false;
 		if (Remaining > 0) return;
 		if (++Cue == Data->Banter[Speaking].Lines.Num()) Speaking = INDEX_NONE;
 	}
@@ -135,7 +167,8 @@ void FZankaStoryFlow::Follow(FVector Hero, const TMap<FString, FVector2D>& Posit
 			if (Cursor >= 0 && Cursor + 1 < Trail.Num())
 				Target = FVector2D(Trail[Cursor]) + FVector2D(Trail[Cursor + 1] - Trail[Cursor])
 					* FMath::Clamp(Limit / Spacing - Cursor, 0., 1.);
-			if (Here && Limit == 0.) Target = *Here;
+			// 戦いや復帰で離れた後は、主人公が立ち止まっていても歩み寄る。
+			if (Here && Limit == 0. && FVector2D::Distance(*Here, Target) <= FollowGapCm + FollowStepCm * Rank) Target = *Here;
 			Frame.FollowTargets.Add(Id, Target);
 			if (!Here) Frame.bWait = true;
 			else
@@ -212,13 +245,33 @@ FZankaStoryFrame FZankaStoryFlow::Step(FVector2D Hero, const TMap<FString, FVect
 
 	const bool bExit = Done + 1 == Data->Stops.Num();
 	const bool bNear = FVector2D::Distance(Hero, Stop.Center) <= Stop.Radius;
+	const FZankaEncounter* Pending = Active ? Active : PendingEncounter();
+	if (Pending && Line == INDEX_NONE)
+	{
+		const FVector2D Center(Pending->Center);
+		// 道を外れても、次の節目側へ中心を越えれば始める。
+		if (!Active && (bNear || FVector2D::Distance(Hero, Center) <= Pending->Radius
+			|| FVector2D::DotProduct(Hero - Center, Stop.Center - Center) > 0.))
+		{
+			Active = Pending;
+			Frame.bEncounterStarted = true;
+			Frame.SaveBeat = Data->Beat(Done);
+		}
+		if (Active)
+		{
+			Frame.EncounterId = Active->Id;
+			Frame.Objective = Active->Objective;
+			if (SuppressHintId != Active->Id) Frame.Prompt = Active->Hint;
+			return Frame;
+		}
+	}
 	if (bExit)
 	{
 		if (bGrounded) Follow(FVector(Hero.X, Hero.Y, HeroZ), Positions, Seconds, bNear, Frame);
 		else Frame.bWait = true;
 		if (bNear && Frame.FollowTargets.Num() != 2) Frame.bWait = true;
 	}
-	if (Line == INDEX_NONE && bNear && !Frame.bWait && bPressed)
+	if (!Pending && Line == INDEX_NONE && bNear && !Frame.bWait && bPressed)
 	{
 		Line = 0;
 		TalkStart = Hero;
@@ -236,7 +289,7 @@ FZankaStoryFrame FZankaStoryFlow::Step(FVector2D Hero, const TMap<FString, FVect
 		Frame.Prompt = TEXT("二人を待つ");
 		if (bNear) Frame.Objective = Frame.Prompt;
 	}
-	else if (bNear) Frame.Prompt = bExit ? TEXT("E  峠を越える") : TEXT("E  話す");
+	else if (!Pending && bNear) Frame.Prompt = bExit ? TEXT("E  峠を越える") : TEXT("E  話す");
 	TickBanter(Seconds, Frame);
 	return Frame;
 }

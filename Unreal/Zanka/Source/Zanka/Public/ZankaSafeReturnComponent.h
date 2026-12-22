@@ -15,6 +15,8 @@ public:
 	UZankaSafeReturnComponent();
 	virtual void TickComponent(float Dt, ELevelTick TickType, FActorComponentTickFunction* TickFunction) override;
 	void TestFall();
+	// 別の場所へ移した人物を、移す前の足場へ戻さない。
+	void Restart();
 	UPROPERTY(BlueprintAssignable, Category="Zanka") FZankaReturnedToSafe OnReturnedToSafe;
 
 protected:

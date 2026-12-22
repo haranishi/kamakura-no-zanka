@@ -6,7 +6,6 @@ import { buddhaHallMode, buddhaSearch, enclosingBuddhaHalls, facilitySolid, faci
 import { prepareBurntHall, prepareRuinHall, ruinWorld, RUIN_HALL } from '../../dist/valley/kamakura-ruin-hall.js';
 import { createHabitat } from '../../dist/valley/kamakura-habitat.js';
 import { houseChunks } from '../../dist/valley/kamakura-houses.js';
-import { withStairRamps } from '../../dist/valley/kamakura-stairs.js';
 import { prepareProps } from '../../dist/valley/kamakura-props.js';
 import { prepareTownDress, TOWN_DRESS } from '../../dist/valley/kamakura-town-dress.js';
 import { buildColliders } from '../../dist/valley/collision.js';
@@ -131,7 +130,7 @@ function town({ data, at, xyz }, dress) {
   return out;
 }
 
-export function dressing(data, terrain, houseBoxes, footprints, ground) {
+export function dressing(data, terrain, houseBoxes, footprints, walking, setBoxes = []) {
   const { meta, surface } = data;
   const search = buddhaSearch(meta, sceneSearch(meta));
   const facilities = hallPlans(footprints, terrain, search);
@@ -143,8 +142,7 @@ export function dressing(data, terrain, houseBoxes, footprints, ground) {
   const dress = prepareTownDress({ data, terrain }) ?? { items: [], boxes: [] };
   // createFieldMap tests only box colliders. Include all layers once their placement jobs have settled.
   const colliders = buildColliders({ bounds: terrain.bounds,
-    extraBoxes: [...boxes, ...facilities.boxes, ...bridgeRailBoxes(sites, terrain), ...dress.boxes] });
-  const walking = withStairRamps(ground, data.facilities?.nodes, { search });
+    extraBoxes: [...boxes, ...facilities.boxes, ...bridgeRailBoxes(sites, terrain), ...dress.boxes, ...setBoxes] });
   const ctx = { data, terrain, walking, facilities, houses: { boxes }, habitat, colliders, search,
     time: atmosphereOptions(search).time, quality: 'standard', ...placement(terrain) };
   return { ...avenue(ctx), ...props(ctx), ...town(ctx, dress), ...hallParts(facilities.plans, ctx),

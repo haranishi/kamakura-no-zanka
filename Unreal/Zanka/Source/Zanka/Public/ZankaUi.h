@@ -32,6 +32,7 @@ public:
 
 	/** 掛け合いの字幕。入力を止めない。Seconds 秒で自動で消える。重なったら後のものが前を置き換える。 */
 	void ShowCaption(const FText& Speaker, const FText& Body, float Seconds);
+	void HideCaption();
 
 	/** 画面左上の目的。空で消す。 */
 	void SetObjective(const FText& Text);

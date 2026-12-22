@@ -70,6 +70,7 @@ function banks({ terrain, data, at, xyz, quality }) {
 }
 
 function shore({ data, terrain, at, cells }) {
+  if (!data.meta.sea && !data.rivers) return [];
   // buildKamakuraSea swaps in this signed field after the coarse preview.
   const job = createSignedShoreJob(terrain, { sea: data.meta.sea });
   while (!job.done) job.step(4096);
@@ -99,7 +100,7 @@ function shore({ data, terrain, at, cells }) {
   return out;
 }
 
-export function harborItems({ items, infra }, { at, xyz }) {
+export function harborItems({ items = [], infra = [] }, { at, xyz }) {
   const out = { beach_boats: [], racks: [], sails: [], harbor_boats: [], harbor_props: [] };
   const keys = { beach: 'beach_boats', rack: 'racks', sail: 'sails', harbour: 'harbor_boats' };
   for (const p of items) {
@@ -127,7 +128,8 @@ export function harborItems({ items, infra }, { at, xyz }) {
 export function waterfront(ctx, sites) {
   const { data, terrain, quality, at } = ctx;
   const { rocks, foam } = riverRocks(data, terrain, sites, quality);
-  return { bridges: sites.map(s => bridge(s, ctx)), ...harborItems(prepareHarbor(ctx), ctx),
+  const harbor = data.meta.sea && prepareHarbor(ctx);
+  return { bridges: sites.map(s => bridge(s, ctx)), ...harborItems(harbor ?? {}, ctx),
     shore: shore(ctx), wet_banks: banks(ctx),
     rocks: rocks.map(p => ({ ...at(p), width_m: p.width, height_m: p.height, variant: p.variant,
       group: p.group, river: p.river, water_up_m: p.water })),

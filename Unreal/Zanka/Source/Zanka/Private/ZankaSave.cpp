@@ -51,7 +51,16 @@ static bool Decode(const FString& Json, const FZankaStoryData& Data, FZankaSave&
 	}
 	const int32 Done = Data.DoneAt(Save.Beat);
 	if (Done == INDEX_NONE || !Root->TryGetArrayField(TEXT("banter_played"), Values)) return false;
-	if (Done > 0)
+	if (Root->HasField(TEXT("encounter")))
+	{
+		// 戦いの再開位置だけは会話地点から離れるため、台本の足元と照合する。
+		if (!Done || Save.bHasTalkStart || !Root->TryGetStringField(TEXT("encounter"), Save.Encounter)) return false;
+		const auto* Fight = Data.FindEncounter(Save.Encounter);
+		if (!Fight || Fight->After != Data.Stops[Done - 1].Id
+			|| !Save.Hero.Equals(Fight->Retry.GetLocation(), .1)
+			|| !FMath::IsNearlyEqual(Save.Yaw, Fight->Retry.Rotator().Yaw, .01)) return false;
+	}
+	else if (Done > 0)
 	{
 		const auto& Stop = Data.Stops[Done - 1];
 		// 会話中の斜面滑りがあっても、開始位置が節目の近くかつ再開位置が開始位置から許容距離内であることを確かめる。
@@ -64,6 +73,16 @@ static bool Decode(const FString& Json, const FZankaStoryData& Data, FZankaSave&
 		if (!Number(V, Index) || Index < 0 || Index >= Data.Banter.Num() || Index != int32(Index)
 			|| Save.Played.Contains(int32(Index)) || !Data.HasDone(Done, Data.Banter[int32(Index)].After)) return false;
 		Save.Played.Add(int32(Index));
+	}
+	if (Root->TryGetArrayField(TEXT("encounters_cleared"), Values))
+	{
+		for (const auto& V : *Values)
+		{
+			FString Id;
+			if (!V || V->Type != EJson::String || !V->TryGetString(Id)) continue;
+			const auto* Fight = Data.FindEncounter(Id);
+			if (Fight && Data.HasDone(Done, Fight->After)) Save.Cleared.AddUnique(Id);
+		}
 	}
 	return true;
 }
@@ -99,9 +118,9 @@ EZankaLoad FZankaSave::Read(const FZankaStoryData& Data, FZankaSave& Out)
 	return EZankaLoad::Ready;
 }
 
-bool FZankaSave::Write() const
+bool FZankaSave::Encode(FString& Json) const
 {
-	FString Json;
+	Json.Reset();
 	auto Writer = TJsonWriterFactory<>::Create(&Json);
 	Writer->WriteObjectStart();
 	Writer->WriteValue(TEXT("version"), ZankaCheckpoint::Version);
@@ -123,9 +142,18 @@ bool FZankaSave::Write() const
 	Writer->WriteArrayStart(TEXT("banter_played"));
 	for (int32 Index : Played) Writer->WriteValue(Index);
 	Writer->WriteArrayEnd();
+	if (!Encounter.IsEmpty()) Writer->WriteValue(TEXT("encounter"), Encounter);
+	Writer->WriteArrayStart(TEXT("encounters_cleared"));
+	for (const FString& Id : Cleared) Writer->WriteValue(Id);
+	Writer->WriteArrayEnd();
 	Writer->WriteObjectEnd();
-	if (!Writer->Close()) return false;
+	return Writer->Close();
+}
 
+bool FZankaSave::Write() const
+{
+	FString Json;
+	if (!Encode(Json)) return false;
 	IFileManager& Files = IFileManager::Get();
 	const FString Path = ZankaCheckpoint::Path();
 	const FString Temp = Path + TEXT(".tmp");

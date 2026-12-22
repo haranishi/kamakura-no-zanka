@@ -31,7 +31,8 @@ test('report missing inputs by name, without absolute paths', async t => {
   const dir = scratch(t);
   await assert.rejects(() => getMap(dir, map), /^Error: meta\.json: ENOENT$/);
   assert.throws(() => readStop({ places: [] }), /浄智寺/);
-  await assert.rejects(() => makeStage(dir, 'suwa'), /kamakura-escape/);
+  await assert.rejects(() => makeStage(dir, 'other'), /Unknown campaign map/);
+  await assert.rejects(() => makeStage(dir, 'suwa'), /meta\.json: ENOENT/);
 });
 
 test('resolve story references, objectives, banter and ordered lines', () => {
@@ -118,6 +119,52 @@ test('mask transition spans 2 m, RGB and masks share south-west origin', () => {
   assert.equal(rgb(0, 0), 7);
   assert.equal(rgb(0, 1023, 2), 3);
   assert.equal(rgb(1023, 0, 1), 11);
+});
+
+test('rectangular source keeps its north and east extents for RGB, masks and height', () => {
+  for (const [width, height] of [[3, 5], [5, 3]]) {
+    const values = Array.from({ length: width * height }, (_, i) => i);
+    const data = fixture(values, 0, 65535);
+    data.meta.grid = { width, height, cell_m: 2 };
+    data.surface = Uint8Array.from(values, i => i % 8);
+    data.ground = Uint8Array.from(values.flatMap(i => [i, 80, 100 + i]));
+    const { landscape, bounds_m } = describeWorld(data, 3);
+    assert.deepEqual(bounds_m, { east: width, west: -width, north: height, south: -height });
+    assert.equal(landscape.spacing_east_m, width);
+    assert.equal(landscape.spacing_north_m, height);
+    assert.ok(!('spacing_m' in landscape));
+    const { raw } = heightField(data, 3);
+    const files = new Map(groundImages(data, 3));
+    const rgb = unpack(files.get('ground_color.png'), 1024, true);
+    for (const r of [0, 1, 2]) for (const c of [0, 1, 2]) {
+      const i = (height - 1) * (1 - c/2) * width + r/2 * (width - 1);
+      assert.equal(raw.readUInt16LE(2 * (r * 3 + c)), 32768 + 128*i);
+      assert.equal(rgb(Math.round(r * 511.5), Math.round(c * 511.5), 2), 100 + i);
+      assert.equal(unpack([...files.values()][i % 8], 3)(r, c), 255);
+    }
+  }
+});
+
+test('height origin uses measured extrema, including negative terrain and the 250 m boundary', () => {
+  for (const [low, high, expected] of [[210, 291, 251], [-304, -200, -252], [-250, 250, 0]]) {
+    const data = fixture([0, 65535, 0, 65535], low, high);
+    const { up } = describeWorld(data, 2).landscape.origin_m;
+    assert.equal(up, expected);
+    const { raw, clamped } = heightField(data, 2);
+    assert.equal(clamped, 0);
+    assert.equal(up + (raw.readUInt16LE(0) - 32768) / 128, low);
+    assert.equal(up + (raw.readUInt16LE(6) - 32768) / 128, high);
+  }
+});
+
+test('height origin ignores an encoded range wider than the terrain', () => {
+  // 符号化の幅は ±250 m を越えるが、実際の高さは収まっている。幅の端を見ると基準がずれる。
+  const data = fixture([30000, 36000, 31000, 35000], -400, 400);
+  assert.equal(describeWorld(data, 2).landscape.origin_m.up, 0);
+  const { raw, clamped } = heightField(data, 2);
+  assert.equal(clamped, 0);
+  const low = -400 + 800 * 30000 / 65535;
+  assert.ok(Math.abs((Math.min(...[0, 2, 4, 6].map(i => raw.readUInt16LE(i))) - 32768) / 128 - low) < .01);
 });
 
 test('reconstruct filled town, source trees, facility axes, sites and centreline', real, async () => {
