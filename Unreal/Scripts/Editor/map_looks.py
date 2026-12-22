@@ -10,10 +10,11 @@ def daylight(sun, hemi, fog, sun_color, fill_color, fog_color, hill_color):
                 skylight_intensity=round(2 * hemi, 2),
                 exposure_ev=round(10 + math.log2(ratio), 2),
                 fog_density=round(fog / .03, 5),
+                haze_per_m=fog,  # 地図の外の地面にだけ掛ける霞
                 # 日陰と日なたの差を詰める割合。1 のままだと、日陰の馬や人が黒くつぶれる。
                 shadow_contrast=.6,
                 sun_color=sun_color, fill_color=fill_color, fog_color=fog_color, hill_color=hill_color,
-                ground_color=(.065, .09, .018))  # 地図の外に続く野山。草地と林の間の色
+                ground_color=(.13, .175, .045))  # 地図の外に続く野山。草地と林の間の色
 
 
 LOOKS = {

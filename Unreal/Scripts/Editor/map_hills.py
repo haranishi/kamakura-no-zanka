@@ -9,12 +9,14 @@ from random import Random
 import runpy
 
 STEPS, ROWS = 120, 16
+AROUND = 720  # 1 周つながった山並みの刻み
 # 手前の山ほど低い霞をまとうので、奥行き 0（いちばん手前）から 1 までを距離に直して、青みの差は空気に任せる。
 NEAR_M, FAR_M = 9000., 22000.
 KIND_DEPTH = dict(headland=0., island=.3, range=.6)
 # 地図の外の地面。1 辺の点の数と、ふちからの距離。負の距離は地面の下へ差し込む分で、継ぎ目に空が覗くのを防ぐ。
 SIDE = 64
-RINGS = (-12., 0., 40., 130., 320., 700., 1400., 2600., 4800., 9000., 16000., 26000.)
+# 最後の輪は、高い所からも地平線とのすき間が 1 画素に収まる遠さ。
+RINGS = (-12., 0., 40., 130., 320., 700., 1400., 2600., 4800., 9000., 16000., 26000., 60000., 140000.)
 # 地面の色から、霞んだ山の色へ移り終わる距離
 FADE_M = 5000.
 
@@ -67,13 +69,60 @@ def ridge(item):
     return points, faces
 
 
-def ranges(items):
+def crest_deg(item, turn):
+    """見る人から見た、その方角（ラジアン・時計回り）の稜線の仰角。"""
+    heights = item.get('heights_deg')
+    if not heights:
+        return item['height_deg']
+    at = (turn/math.tau - item.get('bearing_deg', 0.)/360) % 1. * len(heights)
+    k = int(at)
+    return heights[k % len(heights)]*(1-at+k) + heights[(k+1) % len(heights)]*(at-k)
+
+
+def ring(item):
+    """1 周つながった山並みの (東, 北, 上) の点と面。稜線の高さは heights_deg のとおり。"""
+    noise = field('ring:%s' % item['depth'])
+    away = NEAR_M + (FAR_M-NEAR_M)*item['depth']
     points, faces = [], []
+    for i in range(AROUND):
+        turn = math.tau*i/AROUND
+        e, n = math.sin(turn), math.cos(turn)
+        top = away*math.tan(math.radians(crest_deg(item, turn)))
+        for j in range(ROWS+1):
+            s = 2*j/ROWS-1
+            flank = (1-abs(s))**1.2
+            gully = 1-.9*abs(s)*flank*noise(24*e+.8*s, 24*n+2*s)
+            r = away*(1+.2*s)
+            points.append((r*e, r*n, top*flank*gully-max(.5*top, 600.)*s**4))
+            if j < ROWS:
+                a, b = i*(ROWS+1)+j, (i+1) % AROUND*(ROWS+1)+j
+                faces += [(a, b, a+1), (a+1, b, b+1)]
+    return points, faces
+
+
+def low_hills(wet):
+    """どの方角にも低い山を 1 周置く。山も森も無い方角では、地平線に霧の色だけの青い線が見えるため。wet は海へ開く方角（度）。"""
+    noise, count = field('low'), 120
+    heights = []
+    for k in range(count):
+        turn = math.tau*k/count
+        gap = min([180.]+[abs((360*k/count-b+180) % 360-180) for b in wet])
+        # 海の側では水面の下へ沈める。岬のように、だんだん低くする。
+        heights.append(-.6+(1.05+.9*noise(5+4*math.sin(turn), 5+4*math.cos(turn)))*min(1., gap/20))
+    return dict(kind='ring', depth=1., heights_deg=heights)
+
+
+def ranges(items):
+    """山並み全部の点と面、点ごとの霞の割合。ふもとで 1、稜線で 0 にして、山が野の霞から立ち上がるようにする。"""
+    points, faces, mist = [], [], []
     for item in items:
-        more, tris = ridge(item)
+        more, tris = (ring if item['kind'] == 'ring' else ridge)(item)
         faces += [tuple(k+len(points) for k in tri) for tri in tris]
         points += more
-    return points, faces
+        for e, n, up in more:
+            top = math.tan(math.radians(crest_deg(item, math.atan2(e, n))))
+            mist.append((1-min(1., max(0., up/math.hypot(e, n)/top)))**2 if top > 0 else 1.)
+    return points, faces, mist
 
 
 def rim(land, inset=0.):
@@ -145,23 +194,25 @@ def far_land(MAP, scene, eye_m, sea_m):
     fill = runpy.run_path(str(Path(__file__).resolve().parents[2]/'Tools/map_fill.py'))
     land = scene['world']['landscape']
     points, faces = underside(fill['heights'](MAP.generated, land), land)
-    below = save_mesh(MAP.data + '/Meshes/SM_Underside', [(e, n, up-eye_m) for e, n, up in points], [0.]*len(points), faces)
-    points, faces = plain(fill['elevation'](MAP.generated, land), land, sea_m)
+    below = save_mesh(MAP.data + '/Meshes/SM_Underside', [(e, n, up-eye_m) for e, n, up in points], [(0., 0.)]*len(points), faces)
+    ground = fill['elevation'](MAP.generated, land)
+    points, faces = plain(ground, land, sea_m)
     points = [(e, n, up-eye_m) for e, n, up in points]
-    # U は、地面の色から霞んだ山の色へ移る割合。UE は UV の無いメッシュを受け付けずに止まるので、山の側にも入れる。
-    fade = [min(1., max(0., out)/FADE_M) for out in RINGS for _ in range(4*SIDE)]
-    hills, tris = ranges((scene.get('atmosphere') or {}).get('horizon') or [])
+    # U は、地面の色から山の色へ移る割合。V は、霞の割合。
+    uv = [(min(1., max(0., out)/FADE_M), 1.) for out in RINGS for _ in range(4*SIDE)]
+    wet = [math.degrees(math.atan2(e, n)) for e, n in rim(land) if sea_m is not None and ground(e, n) <= sea_m+1.]
+    hills, tris, mist = ranges(((scene.get('atmosphere') or {}).get('horizon') or [])+[low_hills(wet)])
     faces += [tuple(k+len(points) for k in tri) for tri in tris]
-    return save_mesh(MAP.data + '/Meshes/SM_FarLand', points+hills, fade+[1.]*len(hills), faces), below
+    return save_mesh(MAP.data + '/Meshes/SM_FarLand', points+hills, uv+[(1., v) for v in mist], faces), below
 
 
-def save_mesh(path, points, fade, faces):
-    """作り直しでは、同じ資産の中身だけを替える。"""
+def save_mesh(path, points, uv, faces):
+    """作り直しでは、同じ資産の中身だけを替える。UE は UV の無いメッシュを受け付けずに止まる。"""
     import unreal as u
     lib, options = u.EditorAssetLibrary, u.GeometryScriptCalculateNormalsOptions()
     buffers = u.GeometryScriptSimpleMeshBuffers()
     buffers.set_editor_property('vertices', [u.Vector(n*100, e*100, z*100) for e, n, z in points])
-    buffers.set_editor_property('uv0', [u.Vector2D(t, 0.) for t in fade])
+    buffers.set_editor_property('uv0', [u.Vector2D(*pair) for pair in uv])
     buffers.set_editor_property('triangles', [u.IntVector(*tri) for tri in faces])
     shape = u.DynamicMesh()
     u.GeometryScript_MeshEdits.append_buffers_to_mesh(shape, buffers, 0)
@@ -180,8 +231,37 @@ def save_mesh(path, points, fade, faces):
     return mesh
 
 
+# 通し版の霧と同じ形の式。遠い地面ほど、その方角の空の色に近づく。
+HAZE = """
+float d = .01*length(WPos-CamPos)*%.7f;
+return UV.y*(1.-exp(-d*d));
+"""
+# 見ている方角の、地平線のすぐ上。空の取り込みは下半分が黒いので、真横は読まず、ぼかしもしない。
+SKYWARD = """
+float2 v = normalize(WPos.xy-CamPos.xy);
+return normalize(float3(v, .035));
+"""
+# 林と草地のまだら。1 色の地面は、高い所から見ると平らな帯になる。画素より細かい模様は、ならして消す。
+PATCHES = """
+float foot = .01*max(length(ddx(WPos.xy)), length(ddy(WPos.xy)));
+float tone = 0.;
+for (int i=0; i<3; i++) {
+    float size = i==0 ? 380. : i==1 ? 120. : 34.;
+    float2 c = .01*WPos.xy/size+17.3*i, w = frac(c);
+    w = w*w*(3.-2.*w);
+    float4 cx = floor(c.x)+float4(0,1,0,1), cy = floor(c.y)+float4(0,0,1,1);
+    cx -= 289.*floor(cx/289.);
+    cy -= 289.*floor(cy/289.);
+    float4 h = frac(sin(cx*12.9898+cy*78.233)*43758.5453);
+    float v = lerp(lerp(h.x,h.y,w.x),lerp(h.z,h.w,w.x),w.y);
+    tone += (i==0 ? .5 : .35)*(smoothstep(.3,.7,v)-.5)*saturate(1.5-foot/size);
+}
+return lerp(Ground,Hill,UV.x)*exp2(1.7*tone*(1.-UV.x))*(1.-Haze);
+"""
+
+
 def far_material(MAP, look):
-    """外の地面と山の色。ふちでは地図の地面に、遠くでは霞んだ山の色に合わせる。"""
+    """外の地面と山の色。ふちでは地図の地面に、遠くでは霞んだ空の色に合わせる。"""
     import unreal as u
     lib, edit, prop = u.EditorAssetLibrary, u.MaterialEditingLibrary, u.MaterialProperty
     folder, name = MAP.data + '/Materials', 'M_FarLand'
@@ -189,21 +269,36 @@ def far_material(MAP, look):
     m = lib.load_asset(path) if lib.does_asset_exist(path) else u.AssetToolsHelpers.get_asset_tools().create_asset(
         name, folder, u.Material, u.MaterialFactoryNew())
     edit.delete_all_material_expressions(m)
+    wires = []
 
-    def node(kind, y, **props):
-        made = edit.create_material_expression(m, getattr(u, 'MaterialExpression'+kind), -400, y)
+    def node(kind, x, y, wired=(), **props):
+        made = edit.create_material_expression(m, getattr(u, 'MaterialExpression'+kind), x, y)
         for key, value in props.items():
             made.set_editor_property(key, value)
+        for pin, source in dict(wired).items():
+            wires.append(edit.connect_material_expressions(source, '', made, pin))
         return made
-    mix = node('LinearInterpolate', 0)
-    coord = node('ComponentMask', 300, r=True, g=False, b=False, a=False)
-    wires = [edit.connect_material_expressions(node('TextureCoordinate', 400), '', coord, ''),
-             edit.connect_material_expressions(coord, '', mix, 'Alpha'),
-             edit.connect_material_property(mix, '', prop.MP_BASE_COLOR),
-             edit.connect_material_property(node('Constant', 500, r=1.), '', prop.MP_ROUGHNESS),
-             edit.connect_material_property(node('Constant', 600, r=0.), '', prop.MP_SPECULAR)]
-    for pin, y, color in (('A', 0, look['ground_color']), ('B', 150, look['hill_color'])):
-        wires.append(edit.connect_material_expressions(node('Constant3Vector', y, constant=u.LinearColor(*color, 1.)), '', mix, pin))
+
+    def custom(title, code, output, x, y, **wired):
+        pins = []
+        for pin in wired:
+            pins.append(u.CustomInput())
+            pins[-1].set_editor_property('input_name', pin)
+        return node('Custom', x, y, wired, description=title, code=code, inputs=pins,
+                    output_type=getattr(u.CustomMaterialOutputType, 'CMOT_FLOAT%d' % output))
+
+    uv, here, eye = node('TextureCoordinate', -1000, 0), node('WorldPosition', -1000, 150), node('CameraPositionWS', -1000, 300)
+    ground, hill = (node('Constant3Vector', -1000, y, constant=u.LinearColor(*look[k], 1.))
+                    for k, y in (('ground_color', 450), ('hill_color', 600)))
+    haze = custom('haze', HAZE % look['haze_per_m'], 1, -700, 150, UV=uv, WPos=here, CamPos=eye)
+    land = custom('land', PATCHES, 3, -400, 0, UV=uv, WPos=here, Ground=ground, Hill=hill, Haze=haze)
+    sky = node('SkyLightEnvMapSample', -400, 300, dict(
+        Direction=custom('skyward', SKYWARD, 3, -700, 300, WPos=here, CamPos=eye), Roughness=node('Constant', -700, 450, r=0.)))
+    # 空の読み取り値は、空の光の強さに比例する。その逆数を掛け、見上げた空と同じ明るさにする。
+    glow = custom('glow', 'return Sky*Haze*%.6f;' % (1./look['skylight_intensity']), 3, -200, 300, Sky=sky, Haze=haze)
+    for source, slot in ((land, prop.MP_BASE_COLOR), (glow, prop.MP_EMISSIVE_COLOR),
+                         (node('Constant', -200, 500, r=1.), prop.MP_ROUGHNESS), (node('Constant', -200, 600, r=0.), prop.MP_SPECULAR)):
+        wires.append(edit.connect_material_property(source, '', slot))
     edit.recompile_material(m)
     if not all(wires) or not lib.save_loaded_asset(m, only_if_is_dirty=False):
         raise RuntimeError('遠景の材質を作れません: ' + path)

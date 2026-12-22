@@ -47,6 +47,25 @@ class Hills(unittest.TestCase):
         self.assertLess(nearest(depth=0), nearest(depth=1))
         self.assertEqual(nearest(depth=None), nearest(depth=hills.KIND_DEPTH['range']))
 
+    def test_ring_closes_and_follows_the_crest(self):
+        item = dict(kind='ring', depth=.5, bearing_deg=90, heights_deg=[10., 20., 12., 16.])
+        points, faces = hills.ring(item)
+        self.face_up(points, faces)
+        self.assertEqual(len(faces), 2*hills.AROUND*hills.ROWS)
+        self.assertEqual({k for tri in faces for k in tri}, set(range(len(points))))
+        # 真東が 1 つ目の高さで、時計回りに並ぶ。
+        for bearing, height in ((90, 10.), (180, 20.), (270, 12.), (0, 16.), (135, 15.)):
+            seen = [look(p)[1] for p in points if abs((look(p)[0]-bearing+180) % 360-180) < .01]
+            self.assertAlmostEqual(max(seen), height, places=2)
+        self.assertLess(max(up for row in range(0, len(points), hills.ROWS+1) for *_, up in (points[row],)), -300)
+
+    def test_low_hills_leave_the_sea_open(self):
+        item = hills.low_hills([170., 180., 190.])
+        top = {round(360*k/120): v for k, v in enumerate(item['heights_deg'])}
+        self.assertLess(max(top[b] for b in (171, 180, 189)), 0)
+        self.assertTrue(all(.4 < top[b] < 1.4 for b in range(0, 360, 3) if abs(b-180) > 32))
+        self.assertGreater(min(hills.low_hills([])['heights_deg']), .4)
+
     LAND = dict(size=5, spacing_east_m=150., spacing_north_m=200., origin_m=dict(east=-300., north=-400., up=0.))
 
     def face_up(self, points, faces):
@@ -84,7 +103,8 @@ class Hills(unittest.TestCase):
             self.assertAlmostEqual(max(abs(e)/300, abs(n)/400), 1)
             self.assertLess(abs(up-ground(e, n)), .5)
         far = points[-count:]
-        self.assertGreater(min(math.hypot(e, n) for e, n, _ in far), 26000)
+        # 200m の山の上から見ても、地面の端は地平線から 0.1 度以内。
+        self.assertLess(math.degrees(math.atan2(200, min(math.hypot(e, n) for e, n, _ in far))), .1)
         # 高い側のふちも、遠くでは低い側の高さへ下りる。
         self.assertLess(max(up for *_, up in far), 25+46)
         self.assertGreater(min(up for *_, up in far), 25-46)
@@ -98,10 +118,15 @@ class Hills(unittest.TestCase):
 
     def test_ranges_join_and_repeat(self):
         items = [self.ITEM, dict(self.ITEM, bearing_deg=200, kind='island', depth=None)]
-        points, faces = hills.ranges(items)
-        self.assertEqual((points, faces), hills.ranges(items))
+        points, faces, mist = hills.ranges(items)
+        self.assertEqual((points, faces, mist), hills.ranges(items))
         self.assertEqual({k for tri in faces for k in tri}, set(range(len(points))))
         self.assertTrue(all(map(math.isfinite, (v for p in points for v in p))))
+        # 霞はふもとで濃く、いちばん高い稜線には掛からない。
+        self.assertEqual(len(mist), len(points))
+        self.assertTrue(all(0 <= v <= 1 for v in mist))
+        self.assertEqual({v for (*_, up), v in zip(points, mist) if up <= 0}, {1.})
+        self.assertLess(mist[max(range(len(points)), key=lambda k: look(points[k])[1])], 1e-9)
 
 
 if __name__ == '__main__':
