@@ -1,11 +1,11 @@
-# UE 版『残火の鎌倉』の再開メモ（2026-12-23 更新）
+# UE 版『残火の鎌倉』の再開メモ（2026-12-24 更新）
 
 ## いまの状態
 
 - 2026-12-13 に準備まで進めて止め、12-19 に「見た目を先に」と再開、12-20 に操作性とモーションの強化も含めて着手を指示された。
 - 作業ツリー: Web 版とは別の作業ツリー（外付け SSD 上）。最初の枝 `feat/ue-zanka` は、2026-12-22 に本人の依頼で PR #273 として `main` へ入れた。以後は、区切りごとに枝を切って PR を出す。
 - エンジンは UE 5.9.0（2026-12-22 に 5.8.3 から切り替えた。確かめたことと戻り道は `tasks.md` 0.2）。
-- UE プロジェクトは `Unreal/Zanka/`。ビルドは `Unreal/Tools/build.sh Editor`、自動試験は `Tools/run_tests.sh Zanka`（2026-12-23 は 107 件が通る）、性能は `Tools/perf_matrix.sh`、序幕の通し試験は `Tools/story_test.sh`、戦いの通しは `Tools/combat_headless.sh`、遊ぶのは `Tools/play.sh`。
+- UE プロジェクトは `Unreal/Zanka/`。ビルドは `Unreal/Tools/build.sh Editor`、自動試験は `Tools/run_tests.sh Zanka`（2026-12-24 は 109 件が通る）、性能は `Tools/perf_matrix.sh`、序幕の通し試験は `Tools/story_test.sh`、戦いの通しは `Tools/combat_headless.sh`、遊ぶのは `Tools/play.sh`。
 - 主人公と敵の体は、これまでの顔・髪・衣装を、UE 標準の人型（Manny）の骨へ付け直した物（2026-12-22）。`DefaultGame.ini` の `[Zanka.Body] Body=` で、色分けだけの体（`manny`）と、これまでの体（`hero`・戦えない）へ戻せる。作り方と落とし穴は `design-outfit.md`。刀の斬り 3 段・突き・重い斬り・受けと、稽古場での敵との戦いが動く（休止画面から行き来する）。決めごとは `design-body-combat.md`。
 - 序幕の道中の 2 か所で、合計 3 人の敵と戦う（2026-12-22）。Web 版には無い、UE 版だけの追加。決めごとは `design-encounters.md`。
 - 序幕の地図に、Web 版が描いている物を 3 段で足した（2026-12-22）。寺社 15 棟・家の灯り・川と橋・若宮大路・町の囲い・浜・野草・燃える家・人・鳥・舞う葉。置かなかった物と理由は `design-map-fill.md`。そのあと、ほかの地図で見つけた粗（枯れ木に見える森・水に沈む橋・黄緑に光る遠くの丘）を序幕にも直した。
@@ -51,7 +51,7 @@
 - 草の Nanite は Content の設定で Git に入らない。作り直すときは `build_plants.py` が入れ直す（`build_grass.py` は切るので、流したら散布を流し直す）。Nanite を入れ直す回は、待ち 900 秒では終わらなかったので `Tools/ue_py.sh Scripts/Editor/build_plants.py 2400` のように長めに待つ。
 - **ボットは入力の経路を通らない。** 人の入力は `ZK_NOBOT=1 ZK_EXTRA_CMDS='zanka.at 5 zanka.keyseq E:0.15 wait:0.9 W:2 where:0' Tools/story_test.sh 名前 30` のように流す（キー名は UE の名前＝`SpaceBar`、軸は `Gamepad_LeftY=0.5:2`、同時押しは `zanka.at` を2本）。マウスは `zanka.look <x> <y> <フレーム数>`。結果は `ZANKA_WHERE`。起動して十数秒は準備で重く、歩く距離が短くなるので、測るのは語りが終わってから。
 - **エンジン側の入力設定（`DefaultInput.ini`）がゲーム側の設定に二重に掛かる。** マウス感度 0.07・パッドのデッドゾーン 0.25 の既定が残っていると、回りが 14 分の 1 になりパッドが鈍る。軸の感度は 1・デッドゾーンは 0 に揃え、平滑化と視野の補正も切ってある。
-- **人の動きの不具合は、走り切る試験だけでは出ない（2026-12-23）。** 主人公が立ち止まる・横切る・角を曲がるときにだけ、重なりや震えが出た。人の決まりを変えたら、`Tools/maps_test.sh` のほかに、人の多い所へ `zanka.goto` で主人公を立たせ、しばらくして `zanka.people.report` の `overlap`・`shaken`・`stalled` を見る。
+- **人の動きの不具合は、走り切る試験だけでは出ない（2026-12-23）。** 主人公が立ち止まる・横切る・角を曲がるときにだけ、重なりや震えが出た。人の決まりを変えたら、`Tools/maps_test.sh` のほかに、人の多い所へ `zanka.goto` で主人公を立たせ、しばらくして `zanka.people.report` の `overlap`・`shaken`・`stalled` を見る。記録の隔たりは足元の中心なので、おじぎの頭・手・槍の先は、動画でも見る。
 - **窓を開かない試験（本人の作業中でも流せる・約 10 秒）**: `Tools/story_headless.sh <名前>`（序幕の通しをボットで。保存の節目・`ZANKA_STORY_COMPLETED`・`ZANKA_STORY_BOT_DONE` が出れば合格。`BOT_STUCK leg=0` は前からある無害な表示）、`Tools/motion_test.sh <名前>`（足の滑り・角度・止まった後の移動。`ZANKA_MOTION_METRIC`）、`Tools/run_tests.sh Zanka`（自動試験）。どれも `-nullrhi -benchmark -fps=60` の固定刻みで、実時間より速く進む。速さは窓つき（`perf_matrix.sh`）で、`Tools/when_idle.sh 5 240 <命令>` に包んで、本人の手が空いてから測る。
 - **窓を出さずに画も撮れる（2026-12-22）。** `ZK_LAUNCH=offscreen Tools/story_test.sh <名前> <秒> 1280x720 "<撮る秒>"`。前面のアプリを奪わず、カーソルも本人が動かせるままだった（`Tools/mouse_watch.py` を並べて実測）。`ZK_FIXED_FPS=60` を付けると窓なしの通しと出来事の時刻が揃う。戦いの場面は `Tools/fight_save.py` で直前の保存を作り、`ZK_SAVE_FIXTURE` で渡せば 20 秒ぶんで撮れる。ほかの作業の影響を受けるので、速さは測らない。
 - **撮影の開始を、場所の移動と同じ瞬間に重ねない（2026-12-23）。** 1 枚目の撮影で描画が数秒止まり、その間に主人公が移ると、木だけが約 2 秒明るく写る（歩き出すまで戻らない）。遊ぶ人の順番（題の幕を見せてから「つづきから」）では、移って 0.4 秒で普段の明るさになる。明るさがおかしいと思ったら、撮り始めを 0.5 秒以上ずらして撮り直す。

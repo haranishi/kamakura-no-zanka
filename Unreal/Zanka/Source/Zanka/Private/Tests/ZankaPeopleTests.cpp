@@ -429,6 +429,34 @@ bool FZankaPeopleLaneTest::RunTest(const FString&)
 		TestTrue(FString::Printf(TEXT("立ち番と巡回 %.0f 最小 %.1fcm 着いた所 %.0f"), Late, Watch.Min, Watch.Travel(2)),
 			Watch.Min >= 45. && Watch.Travel(2) > 6600.);
 	}
+	// 立っている人のわきを通る途中で、その先に立つ人が見えて来る。向こう側のほうが広くても、わきの人の体を横切らない。
+	for (const R Role : {R::Traveller, R::Walker})
+	for (const double Near : {-20., 0., 20.})
+	for (const double Next : {160., 180., 200.})
+	for (const double Far : {-120., -100., 100., 120.})
+	{
+		FCrowd Two;
+		Two.Add(Route, 5400., 1., 0., INDEX_NONE, Role);
+		for (const FVector& Spot : {FVector(0., Near, 0.), FVector(Next, Far, 0.)})
+		{
+			FZankaPerson Stands;
+			Stands.Role = R::Idle;
+			Stands.Position = Spot;
+			Two.Add(Stands, nullptr);
+		}
+		Two.Run(15.);
+		TestTrue(FString::Printf(TEXT("立っている二人のわきを通る 旅人 %d 左右 %.0f 次 %.0f %.0f 最小 %.1fcm 着いた所 %.0f"), int32(Role == R::Traveller), Near, Next, Far, Two.Min, Two.Travel(0)),
+			Two.Min >= 50. && Two.Travel(0) > 6500.);
+	}
+	// 横に離れて並んで歩く二人は、ぶつからないので、前後に並び直さない。
+	{
+		FCrowd Abreast;
+		Abreast.Add(Route, 6000., 1., -60.);
+		Abreast.Add(Route, 6030., 1., 60.);
+		Abreast.Run(10.);
+		const double Lead = Abreast.Travel(1) - Abreast.Travel(0);
+		TestTrue(FString::Printf(TEXT("並んだまま歩く 前後 %.1fcm"), Lead), FMath::Abs(Lead - 30.) < 1.);
+	}
 	const FZankaPerson Walker;
 	// 主人公とすれ違う間に、同じ側へよけて立っている人へ追いついても、体を重ねず、過ぎたら追い越す。
 	for (const double Late : {0., 60., 120., 180., 240.})
@@ -1038,6 +1066,22 @@ bool FZankaPeopleHeroTest::RunTest(const FString&)
 		}
 		TestTrue(FString::Printf(TEXT("列のそばで曲がる 速さ %.0f 向き %.0f 追い越し %d 震え %.1f 前の人と %.1fcm 主人公と %.1fcm 去ったあとの速さ %.0f"),
 			Speed, Turn, int32(Overtakes), Shake, Two, Hero, Pushed), Shake < 4. && Two >= 45. && Hero >= 55. - .001 && Pushed > 0. && Pushed < 250.);
+	}
+	// 歩く主人公が、旅人を後ろから追い越す。速さの差は、動いているとみなす境目と同じなので、主人公の速さがわずかに揺れるだけでも、答えが入れ替わりやすい。
+	for (double Side = -80.; Side <= 80.; Side += 40.)
+	{
+		FCrowd One;
+		One.Add(Route, 6000., 1., 0.);
+		One.In.Hero = FVector2D(-300., Side);
+		double Swing = .5, Hero = 1.e6;
+		One.Run(12., [&]
+		{
+			Swing = -Swing;
+			One.In.Go = FVector2D(150. + Swing, 0.);
+			One.In.Hero += One.In.Go * Dt;
+			Hero = FMath::Min(Hero, FVector2D::Distance(FVector2D(One.All[0].G.Position), One.In.Hero));
+		});
+		TestTrue(FString::Printf(TEXT("歩く主人公に追い越される 左右 %.0f 震え %.1f 主人公と %.1fcm"), Side, One.Shake(), Hero), One.Shake() < 4. && Hero >= 80.);
 	}
 	// 逃げ場の狭い所で、目の前まで走って来られる。行ける所まで寄る途中でも、主人公の体に触れる所は選ばない。
 	{
