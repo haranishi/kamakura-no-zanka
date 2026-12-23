@@ -28,6 +28,8 @@ struct ZANKA_API FZankaStepAside
 	bool bReturning = false;
 	/** 主人公が動いている。 */
 	bool bMoving = false;
+	/** 急いで寄る速さ。いきなり飛びのかないように、だんだん速める。 */
+	double Haste = 0.;
 	/** 主人公との隔たり。BodyCm まで押し出す前の値なので、よけるのが間に合わなかったと分かる。 */
 	double Room = 0.;
 

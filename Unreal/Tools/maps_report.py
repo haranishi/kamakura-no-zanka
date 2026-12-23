@@ -15,6 +15,7 @@ import sys
 LIMIT_DEG, WINDOW_M = 46., 3.9
 BODY_CM = 50   # 町の人の体と重なり始める隔たり。
 BOW_CM = 35   # 礼で前へ出た頭が、主人公の体に触れ始める隔たり。
+GUARD_CM = 85   # 立つ兵の手と槍が、主人公の体に触れ始める隔たり。
 NEAR_M = 6.   # 坂の手前で止まるので、止まった所から坂までの隔たりを見込む。
 # 人の動き。1 コマ（1/60 秒）に進む長さは、いちばん速い子の走り（秒速 2.8m）の歩幅 1.6 倍と、よける動き（秒速 3m）を足しても 13cm。
 JUMP_CM, FLOAT_CM = 15., 15.
@@ -74,7 +75,8 @@ def crowd(text):
     checks = ((int(ready[2]) and not v['moved'], 'だれも歩いていない'), (v['overlap'], '人どうしの重なり %d 組' % v['overlap']),
               (v['shaken'], '左右に震えた人 %d' % v['shaken']), (v['stalled'], '立ち止まったままの人 %d' % v['stalled']),
               (v['jump_cm'] > JUMP_CM, '1 コマに %.1fcm 動いた' % v['jump_cm']), (v['float_cm'] > FLOAT_CM, '足もとのずれ %.1fcm' % v['float_cm']),
-              (0 <= v['bow_cm'] < BOW_CM, '下げた頭が主人公に %dcm まで寄った' % v['bow_cm']))   # 近くで礼をしなければ負の数
+              (0 <= v['bow_cm'] < BOW_CM, '下げた頭が主人公に %dcm まで寄った' % v['bow_cm']),   # 近くで礼をしなければ負の数
+              (0 <= v['guard_cm'] < GUARD_CM, '主人公が立つ兵に %dcm まで寄った' % v['guard_cm']))   # 兵に近づかなければ負の数
     return '人 %s・歩いた %d・会釈 %d' % (ready[1], v['moved'], v['greeted']), bad + [name for wrong, name in checks if wrong]
 
 

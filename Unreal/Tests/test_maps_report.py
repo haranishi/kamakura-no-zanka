@@ -73,12 +73,13 @@ class MapsReport(unittest.TestCase):
 
     def test_people_must_walk_without_touching_jumping_or_floating(self):
         ready = 'LogZanka: ZANKA_PEOPLE ready people=20 bodies=3 routes=4 moving=4'
-        line = 'LogZanka: ZANKA_PEOPLE_DONE moved=4 greeted=2 turned=5 blocked=0 overlap=0 shaken=0 stalled=0 jump_cm=6.0 float_cm=3.0 closest_cm=85 bow_cm=52'
+        line = 'LogZanka: ZANKA_PEOPLE_DONE moved=4 greeted=2 turned=5 blocked=0 overlap=0 shaken=0 stalled=0 jump_cm=6.0 float_cm=3.0 closest_cm=85 bow_cm=52 guard_cm=94'
         self.assertEqual((self.judge(log(ready, line))['ok'], self.judge(log(ready, line))['walkers']), (True, '人 20・歩いた 4・会釈 2'))
         for old, new, name in (('moved=4','moved=0','だれも歩いていない'), ('overlap=0','overlap=1','人どうしの重なり 1 組'),
                                ('shaken=0','shaken=2','左右に震えた人 2'), ('stalled=0','stalled=1','立ち止まったままの人 1'),
                                ('jump_cm=6.0','jump_cm=40.0','1 コマに 40.0cm 動いた'), ('float_cm=3.0','float_cm=30.0','足もとのずれ 30.0cm'),
-                               ('bow_cm=52','bow_cm=20','下げた頭が主人公に 20cm まで寄った')):
+                               ('bow_cm=52','bow_cm=20','下げた頭が主人公に 20cm まで寄った'),
+                               ('guard_cm=94','guard_cm=60','主人公が立つ兵に 60cm まで寄った')):
             r = self.judge(log(ready, line.replace(old, new)))
             self.assertEqual((r['ok'], r['faults']), (False, [name]))
         # 立ち番だけの地図では、だれも歩かなくてよい。

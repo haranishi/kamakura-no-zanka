@@ -74,8 +74,8 @@ struct ZANKA_API FZankaPersonState
 
 struct FZankaLane
 {
-	// Gap は、体どうしが当たらない左右の隔たり。
-	static constexpr double Width = 160., MaxRise = 25., Gap = 65.;
+	// Gap は、体どうしが当たらない左右の隔たり。SpearGap は、立つ兵の槍の先まで見込んだ隔たり。
+	static constexpr double Width = 160., MaxRise = 25., Gap = 65., SpearGap = 90., Sweep = 20.;
 	double Left = -Width, Right = Width;
 	bool Open() const { return Left <= Right; }
 	// 二人が並んで歩けない幅。
@@ -88,7 +88,6 @@ struct FZankaLane
 
 	static FZankaLane Measure(TFunctionRef<bool(double, double&)> Probe)
 	{
-		constexpr double Sweep = 20.;
 		double Floor = 0., Center = 0.;
 		bool Found = false;
 		for (double D = 0.; D <= Width && !Found; D += Sweep)
@@ -113,6 +112,25 @@ struct FZankaLane
 			return Side;
 		};
 		return {Edge(-Sweep), Edge(Sweep)};
+	}
+
+	// From に立つ人が、段や壁に当たらずに To まで動けるか。Probe は床の高さを入れ、体が壁に触れない所だけ true を返す。床が無ければ値を変えない。
+	static bool Reaches(const FVector& From, const FVector& To, TFunctionRef<bool(const FVector&, double&)> Probe)
+	{
+		double Floor = MAX_dbl;
+		// はじめから壁に触れて立つ人は、1 コマの一歩では壁から離れきれない。Sweep だけ先で離れるなら動ける。
+		// 体の半径のほうが Sweep より大きいので、垣根の向こう側へは抜けられない。
+		const double Length = FVector::Dist2D(From, To);
+		const bool bTouches = !Probe(From, Floor);
+		const FVector End = bTouches && Length > 0. && Length < Sweep ? From + (To - From) * (Sweep / Length) : To;
+		const int32 Steps = FMath::Max(1, FMath::CeilToInt32(Length / Sweep));
+		for (int32 I = 1; I <= Steps; ++I)
+		{
+			double Next = MAX_dbl;
+			if (!Probe(FMath::Lerp(From, End, double(I) / Steps), Next) || FMath::Abs(Next - Floor) > MaxRise) return false;
+			Floor = Next;
+		}
+		return true;
 	}
 };
 
@@ -159,6 +177,8 @@ struct FZankaNeighbour
 	double Berth = FZankaLane::Gap;
 	// まったく同じ所に重なったときは、相手が先に行く。
 	bool bFirst = false;
+	// これより近いと、体に入っている。
+	double Body() const { return Berth - 10.; }
 };
 
 /** おじぎで前へ出る頭。長さと時刻は、礼の速さで流した動きを測った値。 */
@@ -202,7 +222,10 @@ struct ZANKA_API FZankaPersonGait
 		FZankaLane Lane, TConstArrayView<FZankaNeighbour> Others, TFunctionRef<bool(const FVector&)> CanStand);
 	// 画面の外から戻るときは、休ませていた歩き方だけを合わせる。
 	void Rejoin(const FZankaPerson& P, const FZankaPersonRoute* Route, FZankaLane Lane);
-	FZankaNeighbour Seen(EZankaTie Tie = EZankaTie::None) const { return {Position, Velocity, Heading, Tie}; }
+	FZankaNeighbour Seen(EZankaTie Tie = EZankaTie::None, EZankaPersonRole Role = EZankaPersonRole::Walker) const
+	{
+		return {Position, Velocity, Heading, Tie, Role == EZankaPersonRole::Post ? FZankaLane::SpearGap : FZankaLane::Gap};
+	}
 	// 前へ出ている頭も含めた体と、主人公との隔たり。
 	double NodRoom(const FVector2D& Hero) const { return FZankaBow::Apart(Hero - FVector2D(Position), Yaw, Nod); }
 };

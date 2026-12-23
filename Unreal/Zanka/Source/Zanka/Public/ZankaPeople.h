@@ -43,6 +43,7 @@ private:
 	static constexpr double StallSeconds = 10., EndAhead = 30., EndBehind = 150., NodCm = 20.;
 	static constexpr double Chest = 95., FloorBlend = 16., HurryCm = 200., ViewMargin = 250., ViewDegrees = 12.;
 	static constexpr float Radius = 22.f, HalfHeight = 60.f, SoleCm = 6.f;
+	static_assert(Radius > FZankaLane::Sweep, "垣根に触れて立つ人が、向こう側へ抜ける");
 	static constexpr int32 ProbesPerTick = 3, FarPeriod = 4;
 	static constexpr float Blend = FZankaPersonGait::BlendSeconds;
 
@@ -172,7 +173,8 @@ private:
 		TMap<FIntPoint, FTouch> Touches;
 		TMap<FIntPoint, FVector> Overlaps;
 		TMap<int32, FVector> Shaken, Stalled;
-		FMark Jump, Float, Closest, Bow;
+		// Closest は人の足元、Bow は会釈で下げた頭、Guard は立つ兵の足元と、主人公との一番近い隔たり。
+		FMark Jump, Float, Closest, Bow, Guard;
 		int32 Moved = 0, Greeted = 0, Turned = 0, Blocked = 0;
 
 		void Touch(FIntPoint Pair, const FVector& Where, uint32 At, double Dt)
@@ -211,6 +213,8 @@ private:
 	TArray<int32> Order;
 	TArray<FPlaced> Placed;
 	TArray<FGuard> Guards;
+	// 動かない兵のまわりの筒の持ち主。
+	TWeakObjectPtr<AActor> Fence;
 	// 立つ兵の当たりは主人公のために残してある。歩く人は兵を人としてよけるので、壁と数えない。
 	FCollisionQueryParams Query;
 	TMap<FIntPoint, FZankaLane> Lanes;

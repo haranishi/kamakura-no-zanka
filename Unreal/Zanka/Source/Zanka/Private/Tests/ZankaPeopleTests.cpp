@@ -153,7 +153,7 @@ struct FCrowd
 					const FVector D = Before[J].Position - Before[I].Position;
 					const double Apart = D.Size2D();
 					if (I == J || Apart > 500. || FMath::Abs(D.Z) > 120.) continue;
-					Others.Add_GetRef(Before[J].Seen(Tie(I, J))).bFirst = J < I;
+					Others.Add_GetRef(Before[J].Seen(Tie(I, J), All[J].P.Role)).bFirst = J < I;
 					if (I < J) Meet(I, J, Apart);
 				}
 				In.GuardianDelay = Child ? All[One.Guardian].G.State.Delay : -1.;
@@ -463,6 +463,36 @@ bool FZankaPeopleLaneTest::RunTest(const FString&)
 	}
 	TestTrue(TEXT("75cm手前で前の人の速さに合わせる"), FMath::Abs(390. - Tail.Position.X - 75.) < 1.
 		&& FMath::Abs(Tail.Velocity.X - 60.) < 1.);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FZankaPeopleReachTest, "Zanka.People.Reach",
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
+bool FZankaPeopleReachTest::RunTest(const FString&)
+{
+	// Y へ寄る。Height は床の高さ、Wall から 20cm の間は体が壁に触れる。
+	const auto Go = [](double From, double To, TFunctionRef<double(double)> Height, double Wall = 1.e6)
+	{
+		// 道筋の高さは、地面より 30cm 高い。
+		return FZankaLane::Reaches(FVector(0., From, 30.), FVector(0., To, 30.), [&](const FVector& V, double& Z)
+		{
+			const double Now = Height(V.Y);
+			if (Now < -500.) return false;
+			Z = Now;
+			return FMath::Abs(V.Y - Wall) >= 20.;
+		});
+	};
+	const auto Level = [](double) { return 0.; };
+	TestTrue(TEXT("道筋の高さが地面とずれていても、平らな所へは寄れる"), Go(0., 85., Level) && Go(0., -4., Level));
+	TestTrue(TEXT("なだらかな坂の先へは寄れる"), Go(0., 150., [](double Y) { return -.3 * Y; }));
+	TestFalse(TEXT("段の先へは寄れない"), Go(0., 85., [](double Y) { return Y > 50. ? -40. : 0.; }));
+	TestFalse(TEXT("床の無い所へは寄れない"), Go(0., 85., [](double Y) { return Y > 50. ? -1000. : 0.; }));
+	TestFalse(TEXT("床の無い所からは寄れない"), Go(0., 85., [](double Y) { return Y < 10. ? -1000. : 0.; }));
+	TestFalse(TEXT("間に垣根があれば、向こう側が空いていても寄れない"), Go(0., 85., Level, 45.));
+	TestFalse(TEXT("壁に触れる所へは寄れない"), Go(0., 85., Level, 90.));
+	TestTrue(TEXT("壁に触れて立つ人は、離れる向きへ、1 コマの一歩でも寄れる"), Go(0., 85., Level, -5.) && Go(0., 2., Level, -5.));
+	TestFalse(TEXT("壁に触れて立つ人は、壁の向きへは寄れない"), Go(0., -2., Level, -5.) || Go(0., -30., Level, -5.));
+	TestFalse(TEXT("壁に触れて立つ人は、段の先へは寄れない"), Go(0., 2., [](double Y) { return Y > 15. ? -40. : 0.; }, -5.));
 	return true;
 }
 
@@ -1008,6 +1038,58 @@ bool FZankaPeopleHeroTest::RunTest(const FString&)
 		}
 		TestTrue(FString::Printf(TEXT("列のそばで曲がる 速さ %.0f 向き %.0f 追い越し %d 震え %.1f 前の人と %.1fcm 主人公と %.1fcm 去ったあとの速さ %.0f"),
 			Speed, Turn, int32(Overtakes), Shake, Two, Hero, Pushed), Shake < 4. && Two >= 45. && Hero >= 55. - .001 && Pushed > 0. && Pushed < 250.);
+	}
+	// 逃げ場の狭い所で、目の前まで走って来られる。行ける所まで寄る途中でも、主人公の体に触れる所は選ばない。
+	{
+		FZankaPerson Idle;
+		Idle.Role = R::Idle;
+		Idle.Position = FVector(40., 38., 0.);
+		FZankaPersonGait Cornered;
+		Cornered.Reset(Idle, nullptr);
+		FZankaPersonInput Rush;
+		Rush.Dt = .1;
+		Rush.Hero = FVector2D::ZeroVector;
+		Rush.Go = FVector2D(500., 0.);
+		Cornered.Advance(Idle, nullptr, Rush, {}, {}, [](const FVector& V) { return V.X <= 48. && V.Y <= 38.5; });
+		const double Room = Cornered.Position.Size2D();
+		TestTrue(FString::Printf(TEXT("寄る途中で主人公の体に触れない %.1fcm"), Room), Room >= FZankaStepAside::BodyCm - .01);
+	}
+	// 主人公が、立ち番の体に沿って回り込む。間に居合わせた見張りは、寄り切った所で震えない。
+	// 主人公は立ち番から 94cm、見張りは主人公から 55cm なので、押し込まれても 39cm ほどで済む。
+	for (const double Speed : {150., 240., 400.})
+	for (double Side = 110.; Side <= 160.; Side += 10.)
+	{
+		double Shake = 0., Least = 1.e6;
+		int32 Runs = 0, Overlaps = 0;
+		for (double Ahead = -30.; Ahead <= 60.; Ahead += 15.)
+		for (double From = -170.; From <= -110.; From += 10.)
+		{
+			FCrowd Pair;
+			Pair.Add(Route, 6000., 1., 0., INDEX_NONE, R::Patrol);
+			FZankaPerson Stands;
+			Stands.Role = R::Post;
+			Stands.Position = Pair.All[0].G.Position + FVector(Ahead, Side, 0.);
+			Pair.Add(Stands, nullptr);
+			Pair.Step = 1. / 60.;
+			const FVector2D Post(Stands.Position), Arm(94., 0.);
+			double Angle = From;
+			Pair.In.Hero = Post + Arm.GetRotated(Angle);
+			if (FVector2D::Distance(Pair.In.Hero, FVector2D(Pair.All[0].G.Position)) < FZankaStepAside::GapCm) continue;
+			Pair.Run(4., [&]
+			{
+				const FVector2D Old = Pair.In.Hero;
+				Angle += FMath::RadiansToDegrees(Speed * Pair.Step / Arm.X);
+				if (Angle < 20.) Pair.In.Hero = Post + Arm.GetRotated(Angle);
+				else Pair.In.Hero += Pair.In.Go * Pair.Step;
+				Pair.In.Go = (Pair.In.Hero - Old) / Pair.Step;
+			});
+			Shake = FMath::Max(Shake, Pair.Shake());
+			Least = FMath::Min(Least, Pair.Min);
+			Overlaps += Pair.Overlaps.Num();
+			++Runs;
+		}
+		TestTrue(FString::Printf(TEXT("立ち番に沿って回り込まれる 速さ %.0f 立ち番 %.0f %d 通り 震え %.1f 重なり %d 立ち番と %.1fcm"), Speed, Side, Runs, Shake, Overlaps, Least),
+			Runs > 0 && Shake < FZankaShake::Limit && Overlaps == 0 && Least >= 30.);
 	}
 	// 主人公が道の途中に立ち止まっている。向かって来る人は、手前から空いている側を選んで通り過ぎる。
 	for (const R Role : {R::Traveller, R::Walker})

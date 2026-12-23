@@ -9,6 +9,7 @@
 #include "Animation/Skeleton.h"
 #include "Camera/PlayerCameraManager.h"
 #include "CollisionShape.h"
+#include "Components/CapsuleComponent.h"
 #include "Components/InstancedSkinnedMeshComponent.h"
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Engine/SkeletalMesh.h"
@@ -26,6 +27,8 @@ using C = EZankaPersonClip;
 using R = EZankaPersonRole;
 constexpr int32 Samples = 12, FadeCm = 10000, CullCm = 11000;
 constexpr double PatrolMatch = 10., Below = 20000.;
+// 動かない兵の、突き出した手と武器まで届く太さと、その半分の高さ。
+constexpr float ArmsCm = 60.f, ArmsHalf = 90.f;
 static TAutoConsoleVariable<int32> Walk(TEXT("zanka.people.walk"), 1, TEXT("0 で町の人と兵を元の置き物に戻す。"));
 static FAutoConsoleCommandWithWorld Report(TEXT("zanka.people.report"), TEXT("町の人と兵の歩き方を記録する。"),
 	FConsoleCommandWithWorldDelegate::CreateLambda([](UWorld* World)
@@ -54,6 +57,21 @@ static bool Offset(USkeletalMesh& Mesh, UAnimSequence& Anim, FVector& Out)
 	Out = Out / double(Samples) - Bones.GetRefBonePose()[Ref].GetLocation();
 	Out.Z = 0.;
 	return !Out.ContainsNaN();
+}
+
+// 兵の当たりは体の太さだけなので、そばを通る主人公の体を、手と槍が通り抜ける。歩く人の当たりだけを止める筒を足す。
+// 兵の当たりそのものを太くすると、後ろから付いて来るカメラも引っかかり、画が急に寄る。
+static void KeepAway(AActor& Owner, const FVector& Feet)
+{
+	auto* Body = NewObject<UCapsuleComponent>(&Owner);
+	Body->InitCapsuleSize(ArmsCm, ArmsHalf);
+	Body->SetWorldLocation(Feet + FVector(0., 0., ArmsHalf));
+	Body->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
+	Body->SetCollisionObjectType(ECC_WorldDynamic);
+	Body->SetCollisionResponseToAllChannels(ECR_Ignore);
+	Body->SetCollisionResponseToChannel(ECC_Pawn, ECR_Block);
+	Body->CanCharacterStepUpOn = ECB_No;
+	Body->RegisterComponent();
 }
 }
 
@@ -181,6 +199,9 @@ bool UZankaPeople::Build(UWorld& World)
 		B.Mesh->RegisterComponent();
 		if (!B.Mesh->IsRegistered()) return false;
 	}
+	Fence = World.SpawnActor<AActor>();
+	if (!Fence.IsValid()) return false;
+	Fence->SetActorEnableCollision(false);
 	return true;
 }
 
@@ -195,21 +216,23 @@ void UZankaPeople::Remember(UWorld& World)
 		It->GetComponents(Parts);
 		for (auto* Part : Parts)
 		{
-			const bool Stand = (Army || Part->ComponentHasTag(Soldiers)) && Part->GetStaticMesh()
-				&& Part->GetStaticMesh()->GetName().Contains(TEXT("_stand_"));
-			if (!Town && !Stand && !Part->ComponentHasTag(People) && !Part->ComponentHasTag(Crowds)) continue;
-			Placed.Add(FPlaced{Part, Part->GetVisibleFlag()});
+			const bool Soldier = (Army || Part->ComponentHasTag(Soldiers)) && Part->GetStaticMesh();
+			const bool Stand = Soldier && Part->GetStaticMesh()->GetName().Contains(TEXT("_stand_"));
+			if (Town || Stand || Part->ComponentHasTag(People) || Part->ComponentHasTag(Crowds))
+				Placed.Add(FPlaced{Part, Part->GetVisibleFlag()});
 			if (Stand) Query.AddIgnoredComponent(Part);
 			auto* Group = Cast<UInstancedStaticMeshComponent>(Part);
-			if (!Stand || !Group) continue;
+			if (!Soldier || !Group) continue;
 			for (int32 J = 0; J < Group->GetInstanceCount(); ++J)
 			{
 				FTransform Home;
 				if (!Group->GetInstanceTransform(J, Home, true)) continue;
-				if (Data.People.ContainsByPredicate([&](const FZankaResident& P)
+				if (Stand && Data.People.ContainsByPredicate([&](const FZankaResident& P)
 				{
 					return P.Role == R::Patrol && FVector::Dist2D(P.Position, Home.GetLocation()) <= PatrolMatch;
 				})) Guards.Add(FGuard{Group, J, Home});
+				// 遠景用の形には当たりが無い。近くの形だけを数えれば、一人に一つになる。
+				else if (Group->IsCollisionEnabled()) KeepAway(*Fence, Home.GetLocation());
 			}
 		}
 	}
@@ -233,6 +256,7 @@ void UZankaPeople::Enable(bool bOn)
 	}
 	for (const FBundle& B : Bundles)
 		if (auto* Mesh = B.Mesh.Get()) Mesh->SetVisibility(bOn);
+	if (AActor* Owner = Fence.Get()) Owner->SetActorEnableCollision(bOn);
 }
 
 bool UZankaPeople::FindFloor(const FVector& V, double& Z, bool bRoom) const
@@ -313,12 +337,13 @@ void UZankaPeople::Advance(int32 I, FZankaPersonInput In, const FVector& Feet, T
 	});
 	const bool Close = D2 < HeroRange * HeroRange && FMath::Abs(Before.Z - Feet.Z) < 120. + .7 * FMath::Sqrt(D2);
 	if (!Close && D2 < HeroRange * HeroRange) { In.Hero = FVector2D(1.e9); In.Go = FVector2D::ZeroVector; }
-	G.Advance(P, Route, In, Space, Grid.Neighbours, [&](const FVector& V)
+	// 道筋の高さは点のあいだをまっすぐ結んだ値で、坂では地面から 30cm ほど離れる。寄る先は、いま立っている地面と比べる。
+	G.Advance(P, Route, In, Space, Grid.Neighbours, [&](const FVector& To)
 	{
-		double Floor;
-		return FindFloor(V, Floor, true) && FMath::Abs(V.Z - Floor) <= FZankaLane::MaxRise;
+		return FZankaLane::Reaches(Before, To, [this](const FVector& V, double& Z) { return FindFloor(V, Z, true); });
 	});
 	Stats.Step(I, W, FVector::Dist(Before, G.Position), In.Dt, Close ? &In.Hero : nullptr, D2 < WatchCm * WatchCm, In.bHush);
+	if (Close && P.Role == ZankaCrowd::R::Post) Stats.Guard.Least(G.Aside.Room, I, G.Position);
 	Foot(I, W, In.Dt, Snap || S.bWrapped, D2 <= CheckFloorCm * CheckFloorCm);
 	if (!W.Draw(Bundles[P.Body], P, In.Dt, Snap || S.bWrapped))
 	{
@@ -357,7 +382,7 @@ void UZankaPeople::Tick(float Dt)
 	for (int32 I = 0; I < Walkers.Num(); ++I)
 	{
 		const FWalker& W = Walkers[I];
-		FZankaNeighbour Person = W.Gait.Seen();
+		FZankaNeighbour Person = W.Gait.Seen(EZankaTie::None, Data.People[I].Role);
 		if (!W.bNear) Person.Position = W.Gait.State.Position();
 		if (FVector::DistSquared2D(Person.Position, Feet) <= NearCm * NearCm) Grid.Add(I, Person);
 	}
@@ -423,9 +448,9 @@ void UZankaPeople::Deinitialize()
 
 void UZankaPeople::Report() const
 {
-	UE_LOG(LogZanka, Display, TEXT("ZANKA_PEOPLE_DONE moved=%d greeted=%d turned=%d blocked=%d overlap=%d shaken=%d stalled=%d jump_cm=%.1f float_cm=%.1f closest_cm=%.0f bow_cm=%.0f"),
-		Stats.Moved, Stats.Greeted, Stats.Turned, Stats.Blocked, Stats.Overlaps.Num(), Stats.Shaken.Num(), Stats.Stalled.Num(), Stats.Jump.Value, Stats.Float.Value, ClosestCm(), Stats.Bow.Or(-1.));
-	const TPair<const TCHAR*, const FMark*> Marks[] = {{TEXT("jump"), &Stats.Jump}, {TEXT("float"), &Stats.Float}, {TEXT("closest"), &Stats.Closest}, {TEXT("bow"), &Stats.Bow}};
+	UE_LOG(LogZanka, Display, TEXT("ZANKA_PEOPLE_DONE moved=%d greeted=%d turned=%d blocked=%d overlap=%d shaken=%d stalled=%d jump_cm=%.1f float_cm=%.1f closest_cm=%.0f bow_cm=%.0f guard_cm=%.0f"),
+		Stats.Moved, Stats.Greeted, Stats.Turned, Stats.Blocked, Stats.Overlaps.Num(), Stats.Shaken.Num(), Stats.Stalled.Num(), Stats.Jump.Value, Stats.Float.Value, ClosestCm(), Stats.Bow.Or(-1.), Stats.Guard.Or(-1.));
+	const TPair<const TCHAR*, const FMark*> Marks[] = {{TEXT("jump"), &Stats.Jump}, {TEXT("float"), &Stats.Float}, {TEXT("closest"), &Stats.Closest}, {TEXT("bow"), &Stats.Bow}, {TEXT("guard"), &Stats.Guard}};
 	for (const auto& [Name, Mark] : Marks)
 		if (Mark->Who != INDEX_NONE)
 			UE_LOG(LogZanka, Display, TEXT("ZANKA_PEOPLE_MARK %s=%.1f who=%s at=(%.0f,%.0f,%.0f)"), Name, Mark->Value, *Data.People[Mark->Who].Id, Mark->At.X, Mark->At.Y, Mark->At.Z);

@@ -356,7 +356,7 @@ static bool Bumps(const FVector2D& Now, const FVector2D& Next, TConstArrayView<F
 	{
 		const FVector2D There(Other.Position);
 		const double After = FVector2D::DistSquared(Next, There);
-		return After < FMath::Square(FZankaStepAside::BodyCm) && After < FVector2D::DistSquared(Now, There);
+		return After < FMath::Square(Other.Body()) && After < FVector2D::DistSquared(Now, There);
 	});
 }
 
@@ -521,7 +521,7 @@ void FZankaPersonGait::Advance(const FZankaPerson& P, const FZankaPersonRoute* R
 		{
 			const FVector Spot = Home + FVector(Shift, 0.);
 			for (const auto& Other : Others)
-				if (FVector::DistSquared2D(Spot, Other.Position) < FMath::Square(FZankaStepAside::BodyCm)) return false;
+				if (FVector::DistSquared2D(Spot, Other.Position) < FMath::Square(Other.Body())) return false;
 			return CanStand(Spot);
 		});
 	}
@@ -539,12 +539,27 @@ void FZankaPersonGait::Advance(const FZankaPerson& P, const FZankaPersonRoute* R
 		Aside.Shift = Was;
 		Aside.bReturning = false;
 	}
-	// 寄る先が崖や壁や人の体で、主人公がこのまま進んでも体に当たらないなら、いまの所に留まる。
-	const double Miss = Go.IsZero() || (From | Go) >= 0. ? D : FMath::Abs(From ^ Go);
-	if (Aside.Shift.SizeSquared() > Was.SizeSquared() && Miss >= FZankaStepAside::BodyCm
-		&& FVector2D::Distance(Stay, In.Hero) >= FZankaStepAside::BodyCm
-		&& (!CanStand(Home + FVector(Aside.Shift, 0.)) || Bumps(Stay, FVector2D(Home) + Aside.Shift, Others)))
+	// 寄る先が崖や壁や人の体なら、手前で留まる。主人公が体に触れる所まで来たときだけ、かまわず押されて動く。
+	const auto Shut = [&](const FVector2D& Shift)
+	{
+		return !CanStand(Home + FVector(Shift, 0.)) || Bumps(Stay, FVector2D(Home) + Shift, Others);
+	};
+	const auto Touches = [&](const FVector2D& Shift)
+	{
+		return FVector2D::Distance(FVector2D(Home) + Shift, In.Hero) < FZankaStepAside::BodyCm;
+	};
+	if (Aside.Shift.SizeSquared() > Was.SizeSquared() && !Touches(Was) && Shut(Aside.Shift))
+	{
+		// 進むか止まるかの二つにすると、1 コマごとに入れ替わって震える。行ける所までは寄る。
+		FVector2D Far = Aside.Shift;
 		Aside.Shift = Was;
+		for (int32 I = 0; I < 3; ++I)
+		{
+			const FVector2D Half = .5 * (Aside.Shift + Far);
+			(Shut(Half) || Touches(Half) ? Far : Aside.Shift) = Half;
+		}
+		Aside.Haste = 0.;
+	}
 	if (Route && Aside.bReturning)
 	{
 		// 主人公が過ぎたあとの横のずれは、道筋の上の寄り方として戻す。そのまま戻すと、横すべりし、あいだに居る人の体も通り抜ける。

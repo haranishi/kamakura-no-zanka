@@ -29,6 +29,8 @@ namespace
 	constexpr double BehindCm = 600.;
 	// 元の位置へ戻る速さ。通し版と同じ。
 	constexpr double ReturnCmS = 120.;
+	// 目の前で主人公が歩き出したり、こちらへ曲がって来たりしたときに、急いで寄る速さの上限と、そこまでの速め方（1 秒あたり）。
+	constexpr double HurryCmS = 300., HurryCmS2 = 1500.;
 	const TCHAR* const Tags[] = {TEXT("Zanka:life_people"), TEXT("Zanka:life_crowds")};
 }
 
@@ -68,11 +70,25 @@ bool FZankaStepAside::Advance(const FVector2D& Home, const FVector2D& Hero, cons
 			if (bInWay && !bPassed) Goal = Slack > 0. && ((From + Shift) | Side) >= Gap - Slack ? Shift : Side * (Gap - (From | Side));
 			// 過ぎたあとは、後ろのカメラが通り過ぎるまで、その場で待つ。後ろへ延ばした通り道から寄り直すと、主人公が曲がるたびに押し流される。
 			// 元の位置が、通り道をはさんだ向こう側にある間も、主人公の前を横切って戻らずに待つ。
-			else if (bInWay || Current * Across < 0.) Goal = Shift;
+			else if (bInWay || Current * Across < 0.)
+			{
+				Goal = Shift;
+				// 待つ間も道筋を歩く人は、主人公の前へ出て来る。礼で足を止めていなければ、足りないぶんだけ、寄った側へ離れ直す。
+				const double Short = Gap - ((From + Shift) | Side);
+				if (!bPassed && Slack <= 0. && Short > 0.) Goal += Side * Short;
+			}
 		}
 	}
 	bReturning = Goal.IsZero();
-	const double Pace = bReturning ? ReturnCmS : FMath::Max(ReturnCmS, Speed * .7);
+	double Pace = ReturnCmS;
+	if (!bReturning && bMoving)
+	{
+		// 主人公と体が並ぶまでに、寄り終える速さ。
+		const double Left = FMath::Max(Dt, ((From | Go) / Speed - BodyCm) / Speed);
+		Haste = FMath::Min3(HurryCmS, Haste + HurryCmS2 * Dt, (Goal - Shift).Size() / Left);
+		Pace = FMath::Max3(ReturnCmS, Speed * .7, Haste);
+	}
+	else Haste = 0.;
 	Shift += (Goal - Shift).GetClampedToMaxSize(Pace * Dt);
 	const FVector2D Away = From + Shift;
 	Room = Away.Size();
