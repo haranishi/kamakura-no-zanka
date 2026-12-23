@@ -43,8 +43,8 @@ bool FZankaStepAside::Advance(const FVector2D& Home, const FVector2D& Hero, cons
 	bMoving = Speed >= (bMoving ? StillCmS : MovingCmS);
 	if (!bMoving)
 	{
-		// 立ち止まった主人公が元の位置をふさいでいる間は、いま居る方角で待つ。
-		if (From.SizeSquared() < FMath::Square(Gap)) Goal = Direction(From + Shift, FVector2D(1., 0.)) * Gap - From;
+		// 立ち止まった主人公が元の位置をふさいでいる間は、いま居る方角で、足りないぶんだけ離れて待つ。
+		if (From.SizeSquared() < FMath::Square(Gap)) Goal = Direction(From + Shift, FVector2D(1., 0.)) * FMath::Max(Gap, (From + Shift).Size()) - From;
 	}
 	else
 	{

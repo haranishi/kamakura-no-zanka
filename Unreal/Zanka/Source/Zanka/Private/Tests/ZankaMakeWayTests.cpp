@@ -117,6 +117,13 @@ bool FZankaMakeWayRestTest::RunTest(const FString&)
 	TestTrue(TEXT("85cm 離れて待つ"), FMath::IsNearlyEqual(Waiting.Size(), 85., .1));
 	Under.Advance(Still, Still, Still, 1. / 30., Anywhere);
 	TestTrue(TEXT("揺れない"), Under.Shift.Equals(Waiting, .01));
+	// 並んだ二人は、離れたり寄ったりするたびに、あける隔たりが変わる。もう離れていれば、近づき直さない。
+	Under.Gap = FZankaStepAside::GapCm + 60.;
+	for (int32 I = 0; I < 5; ++I) Under.Advance(Still, Still, Still, 1. / 30., Anywhere);
+	const FVector2D Wider = Under.Shift;
+	Under.Gap = FZankaStepAside::GapCm;
+	Under.Advance(Still, Still, Still, 1. / 30., Anywhere);
+	TestTrue(FString::Printf(TEXT("離れたままでいる %.0fcm"), Under.Shift.Size()), Wider.Size() > 100. && Under.Shift.Equals(Wider, .01));
 
 	// 通り過ぎた主人公が、そのあとで横へ曲がっても、寄り直さずに待つ。
 	for (const double Side : {40., -40.})

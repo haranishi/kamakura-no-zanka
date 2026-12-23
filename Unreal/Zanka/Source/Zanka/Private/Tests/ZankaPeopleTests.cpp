@@ -788,8 +788,8 @@ bool FZankaPeopleBowTest::RunTest(const FString&)
 		In.Hero = FVector2D(Dice.FRandRange(300., 900.), Dice.FRandRange(160., 400.));
 		Prays.Add(Meet(P, In, 30., [](const FZankaPersonGait&, FZankaPersonInput&) {}));
 	}
-	TestTrue(FString::Printf(TEXT("お参りの礼を途中で切らない 礼 %d 頭を下げた回数 %d 下げた秒 %.2f"), Prays.Bows, Prays.Dips, Prays.Shortest),
-		Prays.Bows > 300 && Prays.Dips > Prays.Bows && Prays.Shortest > 1.);
+	TestTrue(FString::Printf(TEXT("お参りの礼を途中で切らない 礼 %d 頭を下げた回数 %d 下げた秒 %.2f 振り向き %.1f度"), Prays.Bows, Prays.Dips, Prays.Shortest, Prays.Swung),
+		Prays.Bows > 300 && Prays.Dips > Prays.Bows && Prays.Shortest > 1. && Prays.Swung < 10.);
 	// すぐ前に立ち止まった主人公には礼をしない。離れて行くときに礼をする。
 	for (double Away = 70.; Away <= 100.; Away += 10.)
 	{
@@ -910,6 +910,30 @@ bool FZankaPeopleHeroTest::RunTest(const FString&)
 		TestTrue(FString::Printf(TEXT("立ち話の人が、よけた所で礼をし終える 速さ %.0f %.1f秒 ずれ %.0fcm 戻った所 %.0fcm"), Speed, Bowed, Drift, G.Position.Size2D()),
 			Bowed > 2.4 && Drift < 5. && Stood.Size() > 50. && G.Position.Size2D() < 1.);
 	}
+	// よけた所で礼をしている人の背中のすぐ後ろを、主人公が通る。礼の途中でも、体に触れるなら動く。
+	{
+		FZankaPerson Talks;
+		Talks.Role = R::Chat;
+		FZankaPersonGait Bows;
+		Bows.Reset(Talks, nullptr);
+		Bows.Aside.Shift = FVector2D(0., 95.);
+		Bows.Position = FVector(0., 95., 0.);
+		Bows.BowYaw = -90.;
+		Bows.State.Reacting = 2.;
+		In.Time += 60.;
+		Bows.State.LastBow = In.Time;
+		In.Go = FVector2D(150., 0.);
+		double Room = 1.e6, Down = 0.;
+		for (In.Hero = FVector2D(-100., 145.); In.Hero.X < 100.; In.Hero += In.Go * Dt)
+		{
+			In.Time += Dt;
+			Bows.Advance(Talks, nullptr, In, {}, {}, Flat);
+			const double D = FVector2D::Distance(FVector2D(Bows.Position), In.Hero);
+			Room = FMath::Min(Room, D);
+			if (D < 60. && Bows.Clip == C::Bow) Down += Dt;
+		}
+		TestTrue(FString::Printf(TEXT("礼の途中でも、触れるなら動く %.1fcm そばで礼をしていた %.2f秒"), Room, Down), Room >= 55. - .001 && Down > 0.);
+	}
 	// 主人公が、曲がる・急に向きを変える・止まる、をまぜて人のまわりを走り回る。コマの長さが変わっても、体は重ならない。
 	for (const R Role : {R::Walker, R::Traveller, R::Patrol, R::Chat})
 	{
@@ -948,20 +972,65 @@ bool FZankaPeopleHeroTest::RunTest(const FString&)
 		}
 		TestTrue(FString::Printf(TEXT("主人公が走り回っても重ならない 役 %d 最小 %.1fcm"), int32(Role), Closest), Closest >= 55. - .001);
 	}
+	// 立ち話の人たちや立ち番の間を、主人公が走り回る。押された人どうしが重なり続けたり震えたりするのは、まれにする。
+	const FVector2D Spots[] = {FVector2D(0., 0.), FVector2D(0., 1.), FVector2D(.8, .5)};
+	for (const bool Guarded : {false, true})
+	{
+		double Closest = 1.e6;
+		int32 Overlaps = 0, Shakes = 0;
+		for (int32 Seed = 1; Seed <= 100; ++Seed)
+		{
+			FRandomStream Dice(Seed);
+			FCrowd Group;
+			Group.Step = 1. / 60.;
+			const double Between = Dice.FRandRange(60., 120.);
+			for (int32 I = 0; I < (Guarded ? 2 : 3); ++I)
+			{
+				FZankaPerson One;
+				One.Role = Guarded && I == 1 ? R::Post : R::Chat;
+				One.Position = FVector(Spots[I] * Between, 0.);
+				Group.Add(One, nullptr);
+			}
+			Group.In.Hero = FVector2D(-300., 200.);
+			double Yaw = 0., Turn = 0., Speed = 500.;
+			int32 Frame = 0;
+			Group.Run(25., [&]
+			{
+				// 立ち番は動かない。当たりが主人公を止めるので、ここでは測らない。
+				for (const auto& One : Group.All)
+					if (One.P.Role == R::Chat && Frame > 5) Closest = FMath::Min(Closest, FVector2D::Distance(FVector2D(One.G.Position), Group.In.Hero));
+				if (Frame++ % 20 == 0)
+				{
+					Turn = Dice.FRandRange(-240., 240.);
+					Speed = Dice.FRand() < .35 ? 0. : Dice.FRandRange(100., 500.);
+					if (Group.In.Hero.Size() > 250.) Yaw = FMath::RadiansToDegrees(FMath::Atan2(-Group.In.Hero.Y, -Group.In.Hero.X));
+				}
+				Yaw += Turn * Group.Step;
+				Group.In.Go = FVector2D(Speed, 0.).GetRotated(Yaw);
+				Group.In.Hero += Group.In.Go * Group.Step;
+			});
+			Overlaps += !Group.Overlaps.IsEmpty();
+			Shakes += Group.Shake() > FZankaShake::Limit;
+		}
+		TestTrue(FString::Printf(TEXT("人の間を走り回る 立ち番 %d 主人公と %.1fcm 100 回のうち 重なり %d 震え %d"), int32(Guarded), Closest, Overlaps, Shakes),
+			Closest >= 55. - .001 && Overlaps <= 4 && Shakes <= 3);
+	}
 	// 立ち話の二人が、主人公の通り道に並んでいる。同じ側へよけても重ならない。
 	for (const double Wall : {-1.e6, -20.})
-	for (const double Between : {60., 90.})
+	for (const double Speed : {300., 500.})
+	for (const double First : {5., 10.})
+	for (const double Between : {60., 90., 100.})
 	{
 		FCrowd Pair;
 		Pair.Wall = Wall;
-		for (const double Side : {5., 5. + Between})
+		for (const double Side : {First, First + Between})
 		{
 			FZankaPerson Talks;
 			Talks.Role = R::Chat;
 			Talks.Position = FVector(0., Side, 0.);
 			Pair.Add(Talks, nullptr);
 		}
-		Pair.In.Go = FVector2D(300., 0.);
+		Pair.In.Go = FVector2D(Speed, 0.);
 		Pair.In.Hero = FVector2D(-900., 0.);
 		double Hero = 1.e6;
 		Pair.Run(8., [&]
@@ -969,8 +1038,35 @@ bool FZankaPeopleHeroTest::RunTest(const FString&)
 			Pair.In.Hero += Pair.In.Go * Dt;
 			for (const auto& One : Pair.All) Hero = FMath::Min(Hero, FVector2D::Distance(FVector2D(One.G.Position), Pair.In.Hero));
 		});
-		TestTrue(FString::Printf(TEXT("並んだ二人が同じ側へよける 壁 %d 間 %.0f 二人の間 %.1fcm 主人公と %.1fcm"), int32(Wall > -100.), Between, Pair.Min, Hero),
+		TestTrue(FString::Printf(TEXT("並んだ二人が同じ側へよける 壁 %d 速さ %.0f 一人目 %.0f 間 %.0f 二人の間 %.1fcm 主人公と %.1fcm"), int32(Wall > -100.), Speed, First, Between, Pair.Min, Hero),
 			Pair.Min >= 50. && Hero >= 80.);
+	}
+	// 主人公が過ぎて、よけた人が元の所へ戻る。そこを歩く人が通るなら、手前で待つ。体を通り抜けず、震えない。
+	for (const double Speed : {150., 300., 500.})
+	for (const double Sign : {-1., 1.})
+	{
+		double Two = 1.e6, Hero = 1.e6, Shake = 0.;
+		for (double Late = 100.; Late <= 1000.; Late += 50.)
+		{
+			FCrowd Back;
+			FZankaPerson Idle;
+			Idle.Role = R::Idle;
+			Back.Add(Idle, nullptr);
+			Back.Add(Route, 6000. - Sign * Late, Sign, 70.);
+			Back.In.Go = FVector2D(Speed, 0.);
+			Back.In.Hero = FVector2D(-600., -10.);
+			// 歩く人の出だしが、主人公のすぐそばになる並びは除く。
+			if (FVector2D::Distance(FVector2D(Back.All[1].G.Position), Back.In.Hero) < 150.) continue;
+			Back.Run(16., [&]
+			{
+				Back.In.Hero += Back.In.Go * Dt;
+				for (const auto& One : Back.All) Hero = FMath::Min(Hero, FVector2D::Distance(FVector2D(One.G.Position), Back.In.Hero));
+			});
+			Two = FMath::Min(Two, Back.Min);
+			Shake = FMath::Max(Shake, Back.Shake());
+		}
+		TestTrue(FString::Printf(TEXT("戻る所を歩く人が通る 速さ %.0f 向き %.0f 二人の間 %.1fcm 主人公と %.1fcm 震え %.1f"), Speed, Sign, Two, Hero, Shake),
+			Two >= 50. && Hero >= 80. && Shake < 4.);
 	}
 	// 近いほうの側に立ち番がいる。立ち番はよけないので、反対側へよける。
 	for (const double Side : {70., 85., 100., 115., 130.})
@@ -1013,8 +1109,10 @@ bool FZankaPeopleHeroTest::RunTest(const FString&)
 		TestTrue(FString::Printf(TEXT("立ち番の体を通り抜けない %.1fcm"), Row.Min), Row.Min >= 55.);
 	}
 	// 主人公が、立ち話の二人のそばで立ち止まる。二人が同じ所へ寄って重ならない。
+	// 遠くから来るなら、内側の人が下がるぶんだけ外側の人も先に下がり、二人の間は 60cm より詰まらない。
 	for (const double Wall : {-1.e6, -20.})
-	for (const double Between : {60., 70., 90., 110.})
+	for (const double Far : {450., 900.})
+	for (const double Between : {60., 70., 90., 110., 130.})
 	for (double Side = FMath::Max(Wall + 20., -Between); Side <= 20.; Side += 10.)
 	{
 		FCrowd Pair;
@@ -1027,16 +1125,16 @@ bool FZankaPeopleHeroTest::RunTest(const FString&)
 			Pair.Add(Talks, nullptr);
 		}
 		Pair.In.Go = FVector2D(150., 0.);
-		Pair.In.Hero = FVector2D(-450., 0.);
+		Pair.In.Hero = FVector2D(-Far, 0.);
 		double Hero = 1.e6;
-		Pair.Run(8., [&]
+		Pair.Run(Far / 150. + 5., [&]
 		{
 			for (const auto& One : Pair.All) Hero = FMath::Min(Hero, FVector2D::Distance(FVector2D(One.G.Position), Pair.In.Hero));
 			if (Pair.In.Hero.X >= 0.) Pair.In.Go = FVector2D::ZeroVector;
 			Pair.In.Hero += Pair.In.Go * Dt;
 		});
-		TestTrue(FString::Printf(TEXT("二人のそばで立ち止まる 壁 %d 間 %.0f 左右 %.0f 二人の間 %.1fcm 主人公と %.1fcm 震え %.1f"), int32(Wall > -100.), Between, Side, Pair.Min, Hero, Pair.Shake()),
-			Pair.Min >= 50. && Hero >= 55. - .001 && Pair.Shake() < 4.);
+		TestTrue(FString::Printf(TEXT("二人のそばで立ち止まる 壁 %d 出だし %.0f 間 %.0f 左右 %.0f 二人の間 %.1fcm 主人公と %.1fcm 震え %.1f"), int32(Wall > -100.), Far, Between, Side, Pair.Min, Hero, Pair.Shake()),
+			Pair.Min >= (Far > 500. ? 59. : 50.) && Hero >= 55. - .001 && Pair.Shake() < 4.);
 	}
 	// 前の人のすぐ後ろを歩く人のそばで、主人公が横へ曲がる。追い越してからでも、真横から来ても、震えず、前の人に重ならない。
 	for (const double Speed : {150., 500.})
@@ -1150,7 +1248,7 @@ bool FZankaPeopleHeroTest::RunTest(const FString&)
 			Hero >= 80. && One.Shake() < 4. && One.Travel(0) > 6400. && One.Longest < 2.);
 	}
 	// 立ち止まった主人公のすぐ横に、兵が立っている。間が狭ければ無理に通らず、反対側へ回る。
-	for (const double Room : {115., 125., 135., 145.})
+	for (double Room = 115.; Room <= 175.; Room += 10.)
 	for (const double Side : {-1., 1.})
 	{
 		FCrowd One;
@@ -1164,7 +1262,7 @@ bool FZankaPeopleHeroTest::RunTest(const FString&)
 		double Hero = 1.e6;
 		One.Run(15., [&] { Hero = FMath::Min(Hero, FVector2D::Distance(FVector2D(One.All[1].G.Position), One.In.Hero)); });
 		TestTrue(FString::Printf(TEXT("主人公と兵の間 %.0f 側 %.0f 兵と %.1fcm 主人公と %.1fcm 震え %.1f 着いた所 %.0f"), Room, Side, One.Min, Hero, One.Shake(), One.Travel(1)),
-			One.Min >= 60. && Hero >= 80. && One.Shake() < 4. && One.Travel(1) > 6400.);
+			One.Min >= 84. && Hero >= 80. && One.Shake() < 4. && One.Travel(1) > 6400.);
 	}
 	// 道の片側に兵が並び、真ん中に主人公が立ちふさがる。親子も続く人も、空いている側を通る（府中で、子が兵の体を通り抜けた）。
 	for (double Late = 0.; Late <= 200.; Late += 40.)
@@ -1228,6 +1326,17 @@ bool FZankaPeopleHeroTest::RunTest(const FString&)
 		Out = FMath::Max(Out, FMath::Abs(G.Position.Y));
 	}
 	TestTrue(FString::Printf(TEXT("崖へ出ない %.1fcm"), Out), Out < 10.);
+	// 看板や壁に触れて立つ人も、主人公が過ぎたら元の所へ戻る。
+	FZankaPerson Leans;
+	Leans.Role = R::Idle;
+	G.Reset(Leans, nullptr);
+	double Aside = 0.;
+	for (In.Hero = FVector2D(-400., 10.); In.Hero.X < 1000.; In.Hero += In.Go * Dt)
+	{
+		G.Advance(Leans, nullptr, In, {}, {}, [](const FVector& Spot) { return Spot.Size2D() > 10.; });
+		Aside = FMath::Max(Aside, G.Position.Size2D());
+	}
+	TestTrue(FString::Printf(TEXT("壁に触れて立つ人が戻る よけた %.0fcm 戻った所 %.1fcm"), Aside, G.Position.Size2D()), Aside > 60. && G.Position.Size2D() < 1.);
 	return true;
 }
 

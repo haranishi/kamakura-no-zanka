@@ -432,9 +432,8 @@ void FZankaPersonGait::Advance(const FZankaPerson& P, const FZankaPersonRoute* R
 	const bool InWay = D < WaveDistance && (From | Go) >= 0. && !Go.IsZero() && FMath::Abs(From ^ Go) < FZankaStepAside::GapCm - 5.;
 	const bool bBows = Greets(P.Role) && P.Role != R::Child;
 	// 礼をする人は、礼を始めるより手前で道をあける。遅れると、主人公が真横を通るときに頭を下げることになる。
-	// 外側に並んだ人も、礼の途中であっても一緒に動く。動かないと、内側の人が体へ入ってくる。
 	const bool bGreets = bBows && In.bGreet && !In.bDrawn && In.Time - State.LastBow >= Cooldown;
-	Aside.Lead = bGreets || Aside.Gap > FZankaStepAside::GapCm ? WaveDistance : 0.;
+	Aside.Lead = bGreets ? WaveDistance : 0.;
 	// 道をあけ終えてから、頭を下げても主人公に当たらないときに、その場で礼をする。
 	In.bGreet &= !InWay && AsideTime <= 0. && Clip != C::Bow;
 	if (In.bGreet && bBows && D < BowDistance)
@@ -514,9 +513,9 @@ void FZankaPersonGait::Advance(const FZankaPerson& P, const FZankaPersonRoute* R
 		Flow += ((Own | Way) - Flow) * FMath::Min(1., Dt / Smooth);
 		const FVector2D Pass = bStands ? FVector2D::ZeroVector : In.Go - Way * Flow;
 		Aside.Gap = bStands ? FZankaStepAside::GapCm : Berth(Before, In.Hero, Pass, Others);
-		// 礼の間は、主人公の道が少し曲がったくらいでは動かない。内側に人が入って来るなら動く。
+		// 礼の間は、主人公の道が少し曲がったくらいでは動かない。
 		const bool bDown = bBows && (State.Reacting > 0. || Clip == C::Bow);
-		Aside.Slack = bDown && Aside.Gap <= FZankaStepAside::GapCm ? BowSlack : 0.;
+		Aside.Slack = bDown ? BowSlack : 0.;
 		Aside.Advance(FVector2D(Home), In.Hero, Pass, Dt, [&](const FVector2D& Shift)
 		{
 			const FVector Spot = Home + FVector(Shift, 0.);
@@ -531,26 +530,26 @@ void FZankaPersonGait::Advance(const FZankaPerson& P, const FZankaPersonRoute* R
 		Aside.bReturning = false;
 		Flow = Route ? Own | Route->At(State.Travel).Forward : 0.;
 	}
-	// 礼の途中と、戻る先に人がいる間は、戻らない。
-	const FVector2D Stay = FVector2D(Home) + Was;
-	if (Aside.bReturning && FVector2D::Distance(Stay, In.Hero) >= FZankaStepAside::BodyCm
-		&& (State.Reacting > 0. || Bumps(Stay, FVector2D(Home) + Aside.Shift, Others)))
-	{
-		Aside.Shift = Was;
-		Aside.bReturning = false;
-	}
-	// 寄る先が崖や壁や人の体なら、手前で留まる。主人公が体に触れる所まで来たときだけ、かまわず押されて動く。
-	const auto Shut = [&](const FVector2D& Shift)
-	{
-		return !CanStand(Home + FVector(Shift, 0.)) || Bumps(Stay, FVector2D(Home) + Shift, Others);
-	};
 	const auto Touches = [&](const FVector2D& Shift)
 	{
 		return FVector2D::Distance(FVector2D(Home) + Shift, In.Hero) < FZankaStepAside::BodyCm;
 	};
-	if (Aside.Shift.SizeSquared() > Was.SizeSquared() && !Touches(Was) && Shut(Aside.Shift))
+	// 礼の途中は、戻らない。
+	if (Aside.bReturning && State.Reacting > 0. && !Touches(Was))
 	{
-		// 進むか止まるかの二つにすると、1 コマごとに入れ替わって震える。行ける所までは寄る。
+		Aside.Shift = Was;
+		Aside.bReturning = false;
+	}
+	// 動く先が人の体なら、手前で留まる。離れて行くときは、崖や壁の手前でも留まる。
+	// 主人公が体に触れる所まで来たときだけ、かまわず押されて動く。
+	const bool bAway = Aside.Shift.SizeSquared() > Was.SizeSquared();
+	const auto Shut = [&](const FVector2D& Shift)
+	{
+		return Bumps(FVector2D(Home) + Was, FVector2D(Home) + Shift, Others) || (bAway && !CanStand(Home + FVector(Shift, 0.)));
+	};
+	if (!Touches(Was) && Shut(Aside.Shift))
+	{
+		// 進むか止まるかの二つにすると、1 コマごとに入れ替わって震える。行ける所までは動く。
 		FVector2D Far = Aside.Shift;
 		Aside.Shift = Was;
 		for (int32 I = 0; I < 3; ++I)
