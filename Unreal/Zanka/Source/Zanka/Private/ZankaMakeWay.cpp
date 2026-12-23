@@ -1,6 +1,7 @@
 #include "ZankaMakeWay.h"
 
 #include "Zanka.h"
+#include "ZankaPeople.h"
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
@@ -19,8 +20,9 @@ namespace
 		return Size > 1. ? V / Size : IfZero;
 	}
 
-	// これより遅い主人公は、立ち止まっているとみなす。
-	constexpr double StillCmS = 60.;
+	// 主人公が動いているとみなし始める速さと、立ち止まったとみなす速さ。同じ値にすると、歩く主人公が旅人を追い越すときの
+	// 速さの差（秒速 60cm）がちょうど境目になり、1 コマごとに寄り直して震える。
+	constexpr double MovingCmS = 60., StillCmS = 40.;
 	// 何秒先に通る所まで見て、よけ始めるか。
 	constexpr double LeadSeconds = .7;
 	// 主人公の後ろのカメラが通り過ぎるまで、よけたままにする。
@@ -36,38 +38,41 @@ bool FZankaStepAside::Advance(const FVector2D& Home, const FVector2D& Hero, cons
 	const FVector2D From = Home - Hero;
 	const double Speed = Go.Size();
 	FVector2D Goal = FVector2D::ZeroVector;
-	if (Speed < StillCmS)
+	bMoving = Speed >= (bMoving ? StillCmS : MovingCmS);
+	if (!bMoving)
 	{
 		// 立ち止まった主人公が元の位置をふさいでいる間は、いま居る方角で待つ。
-		if (From.SizeSquared() < FMath::Square(GapCm)) Goal = Direction(From + Shift, FVector2D(1., 0.)) * GapCm - From;
+		if (From.SizeSquared() < FMath::Square(Gap)) Goal = Direction(From + Shift, FVector2D(1., 0.)) * Gap - From;
 	}
 	else
 	{
 		const FVector2D Ahead = Go / Speed, Right(-Ahead.Y, Ahead.X);
 		const double Along = From | Ahead, Across = From | Right;
 		const double Current = (From + Shift) | Right;
-		const bool bNear = Along < FMath::Clamp(Speed * LeadSeconds, 150., 400.) && Along > -BehindCm;
-		const bool bInWay = FMath::Abs(Across) < GapCm;
+		const bool bNear = Along < FMath::Max(Lead, FMath::Clamp(Speed * LeadSeconds, 150., 400.)) && Along > -BehindCm;
+		const bool bInWay = FMath::Abs(Across) < Gap, bPassed = Along <= -GapCm;
 		if (!Side.IsZero())
 		{
 			// 主人公が少しずつ曲がる間は、寄った側を保つ。急に向きを変えたら、いま居る側に決め直す。
 			const double Kept = Side | Right;
 			Side = (FMath::Abs(Kept) > .7 ? Kept : Current) < 0. ? -Right : Right;
 		}
-		else if (bNear && bInWay && Along > -GapCm)
+		else if (bNear && bInWay && !bPassed)
 		{
 			// 近いほうの側へ寄る。そこに壁や段や人があるときだけ、反対側へ寄る。
 			Side = Across < 0. ? -Right : Right;
-			if (!CanStand(Side * (GapCm - FMath::Abs(Across))) && CanStand(-Side * (GapCm + FMath::Abs(Across)))) Side *= -1.;
+			if (!CanStand(Side * (Gap - FMath::Abs(Across))) && CanStand(-Side * (Gap + FMath::Abs(Across)))) Side *= -1.;
 		}
 		if (bNear && !Side.IsZero())
 		{
-			if (bInWay) Goal = Side * (GapCm - (From | Side));
-			// 元の位置が、通り道をはさんだ向こう側にある間は、主人公の前を横切って戻らずに待つ。
-			else if (Current * Across < 0.) Goal = Shift;
+			if (bInWay && !bPassed) Goal = Slack > 0. && ((From + Shift) | Side) >= Gap - Slack ? Shift : Side * (Gap - (From | Side));
+			// 過ぎたあとは、後ろのカメラが通り過ぎるまで、その場で待つ。後ろへ延ばした通り道から寄り直すと、主人公が曲がるたびに押し流される。
+			// 元の位置が、通り道をはさんだ向こう側にある間も、主人公の前を横切って戻らずに待つ。
+			else if (bInWay || Current * Across < 0.) Goal = Shift;
 		}
 	}
-	const double Pace = Goal.IsZero() ? ReturnCmS : FMath::Max(ReturnCmS, Speed * .7);
+	bReturning = Goal.IsZero();
+	const double Pace = bReturning ? ReturnCmS : FMath::Max(ReturnCmS, Speed * .7);
 	Shift += (Goal - Shift).GetClampedToMaxSize(Pace * Dt);
 	const FVector2D Away = From + Shift;
 	Room = Away.Size();
@@ -136,9 +141,20 @@ bool UZankaMakeWay::CanStand(const FPerson& Person, const FVector2D& Shift) cons
 	});
 }
 
+void UZankaMakeWay::Restore()
+{
+	for (FPerson& Person : People)
+	{
+		if (Person.Step.Shift.IsZero()) continue;
+		if (auto* Mesh = Person.Placed.Get()) Mesh->UpdateInstanceTransform(Person.Index, Person.Home, true, false, true);
+		Person.Step = FZankaStepAside{};
+	}
+}
+
 void UZankaMakeWay::Tick(float Dt)
 {
 	Super::Tick(Dt);
+	if (const auto* Live = GetWorld()->GetSubsystem<UZankaPeople>(); Live && Live->IsWalking()) return;
 	const APawn* Hero = UGameplayStatics::GetPlayerPawn(GetWorld(), 0);
 	if (!Hero) return;
 	const FVector Feet = Hero->GetActorLocation() - FVector(0., 0., Hero->GetSimpleCollisionHalfHeight());

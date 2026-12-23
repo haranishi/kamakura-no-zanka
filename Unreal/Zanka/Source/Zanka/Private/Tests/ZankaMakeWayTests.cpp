@@ -66,6 +66,18 @@ bool FZankaMakeWayRestTest::RunTest(const FString&)
 	Under.Advance(Still, Still, Still, 1. / 30., Anywhere);
 	TestTrue(TEXT("揺れない"), Under.Shift.Equals(Waiting, .01));
 
+	// 通り過ぎた主人公が、そのあとで横へ曲がっても、寄り直さずに待つ。
+	for (const double Side : {40., -40.})
+	{
+		const FVector2D Home(0., Side), Go(500., 0.), Away(0., Side > 0. ? -500. : 500.);
+		FZankaStepAside Passed;
+		Pass(Passed, Home, -Go, Go, 1.);
+		const FVector2D Before = Passed.Shift;
+		Pass(Passed, Home, Away * .2, Away, .8);
+		TestTrue(FString::Printf(TEXT("過ぎたあとで曲がって離れても、寄り直さない（%.0f の側・%.0fcm）"), Side, FVector2D::Distance(Passed.Shift, Before)),
+			FVector2D::Distance(Passed.Shift, Before) < 1.);
+	}
+
 	// 目の前で急に向きを変えられても、体は重ならない。
 	FZankaStepAside Sudden;
 	FVector2D Hero(-40., -120.);

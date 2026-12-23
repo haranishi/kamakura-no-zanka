@@ -71,6 +71,26 @@ class MapsReport(unittest.TestCase):
         # 人のいない道と、この値を書かない古い記録は、隔たりを見ない。
         self.assertEqual([(r['ok'], r['people']) for r in (near(-1), self.judge(log()))], [(True, None)]*2)
 
+    def test_people_must_walk_without_touching_jumping_or_floating(self):
+        ready = 'LogZanka: ZANKA_PEOPLE ready people=20 bodies=3 routes=4 moving=4'
+        line = 'LogZanka: ZANKA_PEOPLE_DONE moved=4 greeted=2 turned=5 blocked=0 overlap=0 shaken=0 stalled=0 jump_cm=6.0 float_cm=3.0 closest_cm=85 bow_cm=52'
+        self.assertEqual((self.judge(log(ready, line))['ok'], self.judge(log(ready, line))['walkers']), (True, '人 20・歩いた 4・会釈 2'))
+        for old, new, name in (('moved=4','moved=0','だれも歩いていない'), ('overlap=0','overlap=1','人どうしの重なり 1 組'),
+                               ('shaken=0','shaken=2','左右に震えた人 2'), ('stalled=0','stalled=1','立ち止まったままの人 1'),
+                               ('jump_cm=6.0','jump_cm=40.0','1 コマに 40.0cm 動いた'), ('float_cm=3.0','float_cm=30.0','足もとのずれ 30.0cm'),
+                               ('bow_cm=52','bow_cm=20','下げた頭が主人公に 20cm まで寄った')):
+            r = self.judge(log(ready, line.replace(old, new)))
+            self.assertEqual((r['ok'], r['faults']), (False, [name]))
+        # 立ち番だけの地図では、だれも歩かなくてよい。
+        still = self.judge(log(ready.replace('moving=4','moving=0'), line.replace('moved=4','moved=0')))
+        self.assertTrue(still['ok'])
+
+    def test_people_that_failed_to_load_or_never_reported_fail(self):
+        ready = 'LogZanka: ZANKA_PEOPLE ready people=20 bodies=3 routes=4 moving=4'
+        self.assertEqual(self.judge(log(ready))['faults'], ['人の動きの記録が途中で終わった'])
+        self.assertEqual(self.judge(log('LogZanka: Warning: ZANKA_PEOPLE build failed'))['faults'], ['build failed'])
+        self.assertTrue(self.judge(log('LogZanka: ZANKA_PEOPLE none'))['ok'])
+
     def test_wrong_start_fails(self):
         self.assertFalse(self.judge(log().replace('pos=(0,0,90)', 'pos=(900,0,90)'))['ok'])
 
