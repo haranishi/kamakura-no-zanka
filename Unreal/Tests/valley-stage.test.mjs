@@ -19,7 +19,7 @@ import { Euler, Matrix4 } from '../../dist/vendor/three.module.min.js';
 
 const terrain = createTerrain(WORLD, { forest3: true });
 const size = 1009;
-const { scene, data, inputs } = await buildValley(size);
+const { scene, data, inputs, people } = await buildValley(size);
 const index = (x, z) => Math.floor(z + 512) * 1024 + Math.floor(x + 512);
 const near = (a, b, eps = 1e-6) => assert.ok(Math.abs(a - b) <= eps, `${a} vs ${b}`);
 
@@ -245,6 +245,9 @@ test('襲撃中の兵と住民、山砦、橋の関所、夕方の画角を引�
   assert.deepEqual(scene.soldiers.map(p => p.id), [...road_scout,...village_enemies,...escort_ambush].map(p => p.id));
   assert.ok(scene.soldiers.every(p => p.pose === 'stand'));
   assert.deepEqual(scene.dressing.people.map(p => p.id), [...villagers,captive].map(p => p.id).filter(id => id !== 'boy'));
+  // 里の人は持ち場を離れない。道筋なしで書き出す。
+  assert.deepEqual(people.people.map(p => [p.id, p.east, p.north]), scene.dressing.people.map(p => [p.id, p.east, p.north]));
+  assert.deepEqual(people.routes, {});
   assert.equal(scene.dressing.crows[0].count, WORLD.life.crows.count);
   // 襲撃中の煙は、炊き場の跡の 1 本と、そこから遠い 2 軒だけ。家の煙は屋根の上から出る。
   const [camp, ...homes] = scene.dressing.hearth_smoke, farms = WORLD.buildings.filter(b => b.kind === 'farmhouse');

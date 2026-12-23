@@ -13,7 +13,8 @@ import { facilityFootprint, facilitySolid } from '../../dist/valley/kamakura-fac
 import { buildColliders } from '../../dist/valley/collision.js';
 import { describeWorld, surfaceClasses } from './heightfield.mjs';
 import { bearing, heading } from './placement.mjs';
-import { dressing } from './dressing.mjs';
+import { dressing, dressingContext } from './dressing.mjs';
+import { walkers } from './life.mjs';
 import { campaignLayers } from './campaign-layers.mjs';
 import { forestFill } from './forest-fill.mjs';
 import { mapId, mapIds, staging } from './story.mjs';
@@ -163,6 +164,7 @@ export async function buildStage(worlds, map = mapId, size = 2017) {
   const { layers, boxes: setBoxes } = campaignLayers(data, terrain, walking);
   const trees = treesFromSource(files.get('veg_f32.bin'));
   if (map !== mapId) for (const t of forestFill(trees, data, (x, z) => terrain.heightAt(x, z))) trees.push(t);
+  const ctx = dressingContext(data, terrain, houseBoxes, records, walking, setBoxes);
   const scene = {
     schema: 'zanka-scene/1', world: describeWorld(data, size),
     surface_classes: surfaceClasses.map(s => s.code === 7 && meta.paddy ? { ...s, role: 'paddy' } : s),
@@ -175,7 +177,7 @@ export async function buildStage(worlds, map = mapId, size = 2017) {
     roads: Object.keys(data.roads).sort().map(id => ({ id, ...data.roads[id] })),
     rivers: data.rivers?.rivers ?? [], works: data.works ?? {},
     ...layers,
-    dressing: dressing(data, terrain, houseBoxes, records, walking, setBoxes),
+    dressing: dressing(ctx),
   };
   if (scene.story) {
     for (const name of ['campaign-story.js', 'opening-data.js']) {
@@ -183,7 +185,7 @@ export async function buildStage(worlds, map = mapId, size = 2017) {
     }
   }
   const inputs = Object.fromEntries([...files.keys()].sort().map(name => [name, sha256(files.get(name))]));
-  return { scene, data, inputs };
+  return { scene, data, inputs, people: walkers(ctx) };
 }
 
 export async function makeStage(...args) {

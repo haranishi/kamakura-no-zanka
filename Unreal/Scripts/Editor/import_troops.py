@@ -19,6 +19,30 @@ TC, ST = u.TextureCompressionSettings, u.MaterialSamplerType
 CHANNELS = dict(BaseColor=(TC.TC_DEFAULT, ST.SAMPLERTYPE_COLOR),
                 Normal=(TC.TC_NORMALMAP, ST.SAMPLERTYPE_NORMAL),
                 Roughness=(TC.TC_GRAYSCALE, ST.SAMPLERTYPE_LINEAR_GRAYSCALE))
+# UV1 の印ごとの色。歩く兵（import_people）の材質も同じ式を使う。
+EQUIPMENT = """
+float k = Dye.x;
+if (k < 1.5) return Albedo.rgb * lerp(float3(1,1,1), k<0 ? Coat : Cloth, saturate(abs(k)));
+if (k < 2.5) return float3(.17,.065,.026);
+if (k < 3.5) return float3(.06,.057,.052);
+if (k < 4.5) return float3(.44,.46,.47);
+if (k > 6.5) return float3(.32,.042,.016);
+// 笠と蓑。面の傾きに沿って菅の葉を並べ、細い縫い目で留める。一色だと紙の傘に、葉を段ごとに切ると瓦に見える。
+float3 q = Pos-Feet;
+float3 n = normalize(cross(ddx(q),ddy(q))+float3(0,0,1e-9));
+float3 side = normalize(cross(n,float3(0,0,1))+float3(1e-5,0,0));
+float across = dot(q,side), down = dot(q,cross(side,n));
+float turn = floor(atan2(n.y,n.x)*5.093+.5);   // 32 面のうちの何番目か。隣の面と葉の並びを変える。
+float leaf = across/1.25+.37*turn;
+float tone = frac(sin(floor(leaf)*12.9898+turn*78.233)*43758.5453);
+float near = saturate(1.6-2.*fwidth(leaf));
+float edge = 1.-.3*near*smoothstep(.34,.5,abs(frac(leaf)-.5));
+float fibre = 1.-.1*saturate(1.6-2.*fwidth(across)/.3)*abs(frac(across/.3)*2.-1.);
+float seam = 1.-.16*saturate(1.5-fwidth(down)/.8)*smoothstep(.42,.49,abs(frac(down/3.4)-.5));
+return (k < 5.5 ? float3(.43,.275,.11) : float3(.37,.225,.083))*lerp(.84,1.12,lerp(.5,tone,near))*edge*fibre*seam;
+"""
+EQUIPMENT_NORMAL = 'return Dye.x>1.5 ? float3(0,0,1) : N.rgb;'
+EQUIPMENT_ROUGHNESS = 'return Dye.x<1.5 ? R.r : (abs(Dye.x-4.)<.5 ? .28 : .78);'
 
 
 def save(obj):
@@ -84,31 +108,11 @@ def master(defaults):
     samples = {key:g.node('TextureSampleParameter2D',parameter_name=key,texture=defaults[key],
                           sampler_type=st) for key,(_,st) in CHANNELS.items()}
     uv = g.node('TextureCoordinate',coordinate_index=1)
-    base = g.custom('Cloth, coat and equipment',"""
-float k = Dye.x;
-if (k < 1.5) return Albedo.rgb * lerp(float3(1,1,1), k<0 ? Coat : Cloth, saturate(abs(k)));
-if (k < 2.5) return float3(.17,.065,.026);
-if (k < 3.5) return float3(.06,.057,.052);
-if (k < 4.5) return float3(.44,.46,.47);
-if (k > 6.5) return float3(.32,.042,.016);
-// 笠と蓑。面の傾きに沿って菅の葉を並べ、細い縫い目で留める。一色だと紙の傘に、葉を段ごとに切ると瓦に見える。
-float3 q = Pos-Feet;
-float3 n = normalize(cross(ddx(q),ddy(q))+float3(0,0,1e-9));
-float3 side = normalize(cross(n,float3(0,0,1))+float3(1e-5,0,0));
-float across = dot(q,side), down = dot(q,cross(side,n));
-float turn = floor(atan2(n.y,n.x)*5.093+.5);   // 32 面のうちの何番目か。隣の面と葉の並びを変える。
-float leaf = across/1.25+.37*turn;
-float tone = frac(sin(floor(leaf)*12.9898+turn*78.233)*43758.5453);
-float near = saturate(1.6-2.*fwidth(leaf));
-float edge = 1.-.3*near*smoothstep(.34,.5,abs(frac(leaf)-.5));
-float fibre = 1.-.1*saturate(1.6-2.*fwidth(across)/.3)*abs(frac(across/.3)*2.-1.);
-float seam = 1.-.16*saturate(1.5-fwidth(down)/.8)*smoothstep(.42,.49,abs(frac(down/3.4)-.5));
-return (k < 5.5 ? float3(.43,.275,.11) : float3(.37,.225,.083))*lerp(.84,1.12,lerp(.5,tone,near))*edge*fibre*seam;
-""",Dye=uv,Albedo=samples['BaseColor'],Cloth=g.varying(g.triple(0)),Coat=g.varying(g.triple(3)),
+    base = g.custom('Cloth, coat and equipment',EQUIPMENT,Dye=uv,Albedo=samples['BaseColor'],
+                    Cloth=g.varying(g.triple(0)),Coat=g.varying(g.triple(3)),
                     Pos=g.node('WorldPosition'),Feet=g.varying(g.triple(7)))
-    normal = g.custom('Tangent normal','return Dye.x>1.5 ? float3(0,0,1) : N.rgb;',Dye=uv,N=samples['Normal'])
-    rough = g.custom('Blade and straw','return Dye.x<1.5 ? R.r : (abs(Dye.x-4.)<.5 ? .28 : .78);',
-                     1,Dye=uv,R=samples['Roughness'])
+    normal = g.custom('Tangent normal',EQUIPMENT_NORMAL,Dye=uv,N=samples['Normal'])
+    rough = g.custom('Blade and straw',EQUIPMENT_ROUGHNESS,1,Dye=uv,R=samples['Roughness'])
     g.out(base,prop.MP_BASE_COLOR)
     g.out(normal,prop.MP_NORMAL)
     g.out(rough,prop.MP_ROUGHNESS)

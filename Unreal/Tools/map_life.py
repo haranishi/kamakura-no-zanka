@@ -60,6 +60,11 @@ def count_at(limit, ratio):
     return min(limit, math.floor(limit*ratio+.5))
 
 
+def repeats(crowd, people):
+    """高密度側は再抽選される。番号が違っても同じ場所に集まる群れを落とす。"""
+    return any(p['group'] == crowd['group'] or math.dist(xy(p),xy(crowd)) <= crowd['radius_m']+CROWD_GAP_M for p in people)
+
+
 def plan(scene, kit, meta, ground, density=1., drift_density=.3):
     """戻り値は束別の (東, 北, 高さ, yaw, 倍率, 追加値)、点光、配置・除外の内訳。"""
     if not (0 <= density <= 1 and 0 <= drift_density <= 1):
@@ -153,12 +158,10 @@ def plan(scene, kit, meta, ground, density=1., drift_density=.3):
             person(key,target_pose(p),*xy(p),p['bearing'],p['scale'],p.get('height_m'))
 
     key = 'crowds'
-    names = {p['group'] for p in people}
     for c in dressing[key]:
         total = c['count']
         counts[key]['candidates'] += total
-        # 高密度側は再抽選される。番号が違っても同じ場所に集まる群れを落とす。
-        if c['group'] in names or any(math.dist(xy(p),xy(c)) <= c['radius_m']+CROWD_GAP_M for p in people):
+        if repeats(c, people):
             counts[key]['duplicates'] += total
             counts[key]['duplicate_groups'] += 1
             continue

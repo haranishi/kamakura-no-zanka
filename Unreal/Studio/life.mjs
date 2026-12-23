@@ -93,25 +93,35 @@ function fires(ctx) {
   return { fire_sources, burning_houses };
 }
 
+// 立ち位置（scene.json）と、歩く道筋（people.json）に、同じ配置を使う。
+const placed = new WeakMap();
+function inhabitants(ctx) {
+  if (!placed.has(ctx)) {
+    const amount = peopleAmount(ctx.search);
+    // createKamakuraCrowd increases town density. Travellers already occur once
+    // in the generator, so don't append its separately drawn companion again.
+    const job = crowdPlacementBatches(ctx, amount * CROWD.density);
+    let next;
+    do { next = job.next(); } while (!next.done);
+    placed.set(ctx, { ...preparePeople(ctx, amount), bodies: next.value });
+  }
+  return placed.get(ctx);
+}
+const groupOf = p => p.role === 'walker' ? p.id : p.group || p.id;
+const adultHeight = p => crowdTraits(p).height * (p.child ? p.scale : 1);
+
 function population(ctx) {
-  const amount = peopleAmount(ctx.search);
-  const { spots, site } = preparePeople(ctx, amount);
-  const groupOf = p => p.role === 'walker' ? p.id : p.group || p.id;
+  const { spots, site, bodies } = inhabitants(ctx);
   const people = spots.map(p => {
     const state = resetPerson(createPersonState(), p);
     if (p.route) stepPerson(state, { x: Infinity, z: Infinity }, false, 0, 0, site, false);
     if (p.flight) state.y = ctx.walking.heightAt(state.x, state.z);
     return { ...ctx.at(state), id: p.id, group: groupOf(p), role: p.role, type: p.who, variant: p.variant,
       moving: !!p.route, scale: p.scale,
-      ...(p.flight && { carry: p.carry, height_m: crowdTraits(p).height * (p.child ? p.scale : 1) }) };
+      ...(p.flight && { carry: p.carry, height_m: adultHeight(p) }) };
   });
-  // createKamakuraCrowd increases town density. Travellers already occur once
-  // in the generator, so don't append its separately drawn companion again.
-  const job = crowdPlacementBatches(ctx, amount * CROWD.density);
-  let next;
-  do { next = job.next(); } while (!next.done);
   const crowds = [], groups = new Map();
-  for (const body of next.value) {
+  for (const body of bodies) {
     const p = body.spot, group = groupOf(p), motion = crowdMotion(body, 0, {});
     const point = p.flight ? motion : { x: p.x + body.dx * motion.travel, z: p.z + body.dz * motion.travel,
       yaw: heading(body.dx * motion.direction, body.dz * motion.direction) };
@@ -123,6 +133,29 @@ function population(ctx) {
     crowds.push({ ...ctx.at(c, members[0].yaw), group, radius_m: c.radius_m, count: c.count });
   }
   return { people, crowds };
+}
+
+// 役・道筋・時刻のずれ。動きの規則（kamakura-people.js）が使う値だけを、そのまま写す。
+// 高さは足の着く面で書く。地面の高さだと、橋を渡る人が川底を歩く。
+export function walkers(ctx) {
+  const { spots, bodies } = inhabitants(ctx), routes = {}, ids = new Map();
+  const floor = p => ctx.walking.heightAt(p.x, p.z);
+  function routeId(route) {
+    if (!ids.has(route)) {
+      ids.set(route, 'r' + ids.size);
+      routes[ids.get(route)] = route.map(p => [p.x, -p.z, floor(p)]);
+    }
+    return ids.get(route);
+  }
+  // 近くの人と群れは別々に抽選されるので、番号だけでは別の人が重なる。
+  const named = (id, crowd) => crowd ? 'crowd-' + id : id;
+  const record = (p, crowd) => ({ ...ctx.at(p), up: floor(p), id: named(p.id, crowd), group: groupOf(p), crowd, role: p.role, type: p.who,
+    variant: p.variant, scale: p.scale, phase_s: p.phase, ...(p.route && { route: routeId(p.route), length_m: p.length }),
+    ...(p.harborShore && { harbor: true }),
+    ...(p.flight && { speed_mps: p.speed, start_m: p.s0, side_m: p.side, carry: p.carry, height_m: adultHeight(p),
+      guardian: p.guardian ? named(p.guardian, crowd) : null, handler: !!p.handler }) });
+  return { schema: 'zanka-people/1', routes,
+    people: [...spots.map(p => record(p, false)), ...bodies.map(b => record(b.spot, true))] };
 }
 
 function birds({ terrain, habitat, time, at, inside, cells }) {
