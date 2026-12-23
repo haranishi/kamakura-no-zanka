@@ -128,7 +128,7 @@ test('1009 prologue retains all original scene values and the eleven raster dige
   }
   // Keep private scene contents out of assertion diffs.
   assert.ok(isDeepStrictEqual(after, before), 'prologue scene changed');
-  const names = Object.keys(manifest.outputs).filter(name => name !== 'scene.json');
+  const names = Object.keys(manifest.outputs).filter(name => !name.endsWith('.json'));
   assert.equal(names.length, 11);
   const digest = file => createHash('sha256').update(readFileSync(file)).digest('hex');
   for (const name of names) assert.equal(digest(join(out, name)), digest(new URL(name, reference)), name);

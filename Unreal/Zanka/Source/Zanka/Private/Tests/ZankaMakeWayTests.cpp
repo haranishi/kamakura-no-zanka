@@ -46,6 +46,58 @@ bool FZankaMakeWayPassTest::RunTest(const FString&)
 	return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FZankaMakeWayHurryTest, "Zanka.MakeWay.Hurry",
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
+bool FZankaMakeWayHurryTest::RunTest(const FString&)
+{
+	constexpr double Dt = 1. / 60.;
+	// 立ち止まっていた主人公が、前を通りかかった人へ向かって動き出す。
+	int32 Late = 0, Cases = 0;
+	for (const double Most : {150., 300., 500.})
+	for (const double Side : {85., 100., 120.})
+	for (double At = -160.; At <= 40.; At += 20.)
+	for (const double Own : {0., 90., 135.})
+	{
+		FZankaStepAside Person;
+		FVector2D Hero = FVector2D::ZeroVector, Home(At, Side);
+		double Speed = 0., Room = 1.e9;
+		for (int32 I = 0; I < 90; ++I)
+		{
+			Speed = FMath::Min(Most, Speed + 700. * Dt);
+			const FVector2D Go(0., Speed), Walk(Own, 0.);
+			Hero += Go * Dt;
+			Home += Walk * Dt;
+			Person.Advance(Home, Hero, Go - Walk, Dt, Anywhere);
+			Room = FMath::Min(Room, Person.Room);
+		}
+		++Cases;
+		Late += Room < FZankaStepAside::BodyCm;
+	}
+	TestTrue(FString::Printf(TEXT("動き出した主人公に、よけるのが間に合わない（%d 通りのうち %d）"), Cases, Late), Late <= 6);
+
+	// 走りながら曲がる主人公の前を、寄った側で待つ人の道筋が横切る。
+	struct FBend { double Walk, Side; };
+	for (const double Sign : {1., -1.})
+	for (const FBend& Bend : {FBend{30., -40.}, FBend{-30., 80.}, FBend{0., 40.}})
+	{
+		FZankaStepAside Person;
+		const FVector2D Walk = FVector2D(120., 0.).GetRotated(Bend.Walk * Sign);
+		FVector2D Hero(-450., 0.), Home(0., Bend.Side * Sign);
+		double Yaw = 0., Room = 1.e9;
+		for (int32 I = 0; I < 120; ++I)
+		{
+			if (I > 25) Yaw += 60. * Sign * Dt;
+			const FVector2D Go = FVector2D(500., 0.).GetRotated(Yaw);
+			Hero += Go * Dt;
+			Home += Walk * Dt;
+			Person.Advance(Home, Hero, Go - Walk, Dt, Anywhere);
+			Room = FMath::Min(Room, Person.Room);
+		}
+		TestTrue(FString::Printf(TEXT("待つ間も、主人公の前へ出て来ない 向き %.0f 左右 %.0f 隔たり %.1f"), Bend.Walk * Sign, Bend.Side * Sign, Room), Room >= 70.);
+	}
+	return true;
+}
+
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FZankaMakeWayRestTest, "Zanka.MakeWay.Rest",
 	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
 bool FZankaMakeWayRestTest::RunTest(const FString&)
@@ -65,6 +117,25 @@ bool FZankaMakeWayRestTest::RunTest(const FString&)
 	TestTrue(TEXT("85cm 離れて待つ"), FMath::IsNearlyEqual(Waiting.Size(), 85., .1));
 	Under.Advance(Still, Still, Still, 1. / 30., Anywhere);
 	TestTrue(TEXT("揺れない"), Under.Shift.Equals(Waiting, .01));
+	// 並んだ二人は、離れたり寄ったりするたびに、あける隔たりが変わる。もう離れていれば、近づき直さない。
+	Under.Gap = FZankaStepAside::GapCm + 60.;
+	for (int32 I = 0; I < 5; ++I) Under.Advance(Still, Still, Still, 1. / 30., Anywhere);
+	const FVector2D Wider = Under.Shift;
+	Under.Gap = FZankaStepAside::GapCm;
+	Under.Advance(Still, Still, Still, 1. / 30., Anywhere);
+	TestTrue(FString::Printf(TEXT("離れたままでいる %.0fcm"), Under.Shift.Size()), Wider.Size() > 100. && Under.Shift.Equals(Wider, .01));
+
+	// 通り過ぎた主人公が、そのあとで横へ曲がっても、寄り直さずに待つ。
+	for (const double Side : {40., -40.})
+	{
+		const FVector2D Home(0., Side), Go(500., 0.), Away(0., Side > 0. ? -500. : 500.);
+		FZankaStepAside Passed;
+		Pass(Passed, Home, -Go, Go, 1.);
+		const FVector2D Before = Passed.Shift;
+		Pass(Passed, Home, Away * .2, Away, .8);
+		TestTrue(FString::Printf(TEXT("過ぎたあとで曲がって離れても、寄り直さない（%.0f の側・%.0fcm）"), Side, FVector2D::Distance(Passed.Shift, Before)),
+			FVector2D::Distance(Passed.Shift, Before) < 1.);
+	}
 
 	// 目の前で急に向きを変えられても、体は重ならない。
 	FZankaStepAside Sudden;

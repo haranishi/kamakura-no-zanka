@@ -4,6 +4,7 @@
 #include "ZankaCharacter.h"
 #include "ZankaCombatComponent.h"
 #include "ZankaMakeWay.h"
+#include "ZankaPeople.h"
 #include "ZankaSafeReturnComponent.h"
 #include "ZankaStoryDirector.h"
 #include "Components/CapsuleComponent.h"
@@ -277,7 +278,10 @@ void AZankaWalkBot::Tick(float DeltaSeconds)
 			return;
 		}
 		const UZankaMakeWay* People = GetWorld()->GetSubsystem<UZankaMakeWay>();
-		UE_LOG(LogZanka, Display, TEXT("ZANKA_WALKBOT_DONE points=%d stuck=%d closest_cm=%.0f"), Points.Num(), Blocked, People ? People->ClosestCm() : -1.);
+		const auto* Live = GetWorld()->GetSubsystem<UZankaPeople>();
+		const double Closest = Live && Live->IsWalking() ? Live->ClosestCm() : (People ? People->ClosestCm() : -1.);
+		if (Live) Live->Report();
+		UE_LOG(LogZanka, Display, TEXT("ZANKA_WALKBOT_DONE points=%d stuck=%d closest_cm=%.0f"), Points.Num(), Blocked, Closest);
 		Destroy();
 		return;
 	}

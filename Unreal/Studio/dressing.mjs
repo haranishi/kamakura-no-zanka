@@ -130,7 +130,7 @@ function town({ data, at, xyz }, dress) {
   return out;
 }
 
-export function dressing(data, terrain, houseBoxes, footprints, walking, setBoxes = []) {
+export function dressingContext(data, terrain, houseBoxes, footprints, walking, setBoxes = []) {
   const { meta, surface } = data;
   const search = buddhaSearch(meta, sceneSearch(meta));
   const facilities = hallPlans(footprints, terrain, search);
@@ -143,8 +143,11 @@ export function dressing(data, terrain, houseBoxes, footprints, walking, setBoxe
   // createFieldMap tests only box colliders. Include all layers once their placement jobs have settled.
   const colliders = buildColliders({ bounds: terrain.bounds,
     extraBoxes: [...boxes, ...facilities.boxes, ...bridgeRailBoxes(sites, terrain), ...dress.boxes, ...setBoxes] });
-  const ctx = { data, terrain, walking, facilities, houses: { boxes }, habitat, colliders, search,
+  return { data, terrain, walking, facilities, houses: { boxes }, habitat, colliders, search, dress, sites,
     time: atmosphereOptions(search).time, quality: 'standard', ...placement(terrain) };
-  return { ...avenue(ctx), ...props(ctx), ...town(ctx, dress), ...hallParts(facilities.plans, ctx),
-    ...waterfront(ctx, sites), ...life(ctx) };
+}
+
+export function dressing(ctx) {
+  return { ...avenue(ctx), ...props(ctx), ...town(ctx, ctx.dress), ...hallParts(ctx.facilities.plans, ctx),
+    ...waterfront(ctx, ctx.sites), ...life(ctx) };
 }

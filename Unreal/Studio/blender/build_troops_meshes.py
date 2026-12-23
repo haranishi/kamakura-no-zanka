@@ -116,7 +116,7 @@ def simplify_tack(body):
     body.update()
 
 
-def reduce(body, budget):
+def reduce(body, budget, ground=True):
     obj = link('reduce',body)
     dec = obj.modifiers.new('silhouette','DECIMATE')
     dec.use_collapse_triangulate = True
@@ -125,7 +125,8 @@ def reduce(body, budget):
     bpy.data.objects.remove(obj,do_unlink=True)
     if not mesh.uv_layers or not 0 < len(mesh.loop_triangles) <= budget:
         raise ValueError(('面の削減',len(mesh.loop_triangles),budget))
-    mesh.transform(Matrix.Translation((0,0,-min(v.co.z for v in mesh.vertices))))
+    if ground:
+        mesh.transform(Matrix.Translation((0,0,-min(v.co.z for v in mesh.vertices))))
     for p in mesh.polygons:
         p.use_smooth = True
     return mesh

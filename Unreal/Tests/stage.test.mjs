@@ -311,7 +311,7 @@ test('two complete exports match on disk including manifest, orientation and Web
     assert.equal(manifest.inputs[name], hash(readFileSync(new URL('../../dist/valley/' + name, import.meta.url))));
   }
   const names = readdirSync(a).sort();
-  assert.equal(names.length, 13);
+  assert.equal(names.length, 14);
   assert.equal(names.join(), readdirSync(b).sort().join());
   for (const name of names) {
     const bytes = read(name), digest = hash(bytes);

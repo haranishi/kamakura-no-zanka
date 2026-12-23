@@ -2,7 +2,7 @@
 
 使い方: python3 -I Tools/maps_report.py <地図> <記録> <Generated の地図フォルダ> <かかった秒>
 引っかかりのうち、通し版でも足が止まる所（急な坂と、道をふさぐ柵）だけは「通し版と同じ」に分ける。それ以外が 1 つでもあれば不合格。
-町の人の体と重なっても不合格（人は主人公に道をあける。ZankaMakeWay）。
+町の人の体と重なっても不合格（人は主人公に道をあける。ZankaPeople）。人の動きの記録（ZANKA_PEOPLE_DONE）も見る。
 """
 import json
 import math
@@ -14,7 +14,11 @@ import sys
 # 通し版の kamakura-terrain.js と同じ値（KAMAKURA_MAX_WALK_SLOPE_DEG・KAMAKURA_SLOPE_WINDOW_M）。
 LIMIT_DEG, WINDOW_M = 46., 3.9
 BODY_CM = 50   # 町の人の体と重なり始める隔たり。
+BOW_CM = 35   # 礼で前へ出た頭が、主人公の体に触れ始める隔たり。
+GUARD_CM = 85   # 立つ兵の手と槍が、主人公の体に触れ始める隔たり。
 NEAR_M = 6.   # 坂の手前で止まるので、止まった所から坂までの隔たりを見込む。
+# 人の動き。1 コマ（1/60 秒）に進む長さは、いちばん速い子の走り（秒速 2.8m）の歩幅 1.6 倍と、よける動き（秒速 3m）を足しても 13cm。
+JUMP_CM, FLOAT_CM = 15., 15.
 
 
 def on_bridge(bridges, east, north):
@@ -60,6 +64,22 @@ def shared(line, scene, slopes):
     return best[2] + ' の坂' if best and near(best) <= NEAR_M else None
 
 
+def crowd(text):
+    """人の動きの記録から、(ひとことの集計, 悪い所の列)。人のいない地図では (None, [])。"""
+    bad = re.findall(r'ZANKA_PEOPLE ((?:build failed|invalid data|update failed).*)', text)
+    ready = re.search(r'ZANKA_PEOPLE ready people=(\d+) .*moving=(\d+)', text)
+    done = re.search(r'ZANKA_PEOPLE_DONE (.*)', text)
+    if not ready or not done:
+        return None, bad + (['人の動きの記録が途中で終わった'] if ready else [])
+    v = {k:float(x) for k, x in re.findall(r'(\w+)=(-?[\d.]+)', done[1])}
+    checks = ((int(ready[2]) and not v['moved'], 'だれも歩いていない'), (v['overlap'], '人どうしの重なり %d 組' % v['overlap']),
+              (v['shaken'], '左右に震えた人 %d' % v['shaken']), (v['stalled'], '立ち止まったままの人 %d' % v['stalled']),
+              (v['jump_cm'] > JUMP_CM, '1 コマに %.1fcm 動いた' % v['jump_cm']), (v['float_cm'] > FLOAT_CM, '足もとのずれ %.1fcm' % v['float_cm']),
+              (0 <= v['bow_cm'] < BOW_CM, '下げた頭が主人公に %dcm まで寄った' % v['bow_cm']),   # 近くで礼をしなければ負の数
+              (0 <= v['guard_cm'] < GUARD_CM, '主人公が立つ兵に %dcm まで寄った' % v['guard_cm']))   # 兵に近づかなければ負の数
+    return '人 %s・歩いた %d・会釈 %d' % (ready[1], v['moved'], v['greeted']), bad + [name for wrong, name in checks if wrong]
+
+
 def judge(text, scene, height):
     spawn = next(s for s in scene['sites'] if s['id'] == 'spawn')
     where = re.search(r'ZANKA_WHERE pos=\((-?\d+),(-?\d+),(-?\d+)\)', text)
@@ -72,8 +92,9 @@ def judge(text, scene, height):
     same, bad = [n for n in names if n], [line for line, n in zip(stuck, names) if not n]
     near = re.search(r'ZANKA_WALKBOT_DONE .*closest_cm=(\d+)', text)   # 人に近づかなかった地図では負の数
     people = int(near[1]) if near else None
-    return dict(ok=off < 3 and done and not bad and not falls and (people is None or people >= BODY_CM),
-                off=off, done=done, stuck=bad, falls=falls, same=same, people=people)
+    walkers, faults = crowd(text)
+    return dict(ok=off < 3 and done and not bad and not falls and not faults and (people is None or people >= BODY_CM),
+                off=off, done=done, stuck=bad, falls=falls, same=same, people=people, walkers=walkers, faults=faults)
 
 
 def main():
@@ -84,10 +105,11 @@ def main():
     r = judge(Path(log).read_text(encoding='utf-8', errors='replace'), scene, height)
     note = '  通し版でも通れない所 %d（%s）' % (len(r['same']), '・'.join(sorted(set(r['same'])))) if r['same'] else ''
     note += '  人との隔たり %dcm' % r['people'] if r['people'] is not None else ''
+    note += '  %s' % r['walkers'] if r['walkers'] else ''
     print('%-16s %s  出発点とのずれ %.1fm  %s  引っかかり %d  落下 %d%s  （%s 秒）' % (
         name, '合格' if r['ok'] else '不合格', r['off'],
         '道の終わりまで進んだ' if r['done'] else '道の終わりまで進んでいない', len(r['stuck']), len(r['falls']), note, took))
-    for line in (r['stuck'] + r['falls'])[:8]:
+    for line in (r['faults'] + r['stuck'] + r['falls'])[:8]:
         print('    ', line)
     sys.exit(not r['ok'])
 

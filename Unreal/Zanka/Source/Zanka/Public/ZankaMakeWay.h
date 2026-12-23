@@ -18,6 +18,18 @@ struct ZANKA_API FZankaStepAside
 	FVector2D Shift = FVector2D::ZeroVector;
 	/** 寄る側（主人公の進む向きの右か左）。元の位置へ戻りきるまで保つ。主人公が急に向きを変えたときだけ決め直す。 */
 	FVector2D Side = FVector2D::ZeroVector;
+	/** あける隔たり。並んで歩く人の外側にいるときは、広く取る。 */
+	double Gap = GapCm;
+	/** 主人公がこれより近くへ来たら、主人公の速さによらずよけ始める。 */
+	double Lead = 0.;
+	/** 隔たりがこれだけ足りなくなるまでは、寄り直さない。 */
+	double Slack = 0.;
+	/** 主人公が過ぎて、元の位置へ戻るところ。 */
+	bool bReturning = false;
+	/** 主人公が動いている。 */
+	bool bMoving = false;
+	/** 急いで寄る速さ。いきなり飛びのかないように、だんだん速める。 */
+	double Haste = 0.;
 	/** 主人公との隔たり。BodyCm まで押し出す前の値なので、よけるのが間に合わなかったと分かる。 */
 	double Room = 0.;
 
@@ -45,6 +57,7 @@ public:
 	virtual TStatId GetStatId() const override;
 	/** 主人公と町の人が一番近づいた隔たり（cm・Room の最小）。一度も近づいていなければ負。試験の記録に使う。 */
 	double ClosestCm() const { return Closest; }
+	void Restore();
 
 protected:
 	virtual bool DoesSupportWorldType(const EWorldType::Type Type) const override;

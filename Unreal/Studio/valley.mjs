@@ -505,7 +505,9 @@ export async function buildValley(size = 2017) {
       flocks: [], butterflies: [], dragonflies: [], drift: [],
     },
   };
-  return { scene, data, inputs: inputs() };
+  // 隠れ谷の人は持ち場を離れない。道筋は無い。
+  const residents = people.map(({ moving, ...p }) => ({ ...p, crowd: false, phase_s: 0 }));
+  return { scene, data, inputs: inputs(), people: { schema: 'zanka-people/1', routes: {}, people: residents } };
 }
 
 if (workerData?.valleyRows) sampleRows(workerData, await views());

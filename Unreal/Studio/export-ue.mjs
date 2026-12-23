@@ -18,7 +18,7 @@ function jsonBytes(value) {
 }
 
 export async function exportScene({ worlds, map, out, size = 2017 }) {
-  const { scene, data, inputs } = map === 'valley'
+  const { scene, data, inputs, people } = map === 'valley'
     ? await (await import('./valley.mjs')).buildValley(size)
     : await buildStage(worlds, map, size);
   const { raw, preview, clamped } = heightField(data, size, scene.world.landscape.origin_m.up);
@@ -35,6 +35,7 @@ export async function exportScene({ worlds, map, out, size = 2017 }) {
     outputs[name] = { sha256: sha256(bytes), bytes: bytes.length };
   }
   emit('scene.json', sceneBytes);
+  emit('people.json', jsonBytes(people));
   emit('height_r16.raw', raw);
   emit('height_preview.png', png(size, preview));
   for (const [name, image] of groundImages(data, size, soaked, decks)) emit(name, image);

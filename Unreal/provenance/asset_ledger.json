@@ -1,6 +1,6 @@
 {
   "schema": "zanka-asset-ledger/1",
-  "updated": "2026-12-22",
+  "updated": "2026-12-23",
   "policy": {
     "paid_store_or_login_assets_allowed": false,
     "suspected_violations": []
@@ -1870,6 +1870,25 @@
       "status": "confirmed"
     },
     {
+      "id": "people_data",
+      "group": "自作材質・草設定・物語・検証資産",
+      "ue_path": "/Game/Zanka/Data/people_Valley.json",
+      "ue_content_patterns": [
+        "/Game/Zanka/Data/people_*"
+      ],
+      "source": "通し版の町の人と兵の役・道筋・時刻のずれを書き出し、体と動きを割り当てたデータ",
+      "license": "Author-owned (repo LICENSE-ASSETS.md CC BY 4.0 by Ikki Nishihara)",
+      "attribution_required": false,
+      "commercial_ok": true,
+      "ai_generated": false,
+      "shipped": true,
+      "evidence": [
+        "Unreal/Studio/life.mjs",
+        "Unreal/Tools/map_people.py"
+      ],
+      "status": "confirmed"
+    },
+    {
       "id": "char_web_hero",
       "group": "人物3D（Web版由来・Meshy Pro 10/27）",
       "ue_path": "/Game/Zanka/Characters/hero/SK_hero",
@@ -1909,7 +1928,9 @@
         "/Game/Zanka/Materials/Life/M_Life_villager_f",
         "/Game/Zanka/Meshes/Life/SM_Life_Hurry",
         "/Game/Zanka/Meshes/Life/SM_Life_Talk_Near",
-        "/Game/Zanka/Meshes/Life/SM_Life_Hurry_Near"
+        "/Game/Zanka/Meshes/Life/SM_Life_Hurry_Near",
+        "/Game/Zanka/People/SK_People_villager_f",
+        "/Game/Zanka/People/MI_People_villager_f"
       ],
       "source": "Meshy AI API (meshy-7 image-to-3d, Pro plan 2026-10-27; input ref via OpenAI ChatGPT)",
       "license": "Meshy Paid Plan (user-owned, commercial OK; published=0 verified 2026-10-27)",
@@ -1924,10 +1945,12 @@
         "Unreal/Zanka/Content/Zanka/Data/story_prologue.json",
         "Unreal/Studio/blender/build_life_meshes.py",
         "Unreal/Tools/map_life.py",
-        "Unreal/Scripts/Editor/life_materials.py"
+        "Unreal/Scripts/Editor/life_materials.py",
+        "Unreal/Scripts/Editor/import_people.py",
+        "Unreal/Tools/map_people.py"
       ],
       "status": "confirmed",
-      "notes": "序幕の逃げ遅れた女（woman）として登場。参考画像プロンプト未保存。 第3段の Talk（Stand_and_Chat）・Hurry（CMU_Jog）と服の材質に使用。 2026-12-22: 昼の地図では、道の近くの人をみな細かい型（_Near）で置く。"
+      "notes": "序幕の逃げ遅れた女（woman）として登場。参考画像プロンプト未保存。 第3段の Talk（Stand_and_Chat）・Hurry（CMU_Jog）と服の材質に使用。 2026-12-22: 昼の地図では、道の近くの人をみな細かい型（_Near）で置く。 2026-12-23: 歩く町の人（SK_People_villager_f）に、段階を足した写しを使う。"
     },
     {
       "id": "char_web_villager_m",
@@ -1947,7 +1970,9 @@
         "/Game/Zanka/Meshes/Life/SM_Life_Walk_Near",
         "/Game/Zanka/Meshes/Life/SM_Life_Watch_Near",
         "/Game/Zanka/Meshes/Life/SM_Life_Sit_Near",
-        "/Game/Zanka/Meshes/Life/SM_Life_Run_Near"
+        "/Game/Zanka/Meshes/Life/SM_Life_Run_Near",
+        "/Game/Zanka/People/SK_People_villager_m",
+        "/Game/Zanka/People/MI_People_villager_m"
       ],
       "source": "Meshy AI API (meshy-7 image-to-3d, Pro plan 2026-10-27; input ref via OpenAI ChatGPT)",
       "license": "Meshy Paid Plan (user-owned, commercial OK; published=0 verified 2026-10-27)",
@@ -1962,10 +1987,12 @@
         "Unreal/Zanka/Content/Zanka/Data/story_prologue.json",
         "Unreal/Studio/blender/build_life_meshes.py",
         "Unreal/Tools/map_life.py",
-        "Unreal/Scripts/Editor/life_materials.py"
+        "Unreal/Scripts/Editor/life_materials.py",
+        "Unreal/Scripts/Editor/import_people.py",
+        "Unreal/Tools/map_people.py"
       ],
       "status": "confirmed",
-      "notes": "序幕の峠の年寄り（elder）・荷を負った男（porter）として登場。参考画像プロンプト未保存。 第3段の Watch（Alert）・Sit（Sit_Cross_Legged_on_Floor）・Walk（Casual_Walk）・Run（CMU_Run）と服の材質に使用。 2026-12-22: 昼の地図では、道の近くの人をみな細かい型（_Near）で置く。"
+      "notes": "序幕の峠の年寄り（elder）・荷を負った男（porter）として登場。参考画像プロンプト未保存。 第3段の Watch（Alert）・Sit（Sit_Cross_Legged_on_Floor）・Walk（Casual_Walk）・Run（CMU_Run）と服の材質に使用。 2026-12-22: 昼の地図では、道の近くの人をみな細かい型（_Near）で置く。 2026-12-23: 歩く町の人（SK_People_villager_m）に、段階を足した写しを使う。"
     },
     {
       "id": "char_web_child",
@@ -1979,7 +2006,9 @@
         "/Game/Zanka/Characters/Materials/MI_child",
         "/Game/Zanka/Meshes/Life/SM_Life_Child",
         "/Game/Zanka/Materials/Life/M_Life_child",
-        "/Game/Zanka/Meshes/Life/SM_Life_Child_Near"
+        "/Game/Zanka/Meshes/Life/SM_Life_Child_Near",
+        "/Game/Zanka/People/SK_People_child",
+        "/Game/Zanka/People/MI_People_child"
       ],
       "source": "Meshy AI API (meshy-7 image-to-3d, Pro plan 2026-10-27; input ref via OpenAI ChatGPT)",
       "license": "Meshy Paid Plan (user-owned, commercial OK; published=0 verified 2026-10-27)",
@@ -1994,10 +2023,12 @@
         "Unreal/Zanka/Content/Zanka/Data/story_prologue.json",
         "Unreal/Studio/blender/build_life_meshes.py",
         "Unreal/Tools/map_life.py",
-        "Unreal/Scripts/Editor/life_materials.py"
+        "Unreal/Scripts/Editor/life_materials.py",
+        "Unreal/Scripts/Editor/import_people.py",
+        "Unreal/Tools/map_people.py"
       ],
       "status": "needs_review",
-      "notes": "第3段で Child と服の材質に使用。姿勢は anim_cmu_run の CMU_Run。元のキャラクターを出荷に含めるかは要確認。 2026-12-22: 第3段で序幕の地図に置いた（SM_Life_Child・SM_Life_Child_Near。走る姿勢の写しで、骨つきの本体は置いていない）ので、出荷に含まれる。"
+      "notes": "第3段で Child と服の材質に使用。姿勢は anim_cmu_run の CMU_Run。元のキャラクターを出荷に含めるかは要確認。 2026-12-22: 第3段で序幕の地図に置いた（SM_Life_Child・SM_Life_Child_Near。走る姿勢の写しで、骨つきの本体は置いていない）ので、出荷に含まれる。 2026-12-23: 歩く町の人（SK_People_child）に、段階を足した写しを使う。"
     },
     {
       "id": "char_web_soldier",
@@ -2012,7 +2043,11 @@
         "/Game/Zanka/Meshes/Troops/SM_Troops_spear_*",
         "/Game/Zanka/Meshes/Troops/SM_Troops_scout_*",
         "/Game/Zanka/Textures/Troops/T_Troops_soldier_*",
-        "/Game/Zanka/Materials/Troops/MI_Troops_soldier"
+        "/Game/Zanka/Materials/Troops/MI_Troops_soldier",
+        "/Game/Zanka/People/SK_Troop_spear",
+        "/Game/Zanka/People/SK_Troop_scout",
+        "/Game/Zanka/People/SK_Troop_scout_cape",
+        "/Game/Zanka/People/MI_Troop_soldier"
       ],
       "source": "Meshy AI API (meshy-7 image-to-3d, Pro plan 2026-10-27; input ref via OpenAI ChatGPT)",
       "license": "Meshy Paid Plan (user-owned, commercial OK; published=0 verified 2026-10-27)",
@@ -2027,10 +2062,13 @@
         "Unreal/Zanka/Content/Zanka/Data/story_prologue.json",
         "Unreal/Zanka/Config/DefaultGame.ini",
         "Unreal/Studio/blender/build_troops_meshes.py",
-        "Unreal/Tools/map_troops.py"
+        "Unreal/Tools/map_troops.py",
+        "Unreal/Studio/blender/build_people_meshes.py",
+        "Unreal/Scripts/Editor/import_people.py",
+        "Unreal/Tools/map_people.py"
       ],
       "status": "confirmed",
-      "notes": "標準の人型の骨へ付け直した体（outfit_soldier_on_manny）の元。形・質感・材質を、序幕と稽古場の敵に使う（2026-12-22）。元の骨つきの体（SK_soldier）は使っていない。 2026-12-22: ほかの地図の兵（立つ・座る・膝をつく姿勢の写し）に使ったので、出荷に含まれる。"
+      "notes": "標準の人型の骨へ付け直した体（outfit_soldier_on_manny）の元。形・質感・材質を、序幕と稽古場の敵に使う（2026-12-22）。元の骨つきの体（SK_soldier）は使っていない。 2026-12-22: ほかの地図の兵（立つ・座る・膝をつく姿勢の写し）に使ったので、出荷に含まれる。 2026-12-23: 歩く兵の体（槍・笠・蓑を付けた SK_Troop_spear・scout）の元。"
     },
     {
       "id": "char_web_officer",
@@ -2070,7 +2108,10 @@
         "/Game/Zanka/Characters/Materials/MI_archer",
         "/Game/Zanka/Meshes/Troops/SM_Troops_archer_*",
         "/Game/Zanka/Textures/Troops/T_Troops_archer_*",
-        "/Game/Zanka/Materials/Troops/MI_Troops_archer"
+        "/Game/Zanka/Materials/Troops/MI_Troops_archer",
+        "/Game/Zanka/People/SK_Troop_archer",
+        "/Game/Zanka/People/SK_Troop_archer_cape",
+        "/Game/Zanka/People/MI_Troop_archer"
       ],
       "source": "Meshy AI API (meshy-7 multi-image-to-3d, Pro plan 2026-10-27; input ref via OpenAI ChatGPT + Meshy image-to-image)",
       "license": "Meshy Paid Plan (user-owned, commercial OK; published=0 verified 2026-10-27)",
@@ -2084,10 +2125,13 @@
         "NOTICE.md",
         "Unreal/Zanka/Content/Zanka/Data/story_prologue.json",
         "Unreal/Studio/blender/build_troops_meshes.py",
-        "Unreal/Tools/map_troops.py"
+        "Unreal/Tools/map_troops.py",
+        "Unreal/Studio/blender/build_people_meshes.py",
+        "Unreal/Scripts/Editor/import_people.py",
+        "Unreal/Tools/map_people.py"
       ],
       "status": "needs_review",
-      "notes": "Content 取込済・序幕の配置 sites には未登場。出荷有無を確定要。 2026-12-22: ほかの地図の兵（立つ・座る・膝をつく姿勢の写し）に使ったので、出荷に含まれる。"
+      "notes": "Content 取込済・序幕の配置 sites には未登場。出荷有無を確定要。 2026-12-22: ほかの地図の兵（立つ・座る・膝をつく姿勢の写し）に使ったので、出荷に含まれる。 2026-12-23: 歩く兵の体（弓・蓑を付けた SK_Troop_archer）の元。"
     },
     {
       "id": "anim_cmu_jog",
@@ -2169,7 +2213,8 @@
       "ue_content_patterns": [
         "/Game/Zanka/Characters/villager_f/Anims/A_villager_f_*",
         "/Game/Zanka/Meshes/Life/SM_Life_Talk",
-        "/Game/Zanka/Meshes/Life/SM_Life_Talk_Near"
+        "/Game/Zanka/Meshes/Life/SM_Life_Talk_Near",
+        "/Game/Zanka/People/Anims/A_People_villager_f_Sit_*"
       ],
       "source": "Meshy Motion Library / Meshy Text to Motion (retargeted from author's unpublished project; 22 non-CMU clips)",
       "license": "unknown",
@@ -2182,10 +2227,13 @@
         "NOTICE.md",
         "tools/measure-clip-provenance.mjs",
         "Unreal/Studio/blender/build_life_meshes.py",
-        "Unreal/Tools/map_life.py"
+        "Unreal/Tools/map_life.py",
+        "Unreal/Studio/blender/build_people_meshes.py",
+        "Unreal/Scripts/Editor/import_people.py",
+        "Unreal/Tools/map_people.py"
       ],
       "status": "needs_review",
-      "notes": "Alert・Casual_Walk が BS_villager_f_Locomotion で使用。生成契約・AI 該当内訳が未記録。 char_web_villager_f の Stand_and_Chat の静止姿勢を SM_Life_Talk に使用。 2026-12-22: 昼の地図では、道の近くの人をみな細かい型（_Near）で置く。"
+      "notes": "Alert・Casual_Walk が BS_villager_f_Locomotion で使用。生成契約・AI 該当内訳が未記録。 char_web_villager_f の Stand_and_Chat の静止姿勢を SM_Life_Talk に使用。 2026-12-22: 昼の地図では、道の近くの人をみな細かい型（_Near）で置く。 2026-12-23: 歩く町の人の、歩き・見回し・立ち話・礼・農作業・座りに使用。座ったまま顔を向ける動き（A_People_villager_f_Sit_*）は、Sit_Cross_Legged_on_Floor の首と頭を自作のスクリプトで回した物。"
     },
     {
       "id": "anim_web_meshy_villager_m",
@@ -2198,7 +2246,8 @@
         "/Game/Zanka/Meshes/Life/SM_Life_Walk",
         "/Game/Zanka/Meshes/Life/SM_Life_Walk_Near",
         "/Game/Zanka/Meshes/Life/SM_Life_Watch_Near",
-        "/Game/Zanka/Meshes/Life/SM_Life_Sit_Near"
+        "/Game/Zanka/Meshes/Life/SM_Life_Sit_Near",
+        "/Game/Zanka/People/Anims/A_People_villager_m_Sit_*"
       ],
       "source": "Meshy Motion Library / Meshy Text to Motion (retargeted from author's unpublished project; 22 non-CMU clips)",
       "license": "unknown",
@@ -2211,10 +2260,13 @@
         "NOTICE.md",
         "tools/measure-clip-provenance.mjs",
         "Unreal/Studio/blender/build_life_meshes.py",
-        "Unreal/Tools/map_life.py"
+        "Unreal/Tools/map_life.py",
+        "Unreal/Studio/blender/build_people_meshes.py",
+        "Unreal/Scripts/Editor/import_people.py",
+        "Unreal/Tools/map_people.py"
       ],
       "status": "needs_review",
-      "notes": "Alert・Casual_Walk が BS_villager_m_Locomotion で使用。生成契約・AI 該当内訳が未記録。 char_web_villager_m の Alert の静止姿勢を SM_Life_Watch に使用。 char_web_villager_m の Sit_Cross_Legged_on_Floor の静止姿勢を SM_Life_Sit に使用。 char_web_villager_m の Casual_Walk の静止姿勢を SM_Life_Walk に使用。 2026-12-22: 昼の地図では、道の近くの人をみな細かい型（_Near）で置く。"
+      "notes": "Alert・Casual_Walk が BS_villager_m_Locomotion で使用。生成契約・AI 該当内訳が未記録。 char_web_villager_m の Alert の静止姿勢を SM_Life_Watch に使用。 char_web_villager_m の Sit_Cross_Legged_on_Floor の静止姿勢を SM_Life_Sit に使用。 char_web_villager_m の Casual_Walk の静止姿勢を SM_Life_Walk に使用。 2026-12-22: 昼の地図では、道の近くの人をみな細かい型（_Near）で置く。 2026-12-23: 歩く町の人の、歩き・見回し・立ち話・礼・農作業・座りに使用。座ったまま顔を向ける動き（A_People_villager_m_Sit_*）は、Sit_Cross_Legged_on_Floor の首と頭を自作のスクリプトで回した物。"
     },
     {
       "id": "anim_web_meshy_child",
@@ -2228,35 +2280,41 @@
       "attribution_required": "unknown",
       "commercial_ok": "unknown",
       "ai_generated": "unknown",
-      "shipped": "unknown",
+      "shipped": true,
       "evidence": [
         "Unreal/provenance/characters_web_dist.json",
         "NOTICE.md",
-        "tools/measure-clip-provenance.mjs"
+        "tools/measure-clip-provenance.mjs",
+        "Unreal/Tools/map_people.py"
       ],
       "status": "needs_review",
-      "notes": "生成契約・AI 該当内訳および出荷有無が未確認。"
+      "notes": "生成契約・AI 該当内訳および出荷有無が未確認。 2026-12-23: 歩く町の子の、手を振る・歩き・見回しに使用したので、出荷に含まれる。"
     },
     {
       "id": "anim_web_meshy_soldier",
       "group": "人物動作（Web版由来・Meshy動作系）",
       "ue_path": "/Game/Zanka/Characters/soldier/Anims",
       "ue_content_patterns": [
-        "/Game/Zanka/Characters/soldier/Anims/A_soldier_*"
+        "/Game/Zanka/Characters/soldier/Anims/A_soldier_*",
+        "/Game/Zanka/People/Anims/A_Troop_soldier_*",
+        "/Game/Zanka/People/Anims/A_Troop_naginata_hei_Look"
       ],
       "source": "Meshy Motion Library / Meshy Text to Motion (retargeted from author's unpublished project; 33 non-CMU clips)",
       "license": "unknown",
       "attribution_required": "unknown",
       "commercial_ok": "unknown",
       "ai_generated": "unknown",
-      "shipped": "unknown",
+      "shipped": true,
       "evidence": [
         "Unreal/provenance/characters_web_dist.json",
         "NOTICE.md",
-        "tools/measure-clip-provenance.mjs"
+        "tools/measure-clip-provenance.mjs",
+        "Unreal/Studio/blender/build_people_meshes.py",
+        "Unreal/Scripts/Editor/import_people.py",
+        "Unreal/Tools/map_people.py"
       ],
       "status": "needs_review",
-      "notes": "生成契約・AI 該当内訳および出荷有無が未確認。"
+      "notes": "生成契約・AI 該当内訳および出荷有無が未確認。 2026-12-23: 歩く兵の、歩き（Samurai_Walk）・立つ（Alert）・見回す（Long_Breathe_and_Look_Around）に使用したので、出荷に含まれる。武器を持つ腕だけ、自作のスクリプトで体に固定した。"
     },
     {
       "id": "anim_web_meshy_officer",
@@ -2284,21 +2342,25 @@
       "group": "人物動作（Web版由来・Meshy動作系）",
       "ue_path": "/Game/Zanka/Characters/archer/Anims",
       "ue_content_patterns": [
-        "/Game/Zanka/Characters/archer/Anims/A_archer_*"
+        "/Game/Zanka/Characters/archer/Anims/A_archer_*",
+        "/Game/Zanka/People/Anims/A_Troop_archer_*"
       ],
       "source": "Meshy Motion Library / Meshy Text to Motion (retargeted from author's unpublished project; 22 non-CMU clips)",
       "license": "unknown",
       "attribution_required": "unknown",
       "commercial_ok": "unknown",
       "ai_generated": "unknown",
-      "shipped": "unknown",
+      "shipped": true,
       "evidence": [
         "Unreal/provenance/characters_web_dist.json",
         "NOTICE.md",
-        "tools/measure-clip-provenance.mjs"
+        "tools/measure-clip-provenance.mjs",
+        "Unreal/Studio/blender/build_people_meshes.py",
+        "Unreal/Scripts/Editor/import_people.py",
+        "Unreal/Tools/map_people.py"
       ],
       "status": "needs_review",
-      "notes": "生成契約・AI 該当内訳および出荷有無が未確認。"
+      "notes": "生成契約・AI 該当内訳および出荷有無が未確認。 2026-12-23: 弓の兵の、歩きと見回しに使用したので、出荷に含まれる。"
     },
     {
       "id": "char_1127_tokiyuki",
@@ -2381,7 +2443,9 @@
         "/Game/Zanka/Characters/Materials/MI_naginata_hei",
         "/Game/Zanka/Meshes/Troops/SM_Troops_guard_*",
         "/Game/Zanka/Textures/Troops/T_Troops_naginata_hei_*",
-        "/Game/Zanka/Materials/Troops/MI_Troops_naginata_hei"
+        "/Game/Zanka/Materials/Troops/MI_Troops_naginata_hei",
+        "/Game/Zanka/People/SK_Troop_guard",
+        "/Game/Zanka/People/MI_Troop_naginata_hei"
       ],
       "source": "Meshy AI API (meshy-7 t-pose, 2026-11-27, task_id=01a21a80-f660-7709-93df-c84288a490b7)",
       "license": "Meshy Paid Plan (2026-11-27; published=0 and input-image provenance unverified in repo)",
@@ -2393,10 +2457,13 @@
         "Unreal/provenance/characters_meshy_1127.json",
         "Unreal/Scripts/Blender/README.md",
         "Unreal/Studio/blender/build_troops_meshes.py",
-        "Unreal/Tools/map_troops.py"
+        "Unreal/Tools/map_troops.py",
+        "Unreal/Studio/blender/build_people_meshes.py",
+        "Unreal/Scripts/Editor/import_people.py",
+        "Unreal/Tools/map_people.py"
       ],
       "status": "needs_review",
-      "notes": "契約証跡・published=0・入力画像出所がリポジトリ外。序幕未登場。 2026-12-22: ほかの地図の兵（立つ・座る・膝をつく姿勢の写し）に使ったので、出荷に含まれる。"
+      "notes": "契約証跡・published=0・入力画像出所がリポジトリ外。序幕未登場。 2026-12-22: ほかの地図の兵（立つ・座る・膝をつく姿勢の写し）に使ったので、出荷に含まれる。 2026-12-23: 歩く兵の体（SK_Troop_guard）の元。"
     },
     {
       "id": "char_1127_tabisou",
@@ -2457,7 +2524,9 @@
         "/Game/Zanka/Materials/Life/M_Life_nibakobi",
         "/Game/Zanka/Meshes/Life/SM_Life_PackStep",
         "/Game/Zanka/Meshes/Life/SM_Life_Pack_Near",
-        "/Game/Zanka/Meshes/Life/SM_Life_PackStep_Near"
+        "/Game/Zanka/Meshes/Life/SM_Life_PackStep_Near",
+        "/Game/Zanka/People/SK_People_nibakobi",
+        "/Game/Zanka/People/MI_People_nibakobi"
       ],
       "source": "Meshy AI API (meshy-7 t-pose, 2026-11-27, task_id=01a21a80-1c5b-7555-934a-3f7e5c401bba)",
       "license": "Meshy Paid Plan (2026-11-27; published=0 and input-image provenance unverified in repo)",
@@ -2470,10 +2539,12 @@
         "Unreal/Scripts/Blender/README.md",
         "Unreal/Studio/blender/build_life_meshes.py",
         "Unreal/Tools/map_life.py",
-        "Unreal/Scripts/Editor/life_materials.py"
+        "Unreal/Scripts/Editor/life_materials.py",
+        "Unreal/Scripts/Editor/import_people.py",
+        "Unreal/Tools/map_people.py"
       ],
       "status": "needs_review",
-      "notes": "契約証跡・published=0・入力画像の出所はリポジトリ外。第3段で Pack・PackStep と服の材質に使用。姿勢は anim_1127_nibakobi の Walk。 2026-12-22: 第3段で序幕の地図に置いた（SM_Life_Pack 系 4 型。歩く姿勢の写し）ので、出荷に含まれる。権利の記録が揃うまで要確認のまま。"
+      "notes": "契約証跡・published=0・入力画像の出所はリポジトリ外。第3段で Pack・PackStep と服の材質に使用。姿勢は anim_1127_nibakobi の Walk。 2026-12-22: 第3段で序幕の地図に置いた（SM_Life_Pack 系 4 型。歩く姿勢の写し）ので、出荷に含まれる。権利の記録が揃うまで要確認のまま。 2026-12-23: 歩く町の人（SK_People_nibakobi）に、段階を足した写しを使う。"
     },
     {
       "id": "anim_1127_tokiyuki",
@@ -2540,20 +2611,25 @@
       "group": "人物動作（Meshy 1127由来）",
       "ue_path": "/Game/Zanka/Characters/naginata_hei/Anims",
       "ue_content_patterns": [
-        "/Game/Zanka/Characters/naginata_hei/Anims/*"
+        "/Game/Zanka/Characters/naginata_hei/Anims/*",
+        "/Game/Zanka/People/Anims/A_Troop_naginata_hei_Walk",
+        "/Game/Zanka/People/Anims/A_Troop_naginata_hei_Stand"
       ],
       "source": "unknown (external animate_v3/humans/naginata_hei/naginata_hei_anim.glb; 3 clips)",
       "license": "unknown",
       "attribution_required": "unknown",
       "commercial_ok": "unknown",
       "ai_generated": "unknown",
-      "shipped": "unknown",
+      "shipped": true,
       "evidence": [
         "Unreal/provenance/characters_meshy_1127.json",
-        "Unreal/Scripts/Blender/README.md"
+        "Unreal/Scripts/Blender/README.md",
+        "Unreal/Studio/blender/build_people_meshes.py",
+        "Unreal/Scripts/Editor/import_people.py",
+        "Unreal/Tools/map_people.py"
       ],
       "status": "needs_review",
-      "notes": "animate_v3 の動作出所・権利・AI 生成有無がリポジトリ未記録。"
+      "notes": "animate_v3 の動作出所・権利・AI 生成有無がリポジトリ未記録。 2026-12-23: 歩く兵（SK_Troop_guard）の、歩きと立つ動きに使用したので、出荷に含まれる。権利の記録が揃うまで要確認のまま。"
     },
     {
       "id": "anim_1127_tabisou",
@@ -5079,6 +5155,26 @@
       "evidence": [
         "Unreal/Scripts/Editor/life_materials.py",
         "Unreal/Scripts/Editor/build_life.py"
+      ],
+      "status": "confirmed"
+    },
+    {
+      "id": "people_materials",
+      "group": "自作材質・草設定・物語・検証資産",
+      "ue_path": "/Game/Zanka/People/M_People",
+      "ue_content_patterns": [
+        "/Game/Zanka/People/M_People",
+        "/Game/Zanka/People/M_Troop"
+      ],
+      "source": "歩く町の人と兵の材質。色の決まりは、置き物の人と兵の材質と同じ。",
+      "license": "Author-owned (original work)",
+      "attribution_required": false,
+      "commercial_ok": true,
+      "ai_generated": false,
+      "shipped": true,
+      "evidence": [
+        "Unreal/Scripts/Editor/import_people.py",
+        "Unreal/Scripts/Editor/import_troops.py"
       ],
       "status": "confirmed"
     },
